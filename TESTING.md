@@ -1,0 +1,231 @@
+# Iron Charter — Testing and Simulation
+
+Status: **Strategy and planned commands.** The repository is at Stage 0 and has no game code or tests yet. Commands below become normative as the corresponding milestone lands.
+
+---
+
+## 1. Principles
+
+- Tests are part of every feature, not a later phase.
+- Core rules tests run headlessly, without rendering, input, animations, or frame timing.
+- Tests construct known states directly through engine APIs/fixtures.
+- Every rules bug and exploit gets a regression test.
+- CI gates are defined in code and documented here; a change is not done because the game launches.
+- Determinism is tested, not assumed: same seed + same actions must reproduce event logs and hashes.
+- Simulations use the same engine and legal-action interface as human play.
+
+---
+
+## 2. Test layers
+
+| Layer | Location | Scope | Examples |
+| --- | --- | --- | --- |
+| Unit | `tests/unit/` | One engine/content system at a time | Resource spend/refresh, processing, cost payment, zone moves, stat calculation, PRNG vectors, target legality, deck validation |
+| Integration | `tests/integration/` | Systems working together | Full turn sequence, processing → deployment, combat → destruction → triggers, Leader tax, Doctrine effects, Operations, elimination/team loss |
+| End-to-end | `tests/e2e/` | Complete matches/processes | Seeded 1v1/2v2/3v3/FFA matches, human-input script flows through UI boundary, multi-peer networking sessions |
+| Regression | `tests/regression/` | Previously discovered bugs/exploits | Named tests referencing issue id, minimal setup, expected result; never deleted |
+| Architecture | `tests/unit/architecture/` | Boundary enforcement | Core does not import UI/net; content schema checks; no global RNG in core |
+| Simulation smoke | `tools/` + sim runner | Batch behavior/performance | 100–500 seeded matches in PR/nightly, invariants and crash-free completion |
+| Balance analysis | `tools/sim.py`, reports | Statistical quality | Win rates, matchup matrix, card usage/contribution, game length |
+
+Test file naming: `*_test.gd` under the relevant `tests/` subfolder; test names describe behavior (`processing_dual_faction_card_requires_explicit_choice`), not implementation details.
+
+---
+
+## 3. Commands (target interface)
+
+Exact paths are confirmed in M1.
+
+```bash
+# Content and schema validation
+python tools/validate_content.py
+python tools/validate_content.py --fixtures   # includes expected-failure fixtures
+
+# Formatting / lint (gdtoolkit)
+gdformat --check src tests tools
+gdlint src tests tools
+
+# Headless unit + integration + regression + e2e-fast tests
+godot --headless --path . --script res://tests/run_tests.gd
+
+# Filtered run
+godot --headless --path . --script res://tests/run_tests.gd -- --filter combat
+
+# Seeded invariant fuzz / short random games
+godot --headless --path . --script res://tests/run_tests.gd -- --suite fuzz --games 200
+
+# Simulation batch (reproducible schedule)
+python tools/sim.py --config data/sim/standard-smoke.json --out reports/sim/smoke
+python tools/sim.py --config data/sim/standard-2000.json --jobs 4
+
+# One-command local gate
+python tools/ci.py
+```
+
+`GODOT_BIN` selects the Godot executable when it is not on `PATH`. Local tooling must work on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable.
+
+> Until M1 lands, none of these commands exist. They are the contract M1 implements and verifies.
+
+---
+
+## 4. Test runner contract
+
+- `tests/run_tests.gd` runs via `--headless --script`; no display required.
+- Exit code `0` only if every selected test passes; non-zero on failure or script error.
+- Output lists each test, failure reason, expected vs actual, and a summary (`N passed, M failed`).
+- Fixtures/builders produce deterministic states; tests may set seeds explicitly.
+- No rules test depends on scene nodes, input events, rendering, or real time.
+- A test may not silently skip; skipped/disabled tests are explicit and reported.
+
+### Test helpers to build early
+
+- `fixture.gd`: cards, units, Leaders, Doctrines, decks, zones, resources.
+- `match_driver.gd`: apply scripted actions, assert events, run bot matches.
+- `state_assertions.gd`: invariants, zone membership, life, resources.
+- `replay_assertions.gd`: canonical hash/event log equality.
+
+---
+
+## 5. Required coverage by milestone
+
+| Milestone | Minimum test requirement |
+| --- | --- |
+| M1 | Runner self-tests (pass, fail, exit codes, filtering), schema validator pass/fail fixtures, RNG stub reference vector, headless smoke |
+| M2 | Every rules section in `GAME_RULES.md` mapped to tests; deterministic replay; invariant fuzz; full-match completion in 1v1, 2v2/3v3, FFA; illegal-action rejection |
+| M3 | Alpha content validates; every alpha card has at least one rules/effect test; 1,000 seeded CPU-vs-CPU matches complete; UI smoke doesn't contain rules logic |
+| M4 | Every Leader, Doctrine, and card effect exercised by at least one test; deck validator matrix; all 20 ordered pairings legal; mono factions legal; content lint |
+| M5 | Bot hidden-info leak tests; simulation reproducibility; balance report snapshots; regression tests for degenerate strategies |
+| M6 | Multi-process peers: full match, invalid/stale/duplicate actions, simultaneous requests, payload hidden-info probes, reconnect, elimination, mixed CPU, all modes |
+| M7 | Full suite + multiplayer matrix + simulation report + export smoke + manual playtest checklist |
+
+---
+
+## 6. Fuzzing, invariants, and determinism
+
+### Invariant fuzzer
+
+A seeded driver chooses random legal actions (weighted toward progress: development, attacks, end phase) for N actions/games and checks after every action:
+
+- each card instance is in exactly one zone (or left play/token state) and belongs to the correct owner;
+- zone counts and deck/hand sizes remain consistent;
+- life is an integer, never goes below 0, defeated flags match elimination state;
+- resource available is between 0 and capacity; capacity is non-negative; spent resources total matches payments;
+- committed units cannot attack; summoning-sick units cannot attack; only ready units block;
+- no attacker targets a teammate; no eliminated player has pending decisions;
+- pending decision belongs to a living seat and matches phase/step;
+- game ends within a bounded turn/action cap, or is reported as a stall with replay data.
+
+### Determinism checks
+
+- Replaying the same seed + action list produces identical canonical event-log bytes and state hash.
+- Re-simulation in a fresh process produces the same result (guards against static state/autoload leakage).
+- PRNG unit tests use fixed reference vectors.
+- Cross-platform check: CI (Linux) and local Windows smoke run share replay fixtures.
+
+### Fuzz budgets
+
+- **Every PR:** 100–200 short seeded games / 1,000 actions quick mode (fast budget; tune so the gate stays under a few minutes).
+- **Nightly / milestone:** 2,000+ seeded games, deeper action budgets, all modes.
+- Any crash, invariant violation, or unmatched replay is a P1 bug and a permanent regression test.
+
+---
+
+## 7. Simulation and balance methodology
+
+### 7.1 Match scheduling
+
+- A schedule fixes mode, seat count/teams, bot policies per seat, deck/Leader/Doctrine assignments, and a seed range. The same config always yields the same games.
+- Use mirrored pods: for every matchup, play both seat orders (A vs B and B vs A), and balance first-player assignments across seeds.
+- Deck sampling: start with validated preset decks for every ordered pairing and mono faction; add generated legal decks only after the baseline is stable. Never compare factions using decks of obviously different quality without reporting it.
+- Bot pool: run a policy against itself for fair comparisons; use stronger bots for final conclusions and weaker bots as a sanity check. Report the policy used for every result.
+
+### 7.2 Metrics
+
+Per batch:
+
+- win rate by faction, coalition order, Leader, Doctrine, and seat/team;
+- pairwise matchup matrix with confidence intervals (Wilson or bootstrap as appropriate);
+- first-player win rate;
+- game length (turns, phases, wall-clock only for operations);
+- card metrics: games drawn/seen, played, processed, discarded; win rate when drawn/played; contribution relative to eligible deck baseline; high-synergy outliers;
+- resource curve: capacity by turn/faction, unspent resources, processing choices;
+- combat metrics: attacks declared, unblocked damage, blocks, units destroyed, Leader deployments/deaths/tax;
+- degenerate-state counters: stalls, infinite loops prevented, no-legal-action states, long turns, empty-deck outcomes, turn-count outliers.
+
+Card win-rate context matters: a card in a strong archetype can look strong. Reports show card metrics conditioned on deck/coalition and compared with similar-cost peers; the agent interprets before changing numbers.
+
+### 7.3 Proposed balance guardrails
+
+Calibrated in M5 before being enforced (P-12). Initial targets for comparable pods with the default bot:
+
+- faction win rates **45–55%** (95% CI should overlap the band for healthy factions);
+- no ordered coalition or matchup worse than **35–65%** in large batches;
+- first-player win rate **48–55%**;
+- typical game length roughly **8–14 turns** (tune for pacing, not a hard gate);
+- flag any card with extreme win contribution or play/win-rate skew for human review; thresholds depend on sample size.
+
+These guardrails flag investigation; they are not automatic hotfix triggers without checking sample size, deck quality, and bot quirks.
+
+### 7.4 Balance iteration protocol
+
+1. Reproduce the flagged result from stored config/seeds.
+2. Inspect replays and metrics; classify: card power, matchup rock-paper-scissors, bot artifact, deck construction, or rules bug.
+3. Make the smallest change that addresses the cause (cost, stats, effect, deck constraint, or bot heuristic if it is a bot artifact).
+4. Re-run the same baseline seeds plus a fresh set; compare before/after reports.
+5. Add/update tests for changed behavior and regression tests for discovered exploits.
+6. Record decision and evidence in `DECISIONS.md`/balance changelog.
+
+Never tune solely against a single bot or a single seed sample. If a change alters established faction identity rather than numbers, request designer input.
+
+---
+
+## 8. Multiplayer tests (M6)
+
+- **Local multi-process:** spawn a headless host and 2–3 headless clients over loopback; drive scripted intents; assert final states and events.
+- **Modes:** 1v1, 2v2, 3v3, 3–6 FFA; mixed human-input scripts, CPU seats, all team compositions.
+- **Authority:** out-of-turn actions, wrong-seat decisions, malformed payloads, duplicate `action_id`, stale actions after state change, modified cost/target values; all rejected with no state change.
+- **Simultaneous requests:** two clients submit conflicting legal actions for the same decision; exactly one succeeds; other sees a stable rejection and recovers.
+- **Hidden information:** inspect every serialized message/state sent to each client; assert no opponent hand identities, deck order, or face-down Operation identities. Test after events (draw, discard, reveal, elimination) that redaction stays correct.
+- **Disconnect/reconnect:** drop client during Development, during blocking, and during opponent's turn; reconnect within grace window; verify seat token, snapshot, and resumed play. After grace expiry verify forfeit/closure policy (U-08).
+- **Elimination:** active player eliminated mid-turn; all teammates eliminated; FFA player eliminated during own attack; disconnected eliminated player; turn skip.
+- **Tailscale manual checklist:** documented in `docs/MULTIPLAYER.md`; complete at least one real remote match and record outcome/logs.
+
+---
+
+## 9. CI quality gates
+
+| Gate | Trigger | Checks | Target time |
+| --- | --- | --- | --- |
+| G0 — Fast | every push/PR | content validator + expected-failure fixtures; gdformat --check; gdlint; headless unit/integration/regression tests; architecture tests | < 5 min |
+| G1 — Main | merge to main | G0 + determinism/replay checks + fuzz quick + e2e-fast + headless smoke | < 15 min |
+| G2 — Milestone | milestone PR/tag | Full test suite incl. multi-process net if M6+; seeded simulation smoke (hundreds/thousands of games); docs link/command check; acceptance checklist | hours/async acceptable |
+| G3 — Release candidate | release tag | G2 + full multiplayer matrix + standard-2000 simulation report + export smoke + manual playtest sign-off | manual + async |
+
+CI setup notes:
+
+- `.github/workflows/ci.yml` downloads/caches Godot **4.8 stable** (checksum pinned) and uses Python 3.13; installs gdtoolkit and jsonschema.
+- Coverage instrumentation is not a day-one requirement. Once the test suite is substantial (M2+), add line/branch coverage measurement for `src/core/` and `src/content/` if the tooling is reliable; set ratchets rather than arbitrary high thresholds. High-risk rules (resources, combat, elimination, hidden-info projection) must be directly asserted regardless of coverage numbers.
+- CI failures are actionable: the failing command and test name appear in the summary.
+
+---
+
+## 10. Regression and bug policy
+
+- Every rules bug or exploit gets a minimal regression test in `tests/regression/` with a comment/issue reference; it stays forever.
+- Replays attached to bug reports are added as fixtures where possible.
+- Flaky tests are P1: fix or explicitly quarantine with an owner and link; never silently retry a rules test.
+- Test-only cards belong in `tests/fixtures/` or a clearly marked test card set, never in the Gen 1 release set.
+- Do not weaken assertions or lower gates to make a change pass; fix the cause or record an explicit, designer-visible exception in `DECISIONS.md`.
+
+---
+
+## 11. Manual testing and playtests
+
+Automated tests cannot answer whether the game is fun. Milestone gates include short designer playtests:
+
+- **M3 Core Loop Review:** resource/processing interest, combat legibility, attack incentives, pacing.
+- **M4 faction reviews:** does each faction feel distinct? Does the ordered coalition matter? Are weaknesses real but not crippling?
+- **M6 multiplayer session:** Tailscale connection, hidden info from a player's perspective, reconnection UX, turn clarity up to six players.
+- **M7 new-player check:** can someone with only `README.md` launch, build a legal deck, and finish a match?
+
+Playtest notes are summarized in milestone reports with concrete follow-up items; unresolved items go to `DECISIONS.md`.

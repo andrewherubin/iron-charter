@@ -1,0 +1,131 @@
+# Iron Charter — Decision Register
+
+Status: living document, synchronized at every milestone.
+
+## Classification
+
+Use these labels consistently. Do not present a proposal as established.
+
+| Label | Meaning |
+| --- | --- |
+| **Established** | Explicitly agreed by the designer or fixed by the design handoff. |
+| **Implementation choice** | Technical decision the coding agent is authorized to make. Can be revisited by the agent with a documented reason. |
+| **Proposed** | Concrete default recommended by the agent, awaiting designer approval or playtest evidence. Safe to implement behind a flag/tunable where practical, but must remain labeled Proposed until accepted. |
+| **Unresolved** | A meaningful question that still needs a decision; blocking scope is noted. |
+
+---
+
+## 1. Naming
+
+**Iron Charter** was selected by the agent on 2026-12-24 under the designer's instruction to rename the project from *Metropolis*.
+
+- *Iron* signals the dark-industrial fantasy setting.
+- *Charter* signals organizations, institutions, authority, and the prize they contest.
+- It favors no faction and implies no canonical owner of the capital.
+- Working subtitle: **A Game of Contested Power**.
+- Alternatives considered and rejected: *Interregnum* (crowded title, obscure), *Writ & Ruin* (evocative but less clear about industry and organizations), *The Vacant Seat* (generic), *Charterfall* (existing uses).
+
+Classification: **Implementation choice** for repo/title bootstrap, provisional until the designer confirms public branding (U-01).
+
+---
+
+## 2. Established decisions (from the design handoff)
+
+| ID | Decision |
+| --- | --- |
+| E-01 | Gameplay comes first. Factions and lore support gameplay and do not constrain mechanics for realism. |
+| E-02 | Setting: dark industrial fantasy with prominent, varied magic and coexisting species. Factions are institutional, not racial. |
+| E-03 | Generations group card releases and define legality. Old cards stay playable in their own formats; Generations are not chronological. |
+| E-04 | Distinguish faction archetype, faction incarnation, Generation, and card. Do not build future Generations now. |
+| E-05 | First Generation contains five factions: Industry, Military, Commerce, Government, Underworld. |
+| E-06 | All factions must be competitively viable, share foundational rules, have multiple viable strategies, meaningful weaknesses, and coalition value. No faction exclusively owns basic actions. |
+| E-07 | Each faction has multiple Doctrines. A Doctrine combines a persistent strategic effect and a meaningful activated ability with costs/restrictions. Doctrines belong to the primary faction. |
+| E-08 | Doctrine and Leader are separate concepts; the Leader belongs to the primary faction. |
+| E-09 | Decks may be mono-faction or ordered two-faction coalitions. Maximum two factions. Order matters. Primary identity remains dominant. Leader is primary-only; senior roles are primarily primary; dual-faction cards represent integration and are optional. |
+| E-10 | Every faction must offer something valuable to every other and gain something from every other. The 20 ordered pairings listed in the handoff are the thematic foundation. |
+| E-11 | Card layers represent organizational operations (Leader, Doctrine, personnel, infrastructure, directives, operations). Working names may be improved. |
+| E-12 | Operations (pre-invested effects that trigger later) are preferred over excessive instant-speed interaction. Exact rules were left open. |
+| E-13 | Processing: process a creature from hand to generate a persistent resource; the card enters a Processing Zone, is no longer deployable, and is not destroyed (no death triggers). Resources are faction-colored. Several details were left open. |
+| E-14 | Defeat is based on life. Leaders are deployable; redeploying a destroyed Leader uses an incremental tax. Unit damage clears rather than persisting indefinitely. In multiplayer, each attacking unit independently selects an opposing player. |
+| E-15 | Victory: FFA last survivor wins; a team loses when all its players are eliminated. Each player has independent life. Details finalized in prototype. |
+| E-16 | Multiplayer must support 1v1, 2v2, 3v3, FFA, up to six players, and any mix of humans/CPU. Each player independently owns all game components. Team identity is separate from player identity. |
+| E-17 | Turns are sequential; alternating seating is suggested (A-B-A-B; A-B-C-A-B-C); eliminated players are skipped. Teammates cannot attack each other. In FFA any other living player can be targeted. The targeted player assigns blockers. Teammates do not block for each other unless a card permits it. |
+| E-18 | Elimination removes a player's battlefield cards, Operations, Leader/Doctrine functions, resources, hand, deck, and discard from active play. Assets are not transferred. Surrender behavior is open. |
+| E-19 | Every card effect declares machine-readable target scope; global effects are balanced with player count. |
+| E-20 | CPU players use the same legal-action interface and rules engine as humans, with no separate rules and no hidden information. Headless simulation is required. |
+| E-21 | Godot 4.x, typed GDScript preferred. Separate core rules, cards, factions/doctrines, deckbuilding, AI, networking, presentation, and testing. Core rules must not depend on UI nodes. |
+| E-22 | Data-driven cards/factions/Doctrines/Generations with a consistent schema and a controlled, composable effect system. Avoid a general-purpose scripting language unless necessary. |
+| E-23 | Determinism where practical: initial state + actions + seed must reproduce outcomes. |
+| E-24 | Host-authoritative networking: host validates and resolves actions; clients submit intents. No second rules implementation, no trusted clients, no hidden-information leaks. Tailscale is connectivity only, not the authority layer. LAN/direct IP must remain configurable. |
+| E-25 | Testing is foundational: unit, integration, end-to-end, regression, and simulation tests; CI quality gates; testability without UI. |
+| E-26 | Documentation set must stay synchronized with implementation. |
+| E-27 | Non-goals for the first slice: roguelike campaign, elaborate narrative, extra full Generations, monetization, trading, ranked matchmaking, public server infrastructure, elaborate lore databases, unnecessary visual effects, complex systems without demonstrated need. |
+
+---
+
+## 3. Implementation choices (agent-authorized)
+
+| ID | Choice | Rationale / revisit condition |
+| --- | --- | --- |
+| I-01 | Working title **Iron Charter**. | See §1. Revisit only if designer rejects before public branding. |
+| I-02 | Engine: **Godot 4.8 stable**, typed GDScript only unless profiling justifies otherwise. | Stable version available locally; matches handoff preference. |
+| I-03 | New private repository `andrewherubin/iron-charter`; old `Metropolis` repository is untouched. | Active GitHub account is `andrewherubin`; private matches existing projects. |
+| I-04 | Root-level Godot project (`project.godot` at repo root) with `src/`, `data/`, `tests/`, `tools/`, `docs/`. | Short headless commands, clear library boundaries. |
+| I-05 | Content stored as JSON validated by JSON Schema; runtime loads into typed GDScript definitions; effects use a closed registry of parameterized effect handlers. | Diffable, tool-friendly, language-neutral for Python sim/report tooling; avoids per-card code. |
+| I-06 | Core engine uses `RefCounted` classes only; no `Node`, scene tree, autoload, input, transport, or UI imports. | Headless tests and deterministic simulation. |
+| I-07 | In-repo headless GDScript test runner (`tests/run_tests.gd`), non-zero exit on failure, optional filters. | Zero addon dependency; full control over exit codes and CI. Can swap to GUT if maintenance cost grows. |
+| I-08 | Tooling in Python 3.13 (`tools/`), orchestrated for local and CI use; Godot pinned to 4.8 stable in CI. | Content validation, report aggregation, environment-agnostic commands. |
+| I-09 | Actions are serializable commands `{action_id, actor, type, payload}`; the engine returns `{events, error?}` and mutates state only after validation. State snapshots and event logs support replay/hash checks. | One interface for tests, AI, UI, simulation, and networking. |
+| I-10 | Hidden-information control is a projection layer over a full state snapshot; the same `PlayerView` redaction serves AI and network clients. | One audited boundary instead of scattered checks. |
+| I-11 | Networking transport is ENet over UDP (Godot multiplayer facilities) behind a transport adapter; default port documented when implemented. | Standard, free, works over LAN/Tailscale. |
+| I-12 | Simulation results are JSONL per game plus aggregated JSON/Markdown/CSV reports; schedules are seed-derived and reproducible. | Deterministic analysis and CI-smokeable. |
+| I-13 | Each milestone closes with a report, docs sync, and a tagged commit; PRs use the gates in `TESTING.md`. | Traceability and review. |
+
+---
+
+## 4. Proposals awaiting approval or playtest
+
+Implemented proposals must remain easy to change. "Review by" is the latest milestone gate at which the designer must accept, reject, or defer.
+
+| ID | Proposal | Review by | Reference |
+| --- | --- | --- | --- |
+| P-01 | Resources: per-faction capacity/available; start with 1 primary; refresh at Start; no carry-over; costs are generic + colored pips; Processing once per turn; processed cards face-up and public; dual-faction processed card adds 1 capacity of one chosen faction. | Rules Review 1 (M2) | `GAME_RULES.md` §3 |
+| P-02 | Card types: Leader, Unit, Infrastructure, Directive, Operation. No separate instant-like "Order" type in the baseline. | Rules Review 1 | §4.2–4.3 |
+| P-03 | Deck construction: 40 cards, max 3 copies, primary-only ≥ 20, secondary-only ≤ 12, dual-faction ≤ 8, 1 primary Leader and 1 primary Doctrine outside the deck. | Rules Review 1 / M4 | §2 |
+| P-04 | Defaults: 30 life, 5-card opening hand, no mulligan in first prototype, first player skips their first draw. | M3 Core Loop Review | §1–2 |
+| P-05 | Timing: no stack or general priority passes; active player takes Development actions; out-of-turn decisions only in declared windows; trigger batch order is active player then turn order. | Rules Review 1 | §5 |
+| P-06 | Combat: attacking and blocking both commit; summoning sickness prevents attacking and commit abilities but not blocking; unlimited blockers per attacker, each blocker blocks one attacker; attacker orders blockers and assigns lethal-first damage; all combat damage simultaneous; damage clears at End. | Rules Review 1 | §6 |
+| P-07 | Leader redeployment: any destruction or sacrifice sends the Leader to the Leader Zone and adds +1 generic tax for the rest of the game; deployed Leaders are units in combat; destroying one is not an automatic loss. | Rules Review 1 | §7 |
+| P-08 | Doctrine: persistent effect always on + one activated ability per turn during own Development; Leader and Doctrine chosen independently from the same primary faction. | Rules Review 1 | §8; U-03 |
+| P-09 | Operations: set face-down in own Development; trigger later in defined windows; optional/automatic per card text; go to discard after resolving; no peeking. | M2/M3 playtest | §9 |
+| P-10 | Elimination: checked after each resolution checkpoint; empty-deck draw causes elimination; simultaneous total elimination is a draw. | Rules Review 1 | §1 |
+| P-11 | Gen 1 vertical-slice content targets: 150 cards including 10 Leaders; 15 Doctrines (3/faction); 20-card ordered-coalition cycle (one per ordered pairing) plus approximately 10 shared dual-faction cards; about 20 mono cards per faction. | Start of M4 | `IMPLEMENTATION_PLAN.md` M4 |
+| P-12 | Balance guardrails: comparable-pod faction win rates 45–55%; no matchup worse than 35–65%; first-player win rate 48–55%; flag cards dominating eligible decks. Final thresholds calibrated in M5. | Start of M5 | `TESTING.md` §6 |
+| P-13 | Alpha AI default: one heuristic policy with no hidden information, plus RandomLegal baseline. Additional tiers/difficulty UI are after the vertical slice. | M5 | `IMPLEMENTATION_PLAN.md` M5 |
+
+---
+
+## 5. Unresolved questions
+
+| ID | Question | Why it matters | Recommendation / temporary assumption | Needed by |
+| --- | --- | --- | --- | --- |
+| U-01 | Confirm public title/brand, repo visibility, and license. | Public release/legal. | Keep repo private, title provisional, no license file yet. | Before public release |
+| U-02 | Rules Review 1: accept/reject/defer P-01 through P-10. | Blocks normative rules and engine implementation. | Use `GAME_RULES.md` v0.1 as the temporary baseline; keep tunables centralized. | Start of M2 |
+| U-03 | Are Leader and Doctrine freely combinable, or are some pairings linked/restricted? | Affects pre-match choices, content volume, and balance matrix. | Fully independent within primary faction for Gen 1; test in M4. | Start of M4 |
+| U-04 | Approve or adjust content targets in P-11 and the ordered-coalition card approach. | Sets M4 scope and card design workload. | Accept P-11 as written; adjust after first simulation sweep. | Start of M4 |
+| U-05 | How complex should Operations be (trigger windows, optional vs automatic, face-down information)? | Interactivity, UI, hidden-info handling, and timing complexity. | Implement P-09 baseline with a small set of trigger windows; test in M3 before scaling. | M2/M3 |
+| U-06 | Final opening/life/mulligan/deck limits and whether blockers should commit. | Fun, pacing, first-player advantage. | Use P-03/P-04/P-06 defaults through M3; decide at Core Loop Review with playtest notes. | M3 exit |
+| U-07 | Balance targets and what counts as "viable." | Defines when M5 and M7 are done. | Adopt P-12 provisionally, calibrate after baseline data. | Start of M5 |
+| U-08 | Surrender/forfeit semantics and disconnect/reconnect timeout policy in multiplayer. | Multiplayer fairness and UX. | Forfeit = concede immediately; disconnect gives a documented grace period (e.g., 3 minutes) then auto-forfeit; reconnect via seat token before that. Final values in M6. | M6 |
+| U-09 | How many AI difficulty levels and which are exposed in the vertical slice. | UI scope and testing. | One default heuristic CPU + RandomLegal for tests in the slice; no difficulty picker. | M5/M7 |
+| U-10 | Art direction, final names, content boundaries, and how much lore text ships. | Presentation scope and time. | Text-first UI with placeholder art; agent drafts names/lore; designer reviews at content freeze. | M7 |
+| U-11 | Will a future Generation need Order/instant-speed cards or a stack? | Rules extensibility. | Defer; Operations cover reactive play in Gen 1. | Post-slice |
+| U-12 | Is rarity/collection metadata required for the slice? | Schema and UI scope. | Omit from runtime; optional metadata field may exist but is unused. | M4 |
+
+---
+
+## 6. Change log
+
+| Date | Change |
+| --- | --- |
+| 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. |

@@ -1,0 +1,36 @@
+# Godot editor/import cache
+.godot/
+*.translation
+
+# Builds and exports
+build/
+export/
+*.exe
+*.pck
+*.zip
+
+# Generated reports, coverage, and local simulation output
+reports/
+coverage/
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Environment and local tooling
+.env
+.env.*
+*.local
+.godot-version
+
+# OS/editor noise
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.example.json

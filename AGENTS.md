@@ -1,0 +1,64 @@
+# Agent Instructions — Iron Charter
+
+You are working on **Iron Charter**, a dark-industrial strategy card game about competing organizations contesting a capital. Read this file, `README.md`, `IMPLEMENTATION_PLAN.md`, `DECISIONS.md`, and the relevant design/rules sections before changing code.
+
+## Design authority
+
+- The human designer owns the vision, core mechanics, faction identities, strategic constraints, and major gameplay decisions.
+- The coding agent owns implementation, individual card design and numbers, initial card pools, AI, simulations, balance iteration, tests, and reasonable technical decisions.
+- Gameplay comes first. Do not constrain a faction's mechanics to match real-world institutional stereotypes.
+- Never present a **Proposed** or **Unresolved** item as **Established**. Use the classifications in `DECISIONS.md` consistently.
+- When a gameplay decision is unresolved: identify it, explain why it matters, recommend an approach, document the temporary assumption, and keep it configurable/replaceable where practical. Flag designer input needed at milestone gates.
+- Do not silently redefine established design principles.
+
+## Current stage
+
+Stage 0 (planning) until Milestone 1 lands. Do not jump ahead to generating a full card pool or polished UI. Follow the milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
+
+## Non-negotiable technical rules
+
+- Engine: Godot 4.8 stable, typed GDScript unless a documented technical reason justifies otherwise.
+- `src/core/` must stay headless, deterministic, and independent of UI/scenes/networking/AI. No scene-node or autoload dependencies in core rules.
+- All state changes go through the validated action protocol. Humans, CPU, simulation, and network clients use the same interface.
+- AI receives only `PlayerView`/legal actions, never full state or hidden information. Same for network clients.
+- All game randomness uses the engine PRNG seeded from the match seed. No unseeded `randi()`, `Array.shuffle()`, time, or frame-based rules.
+- Cards, factions, Leaders, Doctrines, Generations, and formats are data validated by schemas and the content compiler. Effects use the closed, composable effect vocabulary; no arbitrary per-card code or general-purpose scripting language without explicit justification and review.
+- The host is authoritative in multiplayer. Clients submit intents only. Never send hidden information to unauthorized clients.
+- Rules exist once. Do not implement parallel rules in UI, AI, networking, or simulation code.
+- Update `GAME_RULES.md`, `DECISIONS.md`, schemas, and tests whenever behavior or a rule changes. Documentation must match the implementation.
+
+## Testing requirements
+
+- Every new feature or bug fix needs deterministic headless tests. Rules tests must not rely on UI, animations, frame timing, or real time.
+- Every engine rule section, card effect, Leader, Doctrine, and deck-validation rule must be exercised by tests.
+- Run the full local gate before calling work complete: content validation, format/lint check, headless tests, and the current milestone's required suites (see `TESTING.md`).
+- Never weaken assertions or lower quality gates to make a change pass. If a gate is genuinely wrong, document the reason and get designer-visible agreement.
+- Every discovered rules bug or exploit gets a permanent regression test.
+- Report pass/fail counts, exact commands, assumptions, and what remains incomplete.
+
+## Content rules
+
+- Preserve the distinction between **Established**, **Proposed**, **Unresolved**, and **Implementation choice** in docs and comments.
+- Generation 1 is the only Generation in scope. Do not build campaigns, extra Generations, monetization, matchmaking infrastructure, or other non-goals.
+- Faction parity matters: all five factions need viable strategies, real weaknesses, and coalition value. Species are secondary to faction identity.
+- Card effects must declare machine-readable target scopes. Global effects must state per-player vs per-permanent behavior and be evaluated with player count.
+- Dual-faction cards represent integration and are optional; Leader and Doctrine are primary-faction only; primary identity stays dominant.
+- Do not invent canonical ownership of the capital.
+
+## Working style
+
+- Make focused changes that match surrounding patterns. Prefer dedicated file/edit tools over shell text manipulation.
+- Do not commit generated artifacts (reports, caches, builds) unless explicitly requested. Keep secrets and local tool paths out of the repo.
+- Keep commits coherent and descriptive. Do not rewrite or force-push shared history.
+- At each milestone, report: implemented, decisions made, assumptions used, tests added, pass/fail results, what remains incomplete, and what needs designer input.
+- If a task is ambiguous, choose the smallest reversible step consistent with the plan, label assumptions, and surface the question rather than inventing new foundational rules.
+
+## Useful references
+
+- `IMPLEMENTATION_PLAN.md` — milestones, acceptance criteria, estimates, risks
+- `GAME_DESIGN.md` — canonical design summary
+- `GAME_RULES.md` — proposed normative rules
+- `ARCHITECTURE.md` — system boundaries and technical approach
+- `TESTING.md` — test layers, commands, gates, simulation method
+- `DECISIONS.md` — decision register and open questions
+- `docs/design-brief.md` — original handoff
