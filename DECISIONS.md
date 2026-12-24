@@ -140,4 +140,10 @@ Implemented proposals must remain easy to change. "Review by" is the latest mile
 | Date | Change |
 | --- | --- |
 | 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. Repository made public; PR approval and required-check governance recorded. M1 RNG, schema draft, test-runner, validator, and CI choices recorded (I-14–I-17). U-01 narrowed to title branding and license. |
-| 2026-12-24 | Designer clarified that the repo is solely in `andrewherubin`'s account and directed the agent to push directly on their behalf. Removed the external collaborator/code-owner review gate, retained deletion/force-push protection on `main`, and kept the local and CI `quality-gate` checks. |
+| 2026-12-24 | Designer clarified that the repo is solely in `andrewherubin`'s account and directed the agent to push directly on their behalf. Removed the external collaborator/code-owner review gate, retained deletion/force-push protection on `main`, and kept the local and CI `quality-gate` checks. |\n| 2026-12-25 | Rules Review 1 approved: accept P-01 through P-10 as written; adopt **2 colorless** as the default Leader redeployment tax (instead of 1 generic).</parameter>
+</function>
+</tool_call>
+<tool_call>
+<function=edit>
+<parameter=path>
+C:\Users\Andrew\iron-charter\GAME_RULES.md
