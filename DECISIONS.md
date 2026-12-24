@@ -63,9 +63,9 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 
 ### Repository governance (designer-directed, 2026-12-24)
 
-- The GitHub repository `andrewherubin/iron-charter` is **public**.
-- Changes land through pull requests. Pull requests require approval from a code owner (PR authors cannot approve their own PR), resolved review conversations, and all configured checks passing before merge.
-- Agents must not self-approve, bypass, or disable these protections.
+- The GitHub repository `andrewherubin/iron-charter` is **public** and owned solely by the designer's `andrewherubin` account. The agent commits and pushes directly on the designer's behalf; no external collaborator, second reviewer, or code-owner approval gate is required unless the designer requests one.
+- `main` is protected against deletion and force-pushes. The `quality-gate` CI workflow runs on pushes to `main` and on pull requests, and must pass; run `python tools/ci.py` locally before pushing.
+- Pull requests are optional for larger/riskier changes. When used, all configured checks must pass before merge.
 - Public visibility is settled; title branding and license remain open in U-01. No `LICENSE` file is added without designer confirmation.
 
 ---
@@ -76,7 +76,7 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 | --- | --- | --- |
 | I-01 | Working title **Iron Charter**. | See §1. Revisit only if designer rejects before public branding. |
 | I-02 | Engine: **Godot 4.8 stable**, typed GDScript only unless profiling justifies otherwise. | Stable version available locally; matches handoff preference. |
-| I-03 | Public repository `andrewherubin/iron-charter`; old `Metropolis` repository is untouched; `main` protected by PR approval, code-owner review, resolved conversations, and required `quality-gate` check. | Designer-directed repository governance; public visibility chosen 2026-12-24. |
+| I-03 | Public repository `andrewherubin/iron-charter`; old `Metropolis` repository is untouched; the agent pushes directly on the owner's behalf; `main` is protected against deletion and force-pushes, with `quality-gate` CI kept green. | Designer-directed repository governance; public visibility and direct agent push authorized 2026-12-24. |
 | I-04 | Root-level Godot project (`project.godot` at repo root) with `src/`, `data/`, `tests/`, `tools/`, `docs/`. | Short headless commands, clear library boundaries. |
 | I-05 | Content stored as JSON validated by JSON Schema; runtime loads into typed GDScript definitions; effects use a closed registry of parameterized effect handlers. | Diffable, tool-friendly, language-neutral for Python sim/report tooling; avoids per-card code. |
 | I-06 | Core engine uses `RefCounted` classes only; no `Node`, scene tree, autoload, input, transport, or UI imports. | Headless tests and deterministic simulation. |
@@ -90,7 +90,7 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 | I-14 | Deterministic RNG (`src/core/rng.gd`): xoshiro128** with SplitMix32 seeding, masked 32-bit arithmetic, rejection sampling for bounded integers, Fisher-Yates shuffle, serializable 4-word state, fixed reference-vector tests. | Portable deterministic PRNG without relying on engine/global RNG or 64-bit overflow. Revisit only if statistical or performance evidence requires it. |
 | I-15 | Content schema draft v0 uses JSON Schema draft 2020-12 (`data/schemas/`), generation content under `data/generations/gen-01/`, formats under `data/formats/`, decks under `data/decks/`; Python validator `tools/validate_content.py` with pass/fail fixtures. | Language-neutral, diffable content; schema draft is intentionally revisable until alpha freeze in M3. |
 | I-16 | In-repo headless GDScript runner prints `SUMMARY passed= failed= total= files=`, captures engine errors during tests, fails zero-assertion tests, and returns exit codes 0/1/2; Python tests use stdlib `unittest`. | Zero addon dependency for Godot; prevents empty/aborted tests from passing; stdlib tests avoid extra Python dependencies. |
-| I-17 | Single local/CI quality gate `python tools/ci.py`: validator + fixtures, Python tests, gdformat, gdlint, headless import, headless Godot tests, smoke; GitHub Actions job `quality-gate` on Python 3.13 with pinned Godot 4.8 stable (SHA-512 verified Linux archive). | One reproducible command locally and in CI; check name stable for branch protection. |
+| I-17 | Single local/CI quality gate `python tools/ci.py`: validator + fixtures, Python tests, gdformat, gdlint, headless import, headless Godot tests, smoke; GitHub Actions job `quality-gate` on Python 3.13 with pinned Godot 4.8 stable (SHA-512 verified Linux archive). | One reproducible command locally and in CI; stable check name for CI status reporting. |
 
 ---
 
@@ -140,3 +140,4 @@ Implemented proposals must remain easy to change. "Review by" is the latest mile
 | Date | Change |
 | --- | --- |
 | 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. Repository made public; PR approval and required-check governance recorded. M1 RNG, schema draft, test-runner, validator, and CI choices recorded (I-14–I-17). U-01 narrowed to title branding and license. |
+| 2026-12-24 | Designer clarified that the repo is solely in `andrewherubin`'s account and directed the agent to push directly on their behalf. Removed the external collaborator/code-owner review gate, retained deletion/force-push protection on `main`, and kept the local and CI `quality-gate` checks. |

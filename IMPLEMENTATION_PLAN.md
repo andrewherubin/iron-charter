@@ -1,6 +1,6 @@
 # Iron Charter — Implementation Plan
 
-Status: **Milestone 1 foundation implemented** (2026-12-24); Milestone 2 starts with Rules Review 1.
+Status: **Milestone 1 foundation complete** (2026-12-24); Milestone 2 starts with Rules Review 1.
 Owner: Andrew Herubin (designer) + coding agent
 Target engine: Godot 4.8 stable, typed GDScript
 Repository: `andrewherubin/iron-charter` (public)
@@ -173,7 +173,7 @@ Core engineering rules:
 
 **Designer input needed:** none blocking. Repository is public by designer decision; confirm title branding and license (U-01) before any release.
 
-**Status (2026-12-24):** Implemented on `m1/foundation`; verified locally with `python tools/ci.py` and by the PR `quality-gate` check. Awaiting code-owner approval and merge.
+**Status (2026-12-24):** Complete on `main`; verified locally with `python tools/ci.py` and by the `quality-gate` CI check.
 
 ---
 
@@ -395,13 +395,12 @@ Details and commands are in [`TESTING.md`](TESTING.md).
 
 ## 7. Immediate backlog (next 12 work items)
 
-1. Designer reviews and approves the M1 pull request (required `quality-gate` check plus code-owner approval).
-2. **Rules Review 1**: resolve or accept/reject/defer P-01 through P-10 and U-02 (`DECISIONS.md`, `GAME_RULES.md`). *(M2 entry)*
-3. M2.1 - promote accepted proposals into `GAME_RULES.md` v0.1 and build the rules-to-tests traceability list.
-4. M2.2-M2.3 - state model, zones, action protocol, event log.
-5. M2.4-M2.5 - seeded RNG integration, replay format, resources, processing.
-6. M2.6-M2.8 - turn machine, effects, combat.
-7. M2.9-M2.13 - Doctrines, Operations, victory/elimination, legal-action generator, fuzz, rules suites, golden replays.
+1. **Rules Review 1**: resolve or accept/reject/defer P-01 through P-10 and U-02 (`DECISIONS.md`, `GAME_RULES.md`). *(M2 entry)*
+2. M2.1 - promote accepted proposals into `GAME_RULES.md` v0.1 and build the rules-to-tests traceability list.
+3. M2.2-M2.3 - state model, zones, action protocol, event log.
+4. M2.4-M2.5 - seeded RNG integration, replay format, resources, processing.
+5. M2.6-M2.8 - turn machine, effects, combat.
+6. M2.9-M2.13 - Doctrines, Operations, victory/elimination, legal-action generator, fuzz, rules suites, golden replays.
 
 *(Optional: create a GitHub project board with M1/M2 work packages.)*
 

@@ -39,7 +39,7 @@ Run `python tools/ci.py` to confirm the setup.
 
 1. Read `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, and the relevant sections of `GAME_RULES.md` / `DECISIONS.md`.
 2. Pick the next unblocked milestone work package, or a clearly scoped bug fix.
-3. Create a feature branch. Do not commit directly to `main`.
+3. Make the change on `main` or, for larger/riskier work, on a feature branch with a pull request.
 4. Make the smallest coherent change. Prefer data/schema changes over new special-case code.
 5. Add or update deterministic headless tests for every behavior change.
 6. Update documentation:
@@ -48,14 +48,14 @@ Run `python tools/ci.py` to confirm the setup.
    - commands/test process → `TESTING.md`
    - milestone status → milestone report / plan notes
 7. Run the local quality gate (see below).
-8. Commit with a clear message and open a PR. PRs state what changed, why, and how it was verified.
+8. Commit with a clear message and push to `main` (directly on the repo owner's behalf) or open a PR for larger changes. PRs state what changed, why, and how it was verified.
 
-### Review and merge requirements
+### Checks and merge requirements
 
-- Every pull request requires an approving review from a code owner listed in `.github/CODEOWNERS`. The PR author cannot approve their own PR.
-- All review conversations must be resolved.
-- The `quality-gate` check must pass. Do not merge with failing or skipped required checks, and do not bypass repository rules.
-- The designer owns final approval; agents must not self-approve or bypass these protections.
+- Run `python tools/ci.py` locally before pushing or merging.
+- Keep the `quality-gate` CI check green on `main` and on pull requests. Do not merge or push with failing checks.
+- The repository is maintained directly by the repo owner/agent on the designer's behalf. No external reviewer or code-owner approval is required unless the designer requests one.
+- Never force-push `main` or bypass branch protection.
 
 ## Local quality gate
 

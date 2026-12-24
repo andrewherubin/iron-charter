@@ -228,7 +228,7 @@ Current checks in `quality-gate`:
 - headless Godot test suite (unit and runner CLI integration tests, including pass/fail/exit-code/filter behavior);
 - headless smoke check (no autoloads, RNG reference vectors, boot scene instantiation).
 
-Required check name for branch protection/rulesets: `quality-gate`.
+CI check context name: `quality-gate`. Keep this check green on `main` after every direct push and on every pull request.
 
 Not yet in the workflow (arrive with later milestones): architecture import tests, determinism/replay checks, fuzz, simulation, and docs link checks.
 

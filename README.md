@@ -6,7 +6,7 @@
 
 ## Status
 
-**Milestone 1 — Project foundation implemented.** The repository now contains the Godot 4.8 project skeleton, a headless GDScript test runner, deterministic RNG service, JSON Schema content draft, validator, schema fixtures, and CI quality gate. Gameplay rules and the match engine begin in Milestone 2, after Rules Review 1.
+**Milestone 1 — Project foundation complete.** The repository now contains the Godot 4.8 project skeleton, a headless GDScript test runner, deterministic RNG service, JSON Schema content draft, validator, schema fixtures, and CI quality gate. Gameplay rules and the match engine begin in Milestone 2, after Rules Review 1.
 
 - Working title: **Iron Charter** (selected by the agent under delegated naming authority; provisional until public branding).
 - Engine: **Godot 4.8 stable**, typed GDScript, headless-first rules engine.
@@ -69,9 +69,8 @@ Build the deterministic headless rules engine and its automated test suite first
 
 ## Next steps
 
-1. Review and approve the Milestone 1 pull request (required checks plus code-owner approval).
-2. Hold **Rules Review 1** on proposals P-01 through P-10 in [`DECISIONS.md`](DECISIONS.md) / [`GAME_RULES.md`](GAME_RULES.md).
-3. Begin Milestone 2: deterministic state model, action protocol, event log, and replay format.
+1. Hold **Rules Review 1** on proposals P-01 through P-10 in [`DECISIONS.md`](DECISIONS.md) / [`GAME_RULES.md`](GAME_RULES.md).
+2. Begin Milestone 2: deterministic state model, action protocol, event log, and replay format.
 
 ## Not in scope for the first vertical slice
 
