@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "gen-01",
+  "name": "Generation 01",
+  "description": "Invalid fixture: duplicate faction in the manifest.",
+  "factions": [
+    "industry",
+    "industry"
+  ],
+  "status": "draft",
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

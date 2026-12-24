@@ -1,0 +1,57 @@
+[
+  {
+    "schema_version": 1,
+    "id": "industry",
+    "name": "Industry",
+    "generation": "gen-01",
+    "description": "The productive engine of society: manufacturing, labor organization, engineering, and scaling capacity into advantage.",
+    "resource_name": "Industry",
+    "tags": [
+      "faction"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "military",
+    "name": "Military",
+    "generation": "gen-01",
+    "description": "Organized force as an institution: command, coordination, discipline, force projection, and security.",
+    "resource_name": "Military",
+    "tags": [
+      "faction"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "commerce",
+    "name": "Commerce",
+    "generation": "gen-01",
+    "description": "Exchange and economic relationships: capital, investment, contracts, trade, and financial leverage.",
+    "resource_name": "Commerce",
+    "tags": [
+      "faction"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "government",
+    "name": "Government",
+    "generation": "gen-01",
+    "description": "Institutional authority: administration, legitimacy, law, regulation, taxation, and public infrastructure.",
+    "resource_name": "Government",
+    "tags": [
+      "faction"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "underworld",
+    "name": "Underworld",
+    "generation": "gen-01",
+    "description": "Illicit networks and unofficial power: information, deception, infiltration, smuggling, and unconventional access.",
+    "resource_name": "Underworld",
+    "tags": [
+      "faction"
+    ]
+  }
+]

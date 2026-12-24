@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "ind_worker",
+  "name": "Foundry Worker",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 1,
+    "pips": {
+      "industry": 1
+    }
+  },
+  "stats": null,
+  "rules_text": "",
+  "abilities": [],
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

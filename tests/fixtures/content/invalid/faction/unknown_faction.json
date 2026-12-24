@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "agriculture",
+  "name": "Agriculture",
+  "generation": "gen-01",
+  "description": "Invalid fixture: not one of the five faction ids.",
+  "resource_name": "Agriculture",
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

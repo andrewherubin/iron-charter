@@ -1,6 +1,6 @@
 # Iron Charter — Testing and Simulation
 
-Status: **Strategy and planned commands.** The repository is at Stage 0 and has no game code or tests yet. Commands below become normative as the corresponding milestone lands.
+Status: **Verified for Milestone 1.** Commands in §3.1 are implemented and run locally and in CI. Later-milestone commands are explicitly marked planned.
 
 ---
 
@@ -32,50 +32,71 @@ Test file naming: `*_test.gd` under the relevant `tests/` subfolder; test names 
 
 ---
 
-## 3. Commands (target interface)
+## 3. Commands
 
-Exact paths are confirmed in M1.
+### 3.1 Available now (verified in M1)
+
+Run from the repository root with the virtual environment active. Set `GODOT_BIN` when Godot 4.8 is not on `PATH` (see `CONTRIBUTING.md`).
 
 ```bash
-# Content and schema validation
+# Content validation (current data)
 python tools/validate_content.py
-python tools/validate_content.py --fixtures   # includes expected-failure fixtures
 
-# Formatting / lint (gdtoolkit)
+# Includes expected-failure schema fixtures
+python tools/validate_content.py --fixtures
+
+# Python validator tests (stdlib unittest)
+python -m unittest discover -s tools/tests -v
+
+# Formatting / lint (gdtoolkit 4.8.0; configs in .gdformatrc and .gdlintrc)
 gdformat --check src tests tools
 gdlint src tests tools
 
-# Headless unit + integration + regression + e2e-fast tests
+# Headless import and Godot test suite
+godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 
-# Filtered run
-godot --headless --path . --script res://tests/run_tests.gd -- --filter combat
+# Filtered run (case-insensitive substring of test path + method)
+godot --headless --path . --script res://tests/run_tests.gd -- --filter rng
 
-# Seeded invariant fuzz / short random games
-godot --headless --path . --script res://tests/run_tests.gd -- --suite fuzz --games 200
+# Run one fixture directory (used by the runner self-tests)
+godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests/fixtures/runner/pass
 
-# Simulation batch (reproducible schedule)
-python tools/sim.py --config data/sim/standard-smoke.json --out reports/sim/smoke
-python tools/sim.py --config data/sim/standard-2000.json --jobs 4
+# Headless smoke check (no autoloads, RNG vectors, boot scene instantiation)
+godot --headless --path . --script res://tools/ci_smoke.gd
 
-# One-command local gate
+# One-command local quality gate (runs all gates above in order)
 python tools/ci.py
 ```
 
-`GODOT_BIN` selects the Godot executable when it is not on `PATH`. Local tooling must work on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable.
+`tools/ci.py` requires Godot 4.8 (`GODOT_BIN`, or `godot`/`godot4` on `PATH`) and resolves `gdformat`/`gdlint` from the running Python environment first, then `PATH`. Local tooling works on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable with a verified Linux archive checksum.
 
-> Until M1 lands, none of these commands exist. They are the contract M1 implements and verifies.
+### 3.2 Planned (not yet available)
+
+These target commands arrive with later milestones and are listed so docs and tests evolve toward one interface:
+
+```bash
+# Planned M2: seeded invariant fuzz / short random games
+godot --headless --path . --script res://tests/run_tests.gd -- --suite fuzz --games 200
+
+# Planned M5: simulation batches (reproducible schedule)
+python tools/sim.py --config data/sim/standard-smoke.json --out reports/sim/smoke
+python tools/sim.py --config data/sim/standard-2000.json --jobs 4
+```
 
 ---
 
 ## 4. Test runner contract
 
 - `tests/run_tests.gd` runs via `--headless --script`; no display required.
-- Exit code `0` only if every selected test passes; non-zero on failure or script error.
-- Output lists each test, failure reason, expected vs actual, and a summary (`N passed, M failed`).
+- Exit codes: `0` only when every selected test passes; `1` for test failures, no matching tests, engine errors captured during a test, or unloadable test scripts; `2` for invalid runner arguments.
+- Output lists each test (`PASS`/`FAIL`), failure details (expected vs actual where applicable), and a machine-readable summary: `SUMMARY passed=N failed=M total=T files=F`.
+- Test files are `*_test.gd` discovered recursively under `tests/unit/`, `tests/integration/`, `tests/regression/`, and `tests/e2e/`. Each test method starts with `test_` and runs on a fresh instance extending `res://tests/framework/test_case.gd`.
+- A test must make at least one assertion. Zero-assertion tests fail. Engine errors emitted during a test fail that test, so a test cannot pass after aborting partway through.
+- `--filter <text>` matches a case-insensitive substring of the full test name (`res://...gd::test_method`). `--dir <res://path>` replaces the default discovery directories and may be repeated.
 - Fixtures/builders produce deterministic states; tests may set seeds explicitly.
 - No rules test depends on scene nodes, input events, rendering, or real time.
-- A test may not silently skip; skipped/disabled tests are explicit and reported.
+- The M1 runner has no skip feature: every selected test runs. Do not add silent skips; if skip support is introduced later, skipped tests must be reported separately and never counted as passed.
 
 ### Test helpers to build early
 
@@ -194,16 +215,35 @@ Never tune solely against a single bot or a single seed sample. If a change alte
 
 ## 9. CI quality gates
 
+### 9.1 Current workflow (Milestone 1)
+
+`.github/workflows/ci.yml` runs one job named `quality-gate` on pushes to `main`, pull requests targeting `main`, and manual dispatch. It sets up Python 3.13, installs the pinned Python tooling, downloads/caches Godot **4.8 stable** for Linux with SHA-512 verification, and runs `python tools/ci.py`.
+
+Current checks in `quality-gate`:
+
+- content validator against current data plus expected-failure schema fixtures;
+- Python validator tests (`unittest`);
+- `gdformat --check src tests tools` and `gdlint src tests tools`;
+- headless Godot import (`--import`);
+- headless Godot test suite (unit and runner CLI integration tests, including pass/fail/exit-code/filter behavior);
+- headless smoke check (no autoloads, RNG reference vectors, boot scene instantiation).
+
+Required check name for branch protection/rulesets: `quality-gate`.
+
+Not yet in the workflow (arrive with later milestones): architecture import tests, determinism/replay checks, fuzz, simulation, and docs link checks.
+
+### 9.2 Planned gates
+
 | Gate | Trigger | Checks | Target time |
 | --- | --- | --- | --- |
-| G0 — Fast | every push/PR | content validator + expected-failure fixtures; gdformat --check; gdlint; headless unit/integration/regression tests; architecture tests | < 5 min |
-| G1 — Main | merge to main | G0 + determinism/replay checks + fuzz quick + e2e-fast + headless smoke | < 15 min |
-| G2 — Milestone | milestone PR/tag | Full test suite incl. multi-process net if M6+; seeded simulation smoke (hundreds/thousands of games); docs link/command check; acceptance checklist | hours/async acceptable |
-| G3 — Release candidate | release tag | G2 + full multiplayer matrix + standard-2000 simulation report + export smoke + manual playtest sign-off | manual + async |
+| G0 - Fast | every push/PR | content validator + expected-failure fixtures; gdformat --check; gdlint; headless unit/integration/regression tests; headless smoke; architecture tests once added in M2 | < 5 min |
+| G1 - Main | merge to main | G0 + determinism/replay checks + fuzz quick + e2e-fast | < 15 min |
+| G2 - Milestone | milestone PR/tag | Full test suite incl. multi-process net if M6+; seeded simulation smoke (hundreds/thousands of games); docs link/command check; acceptance checklist | hours/async acceptable |
+| G3 - Release candidate | release tag | G2 + full multiplayer matrix + standard-2000 simulation report + export smoke + manual playtest sign-off | manual + async |
 
 CI setup notes:
 
-- `.github/workflows/ci.yml` downloads/caches Godot **4.8 stable** (checksum pinned) and uses Python 3.13; installs gdtoolkit and jsonschema.
+- `.github/workflows/ci.yml` downloads/caches Godot **4.8 stable** (SHA-512 pinned) and uses Python 3.13; installs pinned `gdtoolkit` and `jsonschema` from `tools/requirements-dev.txt`.
 - Coverage instrumentation is not a day-one requirement. Once the test suite is substantial (M2+), add line/branch coverage measurement for `src/core/` and `src/content/` if the tooling is reliable; set ratchets rather than arbitrary high thresholds. High-risk rules (resources, combat, elimination, hidden-info projection) must be directly asserted regardless of coverage numbers.
 - CI failures are actionable: the failing command and test name appear in the summary.
 

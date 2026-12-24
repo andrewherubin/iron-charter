@@ -1,0 +1,169 @@
+#!/usr/bin/env python3
+"""Run the full Iron Charter quality gate locally or in CI.
+
+Steps:
+  1. Validate content and schema fixtures.
+  2. Run Python validator/contract tests.
+  3. Check GDScript formatting with gdformat.
+  4. Lint GDScript with gdlint.
+  5. Import the Godot project headlessly.
+  6. Run the headless GDScript test suite.
+  7. Run the headless smoke check.
+
+Godot 4.8 is located through the GODOT_BIN environment variable or PATH.
+gdformat and gdlint are resolved next to the running Python interpreter first,
+then through PATH. Install Python tooling with:
+    python -m pip install -r tools/requirements-dev.txt
+
+Exit codes: 0 = all gates passed, 1 = a gate failed or tooling is missing.
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+from typing import Sequence
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED_GODOT_PREFIX = "4.8"
+GDSCRIPT_PATHS = ("src", "tests", "tools")
+
+
+def _find_python_tool(name: str, python_dir: Path) -> str | None:
+    executable = f"{name}.exe" if os.name == "nt" else name
+    candidate = python_dir / executable
+    if candidate.is_file():
+        return str(candidate)
+    return shutil.which(name)
+
+
+def _find_godot() -> str | None:
+    configured = os.environ.get("GODOT_BIN", "").strip()
+    if configured:
+        candidate = Path(configured)
+        if candidate.is_file():
+            return str(candidate)
+        return shutil.which(configured)
+    for name in ("godot", "godot4"):
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
+def _godot_version(godot: str) -> tuple[str | None, str]:
+    try:
+        result = subprocess.run(
+            [godot, "--version"],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
+    except OSError as exc:
+        return None, str(exc)
+    output = (result.stdout + result.stderr).strip()
+    if result.returncode != 0:
+        return None, output or f"exit code {result.returncode}"
+    first_line = output.splitlines()[0].strip() if output else ""
+    return first_line, ""
+
+
+def _run_step(name: str, command: Sequence[str]) -> bool:
+    print(f"\n==> {name}", flush=True)
+    print(f"    {subprocess.list2cmdline(list(command))}", flush=True)
+    try:
+        completed = subprocess.run(list(command), cwd=ROOT, check=False)
+    except OSError as exc:
+        print(f"\nFAILED: {name}: could not start command: {exc}", file=sys.stderr)
+        return False
+    if completed.returncode != 0:
+        print(
+            f"\nFAILED: {name} (exit code {completed.returncode})",
+            file=sys.stderr,
+        )
+        return False
+    return True
+
+
+def main() -> int:
+    python_dir = Path(sys.executable).resolve().parent
+    missing: list[str] = []
+    gdformat = _find_python_tool("gdformat", python_dir)
+    gdlint = _find_python_tool("gdlint", python_dir)
+    if gdformat is None:
+        missing.append("gdformat")
+    if gdlint is None:
+        missing.append("gdlint")
+    if missing:
+        print(
+            "ERROR: missing Python tooling: "
+            + ", ".join(missing)
+            + ". Run: python -m pip install -r tools/requirements-dev.txt",
+            file=sys.stderr,
+        )
+        return 1
+
+    godot = _find_godot()
+    if godot is None:
+        print(
+            "ERROR: Godot 4.8 not found. Install it, add it to PATH, or set GODOT_BIN.",
+            file=sys.stderr,
+        )
+        return 1
+
+    version, version_error = _godot_version(godot)
+    if version is None:
+        print(f"ERROR: could not run Godot at {godot}: {version_error}", file=sys.stderr)
+        return 1
+    if not version.startswith(REQUIRED_GODOT_PREFIX):
+        print(
+            f"ERROR: Godot {REQUIRED_GODOT_PREFIX} is required, found {version} at {godot}.",
+            file=sys.stderr,
+        )
+        return 1
+    print(f"Tooling: Python {sys.version.split()[0]}, Godot {version}")
+    print(f"Godot binary: {godot}")
+
+    assert gdformat is not None and gdlint is not None
+    gd_paths = list(GDSCRIPT_PATHS)
+    steps: list[tuple[str, list[str]]] = [
+        (
+            "Validate content and schema fixtures",
+            [sys.executable, "tools/validate_content.py", "--fixtures"],
+        ),
+        (
+            "Run Python validator tests",
+            [sys.executable, "-m", "unittest", "discover", "-s", "tools/tests", "-v"],
+        ),
+        ("Check GDScript formatting", [gdformat, "--check", *gd_paths]),
+        ("Lint GDScript", [gdlint, *gd_paths]),
+        (
+            "Import Godot project headlessly",
+            [godot, "--headless", "--path", ".", "--import"],
+        ),
+        (
+            "Run headless GDScript tests",
+            [godot, "--headless", "--path", ".", "--script", "res://tests/run_tests.gd"],
+        ),
+        (
+            "Run headless smoke check",
+            [godot, "--headless", "--path", ".", "--script", "res://tools/ci_smoke.gd"],
+        ),
+    ]
+
+    for name, command in steps:
+        if not _run_step(name, command):
+            return 1
+
+    print("\nAll Iron Charter quality gates passed.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

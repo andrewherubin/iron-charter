@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "ind_charter_of_output",
+  "name": "Charter of Output",
+  "generation": "gen-01",
+  "faction": "industry",
+  "rules_text": "Invalid fixture: the activated ability is declared as triggered.",
+  "persistent_effect": {
+    "description": "Gain 1 additional Industry capacity.",
+    "effects": [
+      {
+        "op": "gain_resource_capacity",
+        "faction": "industry",
+        "amount": 1,
+        "duration": "permanent"
+      }
+    ]
+  },
+  "activated_ability": {
+    "kind": "triggered",
+    "name": "Surge",
+    "trigger": "turn_started",
+    "condition": null,
+    "cost": null,
+    "targets": [],
+    "effects": [
+      {
+        "op": "draw_cards",
+        "count": 1
+      }
+    ],
+    "once_per_turn": true,
+    "timing": "development"
+  },
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

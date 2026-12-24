@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "standard",
+  "name": "Standard",
+  "generation": "gen-01",
+  "status": "draft",
+  "deck": {
+    "size": 40,
+    "max_copies": 3,
+    "min_primary_only": 20,
+    "max_secondary_only": 12,
+    "max_dual_faction": 8
+  },
+  "starting_life": 30,
+  "opening_hand": 5,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "banned_cards": [],
+  "tags": [
+    "fixture"
+  ]
+}

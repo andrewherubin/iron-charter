@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "gen-01",
+  "name": "Generation 01",
+  "description": "Fixture generation listing all five factions.",
+  "factions": [
+    "industry",
+    "military",
+    "commerce",
+    "government",
+    "underworld"
+  ],
+  "status": "draft",
+  "tags": [
+    "fixture"
+  ]
+}

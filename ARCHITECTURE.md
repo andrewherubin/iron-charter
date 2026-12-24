@@ -1,6 +1,6 @@
 # Iron Charter — Architecture
 
-Status: **Proposed technical architecture** for Milestone 1 onward. Implementation choices are recorded in [`DECISIONS.md`](DECISIONS.md).
+Status: **Architecture baseline.** Milestone 1 foundations (deterministic RNG, headless test runner, schema draft v0, validator, CI) are implemented. Sections describing rules-engine, content-compiler, AI, simulation, and networking internals are planned for later milestones. Implementation choices are recorded in [`DECISIONS.md`](DECISIONS.md).
 
 ---
 
@@ -110,7 +110,7 @@ Errors carry stable machine-readable codes (`NOT_ACTIVE_PLAYER`, `WRONG_PHASE`, 
 
 ### 3.4 Determinism
 
-- **PRNG:** a small engine-owned PRNG with a specified integer algorithm and serializable state (for example, xoshiro128** using masked 32-bit arithmetic). Do not use global `randi()` or `Array.shuffle()` for game randomness. Shuffling is an explicit engine operation driven by that PRNG.
+- **PRNG:** `DeterministicRng` (`src/core/rng.gd`) implements xoshiro128** with SplitMix32 seeding, masked 32-bit arithmetic, rejection-sampled bounded integers, Fisher-Yates shuffle, and serializable four-word state. Unit tests and the headless smoke check lock fixed reference vectors. Game randomness must use this class (or an engine service built on it); never use global `randi()`, `Array.shuffle()`, or time. Shuffling is an explicit engine operation driven by this PRNG.
 - **Iteration order:** no reliance on dictionary insertion order for rules-relevant loops; iterate seats/objects by stable sorted ids.
 - **Time:** rules never depend on wall-clock time, frame time, or unseeded IDs.
 - **Testing hooks:** replay same seed + actions → compare event log canonical bytes and state hash. A determinism fuzz test runs short random games and re-simulates them.
@@ -150,60 +150,33 @@ Any event or field not safe for a seat is omitted or redacted before reaching AI
 
 ### 4.1 Format and tooling
 
-- Content is JSON (UTF-8, LF, 2-space indent) under `data/generations/gen-01/` with top-level manifest files.
-- JSON Schema (draft 2020-12) under `data/schemas/` defines structural validity; a Python validator (`tools/validate_content.py`, `jsonschema`) enforces schema plus cross-file checks. The Godot content compiler repeats semantic checks so the game fails fast on bad data without Python.
-- No content file may reference an effect/target/keyword id that is not registered with the compiler.
+- Generation content is JSON (UTF-8, LF, 2-space indent) under `data/generations/gen-01/`: `generation.json`, `factions.json`, `leaders.json`, `doctrines.json`, `tokens.json`, and `cards/*.json` (each cards file is an array of card definitions).
+- Format definitions live in `data/formats/*.json`; decklists live in `data/decks/*.json`. These root-level locations are an M1 implementation choice and can be revisited before alpha content freeze.
+- JSON Schema (draft 2020-12) under `data/schemas/` defines structural validity; `tools/validate_content.py` (`jsonschema`) enforces schemas plus current cross-file checks. Current cross-file checks cover generation directory/id agreement, faction membership, definition-id uniqueness across a generation, and `create_token` references to defined tokens. The Godot content compiler (M2/M3) repeats semantic checks so the game fails fast on bad data without Python.
+- Matching valid and expected-invalid fixtures for every schema live under `tests/fixtures/content/{valid,invalid}/<schema>/`. `python tools/validate_content.py --fixtures` requires the expected-invalid fixtures to be rejected and the valid fixtures to be accepted.
+- No content file may reference an effect/target/keyword id that is not registered with the compiler once the content compiler lands.
 - Schema versions are integers. Breaking schema changes bump the version and include a migration note.
 
-### 4.2 Schema outline
+### 4.2 Schema draft v0 (M1)
 
-**Card definition (illustrative fields; frozen in M1):**
+The exact machine-readable source of truth is `data/schemas/*.schema.json`; the summary below is orientation, not a second definition. Shared primitives live in `common.schema.json`: id patterns, generation/faction ids, cost, stats, target scopes/specs, trigger events, effect ops, durations, effects, abilities, and tags.
 
-```json
-{
-  "schema_version": 1,
-  "id": "ind_assembly_line",
-  "name": "Assembly Line",
-  "generation": "gen-01",
-  "factions": ["industry"],
-  "type": "infrastructure",
-  "cost": {"generic": 2, "pips": {"industry": 1}},
-  "stats": null,
-  "rules_text": "At the start of your turn, create a 1/1 Worker unit token.",
-  "abilities": [
-    {
-      "kind": "triggered",
-      "trigger": {"event": "turn_started", "controller": "self"},
-      "condition": null,
-      "cost": null,
-      "targets": [],
-      "effects": [{"op": "create_token", "token": "tok_worker", "count": 1}]
-    }
-  ],
-  "keywords": [],
-  "tags": ["production"]
-}
-```
+- **Card** (`card.schema.json`): `schema_version`, `id`, `name`, `generation`, `factions` (one faction, or two distinct factions with order significant), `type` (`unit`, `infrastructure`, `directive`, `operation`), `cost`, `stats` (required `{power, toughness}` object for units; `null` for other types), `rules_text`, `abilities` (each `static`, `triggered`, or `activated`), optional `flavor_text`, `tags`. Non-unit cards require non-empty `rules_text` and at least one ability. Leaders are not a card `type`; they live in `leaders.json`.
+- **Leader** (`leader.schema.json`): single primary `faction`, `cost`, `stats`, `rules_text`, `abilities`, optional `flavor_text`, `tags`. Leaders never use a dual-faction list.
+- **Doctrine** (`doctrine.schema.json`): single primary `faction`, `rules_text`, `persistent_effect` (`description`, non-empty `effects`), `activated_ability` (an activated `ability` with `timing`, cost, targets, effects, and once-per-turn flag), optional `flavor_text`, `tags`.
+- **Token** (`token.schema.json`): `power`, `toughness`, `factions` (zero, one, or two), optional `rules_text`, `abilities`, `tags`. Tokens are not deck cards.
+- **Faction** (`faction.schema.json`): `id` from the five-faction enum, `name`, `generation`, `description`, `resource_name`, `tags`.
+- **Generation** (`generation.schema.json`): `id` (`gen-NN`) that must match its directory name, `name`, `description`, non-empty `factions` list, optional `status`, `tags`.
+- **Format** (`format.schema.json`): `id`, `name`, `generation`, `deck` rules (`size`, `max_copies`, `min_primary_only`, `max_secondary_only`, `max_dual_faction`), `starting_life`, `opening_hand`, `mulligan`, `first_player_skips_first_draw`, `banned_cards`, `tags`. Numeric format values are content, not hardcoded schema constants; proposed baseline values come from P-03/P-04 when format data is authored.
+- **Deck** (`deck.schema.json`): `name`, `generation`, `primary_faction`, nullable `secondary_faction`, `leader`, `doctrine`, non-empty `cards` list of `{card, count}`, `tags`.
 
-**Other definitions:**
-
-| File/type | Key fields |
-| --- | --- |
-| `factions.json` | id, display name, description, resource id, design notes; incarnation reference |
-| `leaders.json` | id, name, generation, primary faction, cost, power, toughness, abilities (same ability schema), flavor text |
-| `doctrines.json` | id, name, generation, primary faction, persistent effect, activated ability (cost, timing, once-per-turn, effects) |
-| `tokens.json` | id, name, power, toughness, factions (if any), keywords/abilities; tokens are not deck cards |
-| `generation.json` | id, name, schema/game version compatibility, card pool manifest, formats |
-| `formats/*.json` | id, generation, deck rules (size, copy limit, primary/secondary minimums, banned list) |
-| `decks/*.json` | name, primary, secondary (nullable), leader, doctrine, card ids + counts, tags (`preset`, `test`, `sim`) |
-
-**Schema vocabulary:** `type` ∈ `{leader, unit, infrastructure, directive, operation}` (proposal; leaders may live in `leaders.json` with the same fields); `factions` is a non-empty ordered subset of the five faction ids, with dual cards recording pair/order metadata when required; `cost` is `{generic >= 0, pips: {faction: >= 0}}`; stats are `{power, toughness}` for units/leaders and absent/null for others; target scopes and effect ops come from generated/registered enums.
+**Draft vocabulary notes:** `trigger` is a trigger-event enum (or `null`); `target_spec` carries a `target_scope` enum plus min/max/optional/registered restriction ids; effects are a flat draft object keyed by `op`, where `op: "custom"` requires a named `handler`. Schema draft v0 does not yet enforce op-specific required fields, the target/condition/effect registry, full deck-vs-format legality, or every cross-file reference. Those checks belong to the M2/M3 content compiler and validator extensions. The vocabulary freezes for alpha content in M3 and changes additively in M4.
 
 ### 4.3 Compiler flow
 
 `JSON files → schema validation → cross-reference + semantic validation → typed definitions → runtime ContentDB → engine + clients/AI/sim`.
 
-Validation failures include file, JSON path, stable error code, and human-readable message. CI runs this on every change.
+The M1 validator reports file, JSON path, and human-readable message. Stable machine-readable error codes arrive with the content compiler. CI runs validation on every change.
 
 ---
 

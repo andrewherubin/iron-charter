@@ -2,47 +2,85 @@
 
 ## Getting started
 
-The repository is at Stage 0 (planning). The project foundation is built in Milestone 1, after which this file will carry verified setup commands.
+Milestone 1 (project foundation) is implemented. The project uses:
 
-Planned requirements (pinned in M1):
-
-- Godot **4.8 stable**
+- Godot **4.8 stable** (the `godot` executable, or `GODOT_BIN` pointing to it)
 - Python **3.13**
 - `git`
-- `gdtoolkit` (`gdformat`, `gdlint`) and `jsonschema` for local tooling
+
+Python tooling is pinned in `tools/requirements-dev.txt` (`gdtoolkit==4.8.0`, `jsonschema==4.26.0`).
+
+### Setup
+
+```bash
+git clone https://github.com/andrewherubin/iron-charter.git
+cd iron-charter
+python -m venv .venv
+# Windows PowerShell: .\.venv\Scripts\Activate.ps1
+# Linux/macOS:       source .venv/bin/activate
+python -m pip install -r tools/requirements-dev.txt
+```
+
+If Godot is not on `PATH`, set `GODOT_BIN` to the Godot 4.8 executable:
+
+```powershell
+# Windows PowerShell
+$env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
+```
+
+```bash
+# Linux/macOS
+export GODOT_BIN=/path/to/Godot_v4.8-stable_linux.x86_64
+```
+
+Run `python tools/ci.py` to confirm the setup.
 
 ## Development workflow
 
 1. Read `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, and the relevant sections of `GAME_RULES.md` / `DECISIONS.md`.
 2. Pick the next unblocked milestone work package, or a clearly scoped bug fix.
-3. Make the smallest coherent change. Prefer data/schema changes over new special-case code.
-4. Add or update deterministic headless tests for every behavior change.
-5. Update documentation:
+3. Create a feature branch. Do not commit directly to `main`.
+4. Make the smallest coherent change. Prefer data/schema changes over new special-case code.
+5. Add or update deterministic headless tests for every behavior change.
+6. Update documentation:
    - rules behavior → `GAME_RULES.md`
    - non-obvious design/technical decisions → `DECISIONS.md`
    - commands/test process → `TESTING.md`
    - milestone status → milestone report / plan notes
-6. Run the local quality gate (see below).
-7. Commit with a clear message and open a PR. PRs should state what changed, why, and how it was verified.
+7. Run the local quality gate (see below).
+8. Commit with a clear message and open a PR. PRs state what changed, why, and how it was verified.
+
+### Review and merge requirements
+
+- Every pull request requires an approving review from a code owner listed in `.github/CODEOWNERS`. The PR author cannot approve their own PR.
+- All review conversations must be resolved.
+- The `quality-gate` check must pass. Do not merge with failing or skipped required checks, and do not bypass repository rules.
+- The designer owns final approval; agents must not self-approve or bypass these protections.
 
 ## Local quality gate
 
-The exact commands are implemented in M1. Until then, only documentation and planning files exist.
-
-Target gate:
+The one-command gate is:
 
 ```bash
-python tools/validate_content.py
-gdformat --check src tests tools
-gdlint src tests tools
-godot --headless --path . --script res://tests/run_tests.gd
 python tools/ci.py
 ```
+
+It runs, in order:
+
+1. `python tools/validate_content.py --fixtures`
+2. `python -m unittest discover -s tools/tests -v`
+3. `gdformat --check src tests tools`
+4. `gdlint src tests tools`
+5. `godot --headless --path . --import`
+6. `godot --headless --path . --script res://tests/run_tests.gd`
+7. `godot --headless --path . --script res://tools/ci_smoke.gd`
+
+`gdformat` and `gdlint` are resolved from the running Python environment first, then `PATH`. `GODOT_BIN` selects the Godot executable; otherwise `godot` or `godot4` on `PATH` is used. Godot 4.8 is required.
 
 ## Conventions
 
 - **Language:** typed GDScript. Use explicit types for state, action payloads, and public APIs. Keep core code free of engine scene/tree assumptions.
-- **Formatting:** `.editorconfig` at repo root; LF line endings; `gdformat` for GDScript; 2-space indent for JSON/YAML/Markdown, tabs for GDScript per `.editorconfig`.
+- **Formatting:** `.editorconfig` at repo root; LF line endings; `gdformat` and `gdlint` for GDScript with the committed `.gdformatrc` / `.gdlintrc` configs (120-character code and lint lines); 2-space indent for JSON/YAML/Markdown, tabs for GDScript.
 - **Naming:** files/directories `snake_case`; GDScript classes `PascalCase`; constants `UPPER_SNAKE_CASE`; content ids `snake_case` with a faction/type prefix where useful. Stable ids never change once content is published; use migrations instead.
 - **Actions/events:** stable machine-readable type names and error codes. Never use display text as logic.
 - **Docs:** keep Established/Proposed/Unresolved/Implementation labels intact. Mark temporary assumptions and their expiry.
@@ -69,4 +107,4 @@ If a rule is genuinely unresolved, do not encode a guess silently. Add or update
 
 ## License
 
-No license has been selected yet (see U-01). Until one is added, treat the repository as private/all-rights-reserved; do not redistribute or add third-party assets without documented permission and compatible licensing.
+No license has been selected yet (see U-01 in `DECISIONS.md`). The repository is public, but no license is granted; do not redistribute or add third-party assets without documented permission and compatible licensing. Do not add a `LICENSE` file without the designer's confirmation.

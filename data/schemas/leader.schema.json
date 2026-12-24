@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/leader.schema.json",
+  "title": "Iron Charter Leader definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "faction",
+    "cost",
+    "stats",
+    "rules_text",
+    "abilities",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "faction": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_id",
+      "description": "Leaders are primary-faction only, so a Leader has exactly one faction."
+    },
+    "cost": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/cost"
+    },
+    "stats": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/stats"
+    },
+    "rules_text": {
+      "type": "string",
+      "maxLength": 800
+    },
+    "flavor_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/ability"
+      },
+      "maxItems": 6
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  }
+}

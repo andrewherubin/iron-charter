@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "id": "industry",
+  "name": "Industry",
+  "generation": "gen-01",
+  "description": "Manufacturing, labor organization, engineering, and scaling capacity into advantage.",
+  "resource_name": "Industry",
+  "tags": [
+    "fixture",
+    "faction"
+  ]
+}

@@ -1,0 +1,552 @@
+#!/usr/bin/env python3
+"""Validate Iron Charter content against JSON Schemas and cross-file rules.
+
+Usage:
+    python tools/validate_content.py
+    python tools/validate_content.py --fixtures
+    python tools/validate_content.py --root path/to/repo --fixtures
+
+Exit codes: 0 = valid, 1 = validation errors, 2 = command-line error.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any, Iterable
+
+from jsonschema import Draft202012Validator
+from jsonschema.exceptions import SchemaError
+from referencing import Registry, Resource
+from referencing.jsonschema import DRAFT202012
+
+SCHEMA_BASE = "https://schemas.iron-charter.invalid/"
+SCHEMA_NAMES: tuple[str, ...] = (
+    "card",
+    "leader",
+    "doctrine",
+    "token",
+    "faction",
+    "generation",
+    "format",
+    "deck",
+)
+REQUIRED_FIXTURE_SCHEMAS: tuple[str, ...] = SCHEMA_NAMES
+
+
+def load_json(path: Path) -> tuple[Any | None, str | None]:
+    """Load JSON from disk, returning (value, error_message)."""
+    try:
+        text = path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None, "file not found"
+    except OSError as exc:
+        return None, f"could not read file: {exc}"
+    try:
+        return json.loads(text), None
+    except json.JSONDecodeError as exc:
+        return None, f"invalid JSON: {exc.msg} (line {exc.lineno}, column {exc.colno})"
+
+
+def format_path(parts: Iterable[Any]) -> str:
+    """Format a jsonschema error path as a JSONPath-like string."""
+    out = "$"
+    for part in parts:
+        if isinstance(part, int):
+            out += f"[{part}]"
+        else:
+            out += f".{part}"
+    return out
+
+
+class ContentValidator:
+    """Schema and semantic validator for Iron Charter content."""
+
+    def __init__(self, root: Path) -> None:
+        self.root = root.resolve()
+        self.schema_dir = self.root / "data" / "schemas"
+        self.schema_errors: list[str] = []
+        self.schemas: dict[str, dict[str, Any]] = {}
+        self._validators: dict[str, Draft202012Validator] = {}
+        self._load_schemas()
+
+    # ------------------------------------------------------------------ schemas
+    def _load_schemas(self) -> None:
+        if not self.schema_dir.is_dir():
+            self.schema_errors.append(f"{self._rel(self.schema_dir)}: schema directory not found")
+            return
+
+        resources: list[tuple[str, Resource[Any]]] = []
+        for name in SCHEMA_NAMES:
+            path = self.schema_dir / f"{name}.schema.json"
+            schema, error = load_json(path)
+            if error is not None:
+                self.schema_errors.append(f"{self._rel(path)}: {error}")
+                continue
+            if not isinstance(schema, dict):
+                self.schema_errors.append(f"{self._rel(path)}: schema root must be an object")
+                continue
+            try:
+                Draft202012Validator.check_schema(schema)
+            except SchemaError as exc:
+                self.schema_errors.append(f"{self._rel(path)}: invalid JSON Schema: {exc.message}")
+                continue
+            schema_id = schema.get("$id")
+            expected_id = f"{SCHEMA_BASE}{name}.schema.json"
+            if schema_id != expected_id:
+                self.schema_errors.append(
+                    f"{self._rel(path)}: $id must be {expected_id!r}, got {schema_id!r}"
+                )
+                continue
+            self.schemas[name] = schema
+            resources.append((schema_id, Resource.from_contents(schema, default_specification=DRAFT202012)))
+
+        common_path = self.schema_dir / "common.schema.json"
+        common, error = load_json(common_path)
+        if error is not None:
+            self.schema_errors.append(f"{self._rel(common_path)}: {error}")
+        elif not isinstance(common, dict):
+            self.schema_errors.append(f"{self._rel(common_path)}: schema root must be an object")
+        else:
+            try:
+                Draft202012Validator.check_schema(common)
+            except SchemaError as exc:
+                self.schema_errors.append(f"{self._rel(common_path)}: invalid JSON Schema: {exc.message}")
+            else:
+                common_id = common.get("$id")
+                expected_common_id = f"{SCHEMA_BASE}common.schema.json"
+                if common_id != expected_common_id:
+                    self.schema_errors.append(
+                        f"{self._rel(common_path)}: $id must be {expected_common_id!r}, got {common_id!r}"
+                    )
+                else:
+                    resources.append(
+                        (common_id, Resource.from_contents(common, default_specification=DRAFT202012))
+                    )
+
+        registry: Registry[Any] = Registry().with_resources(resources)
+        for name, schema in self.schemas.items():
+            self._validators[name] = Draft202012Validator(schema, registry=registry)
+
+    def validate_schema(self, schema_name: str, instance: Any) -> list[str]:
+        """Return schema validation error messages for an instance."""
+        validator = self._validators.get(schema_name)
+        if validator is None:
+            return [f"schema '{schema_name}' is unavailable"]
+        errors: list[str] = []
+        for error in validator.iter_errors(instance):
+            errors.append(f"{format_path(error.absolute_path)}: {error.message}")
+        errors.sort()
+        return errors
+
+    # ------------------------------------------------------------------ helpers
+    def _rel(self, path: Path) -> str:
+        try:
+            return path.resolve().relative_to(self.root).as_posix()
+        except ValueError:
+            return str(path)
+
+    def _read_definition(
+        self,
+        path: Path,
+        schema_name: str,
+        errors: list[str],
+    ) -> tuple[Any | None, bool]:
+        """Load and schema-validate a single definition file. Returns (value, ok)."""
+        rel = self._rel(path)
+        value, error = load_json(path)
+        if error is not None:
+            errors.append(f"{rel}: {error}")
+            return None, False
+        schema_errors = self.validate_schema(schema_name, value)
+        for schema_error in schema_errors:
+            errors.append(f"{rel}: {schema_error}")
+        return value, not schema_errors
+
+    def _read_definition_list(
+        self,
+        path: Path,
+        schema_name: str,
+        errors: list[str],
+        *,
+        required: bool = False,
+    ) -> list[Any] | None:
+        """Load and validate a JSON array of definitions.
+
+        Returns the list when parsing succeeded (even if some items had schema errors),
+        or None when the file is absent (and optional) or unreadable/not an array.
+        """
+        rel = self._rel(path)
+        if not path.exists():
+            if required:
+                errors.append(f"{rel}: required file not found")
+            return None
+        value, error = load_json(path)
+        if error is not None:
+            errors.append(f"{rel}: {error}")
+            return None
+        if not isinstance(value, list):
+            errors.append(f"{rel}: expected a JSON array of {schema_name} definitions")
+            return None
+        valid_items: list[Any] = []
+        for index, item in enumerate(value):
+            item_errors = self.validate_schema(schema_name, item)
+            for item_error in item_errors:
+                errors.append(f"{rel}[{index}]: {item_error}")
+            if not item_errors:
+                valid_items.append(item)
+        return valid_items
+
+    # ------------------------------------------------------------------ content
+    def validate_all(self, *, include_fixtures: bool = False) -> tuple[list[str], dict[str, int]]:
+        """Validate actual content (and optionally fixtures). Returns (errors, stats)."""
+        errors: list[str] = list(self.schema_errors)
+        stats: dict[str, int] = {
+            "generations": 0,
+            "factions": 0,
+            "leaders": 0,
+            "doctrines": 0,
+            "tokens": 0,
+            "cards": 0,
+            "formats": 0,
+            "decks": 0,
+            "valid_fixtures": 0,
+            "invalid_fixtures": 0,
+        }
+        if self.schema_errors:
+            # Do not attempt content validation against an incomplete schema set.
+            return errors, stats
+        generation_ids = self._validate_generations(errors, stats)
+        self._validate_formats(errors, stats, generation_ids)
+        self._validate_decks(errors, stats, generation_ids)
+        if include_fixtures:
+            self._validate_fixtures(errors, stats)
+        return errors, stats
+
+    def _validate_generations(self, errors: list[str], stats: dict[str, int]) -> set[str]:
+        generations_root = self.root / "data" / "generations"
+        if not generations_root.is_dir():
+            errors.append("data/generations: directory not found")
+            return set()
+        generation_dirs = sorted(path for path in generations_root.iterdir() if path.is_dir())
+        if not generation_dirs:
+            errors.append("data/generations: at least one generation is required")
+            return set()
+
+        generation_ids: set[str] = set()
+        for generation_dir in generation_dirs:
+            manifest_path = generation_dir / "generation.json"
+            rel_manifest = self._rel(manifest_path)
+            if not manifest_path.exists():
+                errors.append(f"{rel_manifest}: missing generation manifest")
+                continue
+            manifest, manifest_ok = self._read_definition(manifest_path, "generation", errors)
+            if not manifest_ok or not isinstance(manifest, dict):
+                continue
+            generation_id = str(manifest["id"])
+            if generation_dir.name != generation_id:
+                errors.append(
+                    f"{rel_manifest}: generation id '{generation_id}' must match directory "
+                    f"name '{generation_dir.name}'"
+                )
+            if generation_id in generation_ids:
+                errors.append(f"{rel_manifest}: duplicate generation id '{generation_id}'")
+            generation_ids.add(generation_id)
+
+            gen_factions = set(manifest["factions"])
+            factions = self._validate_factions(generation_dir, manifest, errors, stats)
+            definition_ids: dict[str, str] = {}
+
+            tokens = self._validate_named_definitions(
+                generation_dir, manifest, "tokens.json", "token", errors, stats, definition_ids
+            )
+            token_ids = {str(item["id"]) for item in tokens}
+
+            leaders = self._validate_named_definitions(
+                generation_dir, manifest, "leaders.json", "leader", errors, stats, definition_ids
+            )
+            doctrines = self._validate_named_definitions(
+                generation_dir, manifest, "doctrines.json", "doctrine", errors, stats, definition_ids
+            )
+            cards = self._validate_cards(generation_dir, manifest, errors, stats, definition_ids)
+            self._validate_token_references(
+                generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
+            )
+            self._validate_faction_references(generation_dir, manifest, gen_factions, factions, errors)
+            stats["generations"] += 1
+
+        return generation_ids
+
+    def _validate_factions(
+        self,
+        generation_dir: Path,
+        manifest: dict[str, Any],
+        errors: list[str],
+        stats: dict[str, int],
+    ) -> set[str]:
+        path = generation_dir / "factions.json"
+        factions = self._read_definition_list(path, "faction", errors, required=True)
+        if factions is None:
+            return set()
+        rel = self._rel(path)
+        seen: set[str] = set()
+        generation_id = str(manifest["id"])
+        for faction in factions:
+            faction_id = str(faction["id"])
+            if faction_id in seen:
+                errors.append(f"{rel}: duplicate faction id '{faction_id}'")
+            seen.add(faction_id)
+            if faction["generation"] != generation_id:
+                errors.append(
+                    f"{rel}: faction '{faction_id}' generation '{faction['generation']}' "
+                    f"does not match '{generation_id}'"
+                )
+        expected = set(manifest["factions"])
+        if seen != expected:
+            missing = sorted(expected - seen)
+            extra = sorted(seen - expected)
+            if missing:
+                errors.append(f"{rel}: missing factions listed in generation.json: {missing}")
+            if extra:
+                errors.append(f"{rel}: factions not listed in generation.json: {extra}")
+        stats["factions"] += len(factions)
+        return seen
+
+    def _validate_named_definitions(
+        self,
+        generation_dir: Path,
+        manifest: dict[str, Any],
+        filename: str,
+        schema_name: str,
+        errors: list[str],
+        stats: dict[str, int],
+        definition_ids: dict[str, str],
+    ) -> list[dict[str, Any]]:
+        path = generation_dir / filename
+        items = self._read_definition_list(path, schema_name, errors)
+        if items is None:
+            return []
+        rel = self._rel(path)
+        generation_id = str(manifest["id"])
+        gen_factions = set(manifest["factions"])
+        accepted: list[dict[str, Any]] = []
+        for item in items:
+            item_id = str(item["id"])
+            if item["generation"] != generation_id:
+                errors.append(
+                    f"{rel}: '{item_id}' generation '{item['generation']}' does not match '{generation_id}'"
+                )
+                continue
+            if schema_name == "token":
+                bad_factions = sorted(set(item["factions"]) - gen_factions)
+                faction_list = list(item["factions"])
+            else:
+                faction = str(item["faction"])
+                bad_factions = [faction] if faction not in gen_factions else []
+                faction_list = [faction]
+            if bad_factions:
+                errors.append(f"{rel}: '{item_id}' uses factions not in generation: {bad_factions}")
+                continue
+            if item_id in definition_ids:
+                errors.append(
+                    f"{rel}: duplicate definition id '{item_id}' (already defined in {definition_ids[item_id]})"
+                )
+                continue
+            definition_ids[item_id] = rel
+            accepted.append(item)
+            stats[schema_name + "s"] += 1
+        return accepted
+
+    def _validate_cards(
+        self,
+        generation_dir: Path,
+        manifest: dict[str, Any],
+        errors: list[str],
+        stats: dict[str, int],
+        definition_ids: dict[str, str],
+    ) -> list[dict[str, Any]]:
+        cards_dir = generation_dir / "cards"
+        if not cards_dir.is_dir():
+            return []
+        generation_id = str(manifest["id"])
+        gen_factions = set(manifest["factions"])
+        accepted: list[dict[str, Any]] = []
+        for path in sorted(cards_dir.glob("*.json")):
+            items = self._read_definition_list(path, "card", errors)
+            if items is None:
+                continue
+            rel = self._rel(path)
+            for card in items:
+                card_id = str(card["id"])
+                if card["generation"] != generation_id:
+                    errors.append(
+                        f"{rel}: '{card_id}' generation '{card['generation']}' does not match '{generation_id}'"
+                    )
+                    continue
+                bad_factions = sorted(set(card["factions"]) - gen_factions)
+                if bad_factions:
+                    errors.append(f"{rel}: '{card_id}' uses factions not in generation: {bad_factions}")
+                    continue
+                if card_id in definition_ids:
+                    errors.append(
+                        f"{rel}: duplicate definition id '{card_id}' (already defined in {definition_ids[card_id]})"
+                    )
+                    continue
+                definition_ids[card_id] = rel
+                accepted.append(card)
+                stats["cards"] += 1
+        return accepted
+
+    def _validate_token_references(
+        self,
+        generation_dir: Path,
+        manifest: dict[str, Any],
+        definitions: list[dict[str, Any]],
+        token_ids: set[str],
+        errors: list[str],
+    ) -> None:
+        generation_id = str(manifest["id"])
+        for definition in definitions:
+            for token_id in _token_references(definition):
+                if token_id not in token_ids:
+                    errors.append(
+                        f"{self._rel(generation_dir)}/{definition['id']}: create_token references "
+                        f"unknown token '{token_id}' in {generation_id}"
+                    )
+
+    def _validate_faction_references(
+        self,
+        generation_dir: Path,
+        manifest: dict[str, Any],
+        gen_factions: set[str],
+        factions: set[str],
+        errors: list[str],
+    ) -> None:
+        # Cross-generation faction references are already limited to the manifest list;
+        # this check keeps a placeholder for future incarnation-level validation.
+        missing = sorted(set(manifest["factions"]) - (factions | gen_factions))
+        if missing:
+            errors.append(f"{self._rel(generation_dir)}: missing faction definitions: {missing}")
+
+    def _validate_formats(
+        self, errors: list[str], stats: dict[str, int], generation_ids: set[str]
+    ) -> None:
+        formats_dir = self.root / "data" / "formats"
+        if not formats_dir.is_dir():
+            return
+        for path in sorted(formats_dir.glob("*.json")):
+            value, ok = self._read_definition(path, "format", errors)
+            if not ok or not isinstance(value, dict):
+                continue
+            if value["generation"] not in generation_ids:
+                errors.append(
+                    f"{self._rel(path)}: format references unknown generation '{value['generation']}'"
+                )
+                continue
+            stats["formats"] += 1
+
+    def _validate_decks(
+        self, errors: list[str], stats: dict[str, int], generation_ids: set[str]
+    ) -> None:
+        decks_dir = self.root / "data" / "decks"
+        if not decks_dir.is_dir():
+            return
+        for path in sorted(decks_dir.glob("*.json")):
+            value, ok = self._read_definition(path, "deck", errors)
+            if not ok or not isinstance(value, dict):
+                continue
+            if value["generation"] not in generation_ids:
+                errors.append(
+                    f"{self._rel(path)}: deck references unknown generation '{value['generation']}'"
+                )
+                continue
+            stats["decks"] += 1
+
+    # ------------------------------------------------------------------ fixtures
+    def _validate_fixtures(self, errors: list[str], stats: dict[str, int]) -> None:
+        fixtures_root = self.root / "tests" / "fixtures" / "content"
+        if not fixtures_root.is_dir():
+            errors.append("tests/fixtures/content: fixture directory not found")
+            return
+        for schema_name in REQUIRED_FIXTURE_SCHEMAS:
+            for expectation, expect_valid in (("valid", True), ("invalid", False)):
+                fixture_dir = fixtures_root / expectation / schema_name
+                files = sorted(fixture_dir.glob("*.json")) if fixture_dir.is_dir() else []
+                if not files:
+                    errors.append(
+                        f"{self._rel(fixture_dir)}: at least one {expectation} fixture is required"
+                    )
+                    continue
+                for path in files:
+                    rel = self._rel(path)
+                    value, error = load_json(path)
+                    if error is not None:
+                        errors.append(f"{rel}: {error}")
+                        continue
+                    schema_errors = self.validate_schema(schema_name, value)
+                    if expect_valid:
+                        for schema_error in schema_errors:
+                            errors.append(f"{rel}: expected valid {schema_name}, got: {schema_error}")
+                        if not schema_errors:
+                            stats["valid_fixtures"] += 1
+                    else:
+                        if schema_errors:
+                            stats["invalid_fixtures"] += 1
+                        else:
+                            errors.append(f"{rel}: expected invalid {schema_name}, but schema accepted it")
+
+
+def _token_references(value: Any) -> Iterable[str]:
+    """Yield token ids referenced by create_token effects anywhere in a definition."""
+    if isinstance(value, dict):
+        if value.get("op") == "create_token" and isinstance(value.get("token"), str):
+            yield value["token"]
+        for child in value.values():
+            yield from _token_references(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _token_references(child)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Validate Iron Charter content against schemas.")
+    parser.add_argument(
+        "--root",
+        type=Path,
+        default=Path(__file__).resolve().parents[1],
+        help="Repository root (default: parent of tools/).",
+    )
+    parser.add_argument(
+        "--fixtures",
+        action="store_true",
+        help="Also validate schema fixtures, including expected-failure fixtures.",
+    )
+    args = parser.parse_args(argv)
+
+    validator = ContentValidator(args.root)
+    errors, stats = validator.validate_all(include_fixtures=args.fixtures)
+    if errors:
+        print(f"Content validation failed with {len(errors)} error(s):", file=sys.stderr)
+        for error in errors:
+            print(f"  - {error}", file=sys.stderr)
+        return 1
+
+    summary = (
+        f"{stats['generations']} generation(s), {stats['factions']} faction(s), "
+        f"{stats['leaders']} leader(s), {stats['doctrines']} doctrine(s), "
+        f"{stats['tokens']} token(s), {stats['cards']} card(s), "
+        f"{stats['formats']} format(s), {stats['decks']} deck(s)"
+    )
+    if args.fixtures:
+        summary += (
+            f", {stats['valid_fixtures']} valid fixture(s), "
+            f"{stats['invalid_fixtures']} expected-invalid fixture(s)"
+        )
+    print(f"Content validation passed: {summary}.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

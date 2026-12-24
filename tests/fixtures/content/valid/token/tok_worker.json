@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "tok_worker",
+  "name": "Worker",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "power": 1,
+  "toughness": 1,
+  "rules_text": "",
+  "abilities": [],
+  "tags": [
+    "fixture",
+    "token"
+  ]
+}

@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/token.schema.json",
+  "title": "Iron Charter token definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "factions",
+    "power",
+    "toughness",
+    "abilities",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_id"
+      },
+      "minItems": 0,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Tokens may be faction-associated or factionless. They are never part of a deck."
+    },
+    "power": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "toughness": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "rules_text": {
+      "type": "string",
+      "maxLength": 400
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/ability"
+      },
+      "maxItems": 4
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  }
+}

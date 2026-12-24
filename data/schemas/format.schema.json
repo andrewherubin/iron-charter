@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/format.schema.json",
+  "title": "Iron Charter format definition",
+  "description": "Draft format schema. Numeric defaults follow Proposed decisions P-03/P-04 and are not final until reviewed.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "deck",
+    "starting_life",
+    "opening_hand",
+    "mulligan",
+    "first_player_skips_first_draw",
+    "banned_cards",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "retired"
+      ],
+      "default": "draft"
+    },
+    "deck": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "size",
+        "max_copies",
+        "min_primary_only",
+        "max_secondary_only",
+        "max_dual_faction"
+      ],
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 100
+        },
+        "max_copies": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+        },
+        "min_primary_only": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "max_secondary_only": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "max_dual_faction": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        }
+      }
+    },
+    "starting_life": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 99
+    },
+    "opening_hand": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 12
+    },
+    "mulligan": {
+      "type": "string",
+      "enum": [
+        "none",
+        "full_redraw_once",
+        "partial"
+      ]
+    },
+    "first_player_skips_first_draw": {
+      "type": "boolean"
+    },
+    "banned_cards": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+      },
+      "uniqueItems": true
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  }
+}

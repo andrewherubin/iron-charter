@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "name": "Industry Fixture Deck",
+  "generation": "gen-01",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_foreman_prime",
+  "doctrine": "ind_charter_of_output",
+  "cards": [
+    {
+      "card": "ind_worker",
+      "count": 0
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

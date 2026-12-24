@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "ind_foreman_prime",
+  "name": "Foundry Foreman",
+  "generation": "gen-01",
+  "faction": "industry",
+  "cost": {
+    "generic": 3,
+    "pips": {
+      "industry": 2
+    }
+  },
+  "stats": {
+    "power": 4,
+    "toughness": 0
+  },
+  "rules_text": "",
+  "abilities": [],
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

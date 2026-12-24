@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "ind_charter_of_output",
+  "name": "Charter of Output",
+  "generation": "gen-01",
+  "faction": "industry",
+  "rules_text": "You have 1 additional Industry capacity. Development: pay 1 generic and 1 Industry to draw a card (once per turn).",
+  "flavor_text": "Production is its own mandate.",
+  "persistent_effect": {
+    "description": "Gain 1 additional Industry capacity.",
+    "effects": [
+      {
+        "op": "gain_resource_capacity",
+        "faction": "industry",
+        "amount": 1,
+        "duration": "permanent"
+      }
+    ]
+  },
+  "activated_ability": {
+    "kind": "activated",
+    "name": "Surge",
+    "trigger": null,
+    "condition": null,
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "targets": [],
+    "effects": [
+      {
+        "op": "draw_cards",
+        "count": 1,
+        "target": {
+          "scope": "any_player",
+          "min": 0,
+          "max": 0,
+          "optional": false,
+          "restrictions": []
+        }
+      }
+    ],
+    "once_per_turn": true,
+    "timing": "development"
+  },
+  "tags": [
+    "fixture",
+    "doctrine"
+  ]
+}

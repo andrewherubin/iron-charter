@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/faction.schema.json",
+  "title": "Iron Charter faction definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "description",
+    "resource_name",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 400
+    },
+    "resource_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Display name for this faction's colored resource."
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  }
+}

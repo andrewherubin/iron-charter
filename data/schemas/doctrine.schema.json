@@ -1,0 +1,93 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/doctrine.schema.json",
+  "title": "Iron Charter Doctrine definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "faction",
+    "rules_text",
+    "persistent_effect",
+    "activated_ability",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "faction": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_id",
+      "description": "Doctrines belong to the primary faction only."
+    },
+    "rules_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800
+    },
+    "flavor_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "persistent_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "description",
+        "effects"
+      ],
+      "properties": {
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 6
+        }
+      }
+    },
+    "activated_ability": {
+      "allOf": [
+        {
+          "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/ability"
+        },
+        {
+          "type": "object",
+          "required": [
+            "kind",
+            "timing"
+          ],
+          "properties": {
+            "kind": {
+              "const": "activated"
+            }
+          }
+        }
+      ]
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  }
+}

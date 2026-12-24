@@ -1,9 +1,9 @@
 # Iron Charter — Implementation Plan
 
-Status: **Proposed plan for review** (Stage 0, 2026-12-24)
+Status: **Milestone 1 foundation implemented** (2026-12-24); Milestone 2 starts with Rules Review 1.
 Owner: Andrew Herubin (designer) + coding agent
 Target engine: Godot 4.8 stable, typed GDScript
-Repository: `andrewherubin/iron-charter` (private)
+Repository: `andrewherubin/iron-charter` (public)
 
 ---
 
@@ -107,8 +107,8 @@ iron-charter/
 │   └── ui/                    # Godot scenes and presentation-only scripts
 ├── data/
 │   ├── schemas/               # JSON Schemas for content and config
-│   ├── generations/gen-01/    # Cards, factions, leaders, doctrines, formats
-│   └── decks/                 # Preset and test decks
+│   ├── generations/gen-01/    # Manifest, factions, leaders, doctrines, tokens, cards/
+│   └── decks/                 # Preset and test decks (formats live in data/formats/)
 ├── tests/
 │   ├── unit/ integration/ e2e/ regression/ fixtures/
 │   └── run_tests.gd           # Headless runner; non-zero exit on failure
@@ -129,11 +129,11 @@ Core engineering rules:
 
 ## 5. Milestones
 
-### Stage 0 — Plan and repository bootstrap (current)
+### Stage 0 - Plan and repository bootstrap (complete)
 
 **Deliverables**
 
-- New private repository `andrewherubin/iron-charter`; old `Metropolis` repository untouched.
+- New public repository `andrewherubin/iron-charter`; old `Metropolis` repository untouched.
 - Working title **Iron Charter** and naming rationale.
 - Design brief preserved in `docs/design-brief.md`.
 - Canonical design summary, proposed rules baseline, architecture, test strategy, decision register, agent and contributor guides.
@@ -169,9 +169,11 @@ Core engineering rules:
 - A new contributor can go from clone to green tests using only `README.md` / `TESTING.md`.
 - No gameplay rules are implemented yet.
 
-**Tests added:** runner self-tests (pass/fail/exit code/filtering), deterministic RNG stub test, schema pass/fail fixtures.
+**Tests added:** runner self-tests (pass/fail/exit code/filtering, empty-test and engine-error rejection), deterministic RNG reference-vector tests, schema pass/fail fixtures, Python validator tests, and headless smoke check.
 
-**Designer input needed:** none blocking. Optional: confirm public/private visibility and license before any public release.
+**Designer input needed:** none blocking. Repository is public by designer decision; confirm title branding and license (U-01) before any release.
+
+**Status (2026-12-24):** Implemented on `m1/foundation`; verified locally with `python tools/ci.py` and by the PR `quality-gate` check. Awaiting code-owner approval and merge.
 
 ---
 
@@ -393,18 +395,15 @@ Details and commands are in [`TESTING.md`](TESTING.md).
 
 ## 7. Immediate backlog (next 12 work items)
 
-1. **Designer review** of this plan, name, and proposed rules defaults. *(Stage 0 exit)*
-2. Create GitHub project board with M1/M2 work packages. *(optional, 5 minutes)*
-3. M1.1 — Godot 4.8 project skeleton and root layout.
-4. M1.2 — headless test runner + self-tests.
-5. M1.3 — JSON Schemas v0 + validator + fixtures.
-6. M1.4 — CI workflow with pinned Godot 4.8 and Python 3.13.
-7. M1.5 — headless smoke check + deterministic RNG stub.
-8. M1.6 — verify docs commands from a clean clone. *(M1 exit)*
-9. M2.1 — promote accepted proposals into `GAME_RULES.md` v0.1 and traceability list. *(Rules Review 1)*
-10. M2.2–M2.3 — state model, zones, action protocol, event log.
-11. M2.4–M2.5 — seeded RNG, replay format, resources, processing.
-12. M2.6–M2.8 — turn machine, effects, combat.
+1. Designer reviews and approves the M1 pull request (required `quality-gate` check plus code-owner approval).
+2. **Rules Review 1**: resolve or accept/reject/defer P-01 through P-10 and U-02 (`DECISIONS.md`, `GAME_RULES.md`). *(M2 entry)*
+3. M2.1 - promote accepted proposals into `GAME_RULES.md` v0.1 and build the rules-to-tests traceability list.
+4. M2.2-M2.3 - state model, zones, action protocol, event log.
+5. M2.4-M2.5 - seeded RNG integration, replay format, resources, processing.
+6. M2.6-M2.8 - turn machine, effects, combat.
+7. M2.9-M2.13 - Doctrines, Operations, victory/elimination, legal-action generator, fuzz, rules suites, golden replays.
+
+*(Optional: create a GitHub project board with M1/M2 work packages.)*
 
 ---
 

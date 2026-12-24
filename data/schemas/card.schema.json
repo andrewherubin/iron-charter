@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/card.schema.json",
+  "title": "Iron Charter card definition",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "factions",
+    "type",
+    "cost",
+    "stats",
+    "rules_text",
+    "abilities",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
+    },
+    "factions": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_list"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "infrastructure",
+        "directive",
+        "operation"
+      ]
+    },
+    "cost": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/cost"
+    },
+    "stats": {
+      "oneOf": [
+        {
+          "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/stats"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "rules_text": {
+      "type": "string",
+      "maxLength": 800
+    },
+    "flavor_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/ability"
+      },
+      "maxItems": 8
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "unit"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "stats": {
+            "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/stats"
+          }
+        }
+      },
+      "else": {
+        "properties": {
+          "stats": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "enum": [
+              "infrastructure",
+              "directive",
+              "operation"
+            ]
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rules_text": {
+            "minLength": 1
+          },
+          "abilities": {
+            "minItems": 1
+          }
+        }
+      }
+    }
+  ]
+}

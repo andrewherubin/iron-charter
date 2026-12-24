@@ -13,7 +13,7 @@ You are working on **Iron Charter**, a dark-industrial strategy card game about 
 
 ## Current stage
 
-Stage 0 (planning) until Milestone 1 lands. Do not jump ahead to generating a full card pool or polished UI. Follow the milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
+Milestone 1 (project foundation) is implemented. Milestone 2 (core rules engine) is next and begins with **Rules Review 1** on proposals P-01 through P-10 (`DECISIONS.md`, `GAME_RULES.md`). Do not implement M2 gameplay rules before that review, jump ahead to generating a full card pool, or build polished UI. Follow the milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
 
 ## Non-negotiable technical rules
 
@@ -48,6 +48,7 @@ Stage 0 (planning) until Milestone 1 lands. Do not jump ahead to generating a fu
 ## Working style
 
 - Make focused changes that match surrounding patterns. Prefer dedicated file/edit tools over shell text manipulation.
+- Work on a feature branch and open a pull request. Do not commit directly to `main`, self-approve a PR, bypass required checks, or modify branch protections to merge your own work. Merge requires code-owner approval, resolved conversations, and a passing `quality-gate` check.
 - Do not commit generated artifacts (reports, caches, builds) unless explicitly requested. Keep secrets and local tool paths out of the repo.
 - Keep commits coherent and descriptive. Do not rewrite or force-push shared history.
 - At each milestone, report: implemented, decisions made, assumptions used, tests added, pass/fail results, what remains incomplete, and what needs designer input.

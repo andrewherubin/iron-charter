@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "ind_foreman_prime",
+  "name": "Foundry Foreman",
+  "generation": "gen-01",
+  "faction": "industry",
+  "cost": {
+    "generic": 3,
+    "pips": {
+      "industry": 2
+    }
+  },
+  "stats": {
+    "power": 4,
+    "toughness": 4
+  },
+  "rules_text": "Other friendly units get +1/+1.",
+  "flavor_text": "The line does not stop for anyone.",
+  "abilities": [
+    {
+      "kind": "static",
+      "name": "Overtime",
+      "trigger": null,
+      "condition": null,
+      "cost": null,
+      "targets": [],
+      "effects": [
+        {
+          "op": "modify_stats",
+          "target": {
+            "scope": "friendly_unit",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "power": 1,
+          "toughness": 1,
+          "duration": "while_source_on_battlefield"
+        }
+      ],
+      "once_per_turn": false
+    }
+  ],
+  "tags": [
+    "fixture",
+    "leader"
+  ]
+}

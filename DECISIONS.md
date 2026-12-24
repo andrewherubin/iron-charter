@@ -61,6 +61,13 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 | E-26 | Documentation set must stay synchronized with implementation. |
 | E-27 | Non-goals for the first slice: roguelike campaign, elaborate narrative, extra full Generations, monetization, trading, ranked matchmaking, public server infrastructure, elaborate lore databases, unnecessary visual effects, complex systems without demonstrated need. |
 
+### Repository governance (designer-directed, 2026-12-24)
+
+- The GitHub repository `andrewherubin/iron-charter` is **public**.
+- Changes land through pull requests. Pull requests require approval from a code owner (PR authors cannot approve their own PR), resolved review conversations, and all configured checks passing before merge.
+- Agents must not self-approve, bypass, or disable these protections.
+- Public visibility is settled; title branding and license remain open in U-01. No `LICENSE` file is added without designer confirmation.
+
 ---
 
 ## 3. Implementation choices (agent-authorized)
@@ -69,7 +76,7 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 | --- | --- | --- |
 | I-01 | Working title **Iron Charter**. | See §1. Revisit only if designer rejects before public branding. |
 | I-02 | Engine: **Godot 4.8 stable**, typed GDScript only unless profiling justifies otherwise. | Stable version available locally; matches handoff preference. |
-| I-03 | New private repository `andrewherubin/iron-charter`; old `Metropolis` repository is untouched. | Active GitHub account is `andrewherubin`; private matches existing projects. |
+| I-03 | Public repository `andrewherubin/iron-charter`; old `Metropolis` repository is untouched; `main` protected by PR approval, code-owner review, resolved conversations, and required `quality-gate` check. | Designer-directed repository governance; public visibility chosen 2026-12-24. |
 | I-04 | Root-level Godot project (`project.godot` at repo root) with `src/`, `data/`, `tests/`, `tools/`, `docs/`. | Short headless commands, clear library boundaries. |
 | I-05 | Content stored as JSON validated by JSON Schema; runtime loads into typed GDScript definitions; effects use a closed registry of parameterized effect handlers. | Diffable, tool-friendly, language-neutral for Python sim/report tooling; avoids per-card code. |
 | I-06 | Core engine uses `RefCounted` classes only; no `Node`, scene tree, autoload, input, transport, or UI imports. | Headless tests and deterministic simulation. |
@@ -80,6 +87,10 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 | I-11 | Networking transport is ENet over UDP (Godot multiplayer facilities) behind a transport adapter; default port documented when implemented. | Standard, free, works over LAN/Tailscale. |
 | I-12 | Simulation results are JSONL per game plus aggregated JSON/Markdown/CSV reports; schedules are seed-derived and reproducible. | Deterministic analysis and CI-smokeable. |
 | I-13 | Each milestone closes with a report, docs sync, and a tagged commit; PRs use the gates in `TESTING.md`. | Traceability and review. |
+| I-14 | Deterministic RNG (`src/core/rng.gd`): xoshiro128** with SplitMix32 seeding, masked 32-bit arithmetic, rejection sampling for bounded integers, Fisher-Yates shuffle, serializable 4-word state, fixed reference-vector tests. | Portable deterministic PRNG without relying on engine/global RNG or 64-bit overflow. Revisit only if statistical or performance evidence requires it. |
+| I-15 | Content schema draft v0 uses JSON Schema draft 2020-12 (`data/schemas/`), generation content under `data/generations/gen-01/`, formats under `data/formats/`, decks under `data/decks/`; Python validator `tools/validate_content.py` with pass/fail fixtures. | Language-neutral, diffable content; schema draft is intentionally revisable until alpha freeze in M3. |
+| I-16 | In-repo headless GDScript runner prints `SUMMARY passed= failed= total= files=`, captures engine errors during tests, fails zero-assertion tests, and returns exit codes 0/1/2; Python tests use stdlib `unittest`. | Zero addon dependency for Godot; prevents empty/aborted tests from passing; stdlib tests avoid extra Python dependencies. |
+| I-17 | Single local/CI quality gate `python tools/ci.py`: validator + fixtures, Python tests, gdformat, gdlint, headless import, headless Godot tests, smoke; GitHub Actions job `quality-gate` on Python 3.13 with pinned Godot 4.8 stable (SHA-512 verified Linux archive). | One reproducible command locally and in CI; check name stable for branch protection. |
 
 ---
 
@@ -109,7 +120,7 @@ Implemented proposals must remain easy to change. "Review by" is the latest mile
 
 | ID | Question | Why it matters | Recommendation / temporary assumption | Needed by |
 | --- | --- | --- | --- | --- |
-| U-01 | Confirm public title/brand, repo visibility, and license. | Public release/legal. | Keep repo private, title provisional, no license file yet. | Before public release |
+| U-01 | Confirm public title/brand and license. | Public release/branding/legal. | Repository is public by designer decision (2026-12-24). Title remains provisional; no `LICENSE` file or third-party assets until designer confirms. | Before public release or accepting external contributions |
 | U-02 | Rules Review 1: accept/reject/defer P-01 through P-10. | Blocks normative rules and engine implementation. | Use `GAME_RULES.md` v0.1 as the temporary baseline; keep tunables centralized. | Start of M2 |
 | U-03 | Are Leader and Doctrine freely combinable, or are some pairings linked/restricted? | Affects pre-match choices, content volume, and balance matrix. | Fully independent within primary faction for Gen 1; test in M4. | Start of M4 |
 | U-04 | Approve or adjust content targets in P-11 and the ordered-coalition card approach. | Sets M4 scope and card design workload. | Accept P-11 as written; adjust after first simulation sweep. | Start of M4 |
@@ -128,4 +139,4 @@ Implemented proposals must remain easy to change. "Review by" is the latest mile
 
 | Date | Change |
 | --- | --- |
-| 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. |
+| 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. Repository made public; PR approval and required-check governance recorded. M1 RNG, schema draft, test-runner, validator, and CI choices recorded (I-14–I-17). U-01 narrowed to title branding and license. |
