@@ -96,3 +96,44 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 			},
 		)
 	)
+
+
+static func validate_activate_doctrine(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var result := engine._validate_active_development(actor)
+	if not result.get("ok", false):
+		return result
+	var player := engine.state.get_player(actor)
+	if bool(player.get("turn", {}).get("doctrine_activated", false)):
+		return engine._err(engine.ERROR_CODES.DOCTRINE_ALREADY_USED)
+	var config: Dictionary = player.get("doctrine", {}).get("config", {})
+	if config.is_empty():
+		return engine._err(engine.ERROR_CODES.DOCTRINE_NOT_AVAILABLE)
+	var pay_result := engine._validate_payment(
+		player, engine._card_cost(config), action.get("payload", {}).get("payment", {})
+	)
+	if not pay_result.get("ok", false):
+		return pay_result
+	var fx: Array = config.get("effects", [])
+	if fx.is_empty():
+		return {"ok": true}
+	return EffectExecutor.validate_effect_targets(engine, actor, fx, action.get("payload", {}).get("targets", []))
+
+
+static func apply_activate_doctrine(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
+	var player := engine.state.get_player(actor)
+	var config: Dictionary = player.get("doctrine", {}).get("config", {})
+	var payload: Dictionary = action.get("payload", {})
+	engine._apply_payment(player, payload.get("payment", {}))
+	player["turn"]["doctrine_activated"] = true
+	var fx: Array = config.get("effects", [])
+	if not fx.is_empty():
+		EffectExecutor.apply_effects(engine, actor, fx, config, events, payload.get("targets", []))
+	engine._append_event(
+		events,
+		"doctrine_activated",
+		actor,
+		{
+			"doctrine_id": str(player.get("doctrine", {}).get("id", "")),
+			"payment": GameState.canonicalize(payload.get("payment", {}))
+		}
+	)

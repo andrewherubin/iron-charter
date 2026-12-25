@@ -64,6 +64,7 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		_append_process_actions(engine, actor, actions)
 		_append_hand_play_actions(engine, actor, actions)
 		_append_deploy_leader_actions(engine, actor, actions)
+		_append_doctrine_actions(engine, actor, actions)
 
 	if state.phase == GameState.Phase.COMBAT:
 		_append_combat_actions(engine, actor, actions)
@@ -230,6 +231,50 @@ static func _legal_unit_targets(state: GameState, actor: int, scope: String) -> 
 			if ok:
 				out.append(int(iid))
 	return out
+
+
+static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Array) -> void:
+	var player := engine.state.get_player(actor)
+	if bool(player.get("turn", {}).get("doctrine_activated", false)):
+		return
+	var config: Dictionary = player.get("doctrine", {}).get("config", {})
+	if config.is_empty():
+		return
+	var cost: Dictionary = config.get("cost", {})
+	var payment := _find_simple_payment(player, cost)
+	if payment.is_empty() and not _cost_is_zero(cost):
+		return
+	var fx: Array = config.get("effects", [])
+	if fx.is_empty():
+		actions.append(
+			{"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": {"payment": payment}}
+		)
+		return
+	if fx.size() == 1:
+		var effect: Dictionary = fx[0]
+		var op := str(effect.get("op", ""))
+		var scope := str(effect.get("target", {}).get("scope", ""))
+		if op == "deal_damage_to_player":
+			for seat in _legal_player_targets(engine.state, actor, scope):
+				actions.append(
+					{
+						"actor": actor,
+						"type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE,
+						"payload": {"payment": payment, "targets": [{"seat": seat}]}
+					}
+				)
+			return
+		if op == "deal_damage":
+			for tid in _legal_unit_targets(engine.state, actor, scope):
+				actions.append(
+					{
+						"actor": actor,
+						"type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE,
+						"payload": {"payment": payment, "targets": [{"instance_id": tid}]}
+					}
+				)
+			return
+	actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": {"payment": payment}})
 
 
 static func _append_deploy_leader_actions(engine: GameEngine, actor: int, actions: Array) -> void:
