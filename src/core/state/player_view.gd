@@ -1,16 +1,105 @@
-"""
-Player view projection for Iron Charter (I-10).
-Same view serves AI and network clients; redacts hidden info.
-"""
+class_name PlayerView
+extends RefCounted
+## Player view projection for Iron Charter (I-10).
+## Same view serves AI and network clients; redacts hidden info.
 
 
-class PlayerView:
-	var player_id = -1
-	var visible_life = 30
-	var visible_hand_size = 5
-	var visible_battlefield_card_count = 0
-	var visible_operation_count = 0
-	var visible_resources = {}  # Dictionary faction -> {capacity, available}
+static func build(engine_state: GameState, seat: int) -> Dictionary:
+	var player := engine_state.get_player(seat)
+	if player.is_empty():
+		return {}
+	var public_players: Array = []
+	for other in engine_state.players:
+		public_players.append(_project_player(engine_state, other, int(other["seat"]) == seat))
+	return {
+		"schema_version": engine_state.schema_version,
+		"match_id": engine_state.match_id,
+		"seed": engine_state.seed,
+		"turn_number": engine_state.turn_number,
+		"active_seat": engine_state.active_seat,
+		"first_player_seat": engine_state.first_player_seat,
+		"phase": engine_state.phase,
+		"step": engine_state.step,
+		"priority_seat": engine_state.priority_seat,
+		"viewer_seat": seat,
+		"game_over": engine_state.game_over,
+		"is_draw": engine_state.is_draw,
+		"winner_seat": engine_state.winner_seat,
+		"pending_decision": GameState.canonicalize(engine_state.pending_decision),
+		"you": _project_player(engine_state, player, true),
+		"players": public_players,
+	}
 
-	func hide_hidden_info():
-		pass  # reveal hand size, life, etc. but not card identities
+
+static func _project_player(engine_state: GameState, player: Dictionary, reveal_private: bool) -> Dictionary:
+	var zones: Dictionary = player.get("zones", {})
+	var view_zones: Dictionary = {}
+	for zone_name in GameState.ZONE_NAMES:
+		var ids: Array = zones.get(zone_name, [])
+		if zone_name == "hand":
+			if reveal_private:
+				view_zones[zone_name] = _project_instances(engine_state, ids, true)
+			else:
+				view_zones[zone_name] = {"count": ids.size()}
+		elif zone_name == "deck":
+			view_zones[zone_name] = {"count": ids.size()}
+		elif zone_name == "operation_zone":
+			view_zones[zone_name] = _project_operations(engine_state, ids, reveal_private)
+		elif zone_name in ["battlefield", "processing_zone", "discard_pile", "leader_zone"]:
+			view_zones[zone_name] = _project_instances(engine_state, ids, true)
+		else:
+			view_zones[zone_name] = {"count": ids.size()}
+
+	var zone_counts: Dictionary = {}
+	for zone_name in GameState.ZONE_NAMES:
+		var ids: Array = zones.get(zone_name, [])
+		zone_counts[zone_name] = ids.size()
+
+	return {
+		"seat": int(player.get("seat", -1)),
+		"name": str(player.get("name", "")),
+		"status": int(player.get("status", GameState.PlayerStatus.ELIMINATED)),
+		"team": str(player.get("team", "")),
+		"primary_faction": str(player.get("primary_faction", "")),
+		"secondary_faction": str(player.get("secondary_faction", "")),
+		"life": int(player.get("life", 0)),
+		"resources": GameState.canonicalize(player.get("resources", {})),
+		"zone_counts": zone_counts,
+		"zones": view_zones,
+		"turn": GameState.canonicalize(player.get("turn", {})),
+		"leader": GameState.canonicalize(player.get("leader", {})),
+		"doctrine": {"id": str(player.get("doctrine", {}).get("id", ""))},
+	}
+
+
+static func _project_instances(engine_state: GameState, instance_ids: Array, reveal_identities: bool) -> Dictionary:
+	var cards: Array = []
+	for instance_id in instance_ids:
+		cards.append(_project_instance(engine_state, int(instance_id), reveal_identities))
+	return {"count": instance_ids.size(), "cards": cards}
+
+
+static func _project_operations(engine_state: GameState, instance_ids: Array, reveal_identities: bool) -> Dictionary:
+	var cards: Array = []
+	for instance_id in instance_ids:
+		if reveal_identities:
+			cards.append(_project_instance(engine_state, int(instance_id), true))
+		else:
+			cards.append({"face_down": true})
+	return {"count": instance_ids.size(), "cards": cards}
+
+
+static func _project_instance(engine_state: GameState, instance_id: int, reveal_identity: bool) -> Dictionary:
+	var key := str(instance_id)
+	var card: Dictionary = engine_state.card_instances.get(key, {})
+	if card.is_empty():
+		return {"instance_id": instance_id, "known": false}
+	if reveal_identity:
+		return GameState.canonicalize(card)
+	return {
+		"instance_id": instance_id,
+		"known": false,
+		"controller_seat": int(card.get("controller_seat", -1)),
+		"owner_seat": int(card.get("owner_seat", -1)),
+		"zone": str(card.get("zone", "")),
+	}

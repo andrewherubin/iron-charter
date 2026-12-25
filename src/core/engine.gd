@@ -10,6 +10,9 @@ const ACTION_TYPES := {
 	"PROCESS_CARD": "process_card",
 	"DEPLOY_UNIT": "deploy_unit",
 	"DEPLOY_LEADER": "deploy_leader",
+	"DECLARE_ATTACKERS": "declare_attackers",
+	"SKIP_BLOCKS": "skip_blocks",
+	"RESOLVE_COMBAT": "resolve_combat",
 }
 
 const STARTING_LIFE := 30
@@ -36,6 +39,10 @@ const ERROR_CODES := {
 	"LEADER_ALREADY_DEPLOYED": "LEADER_ALREADY_DEPLOYED",
 	"LEADER_NOT_AVAILABLE": "LEADER_NOT_AVAILABLE",
 	"CARD_NOT_DEPLOYABLE": "CARD_NOT_DEPLOYABLE",
+	"INVALID_ATTACKER": "INVALID_ATTACKER",
+	"NOT_IN_COMBAT": "NOT_IN_COMBAT",
+	"COMBAT_ALREADY_DECLARED": "COMBAT_ALREADY_DECLARED",
+	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
 }
 
 var state: GameState
@@ -140,107 +147,10 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 
 
 func get_player_view(seat: int) -> Dictionary:
-	var player := state.get_player(seat)
-	if player.is_empty():
-		return {}
-	var public_players: Array = []
-	for other in state.players:
-		var is_self := int(other["seat"]) == seat
-		public_players.append(_project_player(other, is_self))
-	return {
-		"schema_version": state.schema_version,
-		"match_id": state.match_id,
-		"seed": state.seed,
-		"turn_number": state.turn_number,
-		"active_seat": state.active_seat,
-		"first_player_seat": state.first_player_seat,
-		"phase": state.phase,
-		"step": state.step,
-		"priority_seat": state.priority_seat,
-		"viewer_seat": seat,
-		"game_over": state.game_over,
-		"is_draw": state.is_draw,
-		"winner_seat": state.winner_seat,
-		"pending_decision": GameState.canonicalize(state.pending_decision),
-		"you": _project_player(player, true),
-		"players": public_players,
-		"event_count": event_log.size(),
-	}
-
-
-func _project_player(player: Dictionary, reveal_private: bool) -> Dictionary:
-	var zones: Dictionary = player.get("zones", {})
-	var view_zones: Dictionary = {}
-	for zone_name in GameState.ZONE_NAMES:
-		var ids: Array = zones.get(zone_name, [])
-		if zone_name == "hand":
-			if reveal_private:
-				view_zones[zone_name] = _project_instances(ids, true)
-			else:
-				view_zones[zone_name] = {"count": ids.size()}
-		elif zone_name == "deck":
-			# Deck order/identity is always hidden.
-			view_zones[zone_name] = {"count": ids.size()}
-		elif zone_name == "operation_zone":
-			view_zones[zone_name] = _project_operations(ids, reveal_private)
-		elif zone_name in ["battlefield", "processing_zone", "discard_pile", "leader_zone"]:
-			view_zones[zone_name] = _project_instances(ids, true)
-		else:
-			view_zones[zone_name] = {"count": ids.size()}
-
-	var zone_counts: Dictionary = {}
-	for zone_name in GameState.ZONE_NAMES:
-		var ids: Array = zones.get(zone_name, [])
-		zone_counts[zone_name] = ids.size()
-
-	return {
-		"seat": int(player.get("seat", -1)),
-		"name": str(player.get("name", "")),
-		"status": int(player.get("status", GameState.PlayerStatus.ELIMINATED)),
-		"team": str(player.get("team", "")),
-		"primary_faction": str(player.get("primary_faction", "")),
-		"secondary_faction": str(player.get("secondary_faction", "")),
-		"life": int(player.get("life", 0)),
-		"resources": GameState.canonicalize(player.get("resources", {})),
-		"zone_counts": zone_counts,
-		"zones": view_zones,
-		"turn": GameState.canonicalize(player.get("turn", {})),
-		"leader": GameState.canonicalize(player.get("leader", {})),
-		"doctrine": {"id": str(player.get("doctrine", {}).get("id", ""))},
-	}
-
-
-func _project_instances(instance_ids: Array, reveal_identities: bool) -> Dictionary:
-	var cards: Array = []
-	for instance_id in instance_ids:
-		cards.append(_project_instance(int(instance_id), reveal_identities))
-	return {"count": instance_ids.size(), "cards": cards}
-
-
-func _project_operations(instance_ids: Array, reveal_identities: bool) -> Dictionary:
-	var cards: Array = []
-	for instance_id in instance_ids:
-		if reveal_identities:
-			cards.append(_project_instance(int(instance_id), true))
-		else:
-			cards.append({"face_down": true})
-	return {"count": instance_ids.size(), "cards": cards}
-
-
-func _project_instance(instance_id: int, reveal_identity: bool) -> Dictionary:
-	var key := str(instance_id)
-	var card: Dictionary = state.card_instances.get(key, {})
-	if card.is_empty():
-		return {"instance_id": instance_id, "known": false}
-	if reveal_identity:
-		return GameState.canonicalize(card)
-	return {
-		"instance_id": instance_id,
-		"known": false,
-		"controller_seat": int(card.get("controller_seat", -1)),
-		"owner_seat": int(card.get("owner_seat", -1)),
-		"zone": str(card.get("zone", "")),
-	}
+	var view := PlayerView.build(state, seat)
+	if not view.is_empty():
+		view["event_count"] = event_log.size()
+	return view
 
 
 func validate_action(action: Dictionary) -> Dictionary:
@@ -297,6 +207,12 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_deploy_unit(actor, action)
 				ACTION_TYPES.DEPLOY_LEADER:
 					result = _validate_deploy_leader(actor, action)
+				ACTION_TYPES.DECLARE_ATTACKERS:
+					result = _validate_declare_attackers(actor, action)
+				ACTION_TYPES.SKIP_BLOCKS:
+					result = _validate_skip_blocks(actor)
+				ACTION_TYPES.RESOLVE_COMBAT:
+					result = _validate_resolve_combat(actor)
 				_:
 					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
 	return result
@@ -323,6 +239,12 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_deploy_unit(actor, action, events)
 		ACTION_TYPES.DEPLOY_LEADER:
 			_apply_deploy_leader(actor, action, events)
+		ACTION_TYPES.DECLARE_ATTACKERS:
+			_apply_declare_attackers(actor, action, events)
+		ACTION_TYPES.SKIP_BLOCKS:
+			_apply_skip_blocks(actor, events)
+		ACTION_TYPES.RESOLVE_COMBAT:
+			_apply_resolve_combat(actor, events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -547,6 +469,8 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"kind": str(config.get("kind", "unit")),
 		"factions": factions,
 		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
+		"power": int(config.get("power", 0)),
+		"toughness": int(config.get("toughness", 0)),
 		"owner_seat": seat,
 		"controller_seat": seat,
 		"zone": zone,
@@ -930,6 +854,30 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 			"tax_generic": int(leader.get("tax_generic", 0)),
 		}
 	)
+
+
+func _validate_declare_attackers(actor: int, action: Dictionary) -> Dictionary:
+	return CombatActions.validate_declare_attackers(self, actor, action)
+
+
+func _apply_declare_attackers(actor: int, action: Dictionary, events: Array) -> void:
+	CombatActions.apply_declare_attackers(self, actor, action, events)
+
+
+func _validate_skip_blocks(actor: int) -> Dictionary:
+	return CombatActions.validate_skip_blocks(self, actor)
+
+
+func _apply_skip_blocks(actor: int, events: Array) -> void:
+	CombatActions.apply_skip_blocks(self, actor, events)
+
+
+func _validate_resolve_combat(actor: int) -> Dictionary:
+	return CombatActions.validate_resolve_combat(self, actor)
+
+
+func _apply_resolve_combat(actor: int, events: Array) -> void:
+	CombatActions.apply_resolve_combat(self, actor, events)
 
 
 func serialize() -> Dictionary:

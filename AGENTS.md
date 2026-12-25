@@ -54,8 +54,8 @@ M2 implementation rules:
 
 - Make focused changes that match surrounding patterns. Prefer dedicated file/edit tools over shell text manipulation.
 - **Never push directly to `main`.** Create a feature branch, run `python tools/ci.py` locally until it passes, push the branch, and open a pull request to `main`.
-- The repository `andrewherubin/iron-charter` is owned by the designer's `andrewherubin` account. The agent may create branches/PRs and merge on the designer's behalf when checks pass, unless the designer asks otherwise. No external reviewer or code-owner approval is required unless the designer requests one.
-- The required CI check is **`quality-gate`**. Do not merge with failing checks. Keep `main` green; if `main` is red, fix CI before new feature work. Verify the post-merge `quality-gate` run on `main` is green.
+- The repository `andrewherubin/iron-charter` is owned by the designer's `andrewherubin` account. The agent may create branches/PRs, self-review, and merge on the designer's behalf when checks pass, unless the designer asks otherwise. No external reviewer or code-owner approval is required unless the designer requests one.
+- The required CI check is **`quality-gate`**. Do not merge with failing checks. Keep `main` green; if `main` is red, fix CI before new feature work. After merge, verify the post-merge `quality-gate` run on `main` is green, then sync local `main` before the next branch.
 - Never force-push `main` or bypass branch protection/checks. Avoid force-push on shared branches; prefer a new commit.
 - Do not commit generated artifacts (reports, caches, builds) unless explicitly requested. Keep secrets and local tool paths out of the repo.
 - Keep commits coherent and descriptive.
