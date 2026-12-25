@@ -11,20 +11,20 @@ Update rule: when a rule changes, update `GAME_RULES.md`, `DECISIONS.md`, this t
 | Rule section | Rule summary (accepted baseline) | Test file(s) / test id(s) | Status |
 | --- | --- | --- | --- |
 | §1.1 | Match has 2-6 players; FFA or teams; each player has independent zones/components; teammates share nothing by default | `tests/unit/core/state_setup_test.gd` (planned) | Planned (M2) |
-| §1.2 | Starting life 30 per player, public (P-04) | `tests/unit/core/state_setup_test.gd` (planned) | Planned (M2) |
+| §1.2 | Starting life 30 per player, public (P-04) | `tests/unit/core/resources_processing_test.gd` (setup) | Partially covered (setup default) |
 | §1.3 | Damage reduces life; life >= 0; elimination at next elimination check | `tests/unit/core/elimination_test.gd` (planned) | Planned (M2) |
 | §1.4 | Victory: FFA last survivor; team loses when all eliminated; simultaneous total elimination = draw (P-10) | `tests/integration/core/victory_modes_test.gd` (planned) | Planned (M2) |
 | §1.5 | Elimination removes battlefield/Operations/Leader/Doctrine functions/resources/hand/deck/Processing/discard from active play; no transfer; skip turn order; active-player elimination ends turn immediately | `tests/integration/core/elimination_test.gd` (planned) | Planned (M2) |
-| §1.6 | Empty deck draw causes loss/elimination (not damage) (P-10) | `tests/unit/core/elimination_test.gd` (planned) | Planned (M2) |
+| §1.6 | Empty deck draw causes loss/elimination (not damage) (P-10) | `tests/unit/core/resources_processing_test.gd` (path present), `tests/unit/core/engine_test.gd` | Partially covered (engine draw path; full elimination scenarios pending) |
 | §2.1 | Pre-match selection: primary faction, optional secondary (different), 1 primary Leader, 1 primary Doctrine, legal deck; mono or ordered coalition; max 2 factions | `tests/unit/content/deck_validation_test.gd` (planned) | Planned (M2/M4) |
 | §2.2 | Deck construction: 40 cards, max 3 copies, primary-only >= 20, secondary-only <= 12, dual-faction <= 8, mono primary-only, Leader/Doctrine outside deck (P-03) | `tests/unit/content/deck_validation_test.gd` (planned) | Planned (M2/M4) |
-| §2.3 | Opening hand 5 cards; no mulligan in first prototype (P-04) | `tests/unit/core/setup_test.gd` (planned) | Planned (M2/M3) |
+| §2.3 | Opening hand 5 cards; no mulligan in first prototype (P-04) | `tests/unit/core/resources_processing_test.gd::test_setup_draws_five_and_shuffles_deterministically` | Partially covered |
 | §2.4 | Alternating team seating; random/configured first player; turn order not changed by seating (P-04) | `tests/unit/core/setup_test.gd` (planned) | Planned (M2) |
-| §2.5 | First player skips first Draw Phase; all start with same resources (P-04) | `tests/unit/core/turn_machine_test.gd` (planned) | Planned (M2) |
-| §3.1 | Per-faction resource capacity/available; refresh at Start; no carry-over; spending moves available to spent (P-01) | `tests/unit/core/resources_test.gd` (planned) | Planned (M2) |
-| §3.2 | Starting resources: capacity 1 primary, 0 others, all available (P-01) | `tests/unit/core/setup_test.gd` (planned) | Planned (M2) |
+| §2.5 | First player skips first Draw Phase; all start with same resources (P-04) | `tests/unit/core/resources_processing_test.gd::test_first_player_skips_first_draw_then_draws_normally` | Partially covered |
+| §3.1 | Per-faction resource capacity/available; refresh at Start; no carry-over; spending moves available to spent (P-01) | `tests/unit/core/resources_processing_test.gd` (capacity/refresh on process/start path) | Partially covered (refresh+capacity; spend pending) |
+| §3.2 | Starting resources: capacity 1 primary, 0 others, all available (P-01) | `tests/unit/core/engine_test.gd::test_create_match_initializes_deterministic_state` | Covered (setup baseline) |
 | §3.3 | Costs = generic + colored pips; generic payable by any faction; player chooses generic payment; non-negative ints (P-01) | `tests/unit/core/resources_test.gd` (planned) | Planned (M2) |
-| §3.4 | Processing once/turn during Development; face-up to Processing Zone (public); mono gives +1 capacity of its faction; dual gives +1 capacity of one chosen faction (permanent choice); not destroyed/sacrificed; no death/leave-battlefield triggers; not playable (P-01) | `tests/unit/core/processing_test.gd` (planned) | Planned (M2) |
+| §3.4 | Processing once/turn during Development; face-up to Processing Zone (public); mono gives +1 capacity of its faction; dual gives +1 capacity of one chosen faction (permanent choice); not destroyed/sacrificed; no death/leave-battlefield triggers; not playable (P-01) | `tests/unit/core/resources_processing_test.gd::test_process_card_moves_to_processing_and_increases_capacity` | Partially covered (mono/once-per-turn/face-up/capacity; dual-choice + no-trigger cases pending) |
 | §3.5 | No default max capacity; capacity/processing contents/spent-available are public (P-01) | `tests/unit/core/resources_test.gd` (planned) | Planned (M2) |
 | §4.1 | Zones: Deck, Hand, Battlefield, Processing Zone, Operation Zone, Discard, Leader Zone; card in exactly one zone or left active play; tokens exist only on battlefield | `tests/unit/core/engine_test.gd` (state/view backbone); `tests/unit/core/state_invariants_test.gd` (planned) | Partially covered (zone model/backbone; invariants pending) |
 | §4.2 | Card types: Leader, Unit, Infrastructure, Directive, Operation (P-02) | `tests/unit/content/definitions_test.gd` (planned) | Planned (M2/M3) |

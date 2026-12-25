@@ -1,0 +1,132 @@
+extends "res://tests/framework/test_case.gd"
+
+const GameStateScript = preload("res://src/core/state/game_state.gd")
+const GameEngineScript = preload("res://src/core/engine.gd")
+
+
+func _config() -> Dictionary:
+	return {
+		"match_id": "m2b",
+		"seed": 99,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{"card_id": "ind_a", "name": "A", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_b", "name": "B", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_c", "name": "C", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_d", "name": "D", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_e", "name": "E", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_f", "name": "F", "kind": "unit", "factions": ["industry"]},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "mil_a", "name": "A", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_b", "name": "B", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_c", "name": "C", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_d", "name": "D", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_e", "name": "E", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_f", "name": "F", "kind": "unit", "factions": ["military"]},
+				],
+			},
+		],
+	}
+
+
+func _start() -> GameEngineScript:
+	var engine = GameEngineScript.create_match(_config())
+	var res = engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	assert_true(res.get("ok", false), "start should succeed")
+	return engine
+
+
+func test_setup_draws_five_and_shuffles_deterministically() -> void:
+	var a = GameEngineScript.create_match(_config())
+	var b = GameEngineScript.create_match(_config())
+	assert_eq(a.state.to_canonical_dict(), b.state.to_canonical_dict(), "setup should be deterministic")
+	var p1 = a.state.get_player(0)
+	assert_eq(p1["zones"]["hand"].size(), 5)
+	assert_eq(p1["zones"]["deck"].size(), 1)
+	assert_eq(p1["zones"]["leader_zone"].size(), 1)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1)
+	assert_eq(int(p1["resources"]["industry"]["available"]), 1)
+
+
+func test_first_player_skips_first_draw_then_draws_normally() -> void:
+	var engine = _start()
+	# Turn 1: START -> DRAW should skip for first player
+	var r = engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r.get("ok", false))
+	assert_eq(engine.state.phase, GameStateScript.Phase.DRAW)
+	var p1 = engine.state.get_player(0)
+	assert_eq(p1["zones"]["hand"].size(), 5, "first player should not draw on first turn")
+	# advance to P2 turn and confirm P2 draws
+	# DRAW->DEV
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# DEV->COMBAT
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# COMBAT->END
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# END->next turn (P2 START)
+	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(engine.state.active_seat, 1)
+	# P2 START->DRAW should draw (not first player of match)
+	assert_true(engine.submit_action({"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p2 = engine.state.get_player(1)
+	assert_eq(p2["zones"]["hand"].size(), 6, "second player should draw on their first turn")
+
+
+func test_process_card_moves_to_processing_and_increases_capacity() -> void:
+	var engine = _start()
+	# Move to DEVELOPMENT (START->DRAW skips draw, DRAW->DEVELOPMENT)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(engine.state.phase, GameStateScript.Phase.DEVELOPMENT)
+
+	var p1 = engine.state.get_player(0)
+	var hand_before = p1["zones"]["hand"].size()
+	var card_id = int(p1["zones"]["hand"][0])
+	var result = (
+		engine
+		. submit_action(
+			{
+				"action_id": 4,
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": card_id, "resource_faction": "industry"},
+			}
+		)
+	)
+	assert_true(result.get("ok", false), "process should succeed: %s" % str(result))
+	p1 = engine.state.get_player(0)
+	assert_eq(p1["zones"]["hand"].size(), hand_before - 1)
+	assert_eq(p1["zones"]["processing_zone"].size(), 1)
+	assert_true(p1["zones"]["processing_zone"].has(card_id))
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2)
+	assert_eq(int(p1["resources"]["industry"]["available"]), 2)
+	assert_true(bool(p1["turn"]["has_processed"]))
+	var card = engine.state.card_instances[str(card_id)]
+	assert_true(bool(card["face_up"]))
+	assert_eq(str(card["processed_faction"]), "industry")
+
+	# Cannot process again same turn
+	var second = (
+		engine
+		. submit_action(
+			{
+				"action_id": 5,
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": int(p1["zones"]["hand"][0]), "resource_faction": "industry"},
+			}
+		)
+	)
+	assert_false(second.get("ok", true))
+	assert_eq(str(second.get("error", "")), "PROCESS_ALREADY_USED")
