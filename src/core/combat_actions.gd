@@ -85,6 +85,12 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 	}
 	engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	engine._append_event(events, "attackers_declared", actor, {"declarations": GameState.canonicalize(declarations)})
+	# Minimal trigger: resolve "attacked" operations for players who were targeted.
+	var targets: Dictionary = {}
+	for d in declarations:
+		targets[str(int(d.get("target_seat", -1)))] = true
+	for key in targets.keys():
+		engine._resolve_triggered_operations(int(key), "attacked", events)
 
 
 static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
