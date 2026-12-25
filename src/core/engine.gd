@@ -884,7 +884,16 @@ func _apply_deploy_infrastructure(actor: int, action: Dictionary, events: Array)
 
 
 func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
-	return _validate_hand_card_play(actor, action, "directive", ERROR_CODES.CARD_NOT_DIRECTIVE)
+	var result := _validate_hand_card_play(actor, action, "directive", ERROR_CODES.CARD_NOT_DIRECTIVE)
+	if not result.get("ok", false):
+		return result
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	var fx: Array = card.get("effects", [])
+	if fx.is_empty():
+		return result
+	return EffectExecutor.validate_effect_targets(self, actor, fx, payload.get("targets", []))
 
 
 func _apply_play_directive(actor: int, action: Dictionary, events: Array) -> void:

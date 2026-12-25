@@ -4,33 +4,66 @@ extends RefCounted
 ## Supports only deterministic/no-choice effects for now.
 
 
-static func apply_effects(
-	engine: GameEngine, actor: int, effects: Array, _source: Dictionary, events: Array
-) -> Dictionary:
-	for effect in effects:
+static func validate_effect_targets(engine: GameEngine, actor: int, effects: Array, targets: Array) -> Dictionary:
+	for i in range(effects.size()):
+		var effect = effects[i]
 		if not (effect is Dictionary):
 			return {"ok": false, "error": "INVALID_EFFECT"}
-		var result := apply_effect(engine, actor, effect, _source, events)
+		var target = targets[i] if i < targets.size() and targets[i] is Dictionary else {}
+		var op := str(effect.get("op", ""))
+		if op in ["deal_damage_to_player"]:
+			var seat := int(target.get("seat", -1))
+			var scope := str(effect.get("target", {}).get("scope", "any_opponent"))
+			if not _is_valid_player_target(engine.state, actor, seat, scope):
+				return {"ok": false, "error": "INVALID_TARGET"}
+		elif op in ["deal_damage"]:
+			var iid := int(target.get("instance_id", -1))
+			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+			var scope := str(effect.get("target", {}).get("scope", "any_unit"))
+			if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+				return {"ok": false, "error": "INVALID_TARGET"}
+			if not _is_valid_unit_target(engine.state, actor, card, scope):
+				return {"ok": false, "error": "INVALID_TARGET"}
+		elif op in ["draw_cards", "gain_life", "lose_life", "gain_resource_capacity"]:
+			pass
+		else:
+			return {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
+	return {"ok": true}
+
+
+static func apply_effects(
+	engine: GameEngine, actor: int, effects: Array, source: Dictionary, events: Array, targets: Array = []
+) -> Dictionary:
+	for i in range(effects.size()):
+		var effect = effects[i]
+		if not (effect is Dictionary):
+			return {"ok": false, "error": "INVALID_EFFECT"}
+		var target = targets[i] if i < targets.size() and targets[i] is Dictionary else {}
+		var result := apply_effect(engine, actor, effect, source, events, target)
 		if not result.get("ok", false):
 			return result
 	return {"ok": true}
 
 
 static func apply_effect(
-	engine: GameEngine, actor: int, effect: Dictionary, _source: Dictionary, events: Array
+	engine: GameEngine, actor: int, effect: Dictionary, _source: Dictionary, events: Array, target: Dictionary = {}
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
+	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
 		"draw_cards":
-			return _draw_cards(engine, actor, effect, events)
+			result = _draw_cards(engine, actor, effect, events)
 		"gain_life":
-			return _gain_life(engine, actor, effect, events)
+			result = _gain_life(engine, actor, effect, events)
 		"lose_life":
-			return _lose_life(engine, actor, effect, events)
+			result = _lose_life(engine, actor, effect, events)
 		"gain_resource_capacity":
-			return _gain_resource_capacity(engine, actor, effect, events)
-		_:
-			return {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
+			result = _gain_resource_capacity(engine, actor, effect, events)
+		"deal_damage_to_player":
+			result = _deal_damage_to_player(engine, actor, effect, events, target)
+		"deal_damage":
+			result = _deal_damage_to_unit(engine, actor, effect, events, target)
+	return result
 
 
 static func _draw_cards(engine: GameEngine, actor: int, effect: Dictionary, events: Array) -> Dictionary:
@@ -94,3 +127,91 @@ static func _gain_resource_capacity(engine: GameEngine, actor: int, effect: Dict
 	)
 	engine._append_event(events, "resource_capacity_gained", actor, {"faction": faction_id, "amount": amount})
 	return {"ok": true}
+
+
+static func _deal_damage_to_player(
+	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary
+) -> Dictionary:
+	var amount := maxi(0, int(effect.get("amount", 0)))
+	var seat := int(target.get("seat", -1))
+	var scope := str(effect.get("target", {}).get("scope", "any_opponent"))
+	if not _is_valid_player_target(engine.state, actor, seat, scope):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var target_player := engine.state.get_player(seat)
+	var before := int(target_player.get("life", 0))
+	var after: int = maxi(0, before - amount)
+	target_player["life"] = after
+	(
+		engine
+		. _append_event(
+			events,
+			"effect_damage_to_player",
+			actor,
+			{"target_seat": seat, "amount": amount, "life_before": before, "life_after": after},
+		)
+	)
+	if after <= 0:
+		engine._eliminate_player(seat, "life_zero", events)
+	return {"ok": true}
+
+
+static func _deal_damage_to_unit(
+	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary
+) -> Dictionary:
+	var amount := maxi(0, int(effect.get("amount", 0)))
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var scope := str(effect.get("target", {}).get("scope", "any_unit"))
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return {"ok": false, "error": "INVALID_TARGET"}
+	if not _is_valid_unit_target(engine.state, actor, card, scope):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	card["damage"] = int(card.get("damage", 0)) + amount
+	engine._append_event(events, "effect_damage_to_unit", actor, {"target_instance_id": iid, "amount": amount})
+	var toughness := int(card.get("toughness", 0))
+	if toughness > 0 and int(card.get("damage", 0)) >= toughness:
+		var owner := int(card.get("controller_seat", -1))
+		var owner_player := engine.state.get_player(owner)
+		if str(card.get("kind", "")) == "leader":
+			engine._destroy_or_sacrifice_leader(owner, iid, events, "destroyed")
+		elif not owner_player.is_empty():
+			engine._remove_from_zone(owner_player, "battlefield", iid)
+			engine._add_to_zone(owner_player, "discard_pile", iid)
+			card["damage"] = 0
+			card["committed"] = false
+			card["ready"] = false
+			engine._append_event(events, "unit_destroyed", owner, {"instance_id": iid, "source": "effect"})
+	return {"ok": true}
+
+
+static func _is_valid_player_target(state: GameState, actor: int, seat: int, scope: String) -> bool:
+	if seat < 0 or seat >= state.players.size() or not state.is_player_alive(seat):
+		return false
+	var actor_team := str(state.get_player(actor).get("team", ""))
+	var target_team := str(state.get_player(seat).get("team", ""))
+	var is_opponent := seat != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
+	match scope:
+		"any_player":
+			return true
+		"any_opponent", "specific_opponent":
+			return is_opponent
+		"active_player":
+			return seat == state.active_seat
+		_:
+			return false
+
+
+static func _is_valid_unit_target(state: GameState, actor: int, card: Dictionary, scope: String) -> bool:
+	var controller := int(card.get("controller_seat", -1))
+	var actor_team := str(state.get_player(actor).get("team", ""))
+	var target_team := str(state.get_player(controller).get("team", ""))
+	var is_opponent := controller != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
+	match scope:
+		"any_unit", "any_permanent":
+			return true
+		"friendly_unit":
+			return controller == actor
+		"opposing_unit":
+			return is_opponent
+		_:
+			return false
