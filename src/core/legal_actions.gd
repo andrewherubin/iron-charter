@@ -57,27 +57,34 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var op_id := int(pending.get("instance_id", -1))
 		var card: Dictionary = engine.state.card_instances.get(str(op_id), {})
 		var fx: Array = card.get("effects", [])
+		var may := bool(pending.get("may", card.get("may", true)))
 		if fx.size() == 1:
 			var effect: Dictionary = fx[0]
 			var op := str(effect.get("op", ""))
 			var scope := str(effect.get("target", {}).get("scope", ""))
 			if op == "deal_damage_to_player":
 				for tseat in _legal_player_targets(engine.state, seat, scope):
-					actions.append(
-						{
-							"actor": seat,
-							"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
-							"payload": {"targets": [{"seat": tseat}]}
-						}
+					(
+						actions
+						. append(
+							{
+								"actor": seat,
+								"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
+								"payload": {"targets": [{"seat": tseat}]},
+							}
+						)
 					)
 			elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
 				for tid in _legal_unit_targets(engine.state, seat, scope):
-					actions.append(
-						{
-							"actor": seat,
-							"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
-							"payload": {"targets": [{"instance_id": tid}]}
-						}
+					(
+						actions
+						. append(
+							{
+								"actor": seat,
+								"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
+								"payload": {"targets": [{"instance_id": tid}]},
+							}
+						)
 					)
 			else:
 				actions.append(
@@ -87,7 +94,8 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 			actions.append(
 				{"actor": seat, "type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION, "payload": {"targets": []}}
 			)
-		actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.DECLINE_OPERATION, "payload": {}})
+		if may:
+			actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.DECLINE_OPERATION, "payload": {}})
 		return actions
 
 	var actor := state.active_seat

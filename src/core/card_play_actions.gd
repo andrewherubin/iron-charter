@@ -181,6 +181,8 @@ static func validate_decline_operation(engine: GameEngine, actor: int, _action: 
 		return engine._err(engine.ERROR_CODES.NO_PENDING_OPERATION)
 	if int(pending.get("seat", -1)) != actor:
 		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
+	if not bool(pending.get("may", true)):
+		return engine._err(engine.ERROR_CODES.INVALID_ACTION)
 	return {"ok": true}
 
 
