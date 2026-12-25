@@ -166,7 +166,7 @@ static func _append_directive_actions(
 				}
 			)
 		return
-	if op == "deal_damage":
+	if op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
 		for tid in _legal_unit_targets(engine.state, actor, scope):
 			actions.append(
 				{
@@ -264,7 +264,7 @@ static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Ar
 					}
 				)
 			return
-		if op == "deal_damage":
+		if op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
 			for tid in _legal_unit_targets(engine.state, actor, scope):
 				actions.append(
 					{
