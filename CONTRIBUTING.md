@@ -70,9 +70,9 @@ Run `python tools/ci.py` to confirm the setup.
 - Run `python tools/ci.py` locally before pushing or opening/updating a PR.
 - The required CI check is **`quality-gate`** (GitHub Actions). It must pass on the PR before merge.
 - Keep `main` green. If `main` is red, fixing CI is higher priority than new feature work.
-- No external reviewer or code-owner approval is required unless the designer requests one.
-- Never force-push `main` or bypass branch protection. Force-push on a personal feature branch is acceptable only before review/merge if needed; prefer a new commit.
-- After merge, verify the post-merge `quality-gate` run on `main` is green.
+- No external reviewer or code-owner approval is required unless the designer requests one. The agent may self-review and merge PRs when `quality-gate` is green and the change is within scope.
+- Never force-push `main` or bypass branch protection/checks. Force-push on a personal feature branch is acceptable only before review/merge if needed; prefer a new commit.
+- After merge, verify the post-merge `quality-gate` run on `main` is green, then sync local `main` before starting the next branch.
 
 ## Local quality gate
 
