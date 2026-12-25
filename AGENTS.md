@@ -13,7 +13,12 @@ You are working on **Iron Charter**, a dark-industrial strategy card game about 
 
 ## Current stage
 
-Milestone 1 (project foundation) is implemented. Milestone 2 (core rules engine) is next and begins with **Rules Review 1** on proposals P-01 through P-10 (`DECISIONS.md`, `GAME_RULES.md`). Do not implement M2 gameplay rules before that review, jump ahead to generating a full card pool, or build polished UI. Follow the milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
+Milestone 1 (project foundation) is complete. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the M2 baseline; P-07 is overridden to a **+2 generic** Leader redeployment tax (decision text said "2 colorless"; canonicalized to "generic", see `DECISIONS.md` / `GAME_RULES.md`). Milestone 2 (core rules engine) is in progress.
+
+M2 implementation rules:
+- Follow `GAME_RULES.md` v0.1 (Accepted baseline) and `docs/rules-traceability.md`; update both when behavior/rules change.
+- A provisional M2 skeleton exists (`65e1c86`) but is **not** acceptance-tested. Do not treat it as complete; bring any reused module under validated actions, deterministic serialization/replay/hash, stable error codes, and rule tests.
+- Do not jump ahead to a full card pool or polished UI. Follow milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
 
 ## Non-negotiable technical rules
 
@@ -48,9 +53,12 @@ Milestone 1 (project foundation) is implemented. Milestone 2 (core rules engine)
 ## Working style
 
 - Make focused changes that match surrounding patterns. Prefer dedicated file/edit tools over shell text manipulation.
-- The repository `andrewherubin/iron-charter` is owned by the designer's `andrewherubin` account. The agent may commit and push directly on the designer's behalf; no external reviewer or code-owner approval is required unless the designer asks. Run `python tools/ci.py` before pushing, keep `main` green, and verify the post-push `quality-gate` workflow passes. Feature branches/PRs are optional for larger changes; when used, all checks must pass before merge. Never force-push `main` or bypass checks.
+- **Never push directly to `main`.** Create a feature branch, run `python tools/ci.py` locally until it passes, push the branch, and open a pull request to `main`.
+- The repository `andrewherubin/iron-charter` is owned by the designer's `andrewherubin` account. The agent may create branches/PRs and merge on the designer's behalf when checks pass, unless the designer asks otherwise. No external reviewer or code-owner approval is required unless the designer requests one.
+- The required CI check is **`quality-gate`**. Do not merge with failing checks. Keep `main` green; if `main` is red, fix CI before new feature work. Verify the post-merge `quality-gate` run on `main` is green.
+- Never force-push `main` or bypass branch protection/checks. Avoid force-push on shared branches; prefer a new commit.
 - Do not commit generated artifacts (reports, caches, builds) unless explicitly requested. Keep secrets and local tool paths out of the repo.
-- Keep commits coherent and descriptive. Do not rewrite or force-push shared history.
+- Keep commits coherent and descriptive.
 - At each milestone, report: implemented, decisions made, assumptions used, tests added, pass/fail results, what remains incomplete, and what needs designer input.
 - If a task is ambiguous, choose the smallest reversible step consistent with the plan, label assumptions, and surface the question rather than inventing new foundational rules.
 
@@ -58,7 +66,7 @@ Milestone 1 (project foundation) is implemented. Milestone 2 (core rules engine)
 
 - `IMPLEMENTATION_PLAN.md` — milestones, acceptance criteria, estimates, risks
 - `GAME_DESIGN.md` — canonical design summary
-- `GAME_RULES.md` — proposed normative rules
+- `GAME_RULES.md` — accepted baseline normative rules (Rules Review 1)
 - `ARCHITECTURE.md` — system boundaries and technical approach
 - `TESTING.md` — test layers, commands, gates, simulation method
 - `DECISIONS.md` — decision register and open questions

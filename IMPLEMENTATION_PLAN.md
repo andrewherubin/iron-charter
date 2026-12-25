@@ -1,6 +1,6 @@
 # Iron Charter — Implementation Plan
 
-Status: **Milestone 1 foundation complete** (2026-12-24); Milestone 2 starts with Rules Review 1.
+Status: **Milestone 1 foundation complete** (2026-12-24); **Rules Review 1 accepted** (2026-12-25, P-01..P-10; P-07 tax override +2 generic). **Milestone 2 in progress** (provisional skeleton exists; implementation must follow accepted baseline and tests).
 Owner: Andrew Herubin (designer) + coding agent
 Target engine: Godot 4.8 stable, typed GDScript
 Repository: `andrewherubin/iron-charter` (public)
@@ -181,7 +181,9 @@ Core engineering rules:
 
 **Goal:** A complete match can be simulated entirely through code with no UI.
 
-**Entry gate — Rules Review 1:** the designer has reviewed `GAME_RULES.md` v0.1 and accepted, rejected, or deferred each proposed default (resource, timing, combat, leaders, operations, deck limits, elimination).
+**Entry gate — Rules Review 1:** **Satisfied (2026-12-25).** P-01..P-10 accepted as M2 baseline; P-07 overridden to **+2 generic** Leader redeployment tax (decision text said "2 colorless"; canonicalized to "generic" per GAME_RULES §3.3). U-02 closed. See `DECISIONS.md` and `GAME_RULES.md` v0.1 (Accepted baseline).
+
+**Skeleton disposition:** commit `65e1c86` added provisional M2 skeleton files (`src/core/state/*`, `action/*`, `resources/*`). They are not acceptance-tested M2 implementation. Reuse only after bringing each module under validated action protocol, no caller-side mutation, deterministic serialization/hash/replay, stable error codes, and rule tests per `docs/rules-traceability.md`.
 
 **Work packages**
 
@@ -395,12 +397,12 @@ Details and commands are in [`TESTING.md`](TESTING.md).
 
 ## 7. Immediate backlog (next 12 work items)
 
-1. **Rules Review 1**: resolve or accept/reject/defer P-01 through P-10 and U-02 (`DECISIONS.md`, `GAME_RULES.md`). *(M2 entry)*
-2. M2.1 - promote accepted proposals into `GAME_RULES.md` v0.1 and build the rules-to-tests traceability list.
-3. M2.2-M2.3 - state model, zones, action protocol, event log.
-4. M2.4-M2.5 - seeded RNG integration, replay format, resources, processing.
-5. M2.6-M2.8 - turn machine, effects, combat.
-6. M2.9-M2.13 - Doctrines, Operations, victory/elimination, legal-action generator, fuzz, rules suites, golden replays.
+1. ~~**Rules Review 1**~~: completed 2026-12-25 (P-01..P-10 accepted; P-07 tax override +2 generic; U-02 closed). *(M2 entry satisfied)*
+2. **M2.1 — Baseline lock:** `GAME_RULES.md` v0.1 accepted + `docs/rules-traceability.md` created (Phase 0 complete).
+3. **M2.2-M2.3 — State/action backbone:** deterministic `GameState` (zones/cards/resources/turn), validated action protocol, stable error codes, event log, canonical serialization/hash, replay, PlayerView redaction primitive.
+4. **M2.4-M2.5 — RNG/resources/processing:** engine RNG integration, replay format, resource refresh/spend/costs, Processing (once/turn, dual-faction choice, public face-up).
+5. **M2.6-M2.8 — Turn/effects/combat:** Start/Draw/Dev/Combat/End machine, closed effect/target registry, combat (declare/block/damage/checkpoint).
+6. **M2.9-M2.13 — Rules completion:** Doctrines, Operations, Leaders (+2 generic redeploy tax), victory/elimination, legal-action generator, fuzz, golden replays.
 
 *(Optional: create a GitHub project board with M1/M2 work packages.)*
 

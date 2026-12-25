@@ -39,23 +39,40 @@ Run `python tools/ci.py` to confirm the setup.
 
 1. Read `AGENTS.md`, `IMPLEMENTATION_PLAN.md`, and the relevant sections of `GAME_RULES.md` / `DECISIONS.md`.
 2. Pick the next unblocked milestone work package, or a clearly scoped bug fix.
-3. Make the change on `main` or, for larger/riskier work, on a feature branch with a pull request.
+3. **Create a branch from `main`** (do not work directly on `main`):
+   ```bash
+   git checkout main
+   git pull origin main
+   git checkout -b <type>/<short-description>
+   ```
+   Suggested branch prefixes: `docs/`, `core/`, `content/`, `fix/`, `ci/`, `sim/`, `net/`, `ui/`.
 4. Make the smallest coherent change. Prefer data/schema changes over new special-case code.
 5. Add or update deterministic headless tests for every behavior change.
-6. Update documentation:
+6. Update documentation when relevant:
    - rules behavior → `GAME_RULES.md`
    - non-obvious design/technical decisions → `DECISIONS.md`
    - commands/test process → `TESTING.md`
    - milestone status → milestone report / plan notes
-7. Run the local quality gate (see below).
-8. Commit with a clear message and push to `main` (directly on the repo owner's behalf) or open a PR for larger changes. PRs state what changed, why, and how it was verified.
+7. Run the local quality gate (see below) until it passes.
+8. Commit with a clear message, push the branch, and open a pull request to `main`.
+
+### Pull requests
+
+- **Never push directly to `main`.** All changes land via pull request.
+- PR title: short and scoped (e.g., `core: implement processing action`).
+- PR description must state: what changed, why, how it was verified (exact commands/results), and any remaining risks/assumptions.
+- Keep PRs focused. Split unrelated work into separate PRs.
+- If a PR fixes a rules bug, include the regression test in the same PR.
+- Do not merge with failing checks.
 
 ### Checks and merge requirements
 
-- Run `python tools/ci.py` locally before pushing or merging.
-- Keep the `quality-gate` CI check green on `main` and on pull requests. Do not merge or push with failing checks.
-- The repository is maintained directly by the repo owner/agent on the designer's behalf. No external reviewer or code-owner approval is required unless the designer requests one.
-- Never force-push `main` or bypass branch protection.
+- Run `python tools/ci.py` locally before pushing or opening/updating a PR.
+- The required CI check is **`quality-gate`** (GitHub Actions). It must pass on the PR before merge.
+- Keep `main` green. If `main` is red, fixing CI is higher priority than new feature work.
+- No external reviewer or code-owner approval is required unless the designer requests one.
+- Never force-push `main` or bypass branch protection. Force-push on a personal feature branch is acceptable only before review/merge if needed; prefer a new commit.
+- After merge, verify the post-merge `quality-gate` run on `main` is green.
 
 ## Local quality gate
 
