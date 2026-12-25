@@ -246,3 +246,42 @@ func test_operation_triggers_on_attacked() -> void:
 	assert_eq(int(p2["life"]), life_before + 1)
 	assert_false(p2["zones"]["operation_zone"].has(op_id))
 	assert_true(p2["zones"]["discard_pile"].has(op_id))
+
+
+func test_may_operation_prompts_and_resolves() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0]["may"] = true
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_gain")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	# Now on P1 start, may operation should be pending
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	assert_eq(int(engine.state.pending_decision.get("seat", -1)), 0)
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": []}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_true(engine.state.pending_decision.is_empty())
+	var p1 = engine.state.get_player(0)
+	assert_false(p1["zones"]["operation_zone"].has(op_id))
+	assert_true(p1["zones"]["discard_pile"].has(op_id))
+	assert_eq(int(p1["life"]), 32)

@@ -273,7 +273,7 @@ static func _is_valid_unit_target(state: GameState, actor: int, card: Dictionary
 
 static func resolve_triggered_operations(engine: GameEngine, seat: int, trigger_event: String, events: Array) -> void:
 	var player := engine.state.get_player(seat)
-	if player.is_empty():
+	if player.is_empty() or str(engine.state.pending_decision.get("type", "")) == "operation_trigger":
 		return
 	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
 	for instance_id in op_ids:
@@ -283,7 +283,19 @@ static func resolve_triggered_operations(engine: GameEngine, seat: int, trigger_
 		if str(card.get("trigger", "")) != trigger_event:
 			continue
 		if bool(card.get("may", false)):
-			continue
+			if not engine.state.pending_decision.is_empty():
+				# Can't queue a may prompt while another decision is pending.
+				continue
+			engine.state.pending_decision = {
+				"type": "operation_trigger",
+				"seat": seat,
+				"instance_id": int(instance_id),
+				"trigger": trigger_event,
+			}
+			engine._append_event(
+				events, "operation_trigger_pending", seat, {"instance_id": int(instance_id), "trigger": trigger_event}
+			)
+			return
 		var fx: Array = card.get("effects", [])
 		if not fx.is_empty():
 			var fx_result := apply_effects(engine, seat, fx, card, events, [])
