@@ -122,16 +122,114 @@ static func _append_hand_play_actions(engine: GameEngine, actor: int, actions: A
 		var payment := _find_simple_payment(player, card.get("cost", {}))
 		if payment.is_empty() and not _cost_is_zero(card.get("cost", {})):
 			continue
-		(
-			actions
-			. append(
+		if kind == "directive":
+			_append_directive_actions(engine, actor, int(instance_id), card, payment, actions)
+		else:
+			actions.append(
+				{"actor": actor, "type": action_type, "payload": {"instance_id": int(instance_id), "payment": payment}}
+			)
+
+
+static func _append_directive_actions(
+	engine: GameEngine, actor: int, instance_id: int, card: Dictionary, payment: Dictionary, actions: Array
+) -> void:
+	var fx: Array = card.get("effects", [])
+	if fx.is_empty():
+		actions.append(
+			{
+				"actor": actor,
+				"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
+				"payload": {"instance_id": instance_id, "payment": payment}
+			}
+		)
+		return
+	if fx.size() != 1:
+		actions.append(
+			{
+				"actor": actor,
+				"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
+				"payload": {"instance_id": instance_id, "payment": payment}
+			}
+		)
+		return
+	var effect: Dictionary = fx[0]
+	var op := str(effect.get("op", ""))
+	var scope := str(effect.get("target", {}).get("scope", ""))
+	if op == "deal_damage_to_player":
+		for seat in _legal_player_targets(engine.state, actor, scope):
+			actions.append(
 				{
 					"actor": actor,
-					"type": action_type,
-					"payload": {"instance_id": int(instance_id), "payment": payment},
+					"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
+					"payload": {"instance_id": instance_id, "payment": payment, "targets": [{"seat": seat}]}
 				}
 			)
-		)
+		return
+	if op == "deal_damage":
+		for tid in _legal_unit_targets(engine.state, actor, scope):
+			actions.append(
+				{
+					"actor": actor,
+					"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
+					"payload": {"instance_id": instance_id, "payment": payment, "targets": [{"instance_id": tid}]}
+				}
+			)
+		return
+	actions.append(
+		{
+			"actor": actor,
+			"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
+			"payload": {"instance_id": instance_id, "payment": payment}
+		}
+	)
+
+
+static func _legal_player_targets(state: GameState, actor: int, scope: String) -> Array:
+	var out: Array = []
+	for p in state.players:
+		var seat := int(p.get("seat", -1))
+		if not state.is_player_alive(seat):
+			continue
+		var actor_team := str(state.get_player(actor).get("team", ""))
+		var target_team := str(p.get("team", ""))
+		var is_opponent := seat != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
+		var ok := false
+		match scope:
+			"any_player":
+				ok = true
+			"any_opponent", "specific_opponent":
+				ok = is_opponent
+			"active_player":
+				ok = seat == state.active_seat
+		if ok:
+			out.append(seat)
+	return out
+
+
+static func _legal_unit_targets(state: GameState, actor: int, scope: String) -> Array:
+	var out: Array = []
+	for p in state.players:
+		for iid in p.get("zones", {}).get("battlefield", []):
+			var card: Dictionary = state.card_instances.get(str(int(iid)), {})
+			if card.is_empty():
+				continue
+			var controller := int(card.get("controller_seat", -1))
+			var actor_team := str(state.get_player(actor).get("team", ""))
+			var target_team := str(state.get_player(controller).get("team", ""))
+			var is_opponent := (
+				controller != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
+			)
+			var ok := false
+			match scope:
+				"any_unit", "any_permanent":
+					ok = true
+				"friendly_unit":
+					ok = controller == actor
+				"opposing_unit":
+					ok = is_opponent
+			if ok:
+				out.append(int(iid))
+	return out
 
 
 static func _append_deploy_leader_actions(engine: GameEngine, actor: int, actions: Array) -> void:
