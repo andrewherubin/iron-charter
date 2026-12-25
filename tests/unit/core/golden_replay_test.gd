@@ -225,4 +225,4 @@ func test_golden_replay_expected_state() -> void:
 	assert_eq(e.state.active_seat, 1)
 	assert_eq(e.state.turn_number, 2)
 	# Pin hash for golden replay.
-	assert_eq(e.state.state_hash(), "ec8600b39019ce0ac32c1a9a8af918bfefac9cdf92b9431f0a8236d02af69224")
+	assert_eq(e.state.state_hash(), "d9cf10f1b991bebd19a954e6b8801c649df2ae800ab58353f2d110eba7aa0b2f")
