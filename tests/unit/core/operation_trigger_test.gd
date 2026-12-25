@@ -285,3 +285,45 @@ func test_may_operation_prompts_and_resolves() -> void:
 	assert_false(p1["zones"]["operation_zone"].has(op_id))
 	assert_true(p1["zones"]["discard_pile"].has(op_id))
 	assert_eq(int(p1["life"]), 32)
+
+
+func test_may_operation_with_targeted_effect() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "op_zap",
+		"name": "Zap",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": true,
+		"effects": [{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_opponent"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_zap")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": [{"seat": 1}]}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_eq(int(engine.state.get_player(1)["life"]), 28)
