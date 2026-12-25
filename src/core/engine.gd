@@ -8,6 +8,8 @@ const ACTION_TYPES := {
 	"END_PHASE": "end_phase",
 	"CONCEDE": "concede",
 	"PROCESS_CARD": "process_card",
+	"DEPLOY_UNIT": "deploy_unit",
+	"DEPLOY_LEADER": "deploy_leader",
 }
 
 const STARTING_LIFE := 30
@@ -28,6 +30,12 @@ const ERROR_CODES := {
 	"INVALID_PROCESS_CHOICE": "INVALID_PROCESS_CHOICE",
 	"MISSING_PAYLOAD": "MISSING_PAYLOAD",
 	"DECK_EMPTY": "DECK_EMPTY",
+	"INSUFFICIENT_RESOURCES": "INSUFFICIENT_RESOURCES",
+	"INVALID_PAYMENT": "INVALID_PAYMENT",
+	"INVALID_TARGET": "INVALID_TARGET",
+	"LEADER_ALREADY_DEPLOYED": "LEADER_ALREADY_DEPLOYED",
+	"LEADER_NOT_AVAILABLE": "LEADER_NOT_AVAILABLE",
+	"CARD_NOT_DEPLOYABLE": "CARD_NOT_DEPLOYABLE",
 }
 
 var state: GameState
@@ -285,6 +293,10 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_concede(actor)
 				ACTION_TYPES.PROCESS_CARD:
 					result = _validate_process_card(actor, action)
+				ACTION_TYPES.DEPLOY_UNIT:
+					result = _validate_deploy_unit(actor, action)
+				ACTION_TYPES.DEPLOY_LEADER:
+					result = _validate_deploy_leader(actor, action)
 				_:
 					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
 	return result
@@ -307,6 +319,10 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_concede(actor, events)
 		ACTION_TYPES.PROCESS_CARD:
 			_apply_process_card(actor, action, events)
+		ACTION_TYPES.DEPLOY_UNIT:
+			_apply_deploy_unit(actor, action, events)
+		ACTION_TYPES.DEPLOY_LEADER:
+			_apply_deploy_leader(actor, action, events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -518,12 +534,17 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var factions: Array = []
 	for faction in config.get("factions", []):
 		factions.append(str(faction))
+	var cost_config: Dictionary = config.get("cost", {})
+	var pips: Dictionary = {}
+	for pip_key in cost_config.get("pips", {}).keys():
+		pips[str(pip_key)] = int(cost_config["pips"][pip_key])
 	var card := {
 		"instance_id": instance_id,
 		"card_id": str(config.get("card_id", "card_%d" % instance_id)),
 		"name": str(config.get("name", config.get("card_id", "Card %d" % instance_id))),
 		"kind": str(config.get("kind", "unit")),
 		"factions": factions,
+		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
 		"owner_seat": seat,
 		"controller_seat": seat,
 		"zone": zone,
@@ -713,6 +734,154 @@ func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
 		{
 			"instance_id": instance_id,
 			"card_id": str(card.get("card_id", "")),
+		}
+	)
+
+
+func _card_cost(card: Dictionary) -> Dictionary:
+	var cost: Dictionary = card.get("cost", {})
+	var pips: Dictionary = {}
+	for key in cost.get("pips", {}).keys():
+		pips[str(key)] = int(cost["pips"][key])
+	return {"generic": int(cost.get("generic", 0)), "pips": pips}
+
+
+func _validate_payment(player: Dictionary, cost: Dictionary, payment: Dictionary) -> Dictionary:
+	var resources: Dictionary = player.get("resources", {})
+	var generic := int(cost.get("generic", 0))
+	var pips: Dictionary = cost.get("pips", {})
+	var total_paid := 0
+	var result := {"ok": true}
+	for faction_id in payment.keys():
+		var amount := int(payment[faction_id])
+		if amount < 0:
+			result = _err(ERROR_CODES.INVALID_PAYMENT)
+			break
+		if not resources.has(str(faction_id)):
+			result = _err(ERROR_CODES.INVALID_PAYMENT)
+			break
+		if amount > int(resources[str(faction_id)].get("available", 0)):
+			result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
+			break
+		total_paid += amount
+	if result.get("ok", false):
+		for faction_id in pips.keys():
+			var required := int(pips[faction_id])
+			var paid := int(payment.get(faction_id, 0))
+			if paid < required:
+				result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
+				break
+	if result.get("ok", false):
+		var pip_total := 0
+		for faction_id in pips.keys():
+			pip_total += int(pips[faction_id])
+		if total_paid < pip_total + generic:
+			result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
+		elif total_paid != pip_total + generic:
+			# Disallow overpay for now (keeps state deterministic/simple).
+			result = _err(ERROR_CODES.INVALID_PAYMENT)
+	return result
+
+
+func _apply_payment(player: Dictionary, payment: Dictionary) -> void:
+	var resources: Dictionary = player.get("resources", {})
+	for faction_id in payment.keys():
+		var amount := int(payment[faction_id])
+		if amount <= 0:
+			continue
+		if resources.has(str(faction_id)):
+			resources[str(faction_id)]["available"] = int(resources[str(faction_id)].get("available", 0)) - amount
+
+
+func _validate_deploy_unit(actor: int, action: Dictionary) -> Dictionary:
+	var result := _validate_active_development(actor)
+	if not result.get("ok", false):
+		return result
+	var player := state.get_player(actor)
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	if instance_id < 0:
+		return _err(ERROR_CODES.MISSING_PAYLOAD)
+	if not _remove_peek(player, "hand", instance_id):
+		return _err(ERROR_CODES.CARD_NOT_IN_HAND)
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("kind", "")) != "unit":
+		return _err(ERROR_CODES.CARD_NOT_DEPLOYABLE)
+	var cost := _card_cost(card)
+	return _validate_payment(player, cost, payload.get("payment", {}))
+
+
+func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
+	var player := state.get_player(actor)
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var card: Dictionary = state.card_instances[str(instance_id)]
+	var payment: Dictionary = payload.get("payment", {})
+	_apply_payment(player, payment)
+	_remove_from_zone(player, "hand", instance_id)
+	_add_to_zone(player, "battlefield", instance_id)
+	card["face_up"] = true
+	card["ready"] = true
+	card["committed"] = false
+	card["summoning_sick"] = true
+	card["damage"] = 0
+	_append_event(
+		events,
+		"unit_deployed",
+		actor,
+		{
+			"instance_id": instance_id,
+			"card_id": str(card.get("card_id", "")),
+			"payment": GameState.canonicalize(payment),
+		}
+	)
+
+
+func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
+	var result := _validate_active_development(actor)
+	if not result.get("ok", false):
+		return result
+	var player := state.get_player(actor)
+	var leader: Dictionary = player.get("leader", {})
+	var instance_id := int(leader.get("instance_id", -1))
+	if instance_id < 0:
+		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
+	if not _remove_peek(player, "leader_zone", instance_id):
+		return _err(ERROR_CODES.LEADER_ALREADY_DEPLOYED)
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if card.is_empty():
+		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
+	var cost := _card_cost(card)
+	# Add redeployment tax (generic). P-07 override: +2 generic per prior death.
+	cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
+	var payload: Dictionary = action.get("payload", {})
+	return _validate_payment(player, cost, payload.get("payment", {}))
+
+
+func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void:
+	var player := state.get_player(actor)
+	var leader: Dictionary = player.get("leader", {})
+	var instance_id := int(leader.get("instance_id", -1))
+	var card: Dictionary = state.card_instances[str(instance_id)]
+	var payload: Dictionary = action.get("payload", {})
+	var payment: Dictionary = payload.get("payment", {})
+	_apply_payment(player, payment)
+	_remove_from_zone(player, "leader_zone", instance_id)
+	_add_to_zone(player, "battlefield", instance_id)
+	card["face_up"] = true
+	card["ready"] = true
+	card["committed"] = false
+	card["summoning_sick"] = true
+	card["damage"] = 0
+	_append_event(
+		events,
+		"leader_deployed",
+		actor,
+		{
+			"instance_id": instance_id,
+			"card_id": str(card.get("card_id", "")),
+			"payment": GameState.canonicalize(payment),
+			"tax_generic": int(leader.get("tax_generic", 0)),
 		}
 	)
 
