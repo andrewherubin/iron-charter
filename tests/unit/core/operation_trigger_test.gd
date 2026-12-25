@@ -550,3 +550,61 @@ func test_non_may_targeted_operation_requires_target_choice() -> void:
 	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
 	assert_true(engine.state.pending_decision.is_empty())
 	assert_eq(int(engine.state.get_player(1)["life"]), 28)
+
+
+func test_may_operation_with_mixed_effects_targets_correct_index() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "op_mix",
+		"name": "Mix",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": true,
+		"effects":
+		[
+			{"op": "gain_life", "amount": 1},
+			{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_opponent"}},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_mix")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var resolve_actions: Array = []
+	for a in legal:
+		if str(a.get("type", "")) == "resolve_operation":
+			resolve_actions.append(a)
+	assert_eq(resolve_actions.size(), 1)
+	var targets: Array = resolve_actions[0].get("payload", {}).get("targets", [])
+	assert_eq(targets.size(), 2)
+	assert_true((targets[0] as Dictionary).is_empty())
+	assert_eq(int((targets[1] as Dictionary).get("seat", -1)), 1)
+	var life_before = int(engine.state.get_player(0)["life"])
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": targets}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_eq(int(engine.state.get_player(0)["life"]), life_before + 1)
+	assert_eq(int(engine.state.get_player(1)["life"]), 28)

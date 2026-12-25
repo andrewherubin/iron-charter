@@ -58,41 +58,16 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var card: Dictionary = engine.state.card_instances.get(str(op_id), {})
 		var fx: Array = card.get("effects", [])
 		var may := bool(pending.get("may", card.get("may", true)))
-		if fx.size() == 1:
-			var effect: Dictionary = fx[0]
-			var op := str(effect.get("op", ""))
-			var scope := str(effect.get("target", {}).get("scope", ""))
-			if op == "deal_damage_to_player":
-				for tseat in _legal_player_targets(engine.state, seat, scope):
-					(
-						actions
-						. append(
-							{
-								"actor": seat,
-								"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
-								"payload": {"targets": [{"seat": tseat}]},
-							}
-						)
-					)
-			elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
-				for tid in _legal_unit_targets(engine.state, seat, scope):
-					(
-						actions
-						. append(
-							{
-								"actor": seat,
-								"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
-								"payload": {"targets": [{"instance_id": tid}]},
-							}
-						)
-					)
-			else:
-				actions.append(
-					{"actor": seat, "type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION, "payload": {"targets": []}}
+		for targets in _target_options_for_effects(engine, seat, fx):
+			(
+				actions
+				. append(
+					{
+						"actor": seat,
+						"type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION,
+						"payload": {"targets": targets},
+					}
 				)
-		else:
-			actions.append(
-				{"actor": seat, "type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION, "payload": {"targets": []}}
 			)
 		if may:
 			actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.DECLINE_OPERATION, "payload": {}})
@@ -182,54 +157,50 @@ static func _append_directive_actions(
 	engine: GameEngine, actor: int, instance_id: int, card: Dictionary, payment: Dictionary, actions: Array
 ) -> void:
 	var fx: Array = card.get("effects", [])
-	if fx.is_empty():
-		actions.append(
-			{
-				"actor": actor,
-				"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
-				"payload": {"instance_id": instance_id, "payment": payment}
-			}
-		)
-		return
-	if fx.size() != 1:
-		actions.append(
-			{
-				"actor": actor,
-				"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
-				"payload": {"instance_id": instance_id, "payment": payment}
-			}
-		)
-		return
-	var effect: Dictionary = fx[0]
+	var options := _target_options_for_effects(engine, actor, fx)
+	for targets in options:
+		var payload := {"instance_id": instance_id, "payment": payment}
+		if not (targets as Array).is_empty():
+			payload["targets"] = targets
+		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE, "payload": payload})
+	# If options is empty (e.g. no legal targets for required target), emit nothing.
+
+
+static func _effect_needs_target(effect: Dictionary) -> bool:
+	var op := str(effect.get("op", ""))
+	return op in ["deal_damage_to_player", "deal_damage", "destroy_permanent", "return_to_hand"]
+
+
+static func _target_options_for_effects(engine: GameEngine, actor: int, effects: Array) -> Array:
+	var target_indices: Array[int] = []
+	for i in range(effects.size()):
+		var e = effects[i]
+		if e is Dictionary and _effect_needs_target(e):
+			target_indices.append(i)
+	if target_indices.is_empty():
+		return [[]]
+	if target_indices.size() > 1:
+		return []  # Minimal: multi-target-effect combinations not enumerated.
+	var idx := target_indices[0]
+	var effect: Dictionary = effects[idx]
 	var op := str(effect.get("op", ""))
 	var scope := str(effect.get("target", {}).get("scope", ""))
+	var candidates: Array = []
 	if op == "deal_damage_to_player":
 		for seat in _legal_player_targets(engine.state, actor, scope):
-			actions.append(
-				{
-					"actor": actor,
-					"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
-					"payload": {"instance_id": instance_id, "payment": payment, "targets": [{"seat": seat}]}
-				}
-			)
-		return
-	if op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
+			candidates.append({"seat": seat})
+	elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
 		for tid in _legal_unit_targets(engine.state, actor, scope):
-			actions.append(
-				{
-					"actor": actor,
-					"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
-					"payload": {"instance_id": instance_id, "payment": payment, "targets": [{"instance_id": tid}]}
-				}
-			)
-		return
-	actions.append(
-		{
-			"actor": actor,
-			"type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE,
-			"payload": {"instance_id": instance_id, "payment": payment}
-		}
-	)
+			candidates.append({"instance_id": tid})
+	else:
+		return []
+	var options: Array = []
+	for c in candidates:
+		var arr: Array = []
+		for i in range(effects.size()):
+			arr.append(c if i == idx else {})
+		options.append(arr)
+	return options
 
 
 static func _legal_player_targets(state: GameState, actor: int, scope: String) -> Array:
@@ -292,36 +263,12 @@ static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Ar
 	if payment.is_empty() and not _cost_is_zero(cost):
 		return
 	var fx: Array = config.get("effects", [])
-	if fx.is_empty():
-		actions.append(
-			{"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": {"payment": payment}}
-		)
-		return
-	if fx.size() == 1:
-		var effect: Dictionary = fx[0]
-		var op := str(effect.get("op", ""))
-		var scope := str(effect.get("target", {}).get("scope", ""))
-		if op == "deal_damage_to_player":
-			for seat in _legal_player_targets(engine.state, actor, scope):
-				actions.append(
-					{
-						"actor": actor,
-						"type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE,
-						"payload": {"payment": payment, "targets": [{"seat": seat}]}
-					}
-				)
-			return
-		if op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
-			for tid in _legal_unit_targets(engine.state, actor, scope):
-				actions.append(
-					{
-						"actor": actor,
-						"type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE,
-						"payload": {"payment": payment, "targets": [{"instance_id": tid}]}
-					}
-				)
-			return
-	actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": {"payment": payment}})
+	var options := _target_options_for_effects(engine, actor, fx)
+	for targets in options:
+		var payload := {"payment": payment}
+		if not (targets as Array).is_empty():
+			payload["targets"] = targets
+		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": payload})
 
 
 static func _append_deploy_leader_actions(engine: GameEngine, actor: int, actions: Array) -> void:
