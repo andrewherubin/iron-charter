@@ -163,3 +163,98 @@ func test_blocked_combat_destroys_blocker_and_attacker_survives() -> void:
 	assert_eq(str(engine.state.get_player(0)["zones"]["battlefield"]), "[500]", "attacker should remain")
 	assert_eq(int(engine.state.card_instances["500"]["damage"]), 1)
 	assert_eq(int(engine.state.get_player(1)["life"]), 30)
+
+
+func test_no_attackers_allows_end_phase() -> void:
+	var engine = _start()
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
+	var r = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r.get("ok", false), "should be able to end combat with no attackers")
+	assert_eq(engine.state.phase, GameStateScript.Phase.END)
+
+
+func test_leader_destroyed_in_combat_returns_to_leader_zone_with_tax() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [500]
+	p2["zones"]["battlefield"] = [700]
+	p2["leader"]["instance_id"] = 700
+	engine.state.card_instances["500"] = {
+		"instance_id": 500,
+		"card_id": "a",
+		"name": "A",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 3,
+		"toughness": 3,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.card_instances["700"] = {
+		"instance_id": 700,
+		"card_id": "mil_leader",
+		"name": "ML",
+		"kind": "leader",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 2,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": 5,
+					"actor": 0,
+					"type": "declare_attackers",
+					"payload": {"attackers": [{"instance_id": 500, "target_seat": 1}]}
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": 6,
+					"actor": 1,
+					"type": "assign_blockers",
+					"payload": {"assignments": [{"blocker_instance_id": 700, "attacker_instance_id": 500}]}
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.state.get_player(1)["zones"]["leader_zone"].has(700))
+	assert_false(engine.state.get_player(1)["zones"]["battlefield"].has(700))
+	assert_eq(int(engine.state.get_player(1)["leader"]["tax_generic"]), 2)
