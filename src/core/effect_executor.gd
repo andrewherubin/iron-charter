@@ -16,7 +16,7 @@ static func validate_effect_targets(engine: GameEngine, actor: int, effects: Arr
 			var scope := str(effect.get("target", {}).get("scope", "any_opponent"))
 			if not _is_valid_player_target(engine.state, actor, seat, scope):
 				return {"ok": false, "error": "INVALID_TARGET"}
-		elif op in ["deal_damage"]:
+		elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
 			var iid := int(target.get("instance_id", -1))
 			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 			var scope := str(effect.get("target", {}).get("scope", "any_unit"))
@@ -63,6 +63,10 @@ static func apply_effect(
 			result = _deal_damage_to_player(engine, actor, effect, events, target)
 		"deal_damage":
 			result = _deal_damage_to_unit(engine, actor, effect, events, target)
+		"destroy_permanent":
+			result = _destroy_permanent(engine, actor, effect, events, target)
+		"return_to_hand":
+			result = _return_to_hand(engine, actor, effect, events, target)
 	return result
 
 
@@ -181,6 +185,56 @@ static func _deal_damage_to_unit(
 			card["committed"] = false
 			card["ready"] = false
 			engine._append_event(events, "unit_destroyed", owner, {"instance_id": iid, "source": "effect"})
+	return {"ok": true}
+
+
+static func _destroy_permanent(
+	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary
+) -> Dictionary:
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var scope := str(effect.get("target", {}).get("scope", "any_unit"))
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return {"ok": false, "error": "INVALID_TARGET"}
+	if not _is_valid_unit_target(engine.state, actor, card, scope):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var owner := int(card.get("controller_seat", -1))
+	var owner_player := engine.state.get_player(owner)
+	if str(card.get("kind", "")) == "leader":
+		engine._destroy_or_sacrifice_leader(owner, iid, events, "destroyed")
+	else:
+		engine._remove_from_zone(owner_player, "battlefield", iid)
+		engine._add_to_zone(owner_player, "discard_pile", iid)
+		card["damage"] = 0
+		card["committed"] = false
+		card["ready"] = false
+		engine._append_event(events, "permanent_destroyed", actor, {"target_instance_id": iid})
+	return {"ok": true}
+
+
+static func _return_to_hand(
+	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary
+) -> Dictionary:
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var scope := str(effect.get("target", {}).get("scope", "any_unit"))
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return {"ok": false, "error": "INVALID_TARGET"}
+	if not _is_valid_unit_target(engine.state, actor, card, scope):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var owner := int(card.get("controller_seat", -1))
+	var owner_player := engine.state.get_player(owner)
+	# Leaders return to leader zone, not hand.
+	if str(card.get("kind", "")) == "leader":
+		engine._destroy_or_sacrifice_leader(owner, iid, events, "returned")
+	else:
+		engine._remove_from_zone(owner_player, "battlefield", iid)
+		engine._add_to_zone(owner_player, "hand", iid)
+		card["damage"] = 0
+		card["committed"] = false
+		card["ready"] = false
+		card["summoning_sick"] = false
+		engine._append_event(events, "permanent_returned_to_hand", actor, {"target_instance_id": iid})
 	return {"ok": true}
 
 
