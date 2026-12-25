@@ -13,9 +13,7 @@ func test_pass_fixture_exits_zero() -> void:
 	var result: Dictionary = _run_suite(["--dir", PASS_FIXTURE_DIR])
 
 	assert_eq(result["exit_code"], 0, "pass fixture should exit 0")
-	assert_true(
-		_output(result).contains("SUMMARY passed=2 failed=0 total=2 files=1"), _output(result)
-	)
+	assert_true(_output(result).contains("SUMMARY passed=2 failed=0 total=2 files=1"), _output(result))
 	assert_false(_output(result).contains("FAIL "), "passing run should not print FAIL lines")
 
 
@@ -24,11 +22,7 @@ func test_fail_fixture_exits_one_and_explains_failure() -> void:
 	var output: String = _output(result)
 
 	assert_eq(result["exit_code"], 1, "failing fixture should exit 1")
-	assert_true(
-		output.contains(
-			"FAIL res://tests/fixtures/runner/fail/fail_suite_test.gd::test_fixture_failure"
-		)
-	)
+	assert_true(output.contains("FAIL res://tests/fixtures/runner/fail/fail_suite_test.gd::test_fixture_failure"))
 	assert_true(output.contains("intentional failure fixture"), "missing expected-vs-actual detail")
 	assert_true(output.contains("SUMMARY passed=1 failed=1 total=2 files=1"), output)
 
@@ -61,9 +55,7 @@ func test_missing_option_value_exits_two() -> void:
 
 
 func test_no_matching_tests_exits_one() -> void:
-	var result: Dictionary = _run_suite(
-		["--dir", FILTER_FIXTURE_DIR, "--filter", "no_such_test_zzz"]
-	)
+	var result: Dictionary = _run_suite(["--dir", FILTER_FIXTURE_DIR, "--filter", "no_such_test_zzz"])
 	var output: String = _output(result)
 
 	assert_eq(result["exit_code"], 1, "an empty selection must not be a green run")

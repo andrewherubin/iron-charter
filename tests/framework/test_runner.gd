@@ -97,11 +97,7 @@ func _run_file(path: String) -> void:
 		return
 
 	var probe: Object = script.new()
-	if (
-		probe == null
-		or not probe.has_method("get_failures")
-		or not probe.has_method("set_current_test")
-	):
+	if probe == null or not probe.has_method("get_failures") or not probe.has_method("set_current_test"):
 		_failed += 1
 		print("FAIL %s" % path)
 		print("    test script must extend res://tests/framework/test_case.gd")
@@ -138,9 +134,7 @@ func _run_test(script: GDScript, display_name: String, method_name: String) -> v
 	for engine_error: String in engine_errors:
 		failures.append("%s: engine error during test: %s" % [display_name, engine_error])
 	if failures.is_empty() and int(instance.call("get_assertion_count")) == 0:
-		failures.append(
-			"%s: test made no assertions (empty test or aborted by a runtime error)" % display_name
-		)
+		failures.append("%s: test made no assertions (empty test or aborted by a runtime error)" % display_name)
 	if failures.is_empty():
 		_passed += 1
 		print("PASS %s" % display_name)
