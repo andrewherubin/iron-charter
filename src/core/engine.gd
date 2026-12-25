@@ -684,8 +684,8 @@ func _clear_end_of_turn_damage() -> void:
 		card["damage"] = 0
 
 
-func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array) -> void:
-	EffectExecutor.resolve_triggered_operations(self, seat, trigger_event, events)
+func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array, fresh_scan: bool = true) -> void:
+	EffectExecutor.resolve_triggered_operations(self, seat, trigger_event, events, fresh_scan)
 
 
 func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:

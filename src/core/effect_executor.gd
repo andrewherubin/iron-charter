@@ -271,13 +271,21 @@ static func _is_valid_unit_target(state: GameState, actor: int, card: Dictionary
 			return false
 
 
-static func resolve_triggered_operations(engine: GameEngine, seat: int, trigger_event: String, events: Array) -> void:
+static func resolve_triggered_operations(
+	engine: GameEngine, seat: int, trigger_event: String, events: Array, fresh_scan: bool = true
+) -> void:
 	var player := engine.state.get_player(seat)
 	if player.is_empty() or str(engine.state.pending_decision.get("type", "")) == "operation_trigger":
 		return
+	if fresh_scan:
+		engine.state.declined_trigger_ops = []
+	var declined: Array = engine.state.declined_trigger_ops
 	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
 	for instance_id in op_ids:
-		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
+		var iid := int(instance_id)
+		if declined.has(iid):
+			continue
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 		if card.is_empty():
 			continue
 		if str(card.get("trigger", "")) != trigger_event:
@@ -289,29 +297,31 @@ static func resolve_triggered_operations(engine: GameEngine, seat: int, trigger_
 			engine.state.pending_decision = {
 				"type": "operation_trigger",
 				"seat": seat,
-				"instance_id": int(instance_id),
+				"instance_id": iid,
 				"trigger": trigger_event,
 			}
 			engine._append_event(
-				events, "operation_trigger_pending", seat, {"instance_id": int(instance_id), "trigger": trigger_event}
+				events, "operation_trigger_pending", seat, {"instance_id": iid, "trigger": trigger_event}
 			)
 			return
 		var fx: Array = card.get("effects", [])
 		if not fx.is_empty():
 			var fx_result := apply_effects(engine, seat, fx, card, events, [])
 			if not fx_result.get("ok", false):
-				engine._append_event(
-					events,
-					"operation_trigger_failed",
-					seat,
-					{"instance_id": int(instance_id), "error": str(fx_result.get("error", ""))}
+				(
+					engine
+					. _append_event(
+						events,
+						"operation_trigger_failed",
+						seat,
+						{"instance_id": iid, "error": str(fx_result.get("error", ""))},
+					)
 				)
 				continue
-		engine._remove_from_zone(player, "operation_zone", int(instance_id))
-		engine._add_to_zone(player, "discard_pile", int(instance_id))
+		engine._remove_from_zone(player, "operation_zone", iid)
+		engine._add_to_zone(player, "discard_pile", iid)
 		card["face_up"] = true
 		card["ready"] = false
 		card["committed"] = false
-		engine._append_event(
-			events, "operation_resolved", seat, {"instance_id": int(instance_id), "trigger": trigger_event}
-		)
+		engine._append_event(events, "operation_resolved", seat, {"instance_id": iid, "trigger": trigger_event})
+	engine.state.declined_trigger_ops = []
