@@ -1,70 +1,250 @@
-"""
-Headless game state for Iron Charter.
-Implements M2 core rules: players, teams, seats, turn order, zones, cards, resources, life, combat,
-leaders, doctrines, operations, and elimination.
-"""
+class_name GameState
+extends RefCounted
+## Canonical deterministic match state for Iron Charter (M2).
+## All rules mutations must go through GameEngine.submit_action().
 
-enum PlayerState { ALIVE, ELIMINATED }
-enum TeamType { NONE, TEAM_A, TEAM_B }
-enum CardZone { DECK, HAND, BATTLEFIELD, PROCESSING_ZONE, OPERATION_ZONE, DISCARD, LEADER_ZONE }
-enum CardType { LEADER, UNIT, INFRASTRUCTURE, DIRECTIVE, OPERATION }
+enum Phase {
+	SETUP,
+	START,
+	DRAW,
+	DEVELOPMENT,
+	COMBAT,
+	END,
+	GAME_OVER,
+}
+
+enum Step {
+	NONE,
+	COMBAT_DECLARE_ATTACKERS,
+	COMBAT_DECLARE_BLOCKERS,
+	COMBAT_DAMAGE,
+}
+
+enum PlayerStatus {
+	ALIVE,
+	ELIMINATED,
+}
+
+enum ZoneName {
+	DECK,
+	HAND,
+	BATTLEFIELD,
+	PROCESSING_ZONE,
+	OPERATION_ZONE,
+	DISCARD_PILE,
+	LEADER_ZONE,
+}
+
+const SCHEMA_VERSION := 1
+
+const ZONE_NAMES: Array[String] = [
+	"deck",
+	"hand",
+	"battlefield",
+	"processing_zone",
+	"operation_zone",
+	"discard_pile",
+	"leader_zone",
+]
+
+const FACTION_IDS: Array[String] = [
+	"commerce",
+	"government",
+	"industry",
+	"military",
+	"underworld",
+]
+
+var schema_version: int = SCHEMA_VERSION
+var match_id: String = ""
+var seed: int = 0
+var rng_state: Array[int] = [0, 0, 0, 0]
+var turn_number: int = 0
+var active_seat: int = 0
+var first_player_seat: int = 0
+var phase: int = Phase.SETUP
+var step: int = Step.NONE
+var priority_seat: int = -1
+var next_action_id: int = 1
+var next_instance_id: int = 1
+var next_event_seq: int = 1
+var pending_decision: Dictionary = {}
+var players: Array = []
+var card_instances: Dictionary = {}
+var winner_seat: int = -1
+var is_draw: bool = false
+var game_over: bool = false
 
 
-class Player:
-	var id = -1
-	var name = ""
-	var state = PlayerState.ALIVE
-	var team = TeamType.NONE
-	var seat_idx = 0  # 0-based turn order index among living players
-	var resources = []  # Array[ResourceEntry]
-	var life = 30
-	var current_turn_idx = -1
-	var turn_order_idx = -1  # Index in the living players list
-	var is_first_player_of_match = false
-	var deck_size = 40
-	var hand_size = 5
-	var battlefield_card_count = 0
-	var operation_count = 0
-	var can_process_this_turn = false
-
-	class ResourceEntry:
-		var capacity = 1
-		var available = 1
-
-	func new_player():
-		return Player.new()
+func get_player(seat: int) -> Dictionary:
+	if seat < 0 or seat >= players.size():
+		return {}
+	return players[seat]
 
 
-class CardInstance:
-	var card_id = ""  # "ind_assembly_line" or numeric ID
-	var zone = CardZone.DISCARD
-	var type = CardType.UNIT
-	var faction_ids = []  # Array[int] for dual-faction
-	var power = 0
-	var toughness = 1
-	var cost_generic = 0
-	var cost_pips = {}  # Dictionary faction_id -> int
-	var rules_text = ""
-	var abilities = []  # Array[Ability]
-	var flavor_text = ""
-	var tags = []  # Array[String]
-
-	# Combat state
-	var is_ready = false
-	var is_committed = false
-	var damage_marked_on_me = 0
-	var was_processed_this_turn = false
-
-	# Operation zone specific
-	var trigger_condition = ""  # machine-readable
-	var effect_payload = {}  # Dictionary
-	var window_type = ""  # "when_attacked", "start_of_turn", etc.
-	var is_optional_resolve = false
-
-	func new_card_instance():
-		return CardInstance.new()
+func get_living_seats_in_turn_order() -> Array[int]:
+	var seats: Array[int] = []
+	for player in players:
+		if int(player.get("status", PlayerStatus.ELIMINATED)) == PlayerStatus.ALIVE:
+			seats.append(int(player["seat"]))
+	seats.sort()
+	return seats
 
 
-# Global game state variables
-var elimination_checked = false
-var victory_or_draw_check_done = false
+func get_next_living_seat(after_seat: int) -> int:
+	var seats := get_living_seats_in_turn_order()
+	if seats.is_empty():
+		return -1
+	for seat in seats:
+		if seat > after_seat:
+			return seat
+	return seats[0]
+
+
+func is_player_alive(seat: int) -> bool:
+	var player := get_player(seat)
+	return not player.is_empty() and int(player.get("status", PlayerStatus.ELIMINATED)) == PlayerStatus.ALIVE
+
+
+func zone_cards(seat: int, zone_name: String) -> Array:
+	var player := get_player(seat)
+	if player.is_empty():
+		return []
+	var zones: Dictionary = player.get("zones", {})
+	return zones.get(zone_name, [])
+
+
+func find_card_zone(seat: int, instance_id: int) -> String:
+	var player := get_player(seat)
+	if player.is_empty():
+		return ""
+	var zones: Dictionary = player.get("zones", {})
+	for zone_name in ZONE_NAMES:
+		var zone: Array = zones.get(zone_name, [])
+		if zone.has(instance_id):
+			return zone_name
+	return ""
+
+
+func card_in_any_zone(instance_id: int) -> bool:
+	for player in players:
+		var zones: Dictionary = player.get("zones", {})
+		for zone_name in ZONE_NAMES:
+			var zone: Array = zones.get(zone_name, [])
+			if zone.has(instance_id):
+				return true
+	return false
+
+
+func to_dict() -> Dictionary:
+	return {
+		"schema_version": schema_version,
+		"match_id": match_id,
+		"seed": seed,
+		"rng_state": _int_array_to_array(rng_state),
+		"turn_number": turn_number,
+		"active_seat": active_seat,
+		"first_player_seat": first_player_seat,
+		"phase": phase,
+		"step": step,
+		"priority_seat": priority_seat,
+		"next_action_id": next_action_id,
+		"next_instance_id": next_instance_id,
+		"next_event_seq": next_event_seq,
+		"pending_decision": _deep_copy_variant(pending_decision),
+		"players": _deep_copy_variant(players),
+		"card_instances": _deep_copy_variant(card_instances),
+		"winner_seat": winner_seat,
+		"is_draw": is_draw,
+		"game_over": game_over,
+	}
+
+
+static func from_dict(data: Dictionary) -> GameState:
+	var state := GameState.new()
+	state.schema_version = int(data.get("schema_version", SCHEMA_VERSION))
+	state.match_id = str(data.get("match_id", ""))
+	state.seed = int(data.get("seed", 0))
+	state.rng_state = _array_to_int_array(data.get("rng_state", [0, 0, 0, 0]))
+	state.turn_number = int(data.get("turn_number", 0))
+	state.active_seat = int(data.get("active_seat", 0))
+	state.first_player_seat = int(data.get("first_player_seat", 0))
+	state.phase = int(data.get("phase", Phase.SETUP))
+	state.step = int(data.get("step", Step.NONE))
+	state.priority_seat = int(data.get("priority_seat", -1))
+	state.next_action_id = int(data.get("next_action_id", 1))
+	state.next_instance_id = int(data.get("next_instance_id", 1))
+	state.next_event_seq = int(data.get("next_event_seq", 1))
+	state.pending_decision = _deep_copy_variant(data.get("pending_decision", {}))
+	state.players = _deep_copy_variant(data.get("players", []))
+	state.card_instances = _deep_copy_variant(data.get("card_instances", {}))
+	state.winner_seat = int(data.get("winner_seat", -1))
+	state.is_draw = bool(data.get("is_draw", false))
+	state.game_over = bool(data.get("game_over", false))
+	return state
+
+
+func clone() -> GameState:
+	return GameState.from_dict(to_dict())
+
+
+func to_canonical_dict() -> Dictionary:
+	return canonicalize(to_dict())
+
+
+func state_hash() -> String:
+	var canonical := JSON.stringify(to_canonical_dict())
+	return canonical.sha256_text()
+
+
+static func canonicalize(value: Variant) -> Variant:
+	if value is Dictionary:
+		var dict_value: Dictionary = value
+		var keys: Array = dict_value.keys()
+		keys.sort_custom(func(a: Variant, b: Variant) -> bool: return str(a) < str(b))
+		var result: Dictionary = {}
+		for key in keys:
+			result[str(key)] = canonicalize(dict_value[key])
+		return result
+	if value is Array:
+		var result: Array = []
+		for item in value:
+			result.append(canonicalize(item))
+		return result
+	if value is int or value is bool or value is String:
+		return value
+	if value is float:
+		var as_int := int(value)
+		if float(as_int) == value:
+			return as_int
+		return value
+	return str(value)
+
+
+static func _deep_copy_variant(value: Variant) -> Variant:
+	if value is Dictionary:
+		var result: Dictionary = {}
+		for key in value.keys():
+			result[key] = _deep_copy_variant(value[key])
+		return result
+	if value is Array:
+		var result: Array = []
+		for item in value:
+			result.append(_deep_copy_variant(item))
+		return result
+	return value
+
+
+static func _int_array_to_array(values: Array[int]) -> Array:
+	var result: Array = []
+	for value in values:
+		result.append(value)
+	return result
+
+
+static func _array_to_int_array(values: Variant) -> Array[int]:
+	var result: Array[int] = []
+	if values is Array:
+		for value in values:
+			result.append(int(value))
+	return result

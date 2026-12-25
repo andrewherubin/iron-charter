@@ -1,0 +1,473 @@
+class_name GameEngine
+extends RefCounted
+## Validated action protocol for Iron Charter (M2).
+## All state mutations happen here. Invalid actions do not mutate state.
+
+const ACTION_TYPES := {
+	"START_MATCH": "start_match",
+	"END_PHASE": "end_phase",
+	"CONCEDE": "concede",
+}
+
+const ERROR_CODES := {
+	"INVALID_ACTION": "INVALID_ACTION",
+	"UNKNOWN_ACTION": "UNKNOWN_ACTION",
+	"MATCH_ALREADY_STARTED": "MATCH_ALREADY_STARTED",
+	"MATCH_NOT_STARTED": "MATCH_NOT_STARTED",
+	"GAME_OVER": "GAME_OVER",
+	"NOT_ACTIVE_PLAYER": "NOT_ACTIVE_PLAYER",
+	"WRONG_PHASE": "WRONG_PHASE",
+	"INVALID_SEAT": "INVALID_SEAT",
+	"DUPLICATE_ACTION_ID": "DUPLICATE_ACTION_ID",
+}
+
+var state: GameState
+var event_log: Array = []
+var seen_action_ids: Dictionary = {}
+
+
+func _init(initial_state: GameState = null) -> void:
+	state = initial_state if initial_state != null else GameState.new()
+
+
+static func create_match(config: Dictionary) -> GameEngine:
+	var engine := GameEngine.new()
+	engine._setup_state(config)
+	return engine
+
+
+func _setup_state(config: Dictionary) -> void:
+	state = GameState.new()
+	state.match_id = str(config.get("match_id", "match"))
+	state.seed = int(config.get("seed", 0))
+	var rng := DeterministicRng.new(state.seed)
+	state.rng_state = rng.get_state()
+	state.phase = GameState.Phase.SETUP
+	state.step = GameState.Step.NONE
+	state.turn_number = 0
+	state.next_action_id = 1
+	state.next_instance_id = 1
+	state.next_event_seq = 1
+	state.players = []
+	state.card_instances = {}
+	state.pending_decision = {}
+	state.game_over = false
+	state.is_draw = false
+	state.winner_seat = -1
+
+	var players_config: Array = config.get("players", [])
+	for i in range(players_config.size()):
+		var player_config: Dictionary = players_config[i]
+		state.players.append(_build_player(i, player_config))
+
+	var seats := state.get_living_seats_in_turn_order()
+	if not seats.is_empty():
+		var requested_first := int(config.get("first_player_seat", seats[0]))
+		state.first_player_seat = requested_first if seats.has(requested_first) else seats[0]
+		state.active_seat = state.first_player_seat
+		state.priority_seat = state.first_player_seat
+	event_log = []
+	seen_action_ids = {}
+
+
+func _build_player(seat: int, config: Dictionary) -> Dictionary:
+	var primary_faction := str(config.get("primary_faction", "industry"))
+	var secondary_raw: Variant = config.get("secondary_faction", null)
+	var secondary_faction: String = "" if secondary_raw == null else str(secondary_raw)
+	var resources: Dictionary = {}
+	for faction_id in GameState.FACTION_IDS:
+		resources[faction_id] = {"capacity": 0, "available": 0}
+	if resources.has(primary_faction):
+		resources[primary_faction] = {"capacity": 1, "available": 1}
+	return {
+		"seat": seat,
+		"name": str(config.get("name", "Player %d" % (seat + 1))),
+		"status": GameState.PlayerStatus.ALIVE,
+		"team": str(config.get("team", "")),
+		"primary_faction": primary_faction,
+		"secondary_faction": secondary_faction,
+		"life": int(config.get("life", 30)),
+		"resources": resources,
+		"zones":
+		{
+			"deck": [],
+			"hand": [],
+			"battlefield": [],
+			"processing_zone": [],
+			"operation_zone": [],
+			"discard_pile": [],
+			"leader_zone": [],
+		},
+		"turn":
+		{
+			"has_processed": false,
+			"doctrine_activated": false,
+			"skips_next_draw": false,
+		},
+		"leader":
+		{
+			"instance_id": -1,
+			"tax_generic": 0,
+		},
+		"doctrine":
+		{
+			"id": str(config.get("doctrine_id", "")),
+		},
+	}
+
+
+func get_player_view(seat: int) -> Dictionary:
+	var player := state.get_player(seat)
+	if player.is_empty():
+		return {}
+	var public_players: Array = []
+	for other in state.players:
+		var is_self := int(other["seat"]) == seat
+		public_players.append(_project_player(other, is_self))
+	return {
+		"schema_version": state.schema_version,
+		"match_id": state.match_id,
+		"seed": state.seed,
+		"turn_number": state.turn_number,
+		"active_seat": state.active_seat,
+		"first_player_seat": state.first_player_seat,
+		"phase": state.phase,
+		"step": state.step,
+		"priority_seat": state.priority_seat,
+		"viewer_seat": seat,
+		"game_over": state.game_over,
+		"is_draw": state.is_draw,
+		"winner_seat": state.winner_seat,
+		"pending_decision": GameState.canonicalize(state.pending_decision),
+		"you": _project_player(player, true),
+		"players": public_players,
+		"event_count": event_log.size(),
+	}
+
+
+func _project_player(player: Dictionary, reveal_private: bool) -> Dictionary:
+	var zones: Dictionary = player.get("zones", {})
+	var view_zones: Dictionary = {}
+	for zone_name in GameState.ZONE_NAMES:
+		var ids: Array = zones.get(zone_name, [])
+		if zone_name == "hand":
+			if reveal_private:
+				view_zones[zone_name] = _project_instances(ids, true)
+			else:
+				view_zones[zone_name] = {"count": ids.size()}
+		elif zone_name == "deck":
+			# Deck order/identity is always hidden.
+			view_zones[zone_name] = {"count": ids.size()}
+		elif zone_name == "operation_zone":
+			view_zones[zone_name] = _project_operations(ids, reveal_private)
+		elif zone_name in ["battlefield", "processing_zone", "discard_pile", "leader_zone"]:
+			view_zones[zone_name] = _project_instances(ids, true)
+		else:
+			view_zones[zone_name] = {"count": ids.size()}
+
+	var zone_counts: Dictionary = {}
+	for zone_name in GameState.ZONE_NAMES:
+		var ids: Array = zones.get(zone_name, [])
+		zone_counts[zone_name] = ids.size()
+
+	return {
+		"seat": int(player.get("seat", -1)),
+		"name": str(player.get("name", "")),
+		"status": int(player.get("status", GameState.PlayerStatus.ELIMINATED)),
+		"team": str(player.get("team", "")),
+		"primary_faction": str(player.get("primary_faction", "")),
+		"secondary_faction": str(player.get("secondary_faction", "")),
+		"life": int(player.get("life", 0)),
+		"resources": GameState.canonicalize(player.get("resources", {})),
+		"zone_counts": zone_counts,
+		"zones": view_zones,
+		"turn": GameState.canonicalize(player.get("turn", {})),
+		"leader": GameState.canonicalize(player.get("leader", {})),
+		"doctrine": {"id": str(player.get("doctrine", {}).get("id", ""))},
+	}
+
+
+func _project_instances(instance_ids: Array, reveal_identities: bool) -> Dictionary:
+	var cards: Array = []
+	for instance_id in instance_ids:
+		cards.append(_project_instance(int(instance_id), reveal_identities))
+	return {"count": instance_ids.size(), "cards": cards}
+
+
+func _project_operations(instance_ids: Array, reveal_identities: bool) -> Dictionary:
+	var cards: Array = []
+	for instance_id in instance_ids:
+		if reveal_identities:
+			cards.append(_project_instance(int(instance_id), true))
+		else:
+			cards.append({"face_down": true})
+	return {"count": instance_ids.size(), "cards": cards}
+
+
+func _project_instance(instance_id: int, reveal_identity: bool) -> Dictionary:
+	var key := str(instance_id)
+	var card: Dictionary = state.card_instances.get(key, {})
+	if card.is_empty():
+		return {"instance_id": instance_id, "known": false}
+	if reveal_identity:
+		return GameState.canonicalize(card)
+	return {
+		"instance_id": instance_id,
+		"known": false,
+		"controller_seat": int(card.get("controller_seat", -1)),
+		"owner_seat": int(card.get("owner_seat", -1)),
+		"zone": str(card.get("zone", "")),
+	}
+
+
+func validate_action(action: Dictionary) -> Dictionary:
+	var validation := _validate_action_internal(action)
+	if validation.get("ok", false):
+		return {"ok": true, "error": ""}
+	return {"ok": false, "error": str(validation.get("error", ERROR_CODES.INVALID_ACTION))}
+
+
+func submit_action(action: Dictionary) -> Dictionary:
+	var validation := _validate_action_internal(action)
+	if not validation.get("ok", false):
+		return {
+			"ok": false,
+			"error": str(validation.get("error", ERROR_CODES.INVALID_ACTION)),
+			"events": [],
+		}
+
+	var events: Array = []
+	_apply_action_internal(action, events)
+	return {"ok": true, "error": "", "events": events}
+
+
+func _validate_action_internal(action: Dictionary) -> Dictionary:
+	var result := {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+	if not (action is Dictionary):
+		result = {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+	elif str(action.get("type", "")) == "":
+		result = {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+	else:
+		var action_type := str(action.get("type", ""))
+		var actor := int(action.get("actor", -1))
+		var action_id := int(action.get("action_id", 0))
+		if actor < 0 or actor >= state.players.size():
+			result = {"ok": false, "error": ERROR_CODES.INVALID_SEAT}
+		elif action_id <= 0:
+			result = {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+		elif seen_action_ids.has(str(action_id)):
+			result = {"ok": false, "error": ERROR_CODES.DUPLICATE_ACTION_ID}
+		elif action_id != state.next_action_id:
+			# Keep deterministic ordering for M2.A.
+			result = {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+		else:
+			match action_type:
+				ACTION_TYPES.START_MATCH:
+					result = _validate_start_match(actor)
+				ACTION_TYPES.END_PHASE:
+					result = _validate_end_phase(actor)
+				ACTION_TYPES.CONCEDE:
+					result = _validate_concede(actor)
+				_:
+					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
+	return result
+
+
+func _apply_action_internal(action: Dictionary, events: Array) -> void:
+	var action_type := str(action.get("type", ""))
+	var actor := int(action.get("actor", -1))
+	var action_id := int(action.get("action_id", 0))
+	seen_action_ids[str(action_id)] = true
+	state.next_action_id = maxi(state.next_action_id, action_id + 1)
+	_append_event(events, "action_accepted", actor, {"action_id": action_id, "type": action_type})
+
+	match action_type:
+		ACTION_TYPES.START_MATCH:
+			_apply_start_match(actor, events)
+		ACTION_TYPES.END_PHASE:
+			_apply_end_phase(actor, events)
+		ACTION_TYPES.CONCEDE:
+			_apply_concede(actor, events)
+
+
+func _validate_start_match(_actor: int) -> Dictionary:
+	if state.phase != GameState.Phase.SETUP or state.turn_number > 0 or event_log.size() > 0:
+		return _err(ERROR_CODES.MATCH_ALREADY_STARTED)
+	if state.players.size() < 2:
+		return _err(ERROR_CODES.INVALID_ACTION)
+	return {"ok": true}
+
+
+func _apply_start_match(_actor: int, events: Array) -> void:
+	state.turn_number = 1
+	state.phase = GameState.Phase.START
+	state.step = GameState.Step.NONE
+	state.active_seat = state.first_player_seat
+	state.priority_seat = state.active_seat
+	for player in state.players:
+		player["turn"] = {
+			"has_processed": false,
+			"doctrine_activated": false,
+			"skips_next_draw": int(player.get("seat", -1)) == state.first_player_seat,
+		}
+	_append_event(
+		events,
+		"match_started",
+		state.active_seat,
+		{
+			"turn_number": state.turn_number,
+			"active_seat": state.active_seat,
+			"first_player_seat": state.first_player_seat,
+		}
+	)
+
+
+func _validate_end_phase(actor: int) -> Dictionary:
+	if state.game_over:
+		return _err(ERROR_CODES.GAME_OVER)
+	if state.phase == GameState.Phase.SETUP:
+		return _err(ERROR_CODES.MATCH_NOT_STARTED)
+	if actor != state.active_seat:
+		return _err(ERROR_CODES.NOT_ACTIVE_PLAYER)
+	if (
+		state.phase
+		not in [
+			GameState.Phase.START,
+			GameState.Phase.DRAW,
+			GameState.Phase.DEVELOPMENT,
+			GameState.Phase.COMBAT,
+			GameState.Phase.END
+		]
+	):
+		return _err(ERROR_CODES.WRONG_PHASE)
+	return {"ok": true}
+
+
+func _apply_end_phase(actor: int, events: Array) -> void:
+	var from_phase := state.phase
+	match state.phase:
+		GameState.Phase.START:
+			state.phase = GameState.Phase.DRAW
+		GameState.Phase.DRAW:
+			state.phase = GameState.Phase.DEVELOPMENT
+		GameState.Phase.DEVELOPMENT:
+			state.phase = GameState.Phase.COMBAT
+		GameState.Phase.COMBAT:
+			state.phase = GameState.Phase.END
+		GameState.Phase.END:
+			_advance_to_next_turn(events)
+			return
+		_:
+			pass
+	state.step = GameState.Step.NONE
+	state.priority_seat = state.active_seat
+	_append_event(
+		events,
+		"phase_changed",
+		actor,
+		{
+			"from_phase": from_phase,
+			"to_phase": state.phase,
+			"turn_number": state.turn_number,
+			"active_seat": state.active_seat,
+		}
+	)
+
+
+func _advance_to_next_turn(events: Array) -> void:
+	var previous_seat := state.active_seat
+	var next_seat := state.get_next_living_seat(previous_seat)
+	if next_seat == -1:
+		state.game_over = true
+		state.is_draw = true
+		state.phase = GameState.Phase.GAME_OVER
+		_append_event(events, "game_drawn", previous_seat, {"reason": "no_living_players"})
+		return
+	state.active_seat = next_seat
+	state.priority_seat = next_seat
+	state.turn_number += 1
+	state.phase = GameState.Phase.START
+	state.step = GameState.Step.NONE
+	var player := state.get_player(next_seat)
+	if not player.is_empty():
+		player["turn"] = {
+			"has_processed": false,
+			"doctrine_activated": false,
+			"skips_next_draw": bool(player.get("turn", {}).get("skips_next_draw", false)),
+		}
+	_append_event(
+		events,
+		"turn_started",
+		next_seat,
+		{
+			"turn_number": state.turn_number,
+			"active_seat": next_seat,
+		}
+	)
+
+
+func _validate_concede(actor: int) -> Dictionary:
+	if state.game_over:
+		return _err(ERROR_CODES.GAME_OVER)
+	if state.phase == GameState.Phase.SETUP:
+		return _err(ERROR_CODES.MATCH_NOT_STARTED)
+	if not state.is_player_alive(actor):
+		return _err(ERROR_CODES.INVALID_SEAT)
+	return {"ok": true}
+
+
+func _apply_concede(actor: int, events: Array) -> void:
+	var player := state.get_player(actor)
+	if not player.is_empty():
+		player["status"] = GameState.PlayerStatus.ELIMINATED
+	_append_event(events, "player_conceded", actor, {"seat": actor})
+	_check_victory(events)
+
+
+func _check_victory(events: Array) -> void:
+	var living := state.get_living_seats_in_turn_order()
+	if living.size() == 1:
+		state.game_over = true
+		state.phase = GameState.Phase.GAME_OVER
+		state.winner_seat = living[0]
+		state.is_draw = false
+		_append_event(events, "game_won", living[0], {"winner_seat": living[0]})
+	elif living.is_empty():
+		state.game_over = true
+		state.phase = GameState.Phase.GAME_OVER
+		state.is_draw = true
+		state.winner_seat = -1
+		_append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+
+
+func _append_event(events: Array, event_type: String, actor: int, payload: Dictionary) -> void:
+	var event := {
+		"seq": state.next_event_seq,
+		"type": event_type,
+		"actor": actor,
+		"turn_number": state.turn_number,
+		"phase": state.phase,
+		"payload": GameState.canonicalize(payload),
+	}
+	state.next_event_seq += 1
+	events.append(event)
+	event_log.append(event)
+
+
+func _err(code: String) -> Dictionary:
+	return {"ok": false, "error": code}
+
+
+func serialize() -> Dictionary:
+	return {
+		"state": state.to_dict(),
+		"event_log": GameState.canonicalize(event_log),
+		"seen_action_ids": GameState.canonicalize(seen_action_ids),
+	}
+
+
+static func deserialize(data: Dictionary) -> GameEngine:
+	var engine := GameEngine.new(GameState.from_dict(data.get("state", {})))
+	engine.event_log = GameState._deep_copy_variant(data.get("event_log", []))
+	engine.seen_action_ids = GameState._deep_copy_variant(data.get("seen_action_ids", {}))
+	return engine
