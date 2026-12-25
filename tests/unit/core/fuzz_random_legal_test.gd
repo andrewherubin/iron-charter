@@ -26,7 +26,7 @@ func _config(seed: int) -> Dictionary:
 
 func _deck(faction_id: String) -> Array:
 	var cards: Array = []
-	for i in range(10):
+	for i in range(8):
 		(
 			cards
 			. append(
@@ -41,6 +41,32 @@ func _deck(faction_id: String) -> Array:
 				}
 			)
 		)
+	(
+		cards
+		. append(
+			{
+				"card_id": "%s_dmg" % faction_id,
+				"name": "Dmg",
+				"kind": "directive",
+				"factions": [faction_id],
+				"cost": {"generic": 0, "pips": {}},
+				"effects": [{"op": "deal_damage_to_player", "amount": 1, "target": {"scope": "any_opponent"}}],
+			}
+		)
+	)
+	(
+		cards
+		. append(
+			{
+				"card_id": "%s_draw" % faction_id,
+				"name": "Draw",
+				"kind": "directive",
+				"factions": [faction_id],
+				"cost": {"generic": 0, "pips": {}},
+				"effects": [{"op": "draw_cards", "count": 1}],
+			}
+		)
+	)
 	return cards
 
 
