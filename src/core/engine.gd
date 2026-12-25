@@ -13,6 +13,7 @@ const ACTION_TYPES := {
 	"DEPLOY_INFRASTRUCTURE": "deploy_infrastructure",
 	"PLAY_DIRECTIVE": "play_directive",
 	"SET_OPERATION": "set_operation",
+	"ACTIVATE_DOCTRINE": "activate_doctrine",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
 	"SKIP_BLOCKS": "skip_blocks",
@@ -52,6 +53,8 @@ const ERROR_CODES := {
 	"CARD_NOT_OPERATION": "CARD_NOT_OPERATION",
 	"CARD_NOT_DIRECTIVE": "CARD_NOT_DIRECTIVE",
 	"CARD_NOT_INFRASTRUCTURE": "CARD_NOT_INFRASTRUCTURE",
+	"DOCTRINE_ALREADY_USED": "DOCTRINE_ALREADY_USED",
+	"DOCTRINE_NOT_AVAILABLE": "DOCTRINE_NOT_AVAILABLE",
 }
 
 var state: GameState
@@ -149,6 +152,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		"doctrine":
 		{
 			"id": str(config.get("doctrine_id", "")),
+			"config": config.get("doctrine_config", {}),
 		},
 		"deck_config": config.get("deck_config", []),
 		"leader_config": config.get("leader_config", {}),
@@ -222,6 +226,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_play_directive(actor, action)
 				ACTION_TYPES.SET_OPERATION:
 					result = _validate_set_operation(actor, action)
+				ACTION_TYPES.ACTIVATE_DOCTRINE:
+					result = _validate_activate_doctrine(actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
 					result = _validate_declare_attackers(actor, action)
 				ACTION_TYPES.ASSIGN_BLOCKERS:
@@ -262,6 +268,8 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_play_directive(actor, action, events)
 		ACTION_TYPES.SET_OPERATION:
 			_apply_set_operation(actor, action, events)
+		ACTION_TYPES.ACTIVATE_DOCTRINE:
+			_apply_activate_doctrine(actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
 			_apply_declare_attackers(actor, action, events)
 		ACTION_TYPES.ASSIGN_BLOCKERS:
@@ -914,6 +922,14 @@ func _validate_set_operation(actor: int, action: Dictionary) -> Dictionary:
 
 func _apply_set_operation(actor: int, action: Dictionary, events: Array) -> void:
 	CardPlayActions.apply_play_from_hand(self, actor, action, "operation_zone", false, "operation_set", events, false)
+
+
+func _validate_activate_doctrine(actor: int, action: Dictionary) -> Dictionary:
+	return CardPlayActions.validate_activate_doctrine(self, actor, action)
+
+
+func _apply_activate_doctrine(actor: int, action: Dictionary, events: Array) -> void:
+	CardPlayActions.apply_activate_doctrine(self, actor, action, events)
 
 
 func _validate_declare_attackers(actor: int, action: Dictionary) -> Dictionary:
