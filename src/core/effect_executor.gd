@@ -290,21 +290,41 @@ static func resolve_triggered_operations(
 			continue
 		if str(card.get("trigger", "")) != trigger_event:
 			continue
-		if bool(card.get("may", false)):
+		var fx: Array = card.get("effects", [])
+		var may := bool(card.get("may", false))
+		var needs_target := _effects_need_target(fx)
+		if may or needs_target:
 			if not engine.state.pending_decision.is_empty():
-				# Can't queue a may prompt while another decision is pending.
+				# Can't queue a prompt while another decision is pending.
+				continue
+			if not may and needs_target and not _has_any_legal_target(engine, seat, fx):
+				(
+					engine
+					. _append_event(
+						events,
+						"operation_trigger_failed",
+						seat,
+						{"instance_id": iid, "error": "NO_LEGAL_TARGET"},
+					)
+				)
 				continue
 			engine.state.pending_decision = {
 				"type": "operation_trigger",
 				"seat": seat,
 				"instance_id": iid,
 				"trigger": trigger_event,
+				"may": may,
 			}
-			engine._append_event(
-				events, "operation_trigger_pending", seat, {"instance_id": iid, "trigger": trigger_event}
+			(
+				engine
+				. _append_event(
+					events,
+					"operation_trigger_pending",
+					seat,
+					{"instance_id": iid, "trigger": trigger_event, "may": may},
+				)
 			)
 			return
-		var fx: Array = card.get("effects", [])
 		if not fx.is_empty():
 			var fx_result := apply_effects(engine, seat, fx, card, events, [])
 			if not fx_result.get("ok", false):
@@ -325,3 +345,34 @@ static func resolve_triggered_operations(
 		card["committed"] = false
 		engine._append_event(events, "operation_resolved", seat, {"instance_id": iid, "trigger": trigger_event})
 	engine.state.declined_trigger_ops = []
+
+
+static func _effects_need_target(effects: Array) -> bool:
+	for item in effects:
+		if not (item is Dictionary):
+			continue
+		var op := str(item.get("op", ""))
+		if op in ["deal_damage_to_player", "deal_damage", "destroy_permanent", "return_to_hand"]:
+			return true
+	return false
+
+
+static func _has_any_legal_target(engine: GameEngine, actor: int, effects: Array) -> bool:
+	for item in effects:
+		if not (item is Dictionary):
+			continue
+		var effect: Dictionary = item
+		var op := str(effect.get("op", ""))
+		var scope := str(effect.get("target", {}).get("scope", ""))
+		if op == "deal_damage_to_player":
+			for seat in range(engine.state.players.size()):
+				if _is_valid_player_target(engine.state, actor, seat, scope):
+					return true
+		elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
+			for key in engine.state.card_instances.keys():
+				var card: Dictionary = engine.state.card_instances[key]
+				if str(card.get("zone", "")) != "battlefield":
+					continue
+				if _is_valid_unit_target(engine.state, actor, card, scope):
+					return true
+	return false

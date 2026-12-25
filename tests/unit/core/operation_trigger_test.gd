@@ -486,3 +486,67 @@ func test_may_targeted_operation_with_no_legal_targets_can_decline() -> void:
 	assert_false(has_resolve)
 	var rd = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
 	assert_true(rd.get("ok", false))
+
+
+func test_non_may_targeted_operation_requires_target_choice() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "op_snipe",
+		"name": "Snipe",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": false,
+		"effects": [{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_opponent"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_snipe")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	# Non-may but targeted => must choose target (even if only one).
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	assert_false(bool(engine.state.pending_decision.get("may", true)))
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var has_decline := false
+	var resolve_actions: Array = []
+	for a in legal:
+		if str(a.get("type", "")) == "decline_operation":
+			has_decline = true
+		if str(a.get("type", "")) == "resolve_operation":
+			resolve_actions.append(a)
+	assert_false(has_decline)
+	assert_eq(resolve_actions.size(), 1)
+	var payload: Dictionary = resolve_actions[0].get("payload", {})
+	var targets: Array = payload.get("targets", [])
+	assert_eq(targets.size(), 1)
+	assert_eq(int(targets[0].get("seat", -1)), 1)
+	# Decline should be rejected.
+	var decline = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
+	assert_false(decline.get("ok", true))
+	assert_eq(str(decline.get("error", "")), "INVALID_ACTION")
+	# Resolve with chosen target works.
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": [{"seat": 1}]}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_true(engine.state.pending_decision.is_empty())
+	assert_eq(int(engine.state.get_player(1)["life"]), 28)
