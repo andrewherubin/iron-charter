@@ -258,3 +258,40 @@ func test_leader_destroyed_in_combat_returns_to_leader_zone_with_tax() -> void:
 	assert_true(engine.state.get_player(1)["zones"]["leader_zone"].has(700))
 	assert_false(engine.state.get_player(1)["zones"]["battlefield"].has(700))
 	assert_eq(int(engine.state.get_player(1)["leader"]["tax_generic"]), 2)
+
+
+func test_end_phase_clears_damage() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	p1["zones"]["battlefield"] = [700]
+	engine.state.card_instances["700"] = {
+		"instance_id": 700,
+		"card_id": "dmg",
+		"name": "Damaged",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 5,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 3,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	# START -> DRAW -> DEV -> COMBAT -> END
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var r = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r.get("ok", false), "should enter END: %s" % str(r))
+	assert_eq(engine.state.phase, GameStateScript.Phase.END)
+	var card = engine.state.card_instances["700"]
+	assert_eq(int(card.get("damage", -1)), 0)
