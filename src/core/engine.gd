@@ -7,7 +7,11 @@ const ACTION_TYPES := {
 	"START_MATCH": "start_match",
 	"END_PHASE": "end_phase",
 	"CONCEDE": "concede",
+	"PROCESS_CARD": "process_card",
 }
+
+const STARTING_LIFE := 30
+const OPENING_HAND_SIZE := 5
 
 const ERROR_CODES := {
 	"INVALID_ACTION": "INVALID_ACTION",
@@ -19,6 +23,11 @@ const ERROR_CODES := {
 	"WRONG_PHASE": "WRONG_PHASE",
 	"INVALID_SEAT": "INVALID_SEAT",
 	"DUPLICATE_ACTION_ID": "DUPLICATE_ACTION_ID",
+	"CARD_NOT_IN_HAND": "CARD_NOT_IN_HAND",
+	"PROCESS_ALREADY_USED": "PROCESS_ALREADY_USED",
+	"INVALID_PROCESS_CHOICE": "INVALID_PROCESS_CHOICE",
+	"MISSING_PAYLOAD": "MISSING_PAYLOAD",
+	"DECK_EMPTY": "DECK_EMPTY",
 }
 
 var state: GameState
@@ -41,7 +50,6 @@ func _setup_state(config: Dictionary) -> void:
 	state.match_id = str(config.get("match_id", "match"))
 	state.seed = int(config.get("seed", 0))
 	var rng := DeterministicRng.new(state.seed)
-	state.rng_state = rng.get_state()
 	state.phase = GameState.Phase.SETUP
 	state.step = GameState.Step.NONE
 	state.turn_number = 0
@@ -66,6 +74,11 @@ func _setup_state(config: Dictionary) -> void:
 		state.first_player_seat = requested_first if seats.has(requested_first) else seats[0]
 		state.active_seat = state.first_player_seat
 		state.priority_seat = state.first_player_seat
+
+	for player in state.players:
+		_setup_player_cards(player, rng)
+
+	state.rng_state = rng.get_state()
 	event_log = []
 	seen_action_ids = {}
 
@@ -86,7 +99,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		"team": str(config.get("team", "")),
 		"primary_faction": primary_faction,
 		"secondary_faction": secondary_faction,
-		"life": int(config.get("life", 30)),
+		"life": int(config.get("life", STARTING_LIFE)),
 		"resources": resources,
 		"zones":
 		{
@@ -113,6 +126,8 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		{
 			"id": str(config.get("doctrine_id", "")),
 		},
+		"deck_config": config.get("deck_config", []),
+		"leader_config": config.get("leader_config", {}),
 	}
 
 
@@ -268,6 +283,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_end_phase(actor)
 				ACTION_TYPES.CONCEDE:
 					result = _validate_concede(actor)
+				ACTION_TYPES.PROCESS_CARD:
+					result = _validate_process_card(actor, action)
 				_:
 					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
 	return result
@@ -288,6 +305,8 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_end_phase(actor, events)
 		ACTION_TYPES.CONCEDE:
 			_apply_concede(actor, events)
+		ACTION_TYPES.PROCESS_CARD:
+			_apply_process_card(actor, action, events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -320,6 +339,7 @@ func _apply_start_match(_actor: int, events: Array) -> void:
 			"first_player_seat": state.first_player_seat,
 		}
 	)
+	_begin_start_phase(state.active_seat, events)
 
 
 func _validate_end_phase(actor: int) -> Dictionary:
@@ -373,6 +393,9 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 		}
 	)
 
+	if state.phase == GameState.Phase.DRAW:
+		_begin_draw_phase(state.active_seat, events)
+
 
 func _advance_to_next_turn(events: Array) -> void:
 	var previous_seat := state.active_seat
@@ -404,6 +427,7 @@ func _advance_to_next_turn(events: Array) -> void:
 			"active_seat": next_seat,
 		}
 	)
+	_begin_start_phase(next_seat, events)
 
 
 func _validate_concede(actor: int) -> Dictionary:
@@ -456,6 +480,241 @@ func _append_event(events: Array, event_type: String, actor: int, payload: Dicti
 
 func _err(code: String) -> Dictionary:
 	return {"ok": false, "error": code}
+
+
+func _setup_player_cards(player: Dictionary, rng: DeterministicRng) -> void:
+	var seat := int(player.get("seat", -1))
+	var primary := str(player.get("primary_faction", ""))
+	var leader_config: Dictionary = player.get("leader_config", {})
+	if leader_config.is_empty():
+		leader_config = {
+			"card_id": str(player.get("leader", {}).get("id", "leader_%s" % primary)),
+			"kind": "leader",
+			"factions": [primary],
+			"name": str(player.get("leader", {}).get("id", "Leader")),
+		}
+	var leader_id := _create_card_instance(seat, leader_config, "leader_zone")
+	player["zones"]["leader_zone"].append(leader_id)
+	player["leader"]["instance_id"] = leader_id
+
+	var deck_configs: Array = player.get("deck_config", [])
+	var deck_ids: Array = []
+	for card_config in deck_configs:
+		if card_config is Dictionary:
+			deck_ids.append(_create_card_instance(seat, card_config, "deck"))
+	player["zones"]["deck"] = deck_ids
+	if not player["zones"]["deck"].is_empty():
+		rng.shuffle(player["zones"]["deck"])
+
+	for _i in range(OPENING_HAND_SIZE):
+		if player["zones"]["deck"].is_empty():
+			break
+		_draw_one_card(player)
+
+
+func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
+	var instance_id := state.next_instance_id
+	state.next_instance_id += 1
+	var factions: Array = []
+	for faction in config.get("factions", []):
+		factions.append(str(faction))
+	var card := {
+		"instance_id": instance_id,
+		"card_id": str(config.get("card_id", "card_%d" % instance_id)),
+		"name": str(config.get("name", config.get("card_id", "Card %d" % instance_id))),
+		"kind": str(config.get("kind", "unit")),
+		"factions": factions,
+		"owner_seat": seat,
+		"controller_seat": seat,
+		"zone": zone,
+		"face_up": zone != "deck" and zone != "hand" and zone != "operation_zone",
+		"ready": false,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	state.card_instances[str(instance_id)] = card
+	return instance_id
+
+
+func _draw_one_card(player: Dictionary) -> Dictionary:
+	if player["zones"]["deck"].is_empty():
+		return {"ok": false, "error": ERROR_CODES.DECK_EMPTY}
+	var instance_id := int(player["zones"]["deck"].pop_front())
+	player["zones"]["hand"].append(instance_id)
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if not card.is_empty():
+		card["zone"] = "hand"
+		card["face_up"] = false
+	return {"ok": true, "instance_id": instance_id}
+
+
+func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) -> bool:
+	var zone: Array = player.get("zones", {}).get(zone_name, [])
+	var idx := zone.find(instance_id)
+	if idx == -1:
+		return false
+	zone.remove_at(idx)
+	return true
+
+
+func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> void:
+	player["zones"][zone_name].append(instance_id)
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if not card.is_empty():
+		card["zone"] = zone_name
+
+
+func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
+	var result := _validate_active_development(actor)
+	if result.get("ok", false):
+		var player := state.get_player(actor)
+		var payload: Dictionary = action.get("payload", {})
+		var instance_id := int(payload.get("instance_id", -1))
+		var card: Dictionary = state.card_instances.get(str(instance_id), {})
+		var factions: Array = card.get("factions", [])
+		var chosen := str(payload.get("resource_faction", ""))
+		if bool(player.get("turn", {}).get("has_processed", false)):
+			result = _err(ERROR_CODES.PROCESS_ALREADY_USED)
+		elif instance_id < 0:
+			result = _err(ERROR_CODES.MISSING_PAYLOAD)
+		elif not _remove_peek(player, "hand", instance_id):
+			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
+		elif card.is_empty():
+			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
+		elif factions.size() == 1:
+			if chosen != "" and chosen != str(factions[0]):
+				result = _err(ERROR_CODES.INVALID_PROCESS_CHOICE)
+		elif factions.size() == 2:
+			if chosen == "" or not factions.has(chosen):
+				result = _err(ERROR_CODES.INVALID_PROCESS_CHOICE)
+		else:
+			result = _err(ERROR_CODES.INVALID_PROCESS_CHOICE)
+	return result
+
+
+func _remove_peek(player: Dictionary, zone_name: String, instance_id: int) -> bool:
+	var zone: Array = player.get("zones", {}).get(zone_name, [])
+	return zone.has(instance_id)
+
+
+func _validate_active_development(actor: int) -> Dictionary:
+	if state.game_over:
+		return _err(ERROR_CODES.GAME_OVER)
+	if state.phase == GameState.Phase.SETUP:
+		return _err(ERROR_CODES.MATCH_NOT_STARTED)
+	if actor != state.active_seat:
+		return _err(ERROR_CODES.NOT_ACTIVE_PLAYER)
+	if state.phase != GameState.Phase.DEVELOPMENT:
+		return _err(ERROR_CODES.WRONG_PHASE)
+	return {"ok": true}
+
+
+func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
+	var player := state.get_player(actor)
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var card: Dictionary = state.card_instances[str(instance_id)]
+	var factions: Array = card.get("factions", [])
+	var chosen := str(payload.get("resource_faction", ""))
+	if factions.size() == 1:
+		chosen = str(factions[0])
+
+	_remove_from_zone(player, "hand", instance_id)
+	_add_to_zone(player, "processing_zone", instance_id)
+	card["face_up"] = true
+	card["processed_faction"] = chosen
+	player["turn"]["has_processed"] = true
+
+	var resources: Dictionary = player.get("resources", {})
+	if resources.has(chosen):
+		resources[chosen]["capacity"] = int(resources[chosen].get("capacity", 0)) + 1
+		resources[chosen]["available"] = int(resources[chosen].get("available", 0)) + 1
+	_append_event(
+		events,
+		"card_processed",
+		actor,
+		{
+			"instance_id": instance_id,
+			"card_id": str(card.get("card_id", "")),
+			"resource_faction": chosen,
+		}
+	)
+
+
+func _begin_start_phase(seat: int, events: Array) -> void:
+	var player := state.get_player(seat)
+	if player.is_empty():
+		return
+	_refresh_resources(player)
+	player["turn"]["has_processed"] = false
+	player["turn"]["doctrine_activated"] = false
+	_append_event(
+		events,
+		"start_phase_began",
+		seat,
+		{
+			"turn_number": state.turn_number,
+			"active_seat": seat,
+		}
+	)
+
+
+func _refresh_resources(player: Dictionary) -> void:
+	var resources: Dictionary = player.get("resources", {})
+	for faction_id in GameState.FACTION_IDS:
+		if not resources.has(faction_id):
+			resources[faction_id] = {"capacity": 0, "available": 0}
+		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+
+
+func _begin_draw_phase(seat: int, events: Array) -> void:
+	var player := state.get_player(seat)
+	if player.is_empty():
+		return
+	var turn: Dictionary = player.get("turn", {})
+	if bool(turn.get("skips_next_draw", false)):
+		turn["skips_next_draw"] = false
+		_append_event(
+			events,
+			"draw_skipped",
+			seat,
+			{
+				"turn_number": state.turn_number,
+				"reason": "first_player_first_turn",
+			}
+		)
+		return
+	_draw_card_for_turn(player, events)
+
+
+func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
+	var result := _draw_one_card(player)
+	if not result.get("ok", false):
+		# Accepted P-10: empty-deck draw causes elimination.
+		player["status"] = GameState.PlayerStatus.ELIMINATED
+		_append_event(
+			events,
+			"player_eliminated",
+			int(player.get("seat", -1)),
+			{
+				"reason": "empty_deck_draw",
+			}
+		)
+		_check_victory(events)
+		return
+	var instance_id := int(result.get("instance_id", -1))
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	_append_event(
+		events,
+		"card_drawn",
+		int(player.get("seat", -1)),
+		{
+			"instance_id": instance_id,
+			"card_id": str(card.get("card_id", "")),
+		}
+	)
 
 
 func serialize() -> Dictionary:

@@ -65,9 +65,9 @@ func test_start_match_is_validated_and_mutates_state() -> void:
 	assert_eq(engine.state.phase, GameStateScript.Phase.START)
 	assert_eq(engine.state.turn_number, 1)
 	assert_eq(engine.state.active_seat, 0)
-	assert_eq(engine.event_log.size(), 2)
 	assert_eq(engine.event_log[0]["type"], "action_accepted")
 	assert_eq(engine.event_log[1]["type"], "match_started")
+	assert_eq(engine.event_log[2]["type"], "start_phase_began")
 
 
 func test_invalid_action_is_rejected_without_mutating_state() -> void:
