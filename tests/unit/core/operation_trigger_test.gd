@@ -111,3 +111,138 @@ func test_operation_triggers_on_turn_started() -> void:
 	assert_false(p1["zones"]["operation_zone"].has(op_id), "operation should be removed after resolve")
 	assert_true(p1["zones"]["discard_pile"].has(op_id), "operation should go to discard")
 	assert_eq(int(p1["life"]), 32)
+
+
+func test_operation_triggers_on_attacked() -> void:
+	var config = {
+		"match_id": "op2",
+		"seed": 7,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{
+						"card_id": "u1",
+						"name": "U1",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}},
+						"power": 1,
+						"toughness": 1
+					},
+					{
+						"card_id": "u2",
+						"name": "U2",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u3",
+						"name": "U3",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u4",
+						"name": "U4",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u5",
+						"name": "U5",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u6",
+						"name": "U6",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{
+						"card_id": "op_guard",
+						"name": "Guard",
+						"kind": "operation",
+						"factions": ["military"],
+						"cost": {"generic": 0, "pips": {}},
+						"trigger": "attacked",
+						"may": false,
+						"effects": [{"op": "gain_life", "amount": 1}],
+					},
+					{"card_id": "m1", "name": "M1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m2", "name": "M2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m3", "name": "M3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m4", "name": "M4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m5", "name": "M5", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m6", "name": "M6", "kind": "unit", "factions": ["military"]},
+				],
+			},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var atk_id = int(engine.state.get_player(0)["zones"]["hand"][0])
+	var deploy = {"action_id": 4, "actor": 0, "type": "deploy_unit", "payload": {"instance_id": atk_id, "payment": {}}}
+	assert_true(engine.submit_action(deploy).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 9, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 1, "op_guard")
+	assert_true(op_id != -1)
+	var set_op = {
+		"action_id": 10, "actor": 1, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}
+	}
+	assert_true(engine.submit_action(set_op).get("ok", false))
+	assert_true(
+		engine.submit_action({"action_id": 11, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 12, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 13, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 14, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 15, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 16, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	var life_before = int(engine.state.get_player(1)["life"])
+	var atk = {
+		"action_id": 17,
+		"actor": 0,
+		"type": "declare_attackers",
+		"payload": {"attackers": [{"instance_id": atk_id, "target_seat": 1}]}
+	}
+	var r = engine.submit_action(atk)
+	assert_true(r.get("ok", false), "attack should declare: %s" % str(r))
+	var p2 = engine.state.get_player(1)
+	assert_eq(int(p2["life"]), life_before + 1)
+	assert_false(p2["zones"]["operation_zone"].has(op_id))
+	assert_true(p2["zones"]["discard_pile"].has(op_id))
