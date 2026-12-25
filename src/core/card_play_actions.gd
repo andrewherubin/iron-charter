@@ -70,7 +70,13 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 	engine._remove_from_zone(player, "hand", instance_id)
 	var fx: Array = card.get("effects", [])
 	if not fx.is_empty():
-		EffectExecutor.apply_effects(engine, actor, fx, card, events)
+		var targets: Array = payload.get("targets", [])
+		var fx_result := EffectExecutor.apply_effects(engine, actor, fx, card, events, targets)
+		if not fx_result.get("ok", false):
+			# In minimal M2, treat as engine error by recording event; caller should validate first.
+			engine._append_event(
+				events, "effect_failed", actor, {"error": str(fx_result.get("error", "EFFECT_FAILED"))}
+			)
 	engine._add_to_zone(player, "discard_pile", instance_id)
 	card["face_up"] = true
 	card["ready"] = false
