@@ -14,6 +14,8 @@ const ACTION_TYPES := {
 	"PLAY_DIRECTIVE": "play_directive",
 	"SET_OPERATION": "set_operation",
 	"ACTIVATE_DOCTRINE": "activate_doctrine",
+	"RESOLVE_OPERATION": "resolve_operation",
+	"DECLINE_OPERATION": "decline_operation",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
 	"SKIP_BLOCKS": "skip_blocks",
@@ -55,6 +57,8 @@ const ERROR_CODES := {
 	"CARD_NOT_INFRASTRUCTURE": "CARD_NOT_INFRASTRUCTURE",
 	"DOCTRINE_ALREADY_USED": "DOCTRINE_ALREADY_USED",
 	"DOCTRINE_NOT_AVAILABLE": "DOCTRINE_NOT_AVAILABLE",
+	"NO_PENDING_OPERATION": "NO_PENDING_OPERATION",
+	"NOT_DECISION_CONTROLLER": "NOT_DECISION_CONTROLLER",
 }
 
 var state: GameState
@@ -228,6 +232,10 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_set_operation(actor, action)
 				ACTION_TYPES.ACTIVATE_DOCTRINE:
 					result = _validate_activate_doctrine(actor, action)
+				ACTION_TYPES.RESOLVE_OPERATION:
+					result = CardPlayActions.validate_resolve_operation(self, actor, action)
+				ACTION_TYPES.DECLINE_OPERATION:
+					result = CardPlayActions.validate_decline_operation(self, actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
 					result = _validate_declare_attackers(actor, action)
 				ACTION_TYPES.ASSIGN_BLOCKERS:
@@ -270,6 +278,10 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_set_operation(actor, action, events)
 		ACTION_TYPES.ACTIVATE_DOCTRINE:
 			_apply_activate_doctrine(actor, action, events)
+		ACTION_TYPES.RESOLVE_OPERATION:
+			CardPlayActions.apply_resolve_operation(self, actor, action, events)
+		ACTION_TYPES.DECLINE_OPERATION:
+			CardPlayActions.apply_decline_operation(self, actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
 			_apply_declare_attackers(actor, action, events)
 		ACTION_TYPES.ASSIGN_BLOCKERS:

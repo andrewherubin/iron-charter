@@ -51,6 +51,13 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		actions.append({"actor": state.active_seat, "type": GameEngine.ACTION_TYPES.START_MATCH, "payload": {}})
 		return actions
 
+	var pending: Dictionary = state.pending_decision
+	if str(pending.get("type", "")) == "operation_trigger":
+		var seat := int(pending.get("seat", -1))
+		actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.RESOLVE_OPERATION, "payload": {"targets": []}})
+		actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.DECLINE_OPERATION, "payload": {}})
+		return actions
+
 	var actor := state.active_seat
 	# End phase is always legal for active player when no pending combat decision.
 	if state.pending_decision.is_empty():

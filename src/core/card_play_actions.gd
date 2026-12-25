@@ -137,3 +137,57 @@ static func apply_activate_doctrine(engine: GameEngine, actor: int, action: Dict
 			"payment": GameState.canonicalize(payload.get("payment", {}))
 		}
 	)
+
+
+static func validate_resolve_operation(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var pending: Dictionary = engine.state.pending_decision
+	if str(pending.get("type", "")) != "operation_trigger":
+		return engine._err(engine.ERROR_CODES.NO_PENDING_OPERATION)
+	if int(pending.get("seat", -1)) != actor:
+		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
+	var instance_id := int(pending.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "operation_zone":
+		return engine._err(engine.ERROR_CODES.NO_PENDING_OPERATION)
+	var fx: Array = card.get("effects", [])
+	if fx.is_empty():
+		return {"ok": true}
+	return EffectExecutor.validate_effect_targets(engine, actor, fx, action.get("payload", {}).get("targets", []))
+
+
+static func apply_resolve_operation(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
+	var pending: Dictionary = engine.state.pending_decision
+	var instance_id := int(pending.get("instance_id", -1))
+	var trigger := str(pending.get("trigger", ""))
+	var player := engine.state.get_player(actor)
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	engine.state.pending_decision = {}
+	var fx: Array = card.get("effects", [])
+	if not fx.is_empty():
+		EffectExecutor.apply_effects(engine, actor, fx, card, events, action.get("payload", {}).get("targets", []))
+	if not card.is_empty() and str(card.get("zone", "")) == "operation_zone":
+		engine._remove_from_zone(player, "operation_zone", instance_id)
+		engine._add_to_zone(player, "discard_pile", instance_id)
+		card["face_up"] = true
+		card["ready"] = false
+		card["committed"] = false
+	engine._append_event(events, "operation_resolved", actor, {"instance_id": instance_id, "trigger": trigger})
+	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events)
+
+
+static func validate_decline_operation(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
+	var pending: Dictionary = engine.state.pending_decision
+	if str(pending.get("type", "")) != "operation_trigger":
+		return engine._err(engine.ERROR_CODES.NO_PENDING_OPERATION)
+	if int(pending.get("seat", -1)) != actor:
+		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
+	return {"ok": true}
+
+
+static func apply_decline_operation(engine: GameEngine, actor: int, _action: Dictionary, events: Array) -> void:
+	var pending: Dictionary = engine.state.pending_decision
+	var instance_id := int(pending.get("instance_id", -1))
+	var trigger := str(pending.get("trigger", ""))
+	engine.state.pending_decision = {}
+	engine._append_event(events, "operation_declined", actor, {"instance_id": instance_id, "trigger": trigger})
+	# Minimal: do not re-scan same trigger to avoid re-prompt loop.
