@@ -497,6 +497,8 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"power": int(config.get("power", 0)),
 		"toughness": int(config.get("toughness", 0)),
 		"effects": config.get("effects", []),
+		"trigger": str(config.get("trigger", "")),
+		"may": bool(config.get("may", false)),
 		"owner_seat": seat,
 		"controller_seat": seat,
 		"zone": zone,
@@ -633,6 +635,7 @@ func _begin_start_phase(seat: int, events: Array) -> void:
 			"active_seat": seat,
 		}
 	)
+	_resolve_triggered_operations(seat, "turn_started", events)
 
 
 func _refresh_resources(player: Dictionary) -> void:
@@ -658,6 +661,40 @@ func _clear_end_of_turn_damage() -> void:
 	for key in state.card_instances.keys():
 		var card: Dictionary = state.card_instances[key]
 		card["damage"] = 0
+
+
+func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array) -> void:
+	var player := state.get_player(seat)
+	if player.is_empty():
+		return
+	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
+	for instance_id in op_ids:
+		var card: Dictionary = state.card_instances.get(str(int(instance_id)), {})
+		if card.is_empty():
+			continue
+		if str(card.get("trigger", "")) != trigger_event:
+			continue
+		if bool(card.get("may", false)):
+			# Minimal M2: may-operations not auto-resolved (needs choice window).
+			continue
+		# Resolve: apply effects, then move to discard.
+		var fx: Array = card.get("effects", [])
+		if not fx.is_empty():
+			var fx_result := EffectExecutor.apply_effects(self, seat, fx, card, events, [])
+			if not fx_result.get("ok", false):
+				_append_event(
+					events,
+					"operation_trigger_failed",
+					seat,
+					{"instance_id": int(instance_id), "error": str(fx_result.get("error", ""))}
+				)
+				continue
+		_remove_from_zone(player, "operation_zone", int(instance_id))
+		_add_to_zone(player, "discard_pile", int(instance_id))
+		card["face_up"] = true
+		card["ready"] = false
+		card["committed"] = false
+		_append_event(events, "operation_resolved", seat, {"instance_id": int(instance_id), "trigger": trigger_event})
 
 
 func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:

@@ -1,0 +1,113 @@
+extends "res://tests/framework/test_case.gd"
+
+const GameEngineScript = preload("res://src/core/engine.gd")
+
+
+func _config() -> Dictionary:
+	return {
+		"match_id": "op",
+		"seed": 7,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{
+						"card_id": "op_gain",
+						"name": "OpGain",
+						"kind": "operation",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}},
+						"trigger": "turn_started",
+						"may": false,
+						"effects": [{"op": "gain_life", "amount": 2}],
+					},
+					{
+						"card_id": "u1",
+						"name": "U1",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u2",
+						"name": "U2",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u3",
+						"name": "U3",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+					{
+						"card_id": "u4",
+						"name": "U4",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}}
+					},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "m1", "name": "M1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m2", "name": "M2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m3", "name": "M3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m4", "name": "M4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m5", "name": "M5", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m6", "name": "M6", "kind": "unit", "factions": ["military"]},
+				],
+			},
+		],
+	}
+
+
+func _find_hand(engine, seat: int, card_id: String) -> int:
+	for idv in engine.state.get_player(seat)["zones"]["hand"]:
+		var c = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == card_id:
+			return int(idv)
+	return -1
+
+
+func test_operation_triggers_on_turn_started() -> void:
+	var engine = GameEngineScript.create_match(_config())
+	engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	# find operation in hand and set it
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})  # START->DRAW
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})  # DRAW->DEV
+	var op_id = _find_hand(engine, 0, "op_gain")
+	assert_true(op_id != -1)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(engine.state.get_player(0)["zones"]["operation_zone"].has(op_id))
+
+	# advance to P2 turn and back to P1 turn start
+	var seq = 5
+	for _i in range(8):  # DEV->COMBAT->END->START(P2)->DRAW->DEV->COMBAT->END->START(P1)
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+
+	# back on P1 turn start; operation should have resolved
+	var p1 = engine.state.get_player(0)
+	assert_false(p1["zones"]["operation_zone"].has(op_id), "operation should be removed after resolve")
+	assert_true(p1["zones"]["discard_pile"].has(op_id), "operation should go to discard")
+	assert_eq(int(p1["life"]), 32)
