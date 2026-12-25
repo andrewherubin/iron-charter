@@ -79,3 +79,87 @@ func test_unblocked_attack_deals_damage() -> void:
 		engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}}).get("ok", false)
 	)
 	assert_eq(int(engine.state.get_player(1)["life"]), 27)
+
+
+func test_blocked_combat_destroys_blocker_and_attacker_survives() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [500]
+	p2["zones"]["battlefield"] = [600]
+	engine.state.card_instances["500"] = {
+		"instance_id": 500,
+		"card_id": "a",
+		"name": "A",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 3,
+		"toughness": 3,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.card_instances["600"] = {
+		"instance_id": 600,
+		"card_id": "b",
+		"name": "B",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 2,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	# to COMBAT
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": 5,
+					"actor": 0,
+					"type": "declare_attackers",
+					"payload": {"attackers": [{"instance_id": 500, "target_seat": 1}]}
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	var block_r = (
+		engine
+		. submit_action(
+			{
+				"action_id": 6,
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 600, "attacker_instance_id": 500}]},
+			}
+		)
+	)
+	assert_true(block_r.get("ok", false), "block should succeed: %s" % str(block_r))
+	var res_r = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
+	assert_true(res_r.get("ok", false), "resolve should succeed: %s" % str(res_r))
+	# blocker took 3 >= 2 dies, attacker took 1 < 3 lives
+	assert_eq(str(engine.state.get_player(1)["zones"]["battlefield"]), "[]", "blocker should be gone")
+	assert_eq(str(engine.state.get_player(1)["zones"]["discard_pile"]), "[600]", "blocker should be in discard")
+	assert_eq(str(engine.state.get_player(0)["zones"]["battlefield"]), "[500]", "attacker should remain")
+	assert_eq(int(engine.state.card_instances["500"]["damage"]), 1)
+	assert_eq(int(engine.state.get_player(1)["life"]), 30)

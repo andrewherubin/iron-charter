@@ -212,6 +212,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_deploy_leader(actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
 					result = _validate_declare_attackers(actor, action)
+				ACTION_TYPES.ASSIGN_BLOCKERS:
+					result = _validate_assign_blockers(actor, action)
 				ACTION_TYPES.SKIP_BLOCKS:
 					result = _validate_skip_blocks(actor)
 				ACTION_TYPES.RESOLVE_COMBAT:
@@ -630,6 +632,7 @@ func _ready_battlefield_cards(player: Dictionary) -> void:
 			continue
 		card["ready"] = true
 		card["committed"] = false
+		card["summoning_sick"] = false
 
 
 func _clear_end_of_turn_damage() -> void:
