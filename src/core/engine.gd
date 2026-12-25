@@ -411,6 +411,8 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 
 	if state.phase == GameState.Phase.DRAW:
 		_begin_draw_phase(state.active_seat, events)
+	if state.phase == GameState.Phase.END:
+		_clear_end_of_turn_damage()
 
 
 func _advance_to_next_turn(events: Array) -> void:
@@ -671,6 +673,7 @@ func _begin_start_phase(seat: int, events: Array) -> void:
 	_refresh_resources(player)
 	player["turn"]["has_processed"] = false
 	player["turn"]["doctrine_activated"] = false
+	_ready_battlefield_cards(player)
 	_append_event(
 		events,
 		"start_phase_began",
@@ -688,6 +691,49 @@ func _refresh_resources(player: Dictionary) -> void:
 		if not resources.has(faction_id):
 			resources[faction_id] = {"capacity": 0, "available": 0}
 		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+
+
+func _ready_battlefield_cards(player: Dictionary) -> void:
+	var zones: Dictionary = player.get("zones", {})
+	for instance_id in zones.get("battlefield", []):
+		var card: Dictionary = state.card_instances.get(str(int(instance_id)), {})
+		if card.is_empty():
+			continue
+		card["ready"] = true
+		card["committed"] = false
+
+
+func _clear_end_of_turn_damage() -> void:
+	for key in state.card_instances.keys():
+		var card: Dictionary = state.card_instances[key]
+		card["damage"] = 0
+
+
+func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:
+	var player := state.get_player(seat)
+	if player.is_empty():
+		return
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if card.is_empty():
+		return
+	_remove_from_zone(player, "battlefield", instance_id)
+	_add_to_zone(player, "leader_zone", instance_id)
+	card["ready"] = false
+	card["committed"] = false
+	card["summoning_sick"] = false
+	card["damage"] = 0
+	var leader: Dictionary = player.get("leader", {})
+	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
+	_append_event(
+		events,
+		"leader_left_battlefield",
+		seat,
+		{
+			"instance_id": instance_id,
+			"reason": reason,
+			"new_tax_generic": int(leader.get("tax_generic", 0)),
+		},
+	)
 
 
 func _begin_draw_phase(seat: int, events: Array) -> void:
