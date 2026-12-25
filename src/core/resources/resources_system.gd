@@ -1,48 +1,50 @@
+class_name ResourceSystem
+extends RefCounted
 """
 Resource management system for Iron Charter (P-01).
-Implements per-faction capacity/available, refresh at Start Phase, generic + pip costs.
+Provisional M2 skeleton: not acceptance-tested. Do not treat as complete.
 """
 
-class ResourceEntry:
-	var capacity = 1
-	var available = 1
+var factions: Array = []
 
-	func new():
-		capacity = 1
-		available = 1
 
-class ResourceSystem:
-	var factions = [] # faction IDs
+func _init(p_factions: Array = []) -> void:
+	factions = p_factions
 
-	func new(factions):
-		self.factions = factions
 
-	func get_faction_resources(player_id) -> Array[ResourceEntry]:
-		var resources = []
-		for f in self.factions:
-			resources.append(ResourceEntry.new())
-		return resources
+func get_faction_resources(_player_id: int) -> Array:
+	var resources: Array = []
+	for _faction_id in factions:
+		resources.append({"capacity": 1, "available": 1})
+	return resources
 
-	func refresh_all_resources():
-		for f in self.factions:
-			pass # set available = capacity for all players
 
-	func can_pay_generic_amount(player_id, amount):
-		var resources = get_faction_resources(player_id)
-		total_available = 0
-		for resource in resources:
-			total_available += resource.available
-		return total_available >= amount
+func refresh_all_resources() -> void:
+	# TODO(M2): set available = capacity for all players.
+	pass
 
-	func can_pay_pips(player_id, pips):
-		resources = get_faction_resources(player_id)
-		for faction_id, required_amount in pips.items():
-			if required_amount > 0 and (faction_id not in resources or resources[faction_id].available < required_amount):
-				return false
-		return true
 
-	func process_card(faction_ids, choosing_player_id):
-		if faction_ids.size() == 1:
-			pass # increase capacity for that faction
-		elif faction_ids.size() == 2:
-			pass # player chooses one faction when processing
+func can_pay_generic_amount(_player_id: int, amount: int) -> bool:
+	var resources: Array = get_faction_resources(_player_id)
+	var total_available: int = 0
+	for resource in resources:
+		total_available += int(resource.get("available", 0))
+	return total_available >= amount
+
+
+func can_pay_pips(_player_id: int, pips: Dictionary) -> bool:
+	for faction_id in pips:
+		var required_amount: int = int(pips[faction_id])
+		if required_amount > 0:
+			# TODO(M2): check player's available resources for faction_id.
+			pass
+	return true
+
+
+func process_card(faction_ids: Array, _choosing_player_id: int) -> void:
+	if faction_ids.size() == 1:
+		# TODO(M2): increase capacity for that faction.
+		pass
+	elif faction_ids.size() == 2:
+		# TODO(M2): player chooses one faction when processing.
+		pass
