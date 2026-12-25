@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
 func _config() -> Dictionary:
@@ -435,3 +436,53 @@ func test_decline_re_scans_other_may_operations() -> void:
 	assert_true(p1["zones"]["operation_zone"].has(first))
 	assert_false(p1["zones"]["operation_zone"].has(second))
 	assert_true(p1["zones"]["discard_pile"].has(second))
+
+
+func test_may_targeted_operation_with_no_legal_targets_can_decline() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "op_snipe",
+		"name": "Snipe",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": true,
+		"effects": [{"op": "destroy_permanent", "target": {"scope": "any_unit"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_snipe")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	# No battlefield units => no resolve target candidates, but decline is legal.
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var has_decline := false
+	var has_resolve := false
+	for a in legal:
+		if str(a.get("type", "")) == "decline_operation":
+			has_decline = true
+		if str(a.get("type", "")) == "resolve_operation":
+			has_resolve = true
+	assert_true(has_decline)
+	assert_false(has_resolve)
+	var rd = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
+	assert_true(rd.get("ok", false))
