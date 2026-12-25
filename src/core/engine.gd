@@ -11,6 +11,7 @@ const ACTION_TYPES := {
 	"DEPLOY_UNIT": "deploy_unit",
 	"DEPLOY_LEADER": "deploy_leader",
 	"DECLARE_ATTACKERS": "declare_attackers",
+	"ASSIGN_BLOCKERS": "assign_blockers",
 	"SKIP_BLOCKS": "skip_blocks",
 	"RESOLVE_COMBAT": "resolve_combat",
 }
@@ -43,6 +44,8 @@ const ERROR_CODES := {
 	"NOT_IN_COMBAT": "NOT_IN_COMBAT",
 	"COMBAT_ALREADY_DECLARED": "COMBAT_ALREADY_DECLARED",
 	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
+	"INVALID_BLOCKER": "INVALID_BLOCKER",
+	"INVALID_COMBAT_STATE": "INVALID_COMBAT_STATE",
 }
 
 var state: GameState
@@ -212,7 +215,7 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 				ACTION_TYPES.SKIP_BLOCKS:
 					result = _validate_skip_blocks(actor)
 				ACTION_TYPES.RESOLVE_COMBAT:
-					result = _validate_resolve_combat(actor)
+					result = _validate_resolve_combat(actor, action)
 				_:
 					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
 	return result
@@ -241,10 +244,12 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_deploy_leader(actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
 			_apply_declare_attackers(actor, action, events)
+		ACTION_TYPES.ASSIGN_BLOCKERS:
+			_apply_assign_blockers(actor, action, events)
 		ACTION_TYPES.SKIP_BLOCKS:
 			_apply_skip_blocks(actor, events)
 		ACTION_TYPES.RESOLVE_COMBAT:
-			_apply_resolve_combat(actor, events)
+			_apply_resolve_combat(actor, action, events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -864,6 +869,14 @@ func _apply_declare_attackers(actor: int, action: Dictionary, events: Array) -> 
 	CombatActions.apply_declare_attackers(self, actor, action, events)
 
 
+func _validate_assign_blockers(actor: int, action: Dictionary) -> Dictionary:
+	return CombatActions.validate_assign_blockers(self, actor, action)
+
+
+func _apply_assign_blockers(actor: int, action: Dictionary, events: Array) -> void:
+	CombatActions.apply_assign_blockers(self, actor, action, events)
+
+
 func _validate_skip_blocks(actor: int) -> Dictionary:
 	return CombatActions.validate_skip_blocks(self, actor)
 
@@ -872,12 +885,12 @@ func _apply_skip_blocks(actor: int, events: Array) -> void:
 	CombatActions.apply_skip_blocks(self, actor, events)
 
 
-func _validate_resolve_combat(actor: int) -> Dictionary:
-	return CombatActions.validate_resolve_combat(self, actor)
+func _validate_resolve_combat(actor: int, action: Dictionary) -> Dictionary:
+	return CombatActions.validate_resolve_combat(self, actor, action)
 
 
-func _apply_resolve_combat(actor: int, events: Array) -> void:
-	CombatActions.apply_resolve_combat(self, actor, events)
+func _apply_resolve_combat(actor: int, action: Dictionary, events: Array) -> void:
+	CombatActions.apply_resolve_combat(self, actor, action, events)
 
 
 func serialize() -> Dictionary:
