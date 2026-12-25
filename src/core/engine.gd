@@ -496,6 +496,7 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
 		"power": int(config.get("power", 0)),
 		"toughness": int(config.get("toughness", 0)),
+		"effects": config.get("effects", []),
 		"owner_seat": seat,
 		"controller_seat": seat,
 		"zone": zone,
@@ -786,7 +787,7 @@ func _apply_payment(player: Dictionary, payment: Dictionary) -> void:
 		if amount <= 0:
 			continue
 		if resources.has(str(faction_id)):
-			resources[str(faction_id)]["available"] = int(resources[str(faction_id)].get("available", 0)) - amount
+			resources[str(faction_id)]["available"] = (int(resources[str(faction_id)].get("available", 0)) - amount)
 
 
 func _validate_deploy_unit(actor: int, action: Dictionary) -> Dictionary:
@@ -820,20 +821,7 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 
 
 func _validate_hand_card_play(actor: int, action: Dictionary, kind: String, kind_error: String) -> Dictionary:
-	var result := _validate_active_development(actor)
-	if not result.get("ok", false):
-		return result
-	var player := state.get_player(actor)
-	var payload: Dictionary = action.get("payload", {})
-	var instance_id := int(payload.get("instance_id", -1))
-	if instance_id < 0:
-		return _err(ERROR_CODES.MISSING_PAYLOAD)
-	if not _remove_peek(player, "hand", instance_id):
-		return _err(ERROR_CODES.CARD_NOT_IN_HAND)
-	var card: Dictionary = state.card_instances.get(str(instance_id), {})
-	if card.is_empty() or str(card.get("kind", "")) != kind:
-		return _err(kind_error)
-	return _validate_payment(player, _card_cost(card), payload.get("payment", {}))
+	return CardPlayActions.validate_hand_card_play(self, actor, action, kind, kind_error)
 
 
 func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
@@ -890,7 +878,9 @@ func _validate_deploy_infrastructure(actor: int, action: Dictionary) -> Dictiona
 
 
 func _apply_deploy_infrastructure(actor: int, action: Dictionary, events: Array) -> void:
-	_apply_play_from_hand(actor, action, "battlefield", true, "infrastructure_deployed", events, false)
+	CardPlayActions.apply_play_from_hand(
+		self, actor, action, "battlefield", true, "infrastructure_deployed", events, false
+	)
 
 
 func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
@@ -898,8 +888,7 @@ func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
 
 
 func _apply_play_directive(actor: int, action: Dictionary, events: Array) -> void:
-	# Minimal M2: no effect stack; directive resolves then goes to discard.
-	_apply_play_from_hand(actor, action, "discard_pile", true, "directive_played", events, false)
+	CardPlayActions.apply_directive(self, actor, action, events)
 
 
 func _validate_set_operation(actor: int, action: Dictionary) -> Dictionary:
@@ -907,41 +896,7 @@ func _validate_set_operation(actor: int, action: Dictionary) -> Dictionary:
 
 
 func _apply_set_operation(actor: int, action: Dictionary, events: Array) -> void:
-	_apply_play_from_hand(actor, action, "operation_zone", false, "operation_set", events, false)
-
-
-func _apply_play_from_hand(
-	actor: int,
-	action: Dictionary,
-	target_zone: String,
-	face_up: bool,
-	event_name: String,
-	events: Array,
-	summoning_sick: bool
-) -> void:
-	var player := state.get_player(actor)
-	var payload: Dictionary = action.get("payload", {})
-	var instance_id := int(payload.get("instance_id", -1))
-	var card: Dictionary = state.card_instances[str(instance_id)]
-	var payment: Dictionary = payload.get("payment", {})
-	_apply_payment(player, payment)
-	_remove_from_zone(player, "hand", instance_id)
-	_add_to_zone(player, target_zone, instance_id)
-	card["face_up"] = face_up
-	card["ready"] = true
-	card["committed"] = false
-	card["summoning_sick"] = summoning_sick
-	card["damage"] = 0
-	_append_event(
-		events,
-		event_name,
-		actor,
-		{
-			"instance_id": instance_id,
-			"card_id": str(card.get("card_id", "")),
-			"payment": GameState.canonicalize(payment),
-		}
-	)
+	CardPlayActions.apply_play_from_hand(self, actor, action, "operation_zone", false, "operation_set", events, false)
 
 
 func _validate_declare_attackers(actor: int, action: Dictionary) -> Dictionary:
