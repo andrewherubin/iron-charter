@@ -35,15 +35,24 @@ func _parse_args(args: PackedStringArray) -> Dictionary:
 		var arg: String = args[index]
 		if arg == "--filter":
 			if index + 1 >= args.size():
-				return {"ok": false, "error": "--filter requires a value", "dirs": dirs, "filter": filter}
+				return {
+					"ok": false,
+					"error": "--filter requires a value",
+					"dirs": dirs,
+					"filter": filter
+				}
 			index += 1
 			filter = args[index]
 		elif arg == "--dir":
 			if index + 1 >= args.size():
-				return {"ok": false, "error": "--dir requires a value", "dirs": dirs, "filter": filter}
+				return {
+					"ok": false, "error": "--dir requires a value", "dirs": dirs, "filter": filter
+				}
 			index += 1
 			dirs.append(args[index])
 		else:
-			return {"ok": false, "error": "unknown argument: %s" % arg, "dirs": dirs, "filter": filter}
+			return {
+				"ok": false, "error": "unknown argument: %s" % arg, "dirs": dirs, "filter": filter
+			}
 		index += 1
 	return {"ok": true, "error": "", "dirs": dirs, "filter": filter}

@@ -37,7 +37,9 @@ func test_filter_selects_matching_tests_only() -> void:
 
 
 func test_filter_is_case_insensitive_path_substring() -> void:
-	var summary: Dictionary = TestRunner.new([FILTER_FIXTURE_DIR], "FILTER_SUITE_TEST.GD::TEST_ALPHA").run()
+	var summary: Dictionary = (
+		TestRunner.new([FILTER_FIXTURE_DIR], "FILTER_SUITE_TEST.GD::TEST_ALPHA").run()
+	)
 
 	assert_eq(summary["passed"], 1)
 	assert_eq(summary["failed"], 0)

@@ -36,7 +36,7 @@ class Action:
 		actor = actor_id
 
 
-func validate_action(game_state, action):
+func validate_action(_game_state, action):
 	var error = ""
 	var events = []
 
@@ -75,7 +75,7 @@ func validate_action(game_state, action):
 	return {"error": error, "events": events}
 
 
-func apply_action(game_state, action):
+func apply_action(_game_state, action):
 	var result = {}
 
 	match action.type:

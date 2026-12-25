@@ -58,7 +58,9 @@ func test_next_int_reference_vector_and_bounds() -> void:
 		actual.append(rng.next_int(1, 6))
 	assert_eq(actual, expected)
 
-	for bounds: Array in [[-3, 3], [0, 0], [-100, -50], [5, 5], [-2147483648, 2147483647], [0, 4294967295]]:
+	for bounds: Array in [
+		[-3, 3], [0, 0], [-100, -50], [5, 5], [-2147483648, 2147483647], [0, 4294967295]
+	]:
 		for _index: int in 20:
 			var value: int = rng.next_int(bounds[0], bounds[1])
 			assert_greater_equal(value, bounds[0])

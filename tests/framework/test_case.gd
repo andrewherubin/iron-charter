@@ -125,7 +125,9 @@ func assert_does_not_have(container: Variant, key: Variant, message: String = ""
 func assert_in_delta(actual: float, expected: float, delta: float, message: String = "") -> void:
 	_assertion_count += 1
 	if absf(actual - expected) > delta:
-		var detail: String = "expected %s within %s of %s" % [str(actual), str(delta), str(expected)]
+		var detail: String = (
+			"expected %s within %s of %s" % [str(actual), str(delta), str(expected)]
+		)
 		_fail(_with_message(detail, message))
 
 

@@ -1,6 +1,7 @@
 """
 Headless game state for Iron Charter.
-Implements M2 core rules: players, teams, seats, turn order, zones, cards, resources, life, combat, leaders, doctrines, operations, and elimination.
+Implements M2 core rules: players, teams, seats, turn order, zones, cards, resources, life, combat,
+leaders, doctrines, operations, and elimination.
 """
 
 enum PlayerState { ALIVE, ELIMINATED }
