@@ -62,7 +62,7 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 
 	if state.phase == GameState.Phase.DEVELOPMENT and state.pending_decision.is_empty():
 		_append_process_actions(engine, actor, actions)
-		_append_deploy_actions(engine, actor, actions)
+		_append_hand_play_actions(engine, actor, actions)
 		_append_deploy_leader_actions(engine, actor, actions)
 
 	if state.phase == GameState.Phase.COMBAT:
@@ -103,11 +103,21 @@ static func _append_process_actions(engine: GameEngine, actor: int, actions: Arr
 				)
 
 
-static func _append_deploy_actions(engine: GameEngine, actor: int, actions: Array) -> void:
+static func _append_hand_play_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var player := engine.state.get_player(actor)
 	for instance_id in player.get("zones", {}).get("hand", []):
 		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
-		if str(card.get("kind", "")) != "unit":
+		var kind := str(card.get("kind", ""))
+		var action_type := ""
+		if kind == "unit":
+			action_type = GameEngine.ACTION_TYPES.DEPLOY_UNIT
+		elif kind == "infrastructure":
+			action_type = GameEngine.ACTION_TYPES.DEPLOY_INFRASTRUCTURE
+		elif kind == "directive":
+			action_type = GameEngine.ACTION_TYPES.PLAY_DIRECTIVE
+		elif kind == "operation":
+			action_type = GameEngine.ACTION_TYPES.SET_OPERATION
+		else:
 			continue
 		var payment := _find_simple_payment(player, card.get("cost", {}))
 		if payment.is_empty() and not _cost_is_zero(card.get("cost", {})):
@@ -117,7 +127,7 @@ static func _append_deploy_actions(engine: GameEngine, actor: int, actions: Arra
 			. append(
 				{
 					"actor": actor,
-					"type": GameEngine.ACTION_TYPES.DEPLOY_UNIT,
+					"type": action_type,
 					"payload": {"instance_id": int(instance_id), "payment": payment},
 				}
 			)

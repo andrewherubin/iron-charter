@@ -10,6 +10,9 @@ const ACTION_TYPES := {
 	"PROCESS_CARD": "process_card",
 	"DEPLOY_UNIT": "deploy_unit",
 	"DEPLOY_LEADER": "deploy_leader",
+	"DEPLOY_INFRASTRUCTURE": "deploy_infrastructure",
+	"PLAY_DIRECTIVE": "play_directive",
+	"SET_OPERATION": "set_operation",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
 	"SKIP_BLOCKS": "skip_blocks",
@@ -46,6 +49,9 @@ const ERROR_CODES := {
 	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
 	"INVALID_BLOCKER": "INVALID_BLOCKER",
 	"INVALID_COMBAT_STATE": "INVALID_COMBAT_STATE",
+	"CARD_NOT_OPERATION": "CARD_NOT_OPERATION",
+	"CARD_NOT_DIRECTIVE": "CARD_NOT_DIRECTIVE",
+	"CARD_NOT_INFRASTRUCTURE": "CARD_NOT_INFRASTRUCTURE",
 }
 
 var state: GameState
@@ -210,6 +216,12 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = _validate_deploy_unit(actor, action)
 				ACTION_TYPES.DEPLOY_LEADER:
 					result = _validate_deploy_leader(actor, action)
+				ACTION_TYPES.DEPLOY_INFRASTRUCTURE:
+					result = _validate_deploy_infrastructure(actor, action)
+				ACTION_TYPES.PLAY_DIRECTIVE:
+					result = _validate_play_directive(actor, action)
+				ACTION_TYPES.SET_OPERATION:
+					result = _validate_set_operation(actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
 					result = _validate_declare_attackers(actor, action)
 				ACTION_TYPES.ASSIGN_BLOCKERS:
@@ -244,6 +256,12 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			_apply_deploy_unit(actor, action, events)
 		ACTION_TYPES.DEPLOY_LEADER:
 			_apply_deploy_leader(actor, action, events)
+		ACTION_TYPES.DEPLOY_INFRASTRUCTURE:
+			_apply_deploy_infrastructure(actor, action, events)
+		ACTION_TYPES.PLAY_DIRECTIVE:
+			_apply_play_directive(actor, action, events)
+		ACTION_TYPES.SET_OPERATION:
+			_apply_set_operation(actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
 			_apply_declare_attackers(actor, action, events)
 		ACTION_TYPES.ASSIGN_BLOCKERS:
@@ -772,21 +790,7 @@ func _apply_payment(player: Dictionary, payment: Dictionary) -> void:
 
 
 func _validate_deploy_unit(actor: int, action: Dictionary) -> Dictionary:
-	var result := _validate_active_development(actor)
-	if not result.get("ok", false):
-		return result
-	var player := state.get_player(actor)
-	var payload: Dictionary = action.get("payload", {})
-	var instance_id := int(payload.get("instance_id", -1))
-	if instance_id < 0:
-		return _err(ERROR_CODES.MISSING_PAYLOAD)
-	if not _remove_peek(player, "hand", instance_id):
-		return _err(ERROR_CODES.CARD_NOT_IN_HAND)
-	var card: Dictionary = state.card_instances.get(str(instance_id), {})
-	if card.is_empty() or str(card.get("kind", "")) != "unit":
-		return _err(ERROR_CODES.CARD_NOT_DEPLOYABLE)
-	var cost := _card_cost(card)
-	return _validate_payment(player, cost, payload.get("payment", {}))
+	return _validate_hand_card_play(actor, action, "unit", ERROR_CODES.CARD_NOT_DEPLOYABLE)
 
 
 func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
@@ -813,6 +817,23 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 			"payment": GameState.canonicalize(payment),
 		}
 	)
+
+
+func _validate_hand_card_play(actor: int, action: Dictionary, kind: String, kind_error: String) -> Dictionary:
+	var result := _validate_active_development(actor)
+	if not result.get("ok", false):
+		return result
+	var player := state.get_player(actor)
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	if instance_id < 0:
+		return _err(ERROR_CODES.MISSING_PAYLOAD)
+	if not _remove_peek(player, "hand", instance_id):
+		return _err(ERROR_CODES.CARD_NOT_IN_HAND)
+	var card: Dictionary = state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("kind", "")) != kind:
+		return _err(kind_error)
+	return _validate_payment(player, _card_cost(card), payload.get("payment", {}))
 
 
 func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
@@ -860,6 +881,65 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 			"card_id": str(card.get("card_id", "")),
 			"payment": GameState.canonicalize(payment),
 			"tax_generic": int(leader.get("tax_generic", 0)),
+		}
+	)
+
+
+func _validate_deploy_infrastructure(actor: int, action: Dictionary) -> Dictionary:
+	return _validate_hand_card_play(actor, action, "infrastructure", ERROR_CODES.CARD_NOT_INFRASTRUCTURE)
+
+
+func _apply_deploy_infrastructure(actor: int, action: Dictionary, events: Array) -> void:
+	_apply_play_from_hand(actor, action, "battlefield", true, "infrastructure_deployed", events, false)
+
+
+func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
+	return _validate_hand_card_play(actor, action, "directive", ERROR_CODES.CARD_NOT_DIRECTIVE)
+
+
+func _apply_play_directive(actor: int, action: Dictionary, events: Array) -> void:
+	# Minimal M2: no effect stack; directive resolves then goes to discard.
+	_apply_play_from_hand(actor, action, "discard_pile", true, "directive_played", events, false)
+
+
+func _validate_set_operation(actor: int, action: Dictionary) -> Dictionary:
+	return _validate_hand_card_play(actor, action, "operation", ERROR_CODES.CARD_NOT_OPERATION)
+
+
+func _apply_set_operation(actor: int, action: Dictionary, events: Array) -> void:
+	_apply_play_from_hand(actor, action, "operation_zone", false, "operation_set", events, false)
+
+
+func _apply_play_from_hand(
+	actor: int,
+	action: Dictionary,
+	target_zone: String,
+	face_up: bool,
+	event_name: String,
+	events: Array,
+	summoning_sick: bool
+) -> void:
+	var player := state.get_player(actor)
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var card: Dictionary = state.card_instances[str(instance_id)]
+	var payment: Dictionary = payload.get("payment", {})
+	_apply_payment(player, payment)
+	_remove_from_zone(player, "hand", instance_id)
+	_add_to_zone(player, target_zone, instance_id)
+	card["face_up"] = face_up
+	card["ready"] = true
+	card["committed"] = false
+	card["summoning_sick"] = summoning_sick
+	card["damage"] = 0
+	_append_event(
+		events,
+		event_name,
+		actor,
+		{
+			"instance_id": instance_id,
+			"card_id": str(card.get("card_id", "")),
+			"payment": GameState.canonicalize(payment),
 		}
 	)
 
