@@ -215,3 +215,37 @@ static func _is_valid_unit_target(state: GameState, actor: int, card: Dictionary
 			return is_opponent
 		_:
 			return false
+
+
+static func resolve_triggered_operations(engine: GameEngine, seat: int, trigger_event: String, events: Array) -> void:
+	var player := engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
+	for instance_id in op_ids:
+		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
+		if card.is_empty():
+			continue
+		if str(card.get("trigger", "")) != trigger_event:
+			continue
+		if bool(card.get("may", false)):
+			continue
+		var fx: Array = card.get("effects", [])
+		if not fx.is_empty():
+			var fx_result := apply_effects(engine, seat, fx, card, events, [])
+			if not fx_result.get("ok", false):
+				engine._append_event(
+					events,
+					"operation_trigger_failed",
+					seat,
+					{"instance_id": int(instance_id), "error": str(fx_result.get("error", ""))}
+				)
+				continue
+		engine._remove_from_zone(player, "operation_zone", int(instance_id))
+		engine._add_to_zone(player, "discard_pile", int(instance_id))
+		card["face_up"] = true
+		card["ready"] = false
+		card["committed"] = false
+		engine._append_event(
+			events, "operation_resolved", seat, {"instance_id": int(instance_id), "trigger": trigger_event}
+		)
