@@ -362,3 +362,76 @@ func test_may_operation_can_decline() -> void:
 	assert_true(p1["zones"]["operation_zone"].has(op_id))
 	assert_false(p1["zones"]["discard_pile"].has(op_id))
 	assert_eq(int(p1["life"]), 30)
+
+
+func test_decline_re_scans_other_may_operations() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0]["may"] = true
+	config["players"][0]["deck_config"][0]["card_id"] = "op_a"
+	config["players"][0]["deck_config"][0]["name"] = "OpA"
+	config["players"][0]["deck_config"][1] = {
+		"card_id": "op_b",
+		"name": "OpB",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": true,
+		"effects": [{"op": "gain_life", "amount": 1}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_a = _find_hand(engine, 0, "op_a")
+	var op_b = _find_hand(engine, 0, "op_b")
+	assert_true(op_a != -1)
+	assert_true(op_b != -1)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_a, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 5, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_b, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 6
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	# First may op pending.
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	var first = int(engine.state.pending_decision.get("instance_id", -1))
+	assert_true(first == op_a or first == op_b)
+	# Decline first; second should prompt.
+	var rd = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
+	seq += 1
+	assert_true(rd.get("ok", false), "decline should work: %s" % str(rd))
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	var second = int(engine.state.pending_decision.get("instance_id", -1))
+	assert_true(second != first)
+	# Resolve second.
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": []}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_true(engine.state.pending_decision.is_empty())
+	var p1 = engine.state.get_player(0)
+	# first declined stays set, second resolved goes to discard
+	assert_true(p1["zones"]["operation_zone"].has(first))
+	assert_false(p1["zones"]["operation_zone"].has(second))
+	assert_true(p1["zones"]["discard_pile"].has(second))

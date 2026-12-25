@@ -172,7 +172,7 @@ static func apply_resolve_operation(engine: GameEngine, actor: int, action: Dict
 		card["ready"] = false
 		card["committed"] = false
 	engine._append_event(events, "operation_resolved", actor, {"instance_id": instance_id, "trigger": trigger})
-	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events)
+	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events, false)
 
 
 static func validate_decline_operation(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
@@ -189,5 +189,9 @@ static func apply_decline_operation(engine: GameEngine, actor: int, _action: Dic
 	var instance_id := int(pending.get("instance_id", -1))
 	var trigger := str(pending.get("trigger", ""))
 	engine.state.pending_decision = {}
+	var declined: Array = engine.state.declined_trigger_ops
+	if not declined.has(instance_id):
+		declined.append(instance_id)
+	engine.state.declined_trigger_ops = declined
 	engine._append_event(events, "operation_declined", actor, {"instance_id": instance_id, "trigger": trigger})
-	# Minimal: do not re-scan same trigger to avoid re-prompt loop.
+	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events, false)
