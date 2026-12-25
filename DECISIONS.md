@@ -94,25 +94,25 @@ Classification: **Implementation choice** for repo/title bootstrap, provisional 
 
 ---
 
-## 4. Proposals (status)
+## 4. Proposals awaiting approval or playtest
 
-P-01..P-10 were accepted at **Rules Review 1 (2026-12-25)** as the M2 baseline, with a P-07 tax override (see below). P-11..P-13 remain proposed. Implemented rules must remain easy to change where playtest evidence warrants it.
+Implemented proposals must remain easy to change. "Review by" is the latest milestone gate at which the designer must accept, reject, or defer.
 
-| ID | Proposal | Status | Review by | Reference |
-| --- | --- | --- | --- | --- |
-| P-01 | Resources: per-faction capacity/available; start with 1 primary; refresh at Start; no carry-over; costs are generic + colored pips; Processing once per turn; processed cards face-up and public; dual-faction processed card adds 1 capacity of one chosen faction. | **Accepted** (Rules Review 1, 2026-12-25) | M3 playtest (tuning only) | `GAME_RULES.md` §3 |
-| P-02 | Card types: Leader, Unit, Infrastructure, Directive, Operation. No separate instant-like "Order" type in the baseline. | **Accepted** (Rules Review 1, 2026-12-25) | Post-slice (U-11) | §4.2–4.3 |
-| P-03 | Deck construction: 40 cards, max 3 copies, primary-only ≥ 20, secondary-only ≤ 12, dual-faction ≤ 8, 1 primary Leader and 1 primary Doctrine outside the deck. | **Accepted** (Rules Review 1, 2026-12-25) | M3/M4 (U-06) | §2 |
-| P-04 | Defaults: 30 life, 5-card opening hand, no mulligan in first prototype, first player skips their first draw. | **Accepted** baseline (Rules Review 1, 2026-12-25) | M3 Core Loop Review (U-06) | §1–2 |
-| P-05 | Timing: no stack or general priority passes; active player takes Development actions; out-of-turn decisions only in declared windows; trigger batch order is active player then turn order. | **Accepted** (Rules Review 1, 2026-12-25) | M3 playtest | §5 |
-| P-06 | Combat: attacking and blocking both commit; summoning sickness prevents attacking and commit abilities but not blocking; unlimited blockers per attacker, each blocker blocks one attacker; attacker orders blockers and assigns lethal-first damage; all combat damage simultaneous; damage clears at End. | **Accepted** (Rules Review 1, 2026-12-25) | M3 Core Loop Review (U-06) | §6 |
-| P-07 | Leader redeployment: any destruction or sacrifice sends the Leader to the Leader Zone and adds **+2 generic** tax for the rest of the game (override: original proposal said +1 generic; decision text said "2 colorless", canonicalized to "generic" per §3.3); deployed Leaders are units in combat; destroying one is not an automatic loss. | **Accepted with override** (Rules Review 1, 2026-12-25) | M3 playtest (tuning only) | §7 |
-| P-08 | Doctrine: persistent effect always on + one activated ability per turn during own Development; Leader and Doctrine chosen independently from the same primary faction. | **Accepted** (Rules Review 1, 2026-12-25) | Start of M4 (U-03) | §8; U-03 |
-| P-09 | Operations: set face-down in own Development; trigger later in defined windows; optional/automatic per card text; go to discard after resolving; no peeking. | **Accepted** baseline (Rules Review 1, 2026-12-25) | M2/M3 playtest (U-05) | §9 |
-| P-10 | Elimination: checked after each resolution checkpoint; empty-deck draw causes elimination; simultaneous total elimination is a draw. | **Accepted** (Rules Review 1, 2026-12-25) | M3 playtest | §1 |
-| P-11 | Gen 1 vertical-slice content targets: 150 cards including 10 Leaders; 15 Doctrines (3/faction); 20-card ordered-coalition cycle (one per ordered pairing) plus approximately 10 shared dual-faction cards; about 20 mono cards per faction. | **Proposed** | Start of M4 | `IMPLEMENTATION_PLAN.md` M4 |
-| P-12 | Balance guardrails: comparable-pod faction win rates 45–55%; no matchup worse than 35–65%; first-player win rate 48–55%; flag cards dominating eligible decks. Final thresholds calibrated in M5. | **Proposed** | Start of M5 | `TESTING.md` §6 |
-| P-13 | Alpha AI default: one heuristic policy with no hidden information, plus RandomLegal baseline. Additional tiers/difficulty UI are after the vertical slice. | **Proposed** | M5 | `IMPLEMENTATION_PLAN.md` M5 |
+| ID | Proposal | Review by | Reference |
+| --- | --- | --- | --- |
+| P-01 | Resources: per-faction capacity/available; start with 1 primary; refresh at Start; no carry-over; costs are generic + colored pips; Processing once per turn; processed cards face-up and public; dual-faction processed card adds 1 capacity of one chosen faction. | Rules Review 1 (M2) | `GAME_RULES.md` §3 |
+| P-02 | Card types: Leader, Unit, Infrastructure, Directive, Operation. No separate instant-like "Order" type in the baseline. | Rules Review 1 | §4.2–4.3 |
+| P-03 | Deck construction: 40 cards, max 3 copies, primary-only ≥ 20, secondary-only ≤ 12, dual-faction ≤ 8, 1 primary Leader and 1 primary Doctrine outside the deck. | Rules Review 1 / M4 | §2 |
+| P-04 | Defaults: 30 life, 5-card opening hand, no mulligan in first prototype, first player skips their first draw. | M3 Core Loop Review | §1–2 |
+| P-05 | Timing: no stack or general priority passes; active player takes Development actions; out-of-turn decisions only in declared windows; trigger batch order is active player then turn order. | Rules Review 1 | §5 |
+| P-06 | Combat: attacking and blocking both commit; summoning sickness prevents attacking and commit abilities but not blocking; unlimited blockers per attacker, each blocker blocks one attacker; attacker orders blockers and assigns lethal-first damage; all combat damage simultaneous; damage clears at End. | Rules Review 1 | §6 |
+| P-07 | Leader redeployment: any destruction or sacrifice sends the Leader to the Leader Zone and adds +1 generic tax for the rest of the game; deployed Leaders are units in combat; destroying one is not an automatic loss. | Rules Review 1 | §7 |
+| P-08 | Doctrine: persistent effect always on + one activated ability per turn during own Development; Leader and Doctrine chosen independently from the same primary faction. | Rules Review 1 | §8; U-03 |
+| P-09 | Operations: set face-down in own Development; trigger later in defined windows; optional/automatic per card text; go to discard after resolving; no peeking. | M2/M3 playtest | §9 |
+| P-10 | Elimination: checked after each resolution checkpoint; empty-deck draw causes elimination; simultaneous total elimination is a draw. | Rules Review 1 | §1 |
+| P-11 | Gen 1 vertical-slice content targets: 150 cards including 10 Leaders; 15 Doctrines (3/faction); 20-card ordered-coalition cycle (one per ordered pairing) plus approximately 10 shared dual-faction cards; about 20 mono cards per faction. | Start of M4 | `IMPLEMENTATION_PLAN.md` M4 |
+| P-12 | Balance guardrails: comparable-pod faction win rates 45–55%; no matchup worse than 35–65%; first-player win rate 48–55%; flag cards dominating eligible decks. Final thresholds calibrated in M5. | Start of M5 | `TESTING.md` §6 |
+| P-13 | Alpha AI default: one heuristic policy with no hidden information, plus RandomLegal baseline. Additional tiers/difficulty UI are after the vertical slice. | M5 | `IMPLEMENTATION_PLAN.md` M5 |
 
 ---
 
@@ -121,7 +121,7 @@ P-01..P-10 were accepted at **Rules Review 1 (2026-12-25)** as the M2 baseline, 
 | ID | Question | Why it matters | Recommendation / temporary assumption | Needed by |
 | --- | --- | --- | --- | --- |
 | U-01 | Confirm public title/brand and license. | Public release/branding/legal. | Repository is public by designer decision (2026-12-24). Title remains provisional; no `LICENSE` file or third-party assets until designer confirms. | Before public release or accepting external contributions |
-| U-02 | Rules Review 1: accept/reject/defer P-01 through P-10. | Blocks normative rules and engine implementation. | **Resolved 2026-12-25.** P-01..P-10 accepted as M2 baseline; P-07 overridden to +2 generic Leader redeployment tax (decision text said "2 colorless"; canonicalized to "generic"). `GAME_RULES.md` v0.1 is the accepted baseline. | Closed (M2 entry) |
+| U-02 | Rules Review 1: accept/reject/defer P-01 through P-10. | Blocks normative rules and engine implementation. | Use `GAME_RULES.md` v0.1 as the temporary baseline; keep tunables centralized. | Start of M2 |
 | U-03 | Are Leader and Doctrine freely combinable, or are some pairings linked/restricted? | Affects pre-match choices, content volume, and balance matrix. | Fully independent within primary faction for Gen 1; test in M4. | Start of M4 |
 | U-04 | Approve or adjust content targets in P-11 and the ordered-coalition card approach. | Sets M4 scope and card design workload. | Accept P-11 as written; adjust after first simulation sweep. | Start of M4 |
 | U-05 | How complex should Operations be (trigger windows, optional vs automatic, face-down information)? | Interactivity, UI, hidden-info handling, and timing complexity. | Implement P-09 baseline with a small set of trigger windows; test in M3 before scaling. | M2/M3 |
@@ -140,6 +140,10 @@ P-01..P-10 were accepted at **Rules Review 1 (2026-12-25)** as the M2 baseline, 
 | Date | Change |
 | --- | --- |
 | 2026-12-24 | Initial register created. Name Iron Charter selected. Rules baseline v0.1 proposed. Repository made public; PR approval and required-check governance recorded. M1 RNG, schema draft, test-runner, validator, and CI choices recorded (I-14–I-17). U-01 narrowed to title branding and license. |
-| 2026-12-24 | Designer clarified that the repo is solely in `andrewherubin`'s account and directed the agent to push directly on their behalf. Removed the external collaborator/code-owner review gate, retained deletion/force-push protection on `main`, and kept the local and CI `quality-gate` checks. |
-| 2026-12-25 | Rules Review 1 approved: accept P-01 through P-10 as written; adopt **+2 generic** as the default Leader redeployment tax (overriding P-07's +1 generic). Terminology: decision text said "2 colorless"; canonical rules vocabulary uses "generic" (see GAME_RULES §3.3). |
-| 2026-12-25 | Phase 0 baseline lock: DECISIONS/GAME_RULES reconciled, U-02 closed, rules-to-tests traceability added, status docs updated. M2 skeleton (`65e1c86`) marked provisional/non-authoritative until it passes validated-action, determinism, and rule-test requirements. |
+| 2026-12-24 | Designer clarified that the repo is solely in `andrewherubin`'s account and directed the agent to push directly on their behalf. Removed the external collaborator/code-owner review gate, retained deletion/force-push protection on `main`, and kept the local and CI `quality-gate` checks. |\n| 2026-12-25 | Rules Review 1 approved: accept P-01 through P-10 as written; adopt **2 colorless** as the default Leader redeployment tax (instead of 1 generic).</parameter>
+</function>
+</tool_call>
+<tool_call>
+<function=edit>
+<parameter=path>
+C:\Users\Andrew\iron-charter\GAME_RULES.md

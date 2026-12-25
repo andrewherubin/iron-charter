@@ -6,7 +6,7 @@
 
 ## Status
 
-**Milestone 1 complete; Milestone 2 in progress.** The repository contains the Godot 4.8 project skeleton, a headless GDScript test runner, deterministic RNG service, JSON Schema content draft, validator, schema fixtures, and CI quality gate. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the M2 baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice; decision text said "2 colorless", canonicalized to "generic"). `GAME_RULES.md` v0.1 is the accepted normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage. A provisional M2 skeleton commit exists but is not acceptance-tested engine implementation.
+**Milestone 1 — Project foundation complete.** The repository now contains the Godot 4.8 project skeleton, a headless GDScript test runner, deterministic RNG service, JSON Schema content draft, validator, schema fixtures, and CI quality gate. Gameplay rules and the match engine begin in Milestone 2, after Rules Review 1.
 
 - Working title: **Iron Charter** (selected by the agent under delegated naming authority; provisional until public branding).
 - Engine: **Godot 4.8 stable**, typed GDScript, headless-first rules engine.
@@ -69,10 +69,8 @@ Build the deterministic headless rules engine and its automated test suite first
 
 ## Next steps
 
-1. **M2.A — State/action backbone:** deterministic `GameState`, validated action protocol (stable error codes, no mutation on reject), event log, canonical serialization/hash, replay, and PlayerView redaction primitives.
-2. **M2.B — Resources/turn machine:** setup, per-faction resources/refresh, Processing (incl. dual-faction choice), and Start/Draw/Development/Combat/End phase machine with tests.
-3. **M2.C-M2.E — Rules completion:** effect/target runtime, combat, Leaders (+2 generic redeploy tax), Doctrines, Operations, elimination/victory, legal-action generation, fuzz, and golden replays.
-4. Hold **Core Loop Review** after M3 playable prototype (playtest feel/pacing).
+1. Hold **Rules Review 1** on proposals P-01 through P-10 in [`DECISIONS.md`](DECISIONS.md) / [`GAME_RULES.md`](GAME_RULES.md).
+2. Begin Milestone 2: deterministic state model, action protocol, event log, and replay format.
 
 ## Not in scope for the first vertical slice
 

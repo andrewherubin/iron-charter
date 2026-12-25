@@ -13,12 +13,7 @@ You are working on **Iron Charter**, a dark-industrial strategy card game about 
 
 ## Current stage
 
-Milestone 1 (project foundation) is complete. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the M2 baseline; P-07 is overridden to a **+2 generic** Leader redeployment tax (decision text said "2 colorless"; canonicalized to "generic", see `DECISIONS.md` / `GAME_RULES.md`). Milestone 2 (core rules engine) is in progress.
-
-M2 implementation rules:
-- Follow `GAME_RULES.md` v0.1 (Accepted baseline) and `docs/rules-traceability.md`; update both when behavior/rules change.
-- A provisional M2 skeleton exists (`65e1c86`) but is **not** acceptance-tested. Do not treat it as complete; bring any reused module under validated actions, deterministic serialization/replay/hash, stable error codes, and rule tests.
-- Do not jump ahead to a full card pool or polished UI. Follow milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
+Milestone 1 (project foundation) is implemented. Milestone 2 (core rules engine) is next and begins with **Rules Review 1** on proposals P-01 through P-10 (`DECISIONS.md`, `GAME_RULES.md`). Do not implement M2 gameplay rules before that review, jump ahead to generating a full card pool, or build polished UI. Follow the milestone order in `IMPLEMENTATION_PLAN.md`; do not start dependent work before its gate.
 
 ## Non-negotiable technical rules
 
@@ -63,7 +58,7 @@ M2 implementation rules:
 
 - `IMPLEMENTATION_PLAN.md` — milestones, acceptance criteria, estimates, risks
 - `GAME_DESIGN.md` — canonical design summary
-- `GAME_RULES.md` — accepted baseline normative rules (Rules Review 1)
+- `GAME_RULES.md` — proposed normative rules
 - `ARCHITECTURE.md` — system boundaries and technical approach
 - `TESTING.md` — test layers, commands, gates, simulation method
 - `DECISIONS.md` — decision register and open questions

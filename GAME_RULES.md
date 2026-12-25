@@ -1,9 +1,9 @@
 # Iron Charter — Rules Baseline v0.1
 
-Status: **Accepted baseline (Rules Review 1, 2026-12-25)** — normative for M2 implementation; not yet fully implemented.
-P-01 through P-10 are accepted as the M2 baseline (see [`DECISIONS.md`](DECISIONS.md)). P-07 is accepted with an override: Leader redeployment tax is **+2 generic** per destruction/sacrifice (decision text said "2 colorless"; canonical rules vocabulary uses "generic", see §3.3). Any rule change after this point requires a DECISIONS entry, doc update, schema/test updates, and traceability update.
+Status: **Proposed** — not yet reviewed by the designer and not yet implemented.
+Every numbered section is a proposal unless it restates an **Established** decision from the design handoff. See [`DECISIONS.md`](DECISIONS.md) for classification and open questions.
 
-This document is the normative rules description for implemented behavior. During M2 it must be kept in lockstep with the engine and its tests. Rule-to-test coverage is tracked in [`docs/rules-traceability.md`](docs/rules-traceability.md).
+This document is the intended normative rules description once approved. During M2 it must be kept in lockstep with the engine and its tests.
 
 ---
 
@@ -11,18 +11,18 @@ This document is the normative rules description for implemented behavior. Durin
 
 1.1 A match has 2–6 players. Each player is either on a team or in a free-for-all (FFA). Every player has an independent life total, deck, hand, resources, battlefield, Operation Zone, Processing Zone, discard pile, and Leader Zone. Teammates share none of these by default.
 
-1.2 **Life (Accepted, P-04):** each player starts at **30 life**. Life is tracked per player and is public.
+1.2 **Life (Proposed):** each player starts at **30 life**. Life is tracked per player and is public.
 
 1.3 Damage dealt to a player reduces that player's life. Life may not be below 0. A player at 0 or less life is **eliminated** at the next elimination check.
 
-1.4 **Victory (Established + Accepted timing, P-10):**
+1.4 **Victory (Established + Proposed timing):**
 - FFA: the last non-eliminated player wins.
 - Teams: a team loses when all of its players are eliminated; the opposing team wins.
 - If all remaining players or teams are eliminated simultaneously, the match is a draw.
 
 1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, discard pile, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn.
 
-1.6 **Empty deck (Accepted, P-10):** if a player must draw a card and their deck is empty, that player loses the game and is eliminated. This is a loss condition, not damage.
+1.6 **Empty deck (Proposed):** if a player must draw a card and their deck is empty, that player loses the game and is eliminated. This is a loss condition, not damage.
 
 1.7 **Surrender:** unresolved. The prototype has no in-match surrender action; see `DECISIONS.md`.
 
@@ -39,7 +39,7 @@ This document is the normative rules description for implemented behavior. Durin
 
 A **mono-faction** organization has no secondary faction. A **coalition** has one primary and one secondary faction. The maximum is two factions.
 
-2.2 **Deck construction (Accepted, P-03):**
+2.2 **Deck construction (Proposed):**
 - Exactly **40 cards**, not counting the Leader or Doctrine.
 - At most **3 copies** of any one card by name.
 - Every card's printed factions must be a subset of `{primary, secondary}`.
@@ -49,30 +49,30 @@ A **mono-faction** organization has no secondary faction. A **coalition** has on
 - Mono-faction decks may contain only primary-faction cards.
 - Leader and Doctrine are primary-faction only and are never part of the 40-card deck.
 
-2.3 **Opening hand (Accepted baseline, P-04):** each player draws 5 cards. No mulligan in the first prototype; mulligan policy is unresolved and will be tested later.
+2.3 **Opening hand (Proposed):** each player draws 5 cards. No mulligan in the first prototype; mulligan policy is unresolved and will be tested later.
 
-2.4 **Turn order (Established seating guidance + Accepted, P-04):** players sit in alternating team order where possible (2v2: A-B-A-B; 3v3: A-B-C-A-B-C); FFA uses seat order. The first player is chosen randomly using the engine RNG in casual play or by configuration. Turn order cannot be changed by the first player's team arrangement.
+2.4 **Turn order (Established seating guidance + Proposed order):** players sit in alternating team order where possible (2v2: A-B-A-B; 3v3: A-B-C-A-B-C); FFA uses seat order. The first player is chosen randomly using the engine RNG in casual play or by configuration. Turn order cannot be changed by the first player's team arrangement.
 
-2.5 **First-turn compensation (Accepted, P-04):** the first player skips drawing a card during their first Draw Phase. All players start with the same resources.
+2.5 **First-turn compensation (Proposed):** the first player skips drawing a card during their first Draw Phase. All players start with the same resources.
 
 ---
 
 ## 3. Resources and Processing
 
-3.1 **Factions and resources (Accepted, P-01):** there are five resource types, one per faction. A player's resources are represented by **capacity** and **available** counts per faction:
+3.1 **Factions and resources (Proposed):** there are five resource types, one per faction. A player's resources are represented by **capacity** and **available** counts per faction:
 - Capacity is the maximum available in that faction.
 - Spending moves available resources to spent. Capacity is not reduced by spending.
 - Unspent available resources do not carry over; at the Start Phase all resources refresh to capacity.
 
-3.2 **Starting resources (Accepted, P-01):** each player begins with capacity 1 in their primary faction and 0 in all other factions, all available.
+3.2 **Starting resources (Proposed):** each player begins with capacity 1 in their primary faction and 0 in all other factions, all available.
 
-3.3 **Costs (Accepted, P-01):** a card or ability cost has:
+3.3 **Costs (Proposed):** a card or ability cost has:
 - a **generic** amount, payable with available resources of any faction; and
 - **colored pips**, each payable only with an available resource of that faction.
 
 A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid. Players choose which resources pay generic costs. All costs are non-negative integers.
 
-3.4 **Processing (Accepted, P-01):**
+3.4 **Processing (Proposed):**
 - Once during their Development Phase, the active player may process one card from their hand. Effects may allow additional processing.
 - The card is moved face-up from hand to that player's **Processing Zone** and is public information.
 - A processed mono-faction card increases the controller's capacity in its faction by 1.
@@ -88,7 +88,7 @@ A cost is payable only if enough total resources remain to cover the generic amo
 
 4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Discard pile, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it.
 
-4.2 **Card types (Accepted, P-02):**
+4.2 **Card types (Proposed):**
 - **Leader** — the organization's leader. Lives in the Leader Zone until deployed; becomes a unit on the battlefield while deployed.
 - **Unit** — personnel and creatures. Has Power and Toughness.
 - **Infrastructure** — persistent assets and institutions on the battlefield. Has no Power or Toughness unless stated.
@@ -97,11 +97,11 @@ A cost is payable only if enough total resources remain to cover the generic amo
 
 Doctrines are not cards and never enter a zone.
 
-4.3 **Accepted simplification (P-02):** the handoff's separate "Order" (instant-like) card type is **not** used in the baseline. All proactive one-shot effects are Directives played during the controller's Development Phase; reactive play happens through Operations and triggered abilities. Reintroduce Orders only if playtesting demonstrates a need.
+4.3 **Proposed simplification:** the handoff's separate "Order" (instant-like) card type is **not** used in the baseline. All proactive one-shot effects are Directives played during the controller's Development Phase; reactive play happens through Operations and triggered abilities. Reintroduce Orders only if playtesting demonstrates a need.
 
 4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's discard pile unless the effect says otherwise. A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7).
 
-4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, discard piles, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
+4.5 **Information (Proposed):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, discard piles, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
 
 ---
 
@@ -128,30 +128,30 @@ Doctrines are not cards and never enter a zone.
 4. **Combat Phase** — see §6. If no attacks are possible or declared, the phase ends.
 5. **End Phase** — "at end of turn" triggers resolve; damage is cleared from all surviving units and Leaders; the turn passes to the next living player.
 
-5.2 **Ready/committed (Accepted, P-06):** a unit or Leader enters the battlefield **ready**. Attacking or blocking **commits** it. A committed unit cannot attack or block until it becomes ready. Unless stated otherwise, only one combat phase occurs per turn.
+5.2 **Ready/committed (Proposed):** a unit or Leader enters the battlefield **ready**. Attacking or blocking **commits** it. A committed unit cannot attack or block until it becomes ready. Unless stated otherwise, only one combat phase occurs per turn.
 
-5.3 **Summoning sickness (Accepted, P-06):** a unit or Leader cannot attack and cannot use abilities that require it to commit on the turn it entered the battlefield under its controller's control. It may block normally.
+5.3 **Summoning sickness (Proposed):** a unit or Leader cannot attack and cannot use abilities that require it to commit on the turn it entered the battlefield under its controller's control. It may block normally.
 
-5.4 **No stack; no general priority (Accepted, P-05):** there is no chain of instant-speed responses. The active player takes Development actions one at a time. Each action, effect, and trigger resolves completely before the next action. The only out-of-turn decisions are:
+5.4 **No stack; no general priority (Proposed):** there is no chain of instant-speed responses. The active player takes Development actions one at a time. Each action, effect, and trigger resolves completely before the next action. The only out-of-turn decisions are:
 - declaring blockers for attacks targeting that player;
 - resolving that player's triggered Operations and abilities in a declared window;
 - other decisions explicitly required by an effect.
 
-5.5 **Resolution checkpoint (Accepted, P-05/P-10):** after each effect or combat damage batch:
+5.5 **Resolution checkpoint (Proposed):** after each effect or combat damage batch:
 1. Apply the effect/damage.
 2. Destroy units and Leaders with lethal damage or toughness 0 or less (Leaders are replaced per §7).
 3. Check elimination and victory. If the match has ended, stop.
 4. Queue triggered abilities generated by the events. Resolve the batch in trigger order, running this checkpoint after each trigger.
 
-5.6 **Trigger order (Accepted, P-05):** the active player's triggers resolve first in any order chosen by that player, then triggers of other players in turn order. Each player orders their own triggers. Triggered abilities resolve immediately at the next checkpoint unless they require a later window.
+5.6 **Trigger order (Proposed):** the active player's triggers resolve first in any order chosen by that player, then triggers of other players in turn order. Each player orders their own triggers. Triggered abilities resolve immediately at the next checkpoint unless they require a later window.
 
-5.7 **Action legality (Accepted, P-05):** an action is legal only for the player whose turn it is and only in the appropriate phase/window, except for explicitly allowed out-of-turn decisions. Illegal actions are rejected with no state change.
+5.7 **Action legality (Proposed):** an action is legal only for the player whose turn it is and only in the appropriate phase/window, except for explicitly allowed out-of-turn decisions. Illegal actions are rejected with no state change.
 
 ---
 
 ## 6. Combat
 
-6.1 **Attackers and targets (Established + Accepted, P-06):**
+6.1 **Attackers and targets (Established + Proposed):**
 - During the Combat Phase, the active player declares any subset of their ready, uncommitted units and deployed Leaders as attackers.
 - Each attacker independently chooses a target player. The target must be a living opponent: any other living player in FFA; any living player on an opposing team in a team game. Teammates cannot be attacked.
 - All attackers are committed when declared. Attackers cannot be withdrawn.
@@ -159,7 +159,7 @@ Doctrines are not cards and never enter a zone.
 
 6.2 **When-attacked window:** after attackers are declared, triggered Operations and abilities whose conditions are met ("when attacked", "when this becomes blocked", etc.) are queued and resolved. Removing an attacker from combat prevents its combat damage but does not undo the commitment.
 
-6.3 **Blockers (Accepted, P-06):**
+6.3 **Blockers (Proposed):**
 - Each defending player, in turn order, may assign any number of their ready, uncommitted units (including a deployed Leader) as blockers.
 - Each blocker blocks exactly one attacker that is targeting its controller.
 - Any number of blockers may block the same attacker.
@@ -167,7 +167,7 @@ Doctrines are not cards and never enter a zone.
 - A defending player with no ready units simply assigns none.
 - Teammates cannot block for another player unless a card explicitly permits it.
 
-6.4 **Combat damage (Accepted, P-06; simultaneous):**
+6.4 **Combat damage (Proposed, simultaneous):**
 - All combat damage is calculated and dealt simultaneously.
 - An unblocked attacker deals damage equal to its Power to the defending player's life.
 - For a blocked attacker, its controller orders its blockers. The attacker assigns damage equal to its Power among its blockers: it must assign at least lethal damage (the blocker's Toughness minus damage already marked on it) to a blocker before assigning any damage to the next blocker in order. Excess damage may be assigned to the last blocker but never to the defending player unless the attacker has an ability that says so.
@@ -186,7 +186,7 @@ Doctrines are not cards and never enter a zone.
 
 7.2 **Deploying:** during their Development Phase, a player may deploy their Leader from the Leader Zone by paying its printed cost plus its current redeployment tax. Deploying a Leader uses the normal deployment rules (it enters ready but is subject to summoning sickness).
 
-7.3 **Leader tax (Established + Accepted override, P-07):** the tax starts at 0. Each time the Leader is destroyed or sacrificed, it is placed in the Leader Zone instead of the discard pile, and the tax increases by **+2 generic** for the rest of the game. The tax adds to the Leader's deployment cost each time it is deployed. (Rules Review 1 override: original proposal was +1 generic; decision text said "2 colorless", canonicalized to "generic" per §3.3.)
+7.3 **Leader tax (Established + Proposed):** the tax starts at 0. Each time the Leader is destroyed or sacrificed, it is placed in the Leader Zone instead of the discard pile, and the tax increases by **1 generic** for the rest of the game. The tax adds to the Leader's deployment cost each time it is deployed.
 
 7.4 **Combat:** a deployed Leader is a unit for all purposes. It may attack, block, be attacked, and be destroyed, and it can be targeted like a unit unless an effect states otherwise. Destroying a Leader does not eliminate its controller and does not by itself cause life loss.
 
@@ -212,7 +212,7 @@ Doctrines are not cards and never enter a zone.
 
 9.1 **Setting:** during their Development Phase, a player may pay the printed cost of an Operation in their hand and place it face-down in their Operation Zone. The opponent sees a face-down Operation, not its identity. Setting is not playing/resolving the effect.
 
-9.2 **Triggering (Accepted baseline, P-09):** a set Operation has a machine-readable trigger condition and an effect. It may trigger at defined windows (for example, "when you are attacked", "at the start of your turn", "when an opponent deploys a unit"). When its condition occurs after it was set, it is queued. Its controller chooses whether to resolve it if the text says "may"; otherwise it resolves automatically.
+9.2 **Triggering (Proposed):** a set Operation has a machine-readable trigger condition and an effect. It may trigger at defined windows (for example, "when you are attacked", "at the start of your turn", "when an opponent deploys a unit"). When its condition occurs after it was set, it is queued. Its controller chooses whether to resolve it if the text says "may"; otherwise it resolves automatically.
 
 9.3 **Resolution:** resolving an Operation applies its effect, then places it in its owner's discard pile. A set Operation that is removed from the Operation Zone without resolving is placed in the discard pile unless the effect says otherwise. It does not enter the battlefield.
 
@@ -229,7 +229,7 @@ Doctrines are not cards and never enter a zone.
 - If a card or ability has targets, targets are chosen before its cost is paid (or at the moment the engine specifies in its action payload); if no legal targets exist, the action is illegal unless the text says otherwise.
 - If a target becomes illegal before resolution, that target is ignored; if all targets are illegal, the effect does nothing. Effects with no targets still resolve.
 
-10.2 **Target scopes (Accepted, E-19/P-05):** every effect declares its scope, relative to the effect's controller at the time it resolves:
+10.2 **Target scopes (Proposed, machine-readable):** every effect declares its scope, relative to the effect's controller at the time it resolves:
 - `self`, `friendly_unit`, `friendly_leader`, `opposing_unit`, `any_unit`;
 - `friendly_infrastructure`, `opposing_infrastructure`, `any_infrastructure`, `any_permanent`;
 - `any_player`, `any_opponent`, `specific_opponent`, `teammate`, `defending_player`, `active_player`;
@@ -239,7 +239,7 @@ Doctrines are not cards and never enter a zone.
 
 10.3 **Damage to units vs players:** "deal N damage to a unit" marks N damage on that unit; "deal N damage to a player" reduces that player's life by N. Damage to a player is not dealt to their units unless the effect says so.
 
-10.4 **Duration (Accepted baseline):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
+10.4 **Duration (Proposed):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
 
 10.5 **Keywords:** the baseline has no keyword abilities beyond the rules terms defined here (ready, committed, summoning sickness). Any card keyword must be defined in the rules glossary before use in card data.
 
@@ -257,12 +257,14 @@ Doctrines are not cards and never enter a zone.
 
 ## 12. Open rules questions
 
-P-01..P-10 are accepted as the M2 baseline (Rules Review 1, 2026-12-25). The items below remain genuinely open and must not be treated as final until resolved:
+These are unresolved and must not be treated as final:
 
-- **U-06 (M3 Core Loop Review):** starting life (30), opening hand (5), no-mulligan baseline, first-player-skips-first-draw compensation, blockers-commit rule, and unlimited blockers — confirm or tune after playtests.
-- **U-05 (M2/M3):** Operation trigger window set, timing granularity, and whether auto-trigger or optional is the default per card; baseline is P-09.
-- **U-08 (M6):** surrender/forfeit and reconnect timeout policy.
-- **U-11 (post-slice):** whether a future Generation needs Order/instant-speed cards or a stack.
-- **P-07 tuning:** Leader redeployment tax is +2 generic by baseline; revisit only with playtest/sim evidence.
-
-Resolved by Rules Review 1 baseline (no longer open): resource model (P-01), card types/no Order in Gen 1 (P-02), deck construction (P-03), timing/no stack/trigger order (P-05), combat structure/simultaneous damage (P-06), Leader tax direction (P-07 accepted with +2 generic override), Doctrine structure (P-08), Operation baseline (P-09), elimination/empty-deck timing (P-10).
+- starting life, opening hand, and mulligan values after first playtests;
+- whether blocking should commit the blocker (this proposal says yes);
+- whether processed cards should be public (this proposal says yes);
+- empty-deck penalty and whether it is too harsh;
+- multiple blockers: unlimited (proposal) vs. a cap;
+- Operation trigger windows, timing, and whether auto-trigger or optional trigger is the default;
+- first-player compensation beyond skipping the first draw;
+- whether the separate "Order" instant type is ever needed;
+- surrender/forfeit and reconnect timeout policy.
