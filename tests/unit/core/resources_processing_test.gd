@@ -130,3 +130,69 @@ func test_process_card_moves_to_processing_and_increases_capacity() -> void:
 	)
 	assert_false(second.get("ok", true))
 	assert_eq(str(second.get("error", "")), "PROCESS_ALREADY_USED")
+
+
+func test_process_dual_faction_card_requires_choice() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "dual_a", "name": "Dual A", "kind": "unit", "factions": ["industry", "military"]
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	# Find the dual card in hand.
+	var dual_id := -1
+	for idv in p1["zones"]["hand"]:
+		var c = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "dual_a":
+			dual_id = int(idv)
+			break
+	assert_true(dual_id != -1, "dual card should be in hand")
+
+	# Missing choice rejected.
+	var bad = engine.submit_action(
+		{"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": dual_id}}
+	)
+	assert_false(bad.get("ok", true))
+	assert_eq(str(bad.get("error", "")), "INVALID_PROCESS_CHOICE")
+
+	# Invalid faction rejected.
+	var bad2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": 4,
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": dual_id, "resource_faction": "commerce"},
+			}
+		)
+	)
+	assert_false(bad2.get("ok", true))
+	assert_eq(str(bad2.get("error", "")), "INVALID_PROCESS_CHOICE")
+
+	# Valid choice succeeds.
+	var ok = (
+		engine
+		. submit_action(
+			{
+				"action_id": 4,
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": dual_id, "resource_faction": "military"},
+			}
+		)
+	)
+	assert_true(ok.get("ok", false), "process should succeed: %s" % str(ok))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["military"]["capacity"]), 1)
+	assert_eq(int(p1["resources"]["military"]["available"]), 1)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "primary should remain unchanged")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 1)
+	var card = engine.state.card_instances[str(dual_id)]
+	assert_eq(str(card.get("processed_faction", "")), "military")
+	assert_true(bool(card.get("face_up", false)))
