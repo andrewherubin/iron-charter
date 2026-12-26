@@ -243,12 +243,17 @@ func _update_status() -> void:
 			_status.text = "Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number]
 		return
 	var prompt := _prompt_text()
+	var actor := int(_engine.state.active_seat)
+	var is_you := actor == _human_seat
+	var turn_owner := "YOUR TURN" if is_you else "AI TURN (P%d)" % actor
+	_status.add_theme_color_override("font_color", Color(0.6, 0.95, 0.7, 1) if is_you else Color(0.95, 0.75, 0.55, 1))
 	_status.text = (
-		"Turn %d | Phase %s | Active seat %d | Actions %d%s"
+		"%s | Turn %d | %s | Active P%d | Actions %d%s"
 		% [
+			turn_owner,
 			_engine.state.turn_number,
 			UiPresenter.phase_name(int(_engine.state.phase)),
-			_engine.state.active_seat,
+			actor,
 			_actions_taken,
 			(" | " + prompt) if prompt != "" else "",
 		]
@@ -294,12 +299,54 @@ func _render_state() -> void:
 		_render_player_board(p)
 	var pending: Dictionary = _engine.state.pending_decision
 	if not pending.is_empty():
-		var pd := Label.new()
-		pd.text = "Pending: %s" % str(pending)
-		pd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		pd.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45, 1))
-		_state_box.add_child(pd)
+		_render_pending_summary(pending)
 	_update_detail()
+
+
+func _render_pending_summary(pending: Dictionary) -> void:
+	var hdr := Label.new()
+	var ptype := str(pending.get("type", ""))
+	var step := str(pending.get("step", ""))
+	hdr.text = "Pending: %s / %s" % [ptype, step]
+	hdr.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45, 1))
+	_state_box.add_child(hdr)
+	if ptype != "combat":
+		var raw := Label.new()
+		raw.text = str(pending)
+		raw.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		raw.add_theme_color_override("font_color", Color(0.8, 0.75, 0.7, 1))
+		_state_box.add_child(raw)
+		return
+	var decls: Array = pending.get("declarations", [])
+	var blockers: Array = pending.get("blockers", [])
+	var lines: Array[String] = []
+	for d in decls:
+		if not (d is Dictionary):
+			continue
+		var aid := int((d as Dictionary).get("instance_id", -1))
+		var target := int((d as Dictionary).get("target_seat", -1))
+		var ac: Dictionary = _engine.state.card_instances.get(str(aid), {})
+		var aname := str(ac.get("name", "#" + str(aid)))
+		var bnames: Array[String] = []
+		for b in blockers:
+			if not (b is Dictionary):
+				continue
+			if int((b as Dictionary).get("attacker_instance_id", -1)) != aid:
+				continue
+			var bid := int((b as Dictionary).get("blocker_instance_id", -1))
+			var bc: Dictionary = _engine.state.card_instances.get(str(bid), {})
+			bnames.append(str(bc.get("name", "#" + str(bid))))
+		var line := "%s -> P%d" % [aname, target]
+		if not bnames.is_empty():
+			line += " (blocked by %s)" % ", ".join(bnames)
+		else:
+			line += " (unblocked)"
+		lines.append(line)
+	var body := Label.new()
+	body.text = "Combat:\n" + "\n".join(lines) if not lines.is_empty() else "Combat: (no declarations)"
+	body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body.add_theme_color_override("font_color", Color(0.95, 0.78, 0.62, 1))
+	_state_box.add_child(body)
 
 
 func _render_player_board(p: Dictionary) -> void:
