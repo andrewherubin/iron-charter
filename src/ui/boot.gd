@@ -47,11 +47,14 @@ var _setup_button: Button
 var _quit_button: Button
 var _actions_button: Button
 var _log_button: Button
+var _help_button: Button
 var _modal_layer: Control
 var _modal_title: Label
 var _modal_close: Button
+var _modal_scroll: ScrollContainer
 var _modal_body: VBoxContainer
 var _modal_kind: String = ""
+var _pending_confirm: Callable = Callable()
 var _log_lines: Array[String] = []
 
 
@@ -140,6 +143,10 @@ func _build_top_bar() -> PanelContainer:
 	_log_button.tooltip_text = "Open the match log"
 	_log_button.pressed.connect(_open_log_modal)
 	row.add_child(_log_button)
+	_help_button = UiTheme.button("Help", "GhostButton")
+	_help_button.tooltip_text = "Open the How to Play guide (Esc closes dialogs)"
+	_help_button.pressed.connect(_open_help_modal)
+	row.add_child(_help_button)
 	_update_panel = UiUpdatePanelScript.new()
 	row.add_child(_update_panel)
 	_setup_button = UiTheme.button("Match Setup", "SecondaryButton")
@@ -154,7 +161,30 @@ func _build_top_bar() -> PanelContainer:
 
 
 func _on_quit_pressed() -> void:
-	get_tree().quit()
+	if _engine == null or bool(_view.get("game_over", false)):
+		get_tree().quit()
+		return
+	var prompt := UiPresenter.confirm_prompt("quit")
+	_open_confirm_modal(
+		str(prompt.get("title", "QUIT IRON CHARTER")),
+		str(prompt.get("message", "")),
+		str(prompt.get("confirm_label", "Quit Game")),
+		bool(prompt.get("danger", true)),
+		func(): get_tree().quit()
+	)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if not event.is_action_pressed("ui_cancel"):
+		return
+	if _modal_layer != null and _modal_layer.visible:
+		if _modal_kind != "decision":
+			_on_modal_close_pressed()
+			get_viewport().set_input_as_handled()
+		return
+	if _setup_open and _engine != null:
+		_on_setup_cancel_requested()
+		get_viewport().set_input_as_handled()
 
 
 func _build_modal_layer() -> void:
@@ -197,6 +227,7 @@ func _build_modal_layer() -> void:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	column.add_child(scroll)
+	_modal_scroll = scroll
 	_modal_body = VBoxContainer.new()
 	_modal_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_modal_body.add_theme_constant_override("separation", 5)
@@ -507,6 +538,19 @@ func _open_actions_modal() -> void:
 		_add_action_buttons(items, _view)
 
 
+func _open_help_modal() -> void:
+	_open_modal("help", "HOW TO PLAY", true)
+	for raw_section in UiPresenter.help_sections():
+		if not (raw_section is Dictionary):
+			continue
+		var section: Dictionary = raw_section
+		if _modal_body.get_child_count() > 0:
+			_modal_body.add_child(UiTheme.divider())
+		_modal_body.add_child(UiTheme.label(str(section.get("title", "")), 12, UiTheme.AMBER))
+		for raw_line in section.get("lines", []):
+			_modal_body.add_child(UiTheme.wrap_label("• %s" % str(raw_line), 12, UiTheme.TEXT_MUTED))
+
+
 func _open_log_modal() -> void:
 	_open_modal("log", "MATCH LOG", true)
 	_populate_log_modal()
@@ -531,6 +575,8 @@ func _open_modal(kind: String, title: String, closable: bool) -> void:
 	_modal_title.text = title
 	_modal_close.visible = closable
 	_clear_children(_modal_body)
+	if _modal_scroll != null:
+		_modal_scroll.custom_minimum_size = Vector2(548, 0 if kind == "confirm" else 300)
 	_modal_layer.visible = true
 
 
@@ -539,6 +585,7 @@ func _close_modal() -> void:
 		return
 	_modal_layer.visible = false
 	_modal_kind = ""
+	_pending_confirm = Callable()
 	_clear_children(_modal_body)
 
 
@@ -548,8 +595,48 @@ func _on_modal_close_pressed() -> void:
 		_schedule_auto_phase()
 
 
+func _open_confirm_modal(
+	title_text: String, message: String, confirm_label: String, danger: bool, on_confirm: Callable
+) -> void:
+	_pending_confirm = on_confirm
+	_open_modal("confirm", title_text, true)
+	_modal_body.add_child(UiTheme.wrap_label(message, 13, UiTheme.TEXT))
+	_modal_body.add_child(UiTheme.divider())
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	_modal_body.add_child(buttons)
+	var cancel_button := UiTheme.button("Cancel", "GhostButton")
+	cancel_button.pressed.connect(_on_modal_close_pressed)
+	buttons.add_child(cancel_button)
+	var accept_button := UiTheme.button(confirm_label, "DangerButton" if danger else "PrimaryButton")
+	accept_button.add_theme_font_size_override("font_size", 14)
+	accept_button.pressed.connect(_on_confirm_accept_pressed)
+	buttons.add_child(accept_button)
+
+
+func _on_confirm_accept_pressed() -> void:
+	var callback := _pending_confirm
+	_close_modal()
+	if callback.is_valid():
+		callback.call()
+
+
 func _on_modal_action_pressed(action: Dictionary) -> void:
-	var was_decision := _modal_kind == "decision"
+	if str(action.get("type", "")) == "concede":
+		var prompt := UiPresenter.confirm_prompt("concede")
+		_open_confirm_modal(
+			str(prompt.get("title", "CONCEDE MATCH")),
+			str(prompt.get("message", "")),
+			str(prompt.get("confirm_label", "Concede Match")),
+			bool(prompt.get("danger", true)),
+			func(): _execute_modal_action(action, false)
+		)
+		return
+	_execute_modal_action(action, _modal_kind == "decision")
+
+
+func _execute_modal_action(action: Dictionary, was_decision: bool) -> void:
 	_close_modal()
 	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
 		return

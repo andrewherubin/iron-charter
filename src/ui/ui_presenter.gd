@@ -141,6 +141,114 @@ static func cost_summary(cost) -> String:
 	return ",".join(parts)
 
 
+## Player-facing cost text, e.g. "2 generic + 1 Industry".
+static func friendly_cost(cost) -> String:
+	if not (cost is Dictionary):
+		return ""
+	var cost_dict: Dictionary = cost
+	var parts: Array[String] = []
+	var generic := int(cost_dict.get("generic", 0))
+	if generic > 0:
+		parts.append("%d generic" % generic)
+	var raw_pips = cost_dict.get("pips", {})
+	if raw_pips is Dictionary:
+		var pips: Dictionary = raw_pips
+		var keys: Array = pips.keys()
+		keys.sort()
+		for key in keys:
+			var count := int(pips[key])
+			if count > 0:
+				parts.append("%d %s" % [count, str(key).capitalize()])
+	return " + ".join(parts)
+
+
+## Returns confirmation modal copy for destructive UI actions, or {} when no
+## confirmation is needed. Pure UI helper so the flow is unit-testable.
+static func confirm_prompt(kind: String) -> Dictionary:
+	if kind == "concede":
+		return {
+			"title": "CONCEDE MATCH",
+			"message": "Concede this match? The game ends immediately and your opponent wins.",
+			"confirm_label": "Concede Match",
+			"danger": true,
+		}
+	if kind == "quit":
+		return {
+			"title": "QUIT IRON CHARTER",
+			"message": "Quit the game? The current match will be lost.",
+			"confirm_label": "Quit Game",
+			"danger": true,
+		}
+	return {}
+
+
+## Concise in-game help content shown by the top-bar Help modal.
+static func help_sections() -> Array[Dictionary]:
+	return [
+		{
+			"title": "GOAL",
+			"lines":
+			[
+				"Reduce your opponent from 30 life to 0. Each turn moves through Start, Draw, Development, Combat, and End.",
+			],
+		},
+		{
+			"title": "PLAYING CARDS",
+			"lines":
+			[
+				(
+					"Drag cards from your hand to the matching section: Units, Infrastructure, "
+					+ "Operations, or Leader to deploy your Leader."
+				),
+				"Click any card or Doctrine to open a popup of every action it can take right now.",
+				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
+				(
+					"Only Unit cards can be processed into resources: drop a Unit on Resources, "
+					+ "or on a colored resource chip to choose its faction."
+				),
+			],
+		},
+		{
+			"title": "READING THE BOARD",
+			"lines":
+			[
+				"Resource chips show available/capacity (for example IND 2/2). A dim chip has no resources left this turn.",
+				"Cards glow green when they have a legal action now. Hover any card to expand its full rules text.",
+				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
+			],
+		},
+		{
+			"title": "COMBAT",
+			"lines":
+			[
+				(
+					"In Combat, drag a ready unit onto the opponent's LIFE bar to stage an attack, "
+					+ "then click Declare Attack. Click Clear to reset staging."
+				),
+				(
+					"When blocking, drag a ready unit onto an attacking enemy to stage a block, "
+					+ "then click Assign Blocks, or click Skip Blocks."
+				),
+			],
+		},
+		{
+			"title": "PHASES & SAFETY",
+			"lines":
+			[
+				"When you have no action other than ending the phase, the game advances automatically after a short pause.",
+				(
+					"Click the center-bar button to end a phase early or resolve a prompt. "
+					+ "Pending triggers open a required decision dialog."
+				),
+				(
+					"Press Esc to close an open dialog or cancel Match Setup. "
+					+ "Concede Match and quitting a live match ask for confirmation."
+				),
+			],
+		},
+	]
+
+
 static func payment_summary(payment) -> String:
 	if not (payment is Dictionary):
 		return ""

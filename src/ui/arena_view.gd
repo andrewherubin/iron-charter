@@ -56,6 +56,7 @@ var _opponent: Dictionary = {}
 var _player: Dictionary = {}
 var _hand_box: HBoxContainer
 var _hand_scroll: ScrollContainer
+var _hand_count_label: Label
 var _turn_label: Label
 var _center_status: Label
 var _primary_box: HBoxContainer
@@ -228,6 +229,8 @@ func _render_empty() -> void:
 		_clear(_primary_box)
 	_clear(_hand_box)
 	_hand_box.add_child(UiTheme.label("No match.", 13, UiTheme.TEXT_DIM))
+	if _hand_count_label != null:
+		_hand_count_label.text = "0 cards"
 	_gameover_layer.visible = false
 	_zoom_widget.visible = false
 
@@ -327,12 +330,12 @@ func _update_leader_section(
 		return
 	var zone := str(leader_card.get("zone", ""))
 	if zone == "battlefield":
-		section["hint"].text = "deployed in Units"
+		section["hint"].text = "deployed in Units" if is_human else "in Units"
 		var deployed_label := UiTheme.label("Deployed in\nUnits", 10, UiTheme.TEXT_MUTED)
 		deployed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		section["content"].add_child(deployed_label)
 		return
-	section["hint"].text = "drag to deploy"
+	section["hint"].text = "drag to deploy" if is_human else "ready"
 	var def := _card_def(leader_card, content)
 	var widget := _make_card_widget(leader_card, def, UiCardWidget.Mode.COMMAND, seat, is_human)
 	section["content"].add_child(widget)
@@ -388,6 +391,8 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 	var section := _section_for(nodes, "resources")
 	var box: BoxContainer = section["content"]
 	_clear(box)
+	var can_process := is_human and _has_legal_action_type("process_card")
+	section["hint"].text = "drop Unit to process" if can_process else "avail / cap"
 	var raw_resources = player.get("resources", {})
 	if not (raw_resources is Dictionary):
 		box.add_child(UiTheme.label("No resources", 10, UiTheme.TEXT_DIM))
@@ -409,16 +414,16 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		chip.theme_type_variation = "ResourceChip"
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var usage := "%s: %d available of %d capacity." % [faction.capitalize(), available, capacity]
 		chip.tooltip_text = (
-			"Drop a Unit card here to process it for %s" % faction.capitalize()
-			if is_human
-			else "%s resources" % faction.capitalize()
+			(usage + " Drop a Unit card here to process it for %s." % faction.capitalize()) if can_process else usage
 		)
 		chip.payload_dropped.connect(_on_zone_dropped)
+		var label_color := color.lightened(0.28) if available > 0 else UiTheme.TEXT_DIM
 		var label_node := UiTheme.label(
 			"%s  %d/%d" % [faction.substr(0, 3).to_upper(), available, capacity],
 			maxi(10, int(round(10.0 * _ui_scale))),
-			color.lightened(0.28)
+			label_color
 		)
 		label_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -434,14 +439,15 @@ func _update_piles_section(nodes: Dictionary, zones: Dictionary) -> void:
 	var box: VBoxContainer = section["content"]
 	_clear(box)
 	var rows: Array = [
-		["DECK", _zone_count(zones, "deck")],
-		["DISCARD", _zone_count(zones, "discard_pile")],
-		["HAND", _zone_count(zones, "hand")],
-		["PROCESS", _zone_count(zones, "processing_zone")],
+		["DECK", _zone_count(zones, "deck"), "Cards remaining in this deck."],
+		["DISCARD", _zone_count(zones, "discard_pile"), "Spent and destroyed cards no longer in play."],
+		["HAND", _zone_count(zones, "hand"), "Cards currently in hand."],
+		["PROCESS", _zone_count(zones, "processing_zone"), "Face-up Unit cards processed into resources."],
 	]
 	for row in rows:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 4)
+		line.tooltip_text = str(row[2])
 		var name_label := UiTheme.label(str(row[0]), maxi(9, int(round(9.0 * _ui_scale))), UiTheme.TEXT_DIM)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_label)
@@ -457,7 +463,7 @@ func _update_operations_section(nodes: Dictionary, zones: Dictionary, content: D
 	var operations := _zone_cards(zones, "operation_zone")
 	if operations.is_empty():
 		section["hint"].text = "none"
-		box.add_child(UiTheme.label("-", 11, UiTheme.TEXT_DIM))
+		box.add_child(UiTheme.label("No Operations set", 10, UiTheme.TEXT_DIM))
 		return
 	section["hint"].text = "%d set" % operations.size()
 	var shown := 0
@@ -513,13 +519,16 @@ func _update_battlefield_sections(nodes: Dictionary, zones: Dictionary, content:
 		else:
 			units_box.add_child(widget)
 			unit_count += 1
+	var can_deploy_unit := is_human and _interactive and _has_legal_action_type("deploy_unit")
+	var can_deploy_infra := is_human and _interactive and _has_legal_action_type("deploy_infrastructure")
 	if unit_count == 0:
-		_add_placeholder(units_box, "Drop a unit here to deploy")
+		_add_placeholder(units_box, "Drop a Unit here to deploy" if can_deploy_unit else "No units deployed")
 	if infra_count == 0:
-		_add_placeholder(infra_box, "Drop infrastructure here to build")
-	units_sec["hint"].text = (
-		"drag unit to opponent to attack" if is_human and unit_count > 0 else "%d unit(s)" % unit_count
-	)
+		_add_placeholder(
+			infra_box, "Drop infrastructure here to build" if can_deploy_infra else "No infrastructure built"
+		)
+	var can_attack := is_human and _interactive and not CombatUI.legal_declare_attack_actions(_legal_actions).is_empty()
+	units_sec["hint"].text = "drag to opponent to attack" if can_attack else "%d unit(s)" % unit_count
 	infra_sec["hint"].text = "%d built" % infra_count
 
 
@@ -602,8 +611,12 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 	elif bool(view.get("game_over", false)):
 		status_text = "Match complete"
 	elif _interactive:
-		status_text = _phase_hint(phase)
-		status_color = Color(0.75, 0.92, 0.82, 1)
+		if not UiActionContext.auto_end_phase_action(_legal_actions, view, human_seat).is_empty():
+			status_text = "No actions available - advancing to the next phase..."
+			status_color = UiTheme.AMBER_BRIGHT
+		else:
+			status_text = _phase_hint(phase)
+			status_color = Color(0.75, 0.92, 0.82, 1)
 	else:
 		var deciding := UiActionView.deciding_seat_for_view(view)
 		var raw_pending = view.get("pending_decision", {})
@@ -681,7 +694,7 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 		if CombatUI.legal_declare_attack_actions(_legal_actions).is_empty():
 			hint.text = "Drag cards to play"
 		else:
-			hint.text = "Drag a unit onto the opponent to attack"
+			hint.text = "Drag a ready unit onto the opponent's LIFE bar to attack"
 		_primary_box.add_child(hint)
 
 
@@ -690,15 +703,15 @@ func _phase_hint(phase: int) -> String:
 		3:
 			return "Drag cards to deploy, set, play, or process"
 		4:
-			return "Drag a unit onto the opponent to attack, or onto attackers to block"
+			return "Drag a ready unit onto the opponent's LIFE bar to attack, or onto attackers to block"
 		_:
 			return "Drag cards to sections or targets - click to inspect"
 
 
 func _shorten_status(text: String) -> String:
-	if text.length() <= 60:
+	if text.length() <= 96:
 		return text
-	var cutoff := text.substr(0, 57)
+	var cutoff := text.substr(0, 93)
 	var space_index := cutoff.rfind(" ")
 	if space_index > 24:
 		cutoff = cutoff.substr(0, space_index)
@@ -707,12 +720,16 @@ func _shorten_status(text: String) -> String:
 
 func _update_hand(player: Dictionary) -> void:
 	_clear(_hand_box)
+	if _hand_count_label != null:
+		_hand_count_label.text = "0 cards"
 	if player.is_empty():
 		_hand_box.add_child(UiTheme.label("No hand.", 13, UiTheme.TEXT_DIM))
 		return
 	var zones_raw = player.get("zones", {})
 	var zones: Dictionary = zones_raw if zones_raw is Dictionary else {}
 	var hand_cards := _zone_cards(zones, "hand")
+	if _hand_count_label != null:
+		_hand_count_label.text = ("1 card" if hand_cards.size() == 1 else "%d cards" % hand_cards.size())
 	if hand_cards.is_empty():
 		_hand_box.add_child(UiTheme.label("No cards in hand.", 13, UiTheme.TEXT_DIM))
 		return
@@ -864,6 +881,17 @@ func _validate_card_drop(instance_id: int, data: Variant) -> bool:
 		_legal_actions, _view, _cards, _content, data, UiDragDrop.zone_target(fallback_zone, _view, _human_seat)
 	)
 	return bool(fallback.get("ok", false))
+
+
+func _has_legal_action_type(action_type: String) -> bool:
+	for raw_action in _legal_actions:
+		if (
+			raw_action is Dictionary
+			and str((raw_action as Dictionary).get("type", "")) == action_type
+			and int((raw_action as Dictionary).get("actor", -1)) == _human_seat
+		):
+			return true
+	return false
 
 
 func _find_player(view: Dictionary, seat: int) -> Dictionary:

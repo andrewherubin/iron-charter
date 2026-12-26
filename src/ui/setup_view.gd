@@ -119,17 +119,17 @@ static func leader_preview(leader_def: Dictionary) -> String:
 			header_parts
 			. append(
 				(
-					"P/T %s/%s"
+					"P/T %d/%d"
 					% [
-						str((stats as Dictionary).get("power", "0")),
-						str((stats as Dictionary).get("toughness", "0")),
+						int(round(float((stats as Dictionary).get("power", 0)))),
+						int(round(float((stats as Dictionary).get("toughness", 0)))),
 					]
 				)
 			)
 		)
-	var cost := UiPresenter.cost_summary(leader_def.get("cost", {}))
+	var cost := UiPresenter.friendly_cost(leader_def.get("cost", {}))
 	if cost != "":
-		header_parts.append("Cost %s" % cost)
+		header_parts.append("Cost: %s" % cost)
 	var lines: Array[String] = []
 	if not header_parts.is_empty():
 		lines.append(" · ".join(header_parts))
