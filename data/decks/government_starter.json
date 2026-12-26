@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "Civic Starter",
+  "generation": "gen-01",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_leader_1",
+  "doctrine": "gov_doctrine_1",
+  "cards": [
+    {
+      "card": "gov_card_01",
+      "count": 3
+    },
+    {
+      "card": "gov_card_02",
+      "count": 3
+    },
+    {
+      "card": "gov_card_03",
+      "count": 3
+    },
+    {
+      "card": "gov_card_04",
+      "count": 3
+    },
+    {
+      "card": "gov_card_05",
+      "count": 3
+    },
+    {
+      "card": "gov_card_06",
+      "count": 3
+    },
+    {
+      "card": "gov_card_07",
+      "count": 3
+    },
+    {
+      "card": "gov_card_08",
+      "count": 3
+    },
+    {
+      "card": "gov_card_09",
+      "count": 3
+    },
+    {
+      "card": "gov_card_10",
+      "count": 3
+    },
+    {
+      "card": "gov_card_11",
+      "count": 3
+    },
+    {
+      "card": "gov_card_12",
+      "count": 3
+    },
+    {
+      "card": "gov_card_13",
+      "count": 3
+    },
+    {
+      "card": "gov_card_14",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "starter",
+    "government",
+    "gen01"
+  ]
+}

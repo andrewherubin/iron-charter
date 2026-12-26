@@ -1,1 +1,212 @@
-[]
+[
+  {
+    "schema_version": 1,
+    "id": "ind_leader_1",
+    "name": "Forge Vanguard",
+    "generation": "gen-01",
+    "faction": "industry",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "A proven leader on the field.",
+    "flavor_text": "A mark of the charter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Charter Mark",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 0
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "leader",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_leader_1",
+    "name": "Command Vanguard",
+    "generation": "gen-01",
+    "faction": "military",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "A proven leader on the field.",
+    "flavor_text": "A mark of the charter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Charter Mark",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 0
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "leader",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_leader_1",
+    "name": "Exchange Vanguard",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "A proven leader on the field.",
+    "flavor_text": "A mark of the charter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Charter Mark",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 0
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "leader",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_leader_1",
+    "name": "Civic Vanguard",
+    "generation": "gen-01",
+    "faction": "government",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "A proven leader on the field.",
+    "flavor_text": "A mark of the charter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Charter Mark",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 0
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "leader",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_leader_1",
+    "name": "Shadow Vanguard",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "A proven leader on the field.",
+    "flavor_text": "A mark of the charter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Charter Mark",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 0
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "leader",
+      "underworld",
+      "gen01"
+    ]
+  }
+]
