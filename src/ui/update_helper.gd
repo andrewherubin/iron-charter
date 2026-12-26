@@ -94,33 +94,56 @@ static func updater_command(
 	root: String, has_update_cmd: bool, has_update_ps1: bool, has_dev_py: bool, os_name: String = "Windows"
 ) -> Dictionary:
 	var base := _normalize_root(root)
-	var cmd_path := base.path_join("update.cmd")
-	var ps1_path := base.path_join("update.ps1")
-	var dev_py_path := base.path_join("tools").path_join("dev.py")
-	var powershell_args: Array = [
-		"/c",
-		"start",
-		"Iron Charter Update",
-		"/D",
-		base,
-		"powershell.exe",
-		"-NoProfile",
-		"-ExecutionPolicy",
-		"Bypass",
-		"-File",
-		ps1_path,
-	]
 	if os_name == "Windows":
-		if has_update_cmd:
-			return _cmd_result("update_cmd", "cmd.exe", ["/c", "start", "Iron Charter Update", "/D", base, cmd_path])
-		if has_update_ps1:
-			return _cmd_result("update_ps1", "cmd.exe", powershell_args)
-	elif has_dev_py:
-		return _cmd_result("dev_py", "python3", [dev_py_path, "update"])
-	elif has_update_ps1:
-		return _cmd_result("update_ps1", "pwsh", ["-NoProfile", "-File", ps1_path])
+		return _windows_updater_command(base, has_update_cmd, has_update_ps1, has_dev_py)
+	var dev_py_path := base.path_join("tools").path_join("dev.py")
 	if has_dev_py:
 		return _cmd_result("dev_py", "python3", [dev_py_path, "update"])
+	if has_update_ps1:
+		return _cmd_result("update_ps1", "pwsh", ["-NoProfile", "-File", base.path_join("update.ps1")])
+	return {
+		"ok": false,
+		"kind": "none",
+		"error": "NO_UPDATER",
+		"executable": "",
+		"args": [],
+		"text": "No updater script found in %s." % base,
+	}
+
+
+static func _windows_updater_command(
+	base: String, has_update_cmd: bool, has_update_ps1: bool, has_dev_py: bool
+) -> Dictionary:
+	# cmd.exe treats forward slashes as switches after "start /D"; use Windows separators.
+	var win_base := base.replace("/", "\\")
+	var win_cmd := win_base + "\\update.cmd"
+	var win_ps1 := win_base + "\\update.ps1"
+	if has_update_cmd:
+		return _cmd_result(
+			"update_cmd",
+			"cmd.exe",
+			["/c", "start", "Iron Charter Update", "/D", win_base, win_cmd],
+		)
+	if has_update_ps1:
+		return _cmd_result(
+			"update_ps1",
+			"cmd.exe",
+			[
+				"/c",
+				"start",
+				"Iron Charter Update",
+				"/D",
+				win_base,
+				"powershell.exe",
+				"-NoProfile",
+				"-ExecutionPolicy",
+				"Bypass",
+				"-File",
+				win_ps1,
+			],
+		)
+	if has_dev_py:
+		return _cmd_result("dev_py", "python3", [base.path_join("tools").path_join("dev.py"), "update"])
 	return {
 		"ok": false,
 		"kind": "none",
