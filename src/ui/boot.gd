@@ -534,13 +534,16 @@ func _render_actions() -> void:
 			primary.append(a)
 		else:
 			rest.append(a)
+	var shown := 0
 	if not primary.is_empty():
 		var ph := Label.new()
 		ph.text = "[PRIMARY]"
 		ph.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
 		_actions_box.add_child(ph)
-		for a2 in primary:
-			_actions_box.add_child(_make_action_button(a2, true))
+		for item in _grouped_actions(primary):
+			shown = _render_action_group(item["actions"] as Array, true, shown)
+			if shown < 0:
+				return
 
 	var groups := {}
 	var order := ["combat", "play", "process", "doctrine", "operation", "start", "end", "other"]
@@ -552,7 +555,6 @@ func _render_actions() -> void:
 		if not groups.has(cat):
 			groups[cat] = []
 		(groups[cat] as Array).append(a)
-	var shown := primary.size()
 	for cat in order:
 		var arr: Array = groups.get(cat, [])
 		if arr.is_empty():
@@ -561,14 +563,45 @@ func _render_actions() -> void:
 		hdr.text = "[%s]" % cat.to_upper()
 		hdr.add_theme_color_override("font_color", Color(0.93, 0.77, 0.43, 1))
 		_actions_box.add_child(hdr)
-		for a3 in arr:
-			if shown >= 90:
-				var more := Label.new()
-				more.text = "... (%d more actions not shown)" % (actions_to_show.size() - shown)
-				_actions_box.add_child(more)
+		for item in _grouped_actions(arr):
+			shown = _render_action_group(item["actions"] as Array, false, shown)
+			if shown < 0:
 				return
-			_actions_box.add_child(_make_action_button(a3, false))
-			shown += 1
+
+
+func _render_action_group(actions: Array, primary: bool, shown: int) -> int:
+	if actions.is_empty():
+		return shown
+	if shown >= 90:
+		var more := Label.new()
+		more.text = "... (more actions not shown)"
+		_actions_box.add_child(more)
+		return -1
+	if actions.size() == 1:
+		_actions_box.add_child(_make_action_button(actions[0] as Dictionary, primary))
+		return shown + 1
+	# Grouped target choices: show one header + target buttons.
+	var hdr := Button.new()
+	hdr.text = "▸ " + _group_label(actions)
+	hdr.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	hdr.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hdr.disabled = true
+	hdr.add_theme_color_override("font_color_disabled", Color(0.85, 0.86, 0.9, 1))
+	_actions_box.add_child(hdr)
+	for a in actions:
+		if shown >= 90:
+			var more2 := Label.new()
+			more2.text = "... (more choices not shown)"
+			_actions_box.add_child(more2)
+			return -1
+		var btn := Button.new()
+		btn.text = "    " + _target_choice_label(a as Dictionary)
+		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		btn.pressed.connect(_on_action_pressed.bind(a))
+		_actions_box.add_child(btn)
+		shown += 1
+	return shown
 
 
 func _make_action_button(action: Dictionary, primary: bool) -> Button:
@@ -582,6 +615,112 @@ func _make_action_button(action: Dictionary, primary: bool) -> Button:
 	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	btn.pressed.connect(_on_action_pressed.bind(action))
 	return btn
+
+
+func _action_group_key(action: Dictionary) -> String:
+	var t := str(action.get("type", ""))
+	var payload: Dictionary = (action.get("payload", {}) as Dictionary).duplicate(true)
+	# Group actions that differ only by chosen target/attack target/block target.
+	payload.erase("targets")
+	if t == "declare_attackers":
+		var attackers = payload.get("attackers", [])
+		if attackers is Array:
+			var norm := []
+			for a in attackers:
+				if a is Dictionary:
+					var na = (a as Dictionary).duplicate(true)
+					na.erase("target_seat")
+					norm.append(na)
+				else:
+					norm.append(a)
+			payload["attackers"] = norm
+	if t == "assign_blockers":
+		var assignments = payload.get("assignments", [])
+		if assignments is Array:
+			var norm2 := []
+			for a in assignments:
+				if a is Dictionary:
+					var na2 = (a as Dictionary).duplicate(true)
+					na2.erase("attacker_instance_id")
+					norm2.append(na2)
+				else:
+					norm2.append(a)
+			payload["assignments"] = norm2
+	return JSON.stringify({"t": t, "p": payload})
+
+
+func _grouped_actions(actions: Array) -> Array:
+	var groups: Array = []
+	var index_by_key := {}
+	for action in actions:
+		var a: Dictionary = action
+		var key := _action_group_key(a)
+		if index_by_key.has(key):
+			var idx := int(index_by_key[key])
+			(groups[idx]["actions"] as Array).append(a)
+		else:
+			index_by_key[key] = groups.size()
+			groups.append({"key": key, "actions": [a]})
+	return groups
+
+
+func _group_label(actions: Array) -> String:
+	if actions.is_empty():
+		return ""
+	var first: Dictionary = actions[0]
+	var t := str(first.get("type", ""))
+	var payload: Dictionary = first.get("payload", {})
+	var parts := [t]
+	if payload.has("instance_id"):
+		var iid := int(payload.get("instance_id", -1))
+		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
+		var cname := str(card.get("name", str(card.get("card_id", "#" + str(iid)))))
+		var cost := _cost_summary(card.get("cost", {}))
+		parts.append("%s [%s]" % [cname, cost] if cost != "" else cname)
+	if payload.has("operation_instance_id"):
+		var oid := int(payload.get("operation_instance_id", -1))
+		var oc: Dictionary = _engine.state.card_instances.get(str(oid), {})
+		parts.append("op:" + str(oc.get("name", str(oid))))
+	if payload.has("payment"):
+		var ps := _payment_summary(payload.get("payment", {}))
+		if ps != "":
+			parts.append("pay:" + ps)
+	if t == "declare_attackers":
+		var attackers = payload.get("attackers", [])
+		if attackers is Array and not attackers.is_empty() and (attackers[0] is Dictionary):
+			var aid := int((attackers[0] as Dictionary).get("instance_id", -1))
+			var ac: Dictionary = _engine.state.card_instances.get(str(aid), {})
+			parts = [t, str(ac.get("name", "attacker"))]
+		return "%s (choose target)" % " ".join(parts)
+	if t == "assign_blockers":
+		var assignments = payload.get("assignments", [])
+		if assignments is Array and not assignments.is_empty() and (assignments[0] is Dictionary):
+			var bid := int((assignments[0] as Dictionary).get("blocker_instance_id", -1))
+			var bc: Dictionary = _engine.state.card_instances.get(str(bid), {})
+			parts = [t, str(bc.get("name", "blocker"))]
+		return "%s (choose attacker)" % " ".join(parts)
+	if payload.has("targets") or t in ["play_directive", "resolve_operation", "activate_doctrine"]:
+		return "%s (choose target)" % " ".join(parts)
+	return " ".join(parts)
+
+
+func _target_choice_label(action: Dictionary) -> String:
+	var t := str(action.get("type", ""))
+	var payload: Dictionary = action.get("payload", {})
+	if t == "declare_attackers":
+		var attackers = payload.get("attackers", [])
+		if attackers is Array and not attackers.is_empty() and (attackers[0] is Dictionary):
+			var target_seat := int((attackers[0] as Dictionary).get("target_seat", -1))
+			return "Target P%d" % target_seat
+	if t == "assign_blockers":
+		var assignments = payload.get("assignments", [])
+		if assignments is Array and not assignments.is_empty() and (assignments[0] is Dictionary):
+			var aid := int((assignments[0] as Dictionary).get("attacker_instance_id", -1))
+			var ac: Dictionary = _engine.state.card_instances.get(str(aid), {})
+			return "Block %s" % str(ac.get("name", "#" + str(aid)))
+	if payload.has("targets"):
+		return "Target: " + _targets_summary(payload.get("targets", []))
+	return _action_label(action)
 
 
 func _action_category(t: String) -> String:
