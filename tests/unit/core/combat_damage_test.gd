@@ -155,3 +155,61 @@ func test_combat_damage_clears_at_end_and_does_not_persist() -> void:
 	assert_eq(int(attacker.get("damage", -1)), 0, "damage must not persist across turns")
 	assert_true(bool(attacker.get("ready", false)), "attacker should be ready on next turn")
 	assert_false(bool(attacker.get("committed", true)), "attacker should not be committed on next turn")
+
+
+func test_unblocked_overkill_damage_clamps_life_to_zero() -> void:
+	# Rule 1.3: damage reduces life and life never drops below 0.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p2["life"] = 2
+	p1["zones"]["battlefield"] = [951]
+	engine.state.card_instances["951"] = _unit_instance(951, 5, 5, 0, "big")
+	# START -> DRAW -> DEV -> COMBAT
+	for _i in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "declare_attackers",
+					"payload": {"attackers": [{"instance_id": 951, "target_seat": 1}]},
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "skip_blocks", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "resolve_combat", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	p2 = engine.state.get_player(1)
+	assert_eq(int(p2["life"]), 0, "overkill damage must clamp life at 0")
+	assert_eq(int(p2["status"]), 1, "player at 0 life should be eliminated")  # ELIMINATED
+	assert_true(engine.state.game_over, "game should be over with only one living player")
+	assert_eq(int(engine.state.winner_seat), 0, "P1 should win")
