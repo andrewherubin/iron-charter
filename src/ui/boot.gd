@@ -6,6 +6,7 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const RngScript = preload("res://src/core/rng.gd")
+const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 
 var _engine
 var _picker
@@ -24,6 +25,7 @@ var _p2_option: OptionButton
 var _seed_edit: LineEdit
 var _selected_instance_id := -1
 var _filter_to_selected := true
+var _attack_selection := {}  # instance_id(str) -> target_seat(int)
 var _factions := ["industry", "military", "commerce", "government", "underworld"]
 
 
@@ -213,6 +215,7 @@ func _new_match() -> void:
 	_actions_taken = 0
 	_busy = false
 	_selected_instance_id = -1
+	_attack_selection = {}
 	_log.clear()
 	_log_append("New match: %s vs %s (seed %d)" % [p1, p2, seed])
 	_refresh_ui()
@@ -241,7 +244,7 @@ func _update_status() -> void:
 		"Turn %d | Phase %s | Active seat %d | Actions %d%s"
 		% [
 			_engine.state.turn_number,
-			_phase_name(int(_engine.state.phase)),
+			UiPresenter.phase_name(int(_engine.state.phase)),
 			_engine.state.active_seat,
 			_actions_taken,
 			(" | " + prompt) if prompt != "" else "",
@@ -304,7 +307,7 @@ func _render_player_board(p: Dictionary) -> void:
 		"P%d %s (%s)  Life:%d"
 		% [seat, str(p.get("name", "")), str(p.get("primary_faction", "")), int(p.get("life", 0))]
 	)
-	var fac_col := _faction_color(str(p.get("primary_faction", "")))
+	var fac_col := UiPresenter.faction_color(str(p.get("primary_faction", "")))
 	var hdr_col := fac_col.lightened(0.25) if seat == _human_seat else fac_col.lightened(0.05)
 	hdr.add_theme_color_override("font_color", hdr_col)
 	_state_box.add_child(hdr)
@@ -378,32 +381,14 @@ func _mk_card_button(instance_id: int) -> Button:
 	btn.text = "%s\n[%s%s]%s" % [cname, kind, stats, markers]
 	btn.custom_minimum_size = Vector2(150, 56)
 	btn.tooltip_text = cname
-	var fac := _card_primary_faction(card)
-	var col := _faction_color(fac)
+	var fac := UiPresenter.card_primary_faction(card)
+	var col := UiPresenter.faction_color(fac)
 	btn.add_theme_color_override("font_color", col)
 	if instance_id == _selected_instance_id:
 		btn.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
 		btn.add_theme_constant_override("outline_size", 2)
 	btn.pressed.connect(_on_card_selected.bind(instance_id))
 	return btn
-
-
-func _card_primary_faction(card: Dictionary) -> String:
-	var factions = card.get("factions", [])
-	if factions is Array and not factions.is_empty():
-		return str(factions[0])
-	return ""
-
-
-func _faction_color(faction_id: String) -> Color:
-	var colors := {
-		"industry": Color(0.95, 0.62, 0.35, 1),
-		"military": Color(0.9, 0.45, 0.45, 1),
-		"commerce": Color(0.95, 0.85, 0.45, 1),
-		"government": Color(0.55, 0.78, 0.95, 1),
-		"underworld": Color(0.72, 0.62, 0.95, 1),
-	}
-	return colors.get(faction_id, Color(0.85, 0.85, 0.88, 1))
 
 
 func _on_filter_toggled(pressed: bool) -> void:
@@ -430,7 +415,7 @@ func _update_detail() -> void:
 	var lines: Array[String] = []
 	lines.append(str(card.get("name", "")))
 	lines.append("Type: %s  Factions: %s" % [str(card.get("kind", "")), str(card.get("factions", []))])
-	lines.append("Cost: %s" % _cost_summary(card.get("cost", {})))
+	lines.append("Cost: %s" % UiPresenter.cost_summary(card.get("cost", {})))
 	if str(card.get("kind", "")) in ["unit", "leader"]:
 		lines.append(
 			(
@@ -505,9 +490,17 @@ func _render_actions() -> void:
 		_actions_box.add_child(info)
 		return
 	var actions_to_show: Array = legal
+	var declare_actions := _legal_declare_attack_actions(legal)
+	if not declare_actions.is_empty():
+		_render_attack_builder(declare_actions)
+		var without_declares: Array = []
+		for action in legal:
+			if str((action as Dictionary).get("type", "")) != "declare_attackers":
+				without_declares.append(action)
+		actions_to_show = without_declares
 	if _filter_to_selected and _selected_instance_id >= 0:
 		var matching: Array = []
-		for action in legal:
+		for action in actions_to_show:
 			if _action_matches_selected(action as Dictionary):
 				matching.append(action)
 		if not matching.is_empty():
@@ -521,7 +514,7 @@ func _render_actions() -> void:
 			_actions_box.add_child(note)
 		else:
 			var note2 := Label.new()
-			note2.text = "No direct actions for selected card; showing all %d." % legal.size()
+			note2.text = "No direct actions for selected card; showing all %d." % actions_to_show.size()
 			note2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note2.add_theme_color_override("font_color", Color(0.7, 0.75, 0.8, 1))
 			_actions_box.add_child(note2)
@@ -530,7 +523,7 @@ func _render_actions() -> void:
 	var rest: Array = []
 	for action in actions_to_show:
 		var a: Dictionary = action
-		if _is_primary_action(str(a.get("type", ""))):
+		if UiPresenter.is_primary_action(str(a.get("type", ""))):
 			primary.append(a)
 		else:
 			rest.append(a)
@@ -540,7 +533,7 @@ func _render_actions() -> void:
 		ph.text = "[PRIMARY]"
 		ph.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
 		_actions_box.add_child(ph)
-		for item in _grouped_actions(primary):
+		for item in UiPresenter.grouped_actions(primary):
 			shown = _render_action_group(item["actions"] as Array, true, shown)
 			if shown < 0:
 				return
@@ -551,7 +544,7 @@ func _render_actions() -> void:
 		groups[k] = []
 	for action in rest:
 		var a: Dictionary = action
-		var cat := _action_category(str(a.get("type", "")))
+		var cat := UiPresenter.action_category(str(a.get("type", "")))
 		if not groups.has(cat):
 			groups[cat] = []
 		(groups[cat] as Array).append(a)
@@ -563,7 +556,7 @@ func _render_actions() -> void:
 		hdr.text = "[%s]" % cat.to_upper()
 		hdr.add_theme_color_override("font_color", Color(0.93, 0.77, 0.43, 1))
 		_actions_box.add_child(hdr)
-		for item in _grouped_actions(arr):
+		for item in UiPresenter.grouped_actions(arr):
 			shown = _render_action_group(item["actions"] as Array, false, shown)
 			if shown < 0:
 				return
@@ -617,51 +610,127 @@ func _make_action_button(action: Dictionary, primary: bool) -> Button:
 	return btn
 
 
-func _action_group_key(action: Dictionary) -> String:
-	var t := str(action.get("type", ""))
-	var payload: Dictionary = (action.get("payload", {}) as Dictionary).duplicate(true)
-	# Group actions that differ only by chosen target/attack target/block target.
-	payload.erase("targets")
-	if t == "declare_attackers":
-		var attackers = payload.get("attackers", [])
-		if attackers is Array:
-			var norm := []
-			for a in attackers:
-				if a is Dictionary:
-					var na = (a as Dictionary).duplicate(true)
-					na.erase("target_seat")
-					norm.append(na)
-				else:
-					norm.append(a)
-			payload["attackers"] = norm
-	if t == "assign_blockers":
-		var assignments = payload.get("assignments", [])
-		if assignments is Array:
-			var norm2 := []
-			for a in assignments:
-				if a is Dictionary:
-					var na2 = (a as Dictionary).duplicate(true)
-					na2.erase("attacker_instance_id")
-					norm2.append(na2)
-				else:
-					norm2.append(a)
-			payload["assignments"] = norm2
-	return JSON.stringify({"t": t, "p": payload})
+func _legal_declare_attack_actions(legal: Array) -> Array:
+	var out: Array = []
+	for action in legal:
+		if str((action as Dictionary).get("type", "")) == "declare_attackers":
+			out.append(action)
+	return out
 
 
-func _grouped_actions(actions: Array) -> Array:
-	var groups: Array = []
-	var index_by_key := {}
-	for action in actions:
+func _render_attack_builder(declare_actions: Array) -> void:
+	# Build legal (attacker -> [targets]) map from legal actions (source of truth).
+	var targets_by_attacker := {}
+	for action in declare_actions:
 		var a: Dictionary = action
-		var key := _action_group_key(a)
-		if index_by_key.has(key):
-			var idx := int(index_by_key[key])
-			(groups[idx]["actions"] as Array).append(a)
-		else:
-			index_by_key[key] = groups.size()
-			groups.append({"key": key, "actions": [a]})
-	return groups
+		var attackers = a.get("payload", {}).get("attackers", [])
+		if not (attackers is Array) or attackers.is_empty():
+			continue
+		var entry = attackers[0]
+		if not (entry is Dictionary):
+			continue
+		var iid := int((entry as Dictionary).get("instance_id", -1))
+		var target := int((entry as Dictionary).get("target_seat", -1))
+		var key := str(iid)
+		if not targets_by_attacker.has(key):
+			targets_by_attacker[key] = []
+		var arr: Array = targets_by_attacker[key]
+		if not arr.has(target):
+			arr.append(target)
+
+	var hdr := Label.new()
+	hdr.text = "[COMBAT] Declare attackers (select attackers + targets)"
+	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))
+	_actions_box.add_child(hdr)
+
+	for key in targets_by_attacker.keys():
+		var iid := int(str(key))
+		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
+		var cname := str(card.get("name", "#" + str(iid)))
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
+		_actions_box.add_child(row)
+
+		var cb := CheckBox.new()
+		cb.text = cname
+		cb.button_pressed = _attack_selection.has(key)
+		cb.toggled.connect(_on_attack_toggle.bind(iid))
+		row.add_child(cb)
+
+		var targets: Array = targets_by_attacker[key]
+		var opt := OptionButton.new()
+		for i in range(targets.size()):
+			var tseat := int(targets[i])
+			opt.add_item("Target P%d" % tseat, tseat)
+			var selected_target := int(_attack_selection.get(key, targets[0]))
+			if tseat == selected_target:
+				opt.select(i)
+		opt.item_selected.connect(_on_attack_target_selected.bind(iid, opt))
+		opt.disabled = not _attack_selection.has(key)
+		row.add_child(opt)
+
+	var btn_row := HBoxContainer.new()
+	btn_row.add_theme_constant_override("separation", 6)
+	_actions_box.add_child(btn_row)
+	var declare_btn := Button.new()
+	declare_btn.text = "Declare Attack (%d)" % _attack_selection.size()
+	declare_btn.disabled = _attack_selection.is_empty()
+	declare_btn.pressed.connect(_submit_declared_attackers)
+	btn_row.add_child(declare_btn)
+	var clear_btn := Button.new()
+	clear_btn.text = "Clear"
+	clear_btn.pressed.connect(_clear_attack_selection)
+	btn_row.add_child(clear_btn)
+
+
+func _on_attack_toggle(pressed: bool, instance_id: int) -> void:
+	var key := str(instance_id)
+	if pressed:
+		if not _attack_selection.has(key):
+			# pick first legal target from current legal actions
+			var legal: Array = LegalActionsScript.list_legal_actions(_engine)
+			var target := -1
+			for action in legal:
+				var a: Dictionary = action
+				if str(a.get("type", "")) != "declare_attackers":
+					continue
+				var attackers = a.get("payload", {}).get("attackers", [])
+				if attackers is Array and not attackers.is_empty() and (attackers[0] is Dictionary):
+					var e: Dictionary = attackers[0]
+					if int(e.get("instance_id", -1)) == instance_id:
+						target = int(e.get("target_seat", -1))
+						break
+			if target >= 0:
+				_attack_selection[key] = target
+	else:
+		_attack_selection.erase(key)
+	_render_actions()
+
+
+func _on_attack_target_selected(index: int, instance_id: int, opt: OptionButton) -> void:
+	var key := str(instance_id)
+	if _attack_selection.has(key):
+		_attack_selection[key] = int(opt.get_item_id(index))
+		_render_actions()
+
+
+func _submit_declared_attackers() -> void:
+	if _engine == null or _attack_selection.is_empty():
+		return
+	var attackers: Array = []
+	for key in _attack_selection.keys():
+		attackers.append({"instance_id": int(str(key)), "target_seat": int(_attack_selection[key])})
+	var action := {
+		"actor": _engine.state.active_seat,
+		"type": "declare_attackers",
+		"payload": {"attackers": attackers},
+	}
+	_submit_action(action)
+
+
+func _clear_attack_selection() -> void:
+	_attack_selection = {}
+	_render_actions()
 
 
 func _group_label(actions: Array) -> String:
@@ -675,14 +744,14 @@ func _group_label(actions: Array) -> String:
 		var iid := int(payload.get("instance_id", -1))
 		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
 		var cname := str(card.get("name", str(card.get("card_id", "#" + str(iid)))))
-		var cost := _cost_summary(card.get("cost", {}))
+		var cost := UiPresenter.cost_summary(card.get("cost", {}))
 		parts.append("%s [%s]" % [cname, cost] if cost != "" else cname)
 	if payload.has("operation_instance_id"):
 		var oid := int(payload.get("operation_instance_id", -1))
 		var oc: Dictionary = _engine.state.card_instances.get(str(oid), {})
 		parts.append("op:" + str(oc.get("name", str(oid))))
 	if payload.has("payment"):
-		var ps := _payment_summary(payload.get("payment", {}))
+		var ps := UiPresenter.payment_summary(payload.get("payment", {}))
 		if ps != "":
 			parts.append("pay:" + ps)
 	if t == "declare_attackers":
@@ -721,32 +790,6 @@ func _target_choice_label(action: Dictionary) -> String:
 	if payload.has("targets"):
 		return "Target: " + _targets_summary(payload.get("targets", []))
 	return _action_label(action)
-
-
-func _action_category(t: String) -> String:
-	var m := {
-		"start_match": "start",
-		"declare_attackers": "combat",
-		"assign_blockers": "combat",
-		"skip_blocks": "combat",
-		"resolve_combat": "combat",
-		"process_card": "process",
-		"deploy_unit": "play",
-		"deploy_leader": "play",
-		"deploy_infrastructure": "play",
-		"play_directive": "play",
-		"set_operation": "play",
-		"activate_doctrine": "doctrine",
-		"resolve_operation": "operation",
-		"decline_operation": "operation",
-		"end_phase": "end",
-		"concede": "end",
-	}
-	return str(m.get(t, "other"))
-
-
-func _is_primary_action(t: String) -> bool:
-	return t in ["start_match", "end_phase", "resolve_combat", "skip_blocks", "resolve_operation", "decline_operation"]
 
 
 func _action_matches_selected(action: Dictionary) -> bool:
@@ -788,6 +831,7 @@ func _submit_action(action: Dictionary) -> void:
 		_refresh_ui()
 		return
 	_actions_taken += 1
+	_attack_selection = {}
 	_log_append("P%d: %s" % [int(a.get("actor", -1)), _action_label(a)])
 	_refresh_ui()
 	_maybe_take_turn()
@@ -833,7 +877,7 @@ func _action_label(action: Dictionary) -> String:
 		var iid := int(payload.get("instance_id", -1))
 		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
 		var cname := str(card.get("name", str(card.get("card_id", "#" + str(iid)))))
-		var cost := _cost_summary(card.get("cost", {}))
+		var cost := UiPresenter.cost_summary(card.get("cost", {}))
 		if cost != "":
 			parts.append("%s [%s]" % [cname, cost])
 		else:
@@ -849,34 +893,10 @@ func _action_label(action: Dictionary) -> String:
 	if payload.has("attackers"):
 		parts.append("atk=" + str(payload.get("attackers", [])))
 	if payload.has("payment"):
-		var ps := _payment_summary(payload.get("payment", {}))
+		var ps := UiPresenter.payment_summary(payload.get("payment", {}))
 		if ps != "":
 			parts.append("pay:" + ps)
 	return " ".join(parts)
-
-
-func _cost_summary(cost) -> String:
-	if not (cost is Dictionary):
-		return ""
-	var g := int(cost.get("generic", 0))
-	var pips: Dictionary = cost.get("pips", {})
-	var parts: Array[String] = []
-	if g > 0:
-		parts.append("G%d" % g)
-	for k in pips.keys():
-		parts.append("%s%d" % [str(k).substr(0, 3).to_upper(), int(pips[k])])
-	return ",".join(parts)
-
-
-func _payment_summary(payment) -> String:
-	if not (payment is Dictionary):
-		return ""
-	var parts: Array[String] = []
-	for k in payment.keys():
-		var v := int(payment[k])
-		if v > 0:
-			parts.append("%s%d" % [str(k).substr(0, 3).to_upper(), v])
-	return ",".join(parts)
 
 
 func _targets_summary(targets) -> String:
@@ -896,11 +916,6 @@ func _targets_summary(targets) -> String:
 		else:
 			parts.append(str(t))
 	return "[" + ", ".join(parts) + "]"
-
-
-func _phase_name(phase: int) -> String:
-	var names := {0: "SETUP", 1: "START", 2: "DRAW", 3: "DEVELOPMENT", 4: "COMBAT", 5: "END", 6: "GAME_OVER"}
-	return str(names.get(phase, str(phase)))
 
 
 func _log_append(text: String) -> void:
