@@ -16,7 +16,9 @@
 
 ## Quick start
 
-Requirements: Godot **4.8 stable**, Python **3.13**, and `git`.
+**To play on Windows**, download [IronCharter-Setup.exe](https://andrewherubin.github.io/iron-charter/IronCharter-Setup.exe) from the game page; it downloads the source and Godot 4.8 stable, and creates a desktop shortcut. No Python is needed to play.
+
+**For development**, requirements are Godot **4.8 stable**, Python **3.13**, and `git`.
 
 ```bash
 git clone https://github.com/andrewherubin/iron-charter.git
@@ -40,7 +42,7 @@ python tools/ci.py
 - Game page: [andrewherubin.github.io/iron-charter](https://andrewherubin.github.io/iron-charter/)
 - Direct Windows bootstrap installer: [IronCharter-Setup.exe](https://andrewherubin.github.io/iron-charter/IronCharter-Setup.exe)
 
-The setup exe downloads the latest repository source, installs Godot 4.8 stable into `.tools/godot` if Godot is not already configured, sets up the optional Python dev environment when Python 3.13+ is available, verifies the install, and creates a desktop shortcut. `install.cmd` and `update.cmd` perform the same local setup/update steps; `tools/build_installer.ps1` rebuilds the tracked installer exe with the game icon.
+The setup exe downloads the latest repository source, installs Godot 4.8 stable into `.tools/godot` if Godot is not already configured, checks that Godot responds to `--version`, and creates a desktop shortcut. It does not install Python or run the test suite; Python 3.13+ tooling is only for development (`python tools/ci.py`). `install.cmd` runs the same installer; `update.cmd` pulls the latest code with git and downloads Godot only if it is missing. `tools/build_installer.ps1` rebuilds the tracked installer exe with the game icon.
 
 ## Play the first version
 
