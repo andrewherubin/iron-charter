@@ -619,6 +619,8 @@ func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) 
 	if idx == -1:
 		return false
 	zone.remove_at(idx)
+	if zone_name == "battlefield":
+		_clear_while_source_temporary_effects(instance_id)
 	return true
 
 
@@ -749,17 +751,19 @@ func _clear_end_of_turn_damage() -> void:
 	for key in state.card_instances.keys():
 		var card: Dictionary = state.card_instances[key]
 		card["damage"] = 0
-	_clear_end_of_turn_temporary_effects()
-
-
-func _clear_end_of_turn_temporary_effects() -> void:
 	var remaining: Array = []
-	for entry in state.temporary_effects:
-		if not (entry is Dictionary):
-			continue
-		if str(entry.get("duration", "")) == "end_of_turn":
-			continue
-		remaining.append(entry)
+	for e in state.temporary_effects:
+		if e is Dictionary and str(e.get("duration", "")) != "end_of_turn":
+			remaining.append(e)
+	state.temporary_effects = remaining
+
+
+func _clear_while_source_temporary_effects(source_instance_id: int) -> void:
+	var remaining: Array = []
+	for e in state.temporary_effects:
+		var same := e is Dictionary and int(e.get("source_instance_id", -1)) == source_instance_id
+		if not (e is Dictionary and str(e.get("duration", "")) == "while_source" and same):
+			remaining.append(e)
 	state.temporary_effects = remaining
 
 
