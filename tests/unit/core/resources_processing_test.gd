@@ -342,3 +342,62 @@ func test_elimination_clears_player_zones_and_resources() -> void:
 	for fid in GameStateScript.FACTION_IDS:
 		assert_eq(int(p2["resources"][fid]["capacity"]), 0)
 		assert_eq(int(p2["resources"][fid]["available"]), 0)
+
+
+func test_processing_capacity_has_no_default_max() -> void:
+	var config = _config()
+	# Extra cards so P1 can process on 3 own turns.
+	config["players"][0]["deck_config"].append(
+		{"card_id": "ind_g", "name": "G", "kind": "unit", "factions": ["industry"]}
+	)
+	config["players"][0]["deck_config"].append(
+		{"card_id": "ind_h", "name": "H", "kind": "unit", "factions": ["industry"]}
+	)
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+
+	# Turn 1 (P1): START -> DRAW(skip) -> DEVELOPMENT, process once.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var c1 = int(p1["zones"]["hand"][0])
+	var r1 = engine.submit_action({"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": c1}})
+	assert_true(r1.get("ok", false), "first process should work: %s" % str(r1))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2)
+	# End P1 turn: DEV->COMBAT->END->next turn (P2 START)
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(int(engine.state.active_seat), 1)
+
+	# P2 turn: skip through.
+	assert_true(engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 9, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(
+		engine.submit_action({"action_id": 10, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 11, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 12, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_eq(int(engine.state.active_seat), 0)
+
+	# Turn 2 (P1): process again.
+	assert_true(
+		engine.submit_action({"action_id": 13, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 14, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
+	)
+	p1 = engine.state.get_player(0)
+	var c2 = int(p1["zones"]["hand"][0])
+	var r2 = engine.submit_action({"action_id": 15, "actor": 0, "type": "process_card", "payload": {"instance_id": c2}})
+	assert_true(r2.get("ok", false), "second process should work: %s" % str(r2))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 3, "capacity should keep increasing (no default max)")
+	assert_eq(int(p1["zones"]["processing_zone"].size()), 2)
