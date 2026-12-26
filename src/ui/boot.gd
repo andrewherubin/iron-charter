@@ -246,13 +246,13 @@ func _update_status() -> void:
 		_status.text = "No match."
 		return
 	if _engine.state.game_over:
-		var winner = str(_engine.state.winner_seat)
-		if _engine.state.is_draw:
-			_status.text = "Game over: DRAW (turn %d)" % _engine.state.turn_number
-		else:
-			_status.text = "Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number]
+		var over := UiPresenter.game_over_text(
+			_engine.state.is_draw, int(_engine.state.winner_seat), _human_seat, _engine.state.turn_number
+		)
+		_status.text = str(over.get("text", "Game over"))
+		_status.add_theme_color_override("font_color", over.get("color", Color(0.95, 0.85, 0.45, 1)))
 		return
-	var prompt := _prompt_text()
+	var prompt := UiPresenter.prompt_text(_engine)
 	var actor := int(_engine.state.active_seat)
 	var is_you := actor == _human_seat
 	var turn_owner := "YOUR TURN" if is_you else "AI TURN (P%d)" % actor
@@ -270,36 +270,18 @@ func _update_status() -> void:
 	)
 
 
-func _prompt_text() -> String:
-	var out := ""
-	if _engine == null:
-		return out
-	var pending: Dictionary = _engine.state.pending_decision
-	if not pending.is_empty():
-		var t := str(pending.get("type", ""))
-		var step := str(pending.get("step", ""))
-		var key := "%s:%s" % [t, step]
-		var prompts := {
-			"combat:declare_attackers": "Prompt: declare attackers",
-			"combat:blocks": "Prompt: assign blockers or skip",
-			"combat:damage": "Prompt: resolve combat",
-			"operation_trigger:": "Prompt: resolve/decline triggered operation",
-		}
-		out = str(prompts.get(key, "Prompt: %s %s" % [t, step]))
-		return out
-	var phase := int(_engine.state.phase)
-	if phase == 0:
-		out = "Prompt: start match"
-	elif phase == 4:
-		out = "Prompt: combat"
-	return out
-
-
 func _render_state() -> void:
 	for c in _state_box.get_children():
 		c.queue_free()
 	if _engine == null:
 		return
+	if _engine.state.game_over:
+		var over := UiPresenter.game_over_short(_engine.state.is_draw, int(_engine.state.winner_seat), _human_seat)
+		var banner := Label.new()
+		banner.text = str(over.get("text", "GAME OVER"))
+		banner.add_theme_color_override("font_color", over.get("color", Color(0.95, 0.85, 0.45, 1)))
+		banner.add_theme_font_size_override("font_size", 20)
+		_state_box.add_child(banner)
 	# Show opponent then player for board feel.
 	var seats := [_human_seat ^ 1, _human_seat]
 	for seat in seats:
@@ -556,7 +538,15 @@ func _zone_summary(ids: Array) -> String:
 func _render_actions() -> void:
 	for c in _actions_box.get_children():
 		c.queue_free()
-	if _engine == null or _engine.state.game_over:
+	if _engine == null:
+		return
+	if _engine.state.game_over:
+		var res := UiPresenter.game_over_short(_engine.state.is_draw, int(_engine.state.winner_seat), _human_seat)
+		var over := Label.new()
+		over.text = "%s. Start a new match." % str(res.get("text", "Game over"))
+		over.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		over.add_theme_color_override("font_color", res.get("color", Color(0.95, 0.85, 0.55, 1)))
+		_actions_box.add_child(over)
 		return
 	var legal: Array = LegalActionsScript.list_legal_actions(_engine)
 	var actor: int = int(_engine.state.active_seat)
