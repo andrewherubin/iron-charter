@@ -81,14 +81,33 @@ python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot random
 godot --headless --path . --script res://tools/run_sim.gd -- --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1200
 ```
 
-`BatchRunner` (`src/sim/batch_runner.gd`) runs seeded matches through the same validated action protocol and checks invariants each action. `--bot heuristic` uses `src/ai/heuristic_bot.gd` when present (falls back to random-legal for smoke). Rich M5 batch schedules, parallel workers, and HTML/CSV reports remain planned.
+`BatchRunner` (`src/sim/batch_runner.gd`) runs seeded matches through the same validated action protocol and checks invariants each action. `--bot heuristic` uses `src/ai/heuristic_bot.gd` when present (falls back to random-legal for smoke).
+
+Balance and scenario suite (available; M3/M5 bridge):
+
+```bash
+# Complete seeded balance report (JSON + Markdown): factions, matchups, first player,
+# Leaders, Doctrines, cards, mechanics, and scenario probe impact
+python tools/balance_report.py --profile quick --seed 1 --out-dir reports/balance
+
+# Scenario-driven coverage/impact probe alone (every card, Leader, Doctrine, ability, op,
+# trigger, scope, duration)
+godot --headless --path . --script res://tools/scenario_probe.gd -- --out reports/scenario-probe.json
+
+# Release balance requirements (runs release profile and enforces configured bands)
+python tools/balance_gate.py --profile release --out-dir reports/balance-release
+
+# Re-evaluate an existing report against the requirements without re-simulating
+python tools/balance_gate.py --report reports/balance/balance-report.json --out-dir reports/balance-gate
+```
+
+`BalanceMetrics` (`src/sim/balance_metrics.gd`) extracts telemetry from public match events; `BalanceSuite` (`src/sim/balance_suite.gd`) aggregates faction/Leader/Doctrine/card/mechanic metrics with alternating first-player assignment and mirrored seat order; `ScenarioProbe` (`src/sim/scenario_probe.gd`) exercises every content item in deterministic synthetic states and records measured state deltas. Reports are written under `reports/` (not committed). Unit tests cover telemetry, deterministic suite reproducibility, seeded coverage, and every scenario probe; `tools/tests/test_balance_gate.py` covers the release requirements evaluator.
 
 ### 3.3 Planned (not yet available)
 
 ```bash
-# Planned M5: simulation schedules/reports (reproducible config + parallel workers)
-python tools/sim.py --config data/sim/standard-smoke.json --out reports/sim/smoke
-python tools/sim.py --config data/sim/standard-2000.json --jobs 4
+# Planned M5: multi-process/parallel simulation schedules, CSV/HTML export, snapshot baselines
+python tools/sim.py --config data/sim/standard-smoke.json --jobs 4 --out reports/sim/smoke
 ```
 
 ---
@@ -204,6 +223,17 @@ These guardrails flag investigation; they are not automatic hotfix triggers with
 6. Record decision and evidence in `DECISIONS.md`/balance changelog.
 
 Never tune solely against a single bot or a single seed sample. If a change alters established faction identity rather than numbers, request designer input.
+
+### 7.5 Release balance requirements
+
+Every release candidate must pass the balance gate, enforced by `.github/workflows/balance-gate.yml` on published releases and `v*` tags (and runnable locally with `python tools/balance_gate.py`). The gate runs the seeded release profile plus scenario probe and evaluates `data/sim/release-requirements.json`:
+
+- simulation integrity: all matches complete with no engine/setup errors or unfinished games, and scenario probes pass;
+- content coverage: every card (75), Leader (10), Doctrine (15), ability (96), effect op, trigger, target scope, and duration is exercised and measured by scenario probes;
+- minimum sample: release profile completes at least 200 matches;
+- release health bands (broader than the provisional P-12 investigation targets): faction non-mirror win rate 40–60%; no cross-faction matchup outside 30–70%; first-player win rate 45–55% overall and 40–60% in mirrors; average game length 8–16 turns; every Leader and Doctrine win rate 30–70%; no starter-deck card with sufficient played sample outside 25–75% controller win rate, with at least 10 eligible cards.
+
+The release profile is configured in `data/sim/release-requirements.json` (currently 6 games per ordered pairing, 2 per Leader/Doctrine, seed 20261226, heuristic bot). These are broad health requirements, not perfect-balance demands: a failing requirement blocks release until the issue is investigated and fixed, or the requirement is explicitly re-baselined with evidence recorded in `DECISIONS.md`. The report's tighter `45–55%` / `48–55%` flags remain investigation prompts for M5 calibration under P-12. Exit code 0 means every required check passed; non-zero lists failed requirements and writes `balance-gate.json`/`balance-gate.md` artifacts.
 
 ---
 

@@ -262,6 +262,7 @@ static func apply_activate_ability(engine: GameEngine, actor: int, action: Dicti
 			actor,
 			{
 				"instance_id": instance_id,
+				"card_id": str(card.get("card_id", "")),
 				"ability_index": ability_index,
 				"ability_name": str(ability.get("name", "")),
 				"payment": GameState.canonicalize(payload.get("payment", {})),
