@@ -35,9 +35,21 @@ python tools/ci.py
 
 `python tools/ci.py` is the one-command quality gate: content and schema-fixture validation, Python validator tests, GDScript formatting and lint, headless Godot import, the headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
 
-## Play the first version (headless)
+## Play the first version
 
-The current first playable version is headless (no GUI yet). It uses the deterministic rules engine, validated Gen-01 content, and starter decks.
+The first playable version is available as a minimal Godot GUI and as headless CLI tools. It uses the deterministic rules engine, validated Gen-01 content, and starter decks.
+
+### GUI (Godot)
+
+Open the project in Godot 4.8 and run the main scene (`src/ui/boot.tscn`), or run:
+
+```powershell
+& $env:GODOT_BIN --path . 
+```
+
+The GUI lets you pick factions/seed, start a match, click legal actions for the human player, and watch the AI play.
+
+### Headless CLI
 
 ```powershell
 # AI vs AI full match (random-legal, no-concede heuristic)
