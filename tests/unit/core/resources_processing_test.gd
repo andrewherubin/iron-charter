@@ -236,3 +236,75 @@ func test_empty_deck_draw_eliminates_player() -> void:
 	assert_true(engine.state.game_over)
 	assert_eq(engine.state.winner_seat, 0)
 	assert_false(engine.state.is_draw)
+
+
+func test_empty_deck_elimination_advances_turn_in_multiplayer() -> void:
+	var config = {
+		"match_id": "m2elim",
+		"seed": 99,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{"card_id": "i1", "name": "I1", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i2", "name": "I2", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i3", "name": "I3", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i4", "name": "I4", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i5", "name": "I5", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i6", "name": "I6", "kind": "unit", "factions": ["industry"]},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "m1", "name": "M1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m2", "name": "M2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m3", "name": "M3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m4", "name": "M4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m5", "name": "M5", "kind": "unit", "factions": ["military"]},
+				],
+			},
+			{
+				"name": "P3",
+				"primary_faction": "commerce",
+				"deck_config":
+				[
+					{"card_id": "c1", "name": "C1", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c2", "name": "C2", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c3", "name": "C3", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c4", "name": "C4", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c5", "name": "C5", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c6", "name": "C6", "kind": "unit", "factions": ["commerce"]},
+				],
+			},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var a2 = {"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}
+	var a3 = {"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}
+	var a4 = {"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}
+	var a5 = {"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}
+	var a6 = {"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}
+	assert_true(engine.submit_action(a2).get("ok", false))
+	assert_true(engine.submit_action(a3).get("ok", false))
+	assert_true(engine.submit_action(a4).get("ok", false))
+	assert_true(engine.submit_action(a5).get("ok", false))
+	assert_true(engine.submit_action(a6).get("ok", false))
+	assert_eq(engine.state.active_seat, 1)
+	# P2 START->DRAW eliminates P2 (empty deck) and should advance to P3.
+	var a7 = {"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}
+	var r = engine.submit_action(a7)
+	assert_true(r.get("ok", false), "action should be accepted: %s" % str(r))
+	var p2 = engine.state.get_player(1)
+	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
+	assert_false(engine.state.game_over)
+	assert_eq(engine.state.active_seat, 2)
+	assert_eq(engine.state.phase, GameStateScript.Phase.START)
