@@ -2,6 +2,7 @@ extends "res://tests/framework/test_case.gd"
 
 const GameStateScript = preload("res://src/core/state/game_state.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
 func _config() -> Dictionary:
@@ -435,6 +436,128 @@ func test_processing_is_not_playing_card() -> void:
 		{"action_id": 5, "actor": 0, "type": "deploy_unit", "payload": {"instance_id": hand_id, "payment": {}}}
 	)
 	assert_false(play.get("ok", true), "processed card must not be deployable")
+
+
+func test_only_unit_cards_can_be_processed() -> void:
+	var config := {
+		"match_id": "unit_only_processing",
+		"seed": 4,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{"card_id": "unit_a", "name": "Unit A", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "unit_b", "name": "Unit B", "kind": "unit", "factions": ["industry"]},
+					{
+						"card_id": "dir_a",
+						"name": "Directive A",
+						"kind": "directive",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}},
+						"effects": [],
+					},
+					{
+						"card_id": "infra_a",
+						"name": "Infra A",
+						"kind": "infrastructure",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}},
+					},
+					{
+						"card_id": "op_a",
+						"name": "Operation A",
+						"kind": "operation",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {}},
+						"trigger": "attacked",
+						"effects": [],
+					},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "m1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m5", "kind": "unit", "factions": ["military"]},
+				],
+			},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var hand: Array = p1["zones"]["hand"]
+	assert_eq(hand.size(), 5, "all five configured cards should be in opening hand")
+	var by_kind := {}
+	for raw_id in hand:
+		var iid := int(raw_id)
+		var card: Dictionary = engine.state.card_instances[str(iid)]
+		var kind := str(card.get("kind", ""))
+		if not by_kind.has(kind):
+			by_kind[kind] = []
+		(by_kind[kind] as Array).append(iid)
+	assert_eq((by_kind.get("unit", []) as Array).size(), 2)
+	assert_eq((by_kind.get("directive", []) as Array).size(), 1)
+	assert_eq((by_kind.get("infrastructure", []) as Array).size(), 1)
+	assert_eq((by_kind.get("operation", []) as Array).size(), 1)
+	# Legal actions only offer processing for Unit cards.
+	var process_instances: Array = []
+	for raw_action in LegalActionsScript.list_legal_actions(engine):
+		if raw_action is Dictionary and str((raw_action as Dictionary).get("type", "")) == "process_card":
+			process_instances.append(int((raw_action as Dictionary).get("payload", {}).get("instance_id", -1)))
+	for iid in by_kind.get("unit", []) as Array:
+		assert_true(process_instances.has(int(iid)), "unit should be processable")
+	for kind in ["directive", "infrastructure", "operation"]:
+		for iid in by_kind.get(kind, []) as Array:
+			assert_false(process_instances.has(int(iid)), "%s must not be processable" % kind)
+	# Direct processing attempts on non-Units are rejected without mutation.
+	var hash_before = engine.state.state_hash()
+	for kind in ["directive", "infrastructure", "operation"]:
+		var bad_id := int((by_kind.get(kind, []) as Array)[0])
+		var bad = (
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "process_card",
+					"payload": {"instance_id": bad_id, "resource_faction": "industry"},
+				}
+			)
+		)
+		assert_false(bad.get("ok", true), "%s processing should be rejected" % kind)
+		assert_eq(str(bad.get("error", "")), "CARD_NOT_PROCESSABLE")
+	assert_eq(engine.state.state_hash(), hash_before, "rejected processing must not mutate state")
+	p1 = engine.state.get_player(0)
+	assert_false(bool(p1["turn"]["has_processed"]))
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1)
+	# Units can still be processed normally.
+	var unit_id := int((by_kind.get("unit", []) as Array)[0])
+	var ok = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": unit_id, "resource_faction": "industry"},
+			}
+		)
+	)
+	assert_true(ok.get("ok", false), "unit processing should succeed: %s" % str(ok))
+	assert_eq(int(engine.state.get_player(0)["resources"]["industry"]["capacity"]), 2)
 
 
 func _pass_full_turn(engine: GameEngineScript, actor: int) -> void:

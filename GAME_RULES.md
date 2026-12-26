@@ -72,13 +72,14 @@ A **mono-faction** organization has no secondary faction. A **coalition** has on
 
 A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid. Players choose which resources pay generic costs. All costs are non-negative integers.
 
-3.4 **Processing (Accepted, P-01):**
-- Once during their Development Phase, the active player may process one card from their hand. Effects may allow additional processing.
-- The card is moved face-up from hand to that player's **Processing Zone** and is public information.
-- A processed mono-faction card increases the controller's capacity in its faction by 1.
-- A processed dual-faction card increases the controller's capacity in **one** of its factions, chosen by the controller when processing. This choice is permanent for that card.
+3.4 **Processing (Accepted, P-01; amended by designer directive, P-14, 2026-12-26):**
+- Once during their Development Phase, the active player may process one **Unit** card from their hand. Effects may allow additional processing.
+- Only **Unit** cards can be processed. Infrastructure, Directive, Operation, Leader, and other card types cannot be processed or used to generate resources this way.
+- The Unit is moved face-up from hand to that player's **Processing Zone** and is public information.
+- A processed mono-faction Unit increases the controller's capacity in its faction by 1.
+- A processed dual-faction Unit increases the controller's capacity in **one** of its factions, chosen by the controller when processing. This choice is permanent for that card.
 - A processed card is not destroyed or sacrificed. It does not trigger "destroyed", "sacrificed", "dies", or "leaves the battlefield" abilities, and it cannot be returned to hand, deployed, or otherwise used as a card by ordinary means.
-- Processing is not spending a resource and does not require the card to be playable.
+- Processing is not spending a resource and does not require the Unit to be playable.
 
 3.5 Capacity has no maximum by default. Resource capacity, Processing Zone contents, and spent/available state are public.
 

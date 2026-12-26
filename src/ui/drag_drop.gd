@@ -107,8 +107,9 @@ static func card_target(instance_id: int, cards: Dictionary, human_seat: int) ->
 
 static func section_for_card(card: Dictionary) -> String:
 	var kind := str(card.get("kind", ""))
+	var zone := str(card.get("zone", ""))
 	if kind == "leader":
-		return "leader"
+		return "units" if zone == "battlefield" else "leader"
 	if kind == "infrastructure":
 		return "infrastructure"
 	if kind == "operation":
@@ -478,11 +479,11 @@ static func _card_matches_section(card: Dictionary, target: Dictionary) -> bool:
 	var card_kind := str(card.get("kind", ""))
 	match section:
 		"units":
-			return card_zone == "battlefield" and card_kind == "unit"
+			return card_zone == "battlefield" and card_kind in ["unit", "leader"]
 		"infrastructure":
 			return card_zone == "battlefield" and card_kind == "infrastructure"
 		"leader":
-			return card_kind == "leader"
+			return card_kind == "leader" and card_zone != "battlefield"
 		"operations":
 			return card_zone == "operation_zone" and card_kind == "operation"
 		_:
@@ -500,6 +501,11 @@ static func _failure_message(payload: Dictionary, target: Dictionary) -> String:
 	var card_dict: Dictionary = card if card is Dictionary else {}
 	var zone := str(card_dict.get("zone", ""))
 	var kind := str(card_dict.get("kind", ""))
+	var target_section := str(target.get("section", ""))
+	if zone == "hand" and target_section in ["resources", "resource"]:
+		if kind != "unit":
+			return "Only Unit cards can be turned into resources (processed)."
+		return "Cannot process %s right now (only Units can be processed, once per turn)." % name
 	if zone == "hand":
 		if kind == "unit":
 			message = "Drop %s on your Units section (or the Play zone)." % name

@@ -46,6 +46,7 @@ const ERROR_CODES := {
 	"CARD_NOT_IN_HAND": "CARD_NOT_IN_HAND",
 	"PROCESS_ALREADY_USED": "PROCESS_ALREADY_USED",
 	"INVALID_PROCESS_CHOICE": "INVALID_PROCESS_CHOICE",
+	"CARD_NOT_PROCESSABLE": "CARD_NOT_PROCESSABLE",
 	"MISSING_PAYLOAD": "MISSING_PAYLOAD",
 	"DECK_EMPTY": "DECK_EMPTY",
 	"INSUFFICIENT_RESOURCES": "INSUFFICIENT_RESOURCES",
@@ -655,6 +656,8 @@ func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
 			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
 		elif card.is_empty():
 			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
+		elif str(card.get("kind", "")) != "unit":
+			result = _err(ERROR_CODES.CARD_NOT_PROCESSABLE)
 		elif factions.size() == 1:
 			if chosen != "" and chosen != str(factions[0]):
 				result = _err(ERROR_CODES.INVALID_PROCESS_CHOICE)

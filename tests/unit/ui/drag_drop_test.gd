@@ -249,6 +249,20 @@ func test_drop_target_context_helpers() -> void:
 	assert_eq(UiDragDrop.section_for_card(cards["22"]), "infrastructure")
 
 
+func test_deployed_leader_belongs_to_units_section() -> void:
+	var cards := _cards()
+	var deployed: Dictionary = (cards["24"] as Dictionary).duplicate(true)
+	deployed["instance_id"] = 27
+	deployed["zone"] = "battlefield"
+	cards["27"] = deployed
+	assert_eq(UiDragDrop.section_for_card(deployed), "units", "deployed Leader is a battlefield unit")
+	var target := UiDragDrop.card_target(27, cards, 0)
+	assert_eq(target.get("section"), "units")
+	assert_eq(target.get("side"), "player")
+	assert_eq(UiDragDrop.zone_id_for_card_section(target), "player_units")
+	assert_eq(UiDragDrop.section_for_card(cards["24"]), "leader", "Leader Zone Leader stays in Leader section")
+
+
 func test_hand_card_drop_routing_for_all_card_types() -> void:
 	var cards := _cards()
 	var unit := _payload(cards, 10)

@@ -118,13 +118,17 @@ static func build_side_area(arena, prefix: String) -> HBoxContainer:
 	left_col.add_child(doctrine["panel"])
 	var mid_col := VBoxContainer.new()
 	mid_col.add_theme_constant_override("separation", 3)
-	mid_col.custom_minimum_size = Vector2(250, 0)
+	mid_col.custom_minimum_size = Vector2(172, 0)
 	mid_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	area.add_child(mid_col)
-	var resources := make_section(arena, "%s_resources" % prefix, "RESOURCES", "drop to process", 250.0, false, true)
+	var resources := make_section(
+		arena, "%s_resources" % prefix, "RESOURCES", "drop unit to process", 172.0, false, true
+	)
+	resources["panel"].custom_minimum_size = Vector2(172, 54)
+	resources["panel"].size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	(resources["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	mid_col.add_child(resources["panel"])
-	var operations := make_section(arena, "%s_operations" % prefix, "OPERATIONS", "drop to set", 250.0, true, true)
+	var operations := make_section(arena, "%s_operations" % prefix, "OPERATIONS", "drop to set", 172.0, true, true)
 	(operations["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	mid_col.add_child(operations["panel"])
 	var field_col := VBoxContainer.new()
@@ -136,7 +140,7 @@ static func build_side_area(arena, prefix: String) -> HBoxContainer:
 	field_col.add_child(units["panel"])
 	var infra := make_section(arena, "%s_infrastructure" % prefix, "INFRASTRUCTURE", "drop to build", 0.0, true, true)
 	field_col.add_child(infra["panel"])
-	var piles := make_section(arena, "%s_piles" % prefix, "ZONES", "", 168.0, false, false)
+	var piles := make_section(arena, "%s_piles" % prefix, "ZONES", "", 146.0, false, false)
 	area.add_child(piles["panel"])
 	nodes["leader"] = leader
 	nodes["doctrine"] = doctrine
