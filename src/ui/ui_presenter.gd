@@ -8,6 +8,29 @@ static func phase_name(phase: int) -> String:
 	return str(names.get(phase, str(phase)))
 
 
+static func prompt_text(engine) -> String:
+	if engine == null:
+		return ""
+	var pending: Dictionary = engine.state.pending_decision
+	if not pending.is_empty():
+		var t := str(pending.get("type", ""))
+		var step := str(pending.get("step", ""))
+		var key := "%s:%s" % [t, step]
+		var prompts := {
+			"combat:declare_attackers": "Prompt: declare attackers",
+			"combat:blocks": "Prompt: assign blockers or skip",
+			"combat:damage": "Prompt: resolve combat",
+			"operation_trigger:": "Prompt: resolve/decline triggered operation",
+		}
+		return str(prompts.get(key, "Prompt: %s %s" % [t, step]))
+	var phase := int(engine.state.phase)
+	if phase == 0:
+		return "Prompt: start match"
+	if phase == 4:
+		return "Prompt: combat"
+	return
+
+
 static func action_category(t: String) -> String:
 	var m := {
 		"start_match": "start",
@@ -120,3 +143,26 @@ static func grouped_actions(actions: Array) -> Array:
 			index_by_key[key] = groups.size()
 			groups.append({"key": key, "actions": [a]})
 	return groups
+
+
+static func game_over_text(is_draw: bool, winner_seat: int, human_seat: int, turn: int) -> Dictionary:
+	if is_draw:
+		return {"text": "GAME OVER: DRAW (turn %d)" % turn, "color": Color(0.95, 0.85, 0.45, 1)}
+	if winner_seat == human_seat:
+		return {"text": "GAME OVER: YOU WIN (turn %d)" % turn, "color": Color(0.55, 0.95, 0.65, 1)}
+	if winner_seat >= 0:
+		return {
+			"text": "GAME OVER: YOU LOSE (winner P%d, turn %d)" % [winner_seat, turn],
+			"color": Color(0.95, 0.55, 0.55, 1)
+		}
+	return {"text": "GAME OVER: WINNER TEAM (turn %d)" % turn, "color": Color(0.95, 0.85, 0.45, 1)}
+
+
+static func game_over_short(is_draw: bool, winner_seat: int, human_seat: int) -> Dictionary:
+	if is_draw:
+		return {"text": "RESULT: DRAW", "color": Color(0.95, 0.85, 0.45, 1)}
+	if winner_seat == human_seat:
+		return {"text": "RESULT: YOU WIN", "color": Color(0.55, 0.95, 0.65, 1)}
+	if winner_seat >= 0:
+		return {"text": "RESULT: YOU LOSE (P%d wins)" % winner_seat, "color": Color(0.95, 0.55, 0.55, 1)}
+	return {"text": "RESULT: WINNER TEAM", "color": Color(0.95, 0.85, 0.45, 1)}
