@@ -2,13 +2,13 @@
   {
     "schema_version": 1,
     "id": "ind_doctrine_1",
-    "name": "Forge Charter",
+    "name": "Assembly Line",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Development: pay 1 Industry to draw a card (once per turn).",
-    "flavor_text": "A mark of the charter.",
+    "rules_text": "Start with 1 additional Industry capacity.\nDevelopment: Pay 1 Industry: draw a card (once each turn).",
+    "flavor_text": "Output is a habit.",
     "persistent_effect": {
-      "description": "Gain 1 additional Industry capacity.",
+      "description": "Gain 1 additional Industry capacity at the start of the match.",
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -20,7 +20,7 @@
     },
     "activated_ability": {
       "kind": "activated",
-      "name": "Directive Draw",
+      "name": "Run the Line",
       "trigger": null,
       "condition": null,
       "cost": {
@@ -54,32 +54,31 @@
   },
   {
     "schema_version": 1,
-    "id": "mil_doctrine_1",
-    "name": "Command Charter",
+    "id": "ind_doctrine_2",
+    "name": "Industrial Consolidation",
     "generation": "gen-01",
-    "faction": "military",
-    "rules_text": "Development: pay 1 Military to draw a card (once per turn).",
-    "flavor_text": "A mark of the charter.",
+    "faction": "industry",
+    "rules_text": "Start with 5 additional life.\nDevelopment: Pay 2 generic and 1 Industry: draw a card and gain 2 life (once each turn).",
+    "flavor_text": "Build once. Build to last.",
     "persistent_effect": {
-      "description": "Gain 1 additional Military capacity.",
+      "description": "Gain 5 additional life at the start of the match.",
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "military",
-          "amount": 1,
+          "op": "gain_life",
+          "amount": 5,
           "duration": "permanent"
         }
       ]
     },
     "activated_ability": {
       "kind": "activated",
-      "name": "Directive Draw",
+      "name": "Consolidate",
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 0,
+        "generic": 2,
         "pips": {
-          "military": 1
+          "industry": 1
         }
       },
       "targets": [],
@@ -94,6 +93,232 @@
             "optional": false,
             "restrictions": []
           }
+        },
+        {
+          "op": "gain_life",
+          "amount": 2,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_doctrine_3",
+    "name": "Artificer Guilds",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Start with 1 additional Industry capacity.\nDevelopment: Pay 1 generic and 1 Industry: give a friendly unit +1/+1 permanently (once each turn).",
+    "flavor_text": "Every master leaves a mark on the work.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Industry capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "industry",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Masterwork",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "modify_stats",
+          "target": {
+            "scope": "friendly_unit",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "power": 1,
+          "toughness": 1,
+          "duration": "permanent"
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_doctrine_1",
+    "name": "Combined Arms Command",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 generic and 1 Military: deal 2 damage to an opposing unit (once each turn).",
+    "flavor_text": "One plan, many hands.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Military capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "military",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Coordinate Fire",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "deal_damage",
+          "target": {
+            "scope": "opposing_unit",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "amount": 2
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_doctrine_2",
+    "name": "Fortified Garrison",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Start with 6 additional life.\nDevelopment: Pay 1 generic and 1 Military: give a friendly unit +1/+2 until end of turn (once each turn).",
+    "flavor_text": "Walls are a promise kept.",
+    "persistent_effect": {
+      "description": "Gain 6 additional life at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 6,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Reinforce",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "modify_stats",
+          "target": {
+            "scope": "friendly_unit",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "power": 1,
+          "toughness": 2,
+          "duration": "until_end_of_turn"
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_doctrine_3",
+    "name": "Vanguard Doctrine",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: deal 1 damage to an opponent (once each turn).",
+    "flavor_text": "The first blow sets the terms.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Military capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "military",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Press the Attack",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "deal_damage_to_player",
+          "target": {
+            "scope": "any_opponent",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "amount": 1
         }
       ],
       "once_per_turn": true,
@@ -108,13 +333,13 @@
   {
     "schema_version": 1,
     "id": "com_doctrine_1",
-    "name": "Exchange Charter",
+    "name": "Open Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Development: pay 1 Commerce to draw a card (once per turn).",
-    "flavor_text": "A mark of the charter.",
+    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 Commerce: draw a card (once each turn).",
+    "flavor_text": "Trust is a visible balance.",
     "persistent_effect": {
-      "description": "Gain 1 additional Commerce capacity.",
+      "description": "Gain 1 additional Commerce capacity at the start of the match.",
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -126,7 +351,7 @@
     },
     "activated_ability": {
       "kind": "activated",
-      "name": "Directive Draw",
+      "name": "Review Accounts",
       "trigger": null,
       "condition": null,
       "cost": {
@@ -160,14 +385,113 @@
   },
   {
     "schema_version": 1,
+    "id": "com_doctrine_2",
+    "name": "Venture Capital",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 2 generic and 1 Commerce: gain 2 Commerce capacity (once each turn).",
+    "flavor_text": "Seed today, harvest tomorrow.",
+    "persistent_effect": {
+      "description": "Gain 4 additional life at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 4,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Fund Expansion",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 2,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "commerce",
+          "amount": 2
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_doctrine_3",
+    "name": "Leveraged Buyout",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: each opponent discards a card at random (once each turn).",
+    "flavor_text": "Ownership is a matter of paperwork.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Commerce capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "commerce",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Hostile Negotiation",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "discard_random",
+          "each": true,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
     "id": "gov_doctrine_1",
-    "name": "Civic Charter",
+    "name": "Civic Administration",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Development: pay 1 Government to draw a card (once per turn).",
-    "flavor_text": "A mark of the charter.",
+    "rules_text": "Start with 1 additional Government capacity.\nDevelopment: Pay 1 Government: draw a card (once each turn).",
+    "flavor_text": "The city runs on paper and patience.",
     "persistent_effect": {
-      "description": "Gain 1 additional Government capacity.",
+      "description": "Gain 1 additional Government capacity at the start of the match.",
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -179,7 +503,7 @@
     },
     "activated_ability": {
       "kind": "activated",
-      "name": "Directive Draw",
+      "name": "Process Applications",
       "trigger": null,
       "condition": null,
       "cost": {
@@ -213,14 +537,133 @@
   },
   {
     "schema_version": 1,
+    "id": "gov_doctrine_2",
+    "name": "Civil Defense",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Start with 6 additional life.\nDevelopment: Pay 1 generic and 1 Government: give a friendly unit +0/+3 until end of turn (once each turn).",
+    "flavor_text": "A prepared ward does not fall.",
+    "persistent_effect": {
+      "description": "Gain 6 additional life at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 6,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Fortify",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "modify_stats",
+          "target": {
+            "scope": "friendly_unit",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "power": 0,
+          "toughness": 3,
+          "duration": "until_end_of_turn"
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_doctrine_3",
+    "name": "Taxation Charter",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Start with 1 additional Government capacity.\nDevelopment: Pay 1 generic and 1 Government: deal 1 damage to each opponent and gain 1 life (once each turn).",
+    "flavor_text": "Every coin in the city owes a share.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Government capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "government",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Levy Taxes",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "deal_damage_to_player",
+          "each": true,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "amount": 1
+        },
+        {
+          "op": "gain_life",
+          "amount": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
     "id": "und_doctrine_1",
-    "name": "Shadow Charter",
+    "name": "Black Market",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Development: pay 1 Underworld to draw a card (once per turn).",
-    "flavor_text": "A mark of the charter.",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 Underworld: draw a card and lose 1 life (once each turn).",
+    "flavor_text": "Anything can be bought where the lamps are broken.",
     "persistent_effect": {
-      "description": "Gain 1 additional Underworld capacity.",
+      "description": "Gain 1 additional Underworld capacity at the start of the match.",
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -232,7 +675,7 @@
     },
     "activated_ability": {
       "kind": "activated",
-      "name": "Directive Draw",
+      "name": "Fence Goods",
       "trigger": null,
       "condition": null,
       "cost": {
@@ -253,6 +696,117 @@
             "optional": false,
             "restrictions": []
           }
+        },
+        {
+          "op": "lose_life",
+          "amount": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_doctrine_2",
+    "name": "Assassin's Guild",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: deal 2 damage to an opponent (once each turn).",
+    "flavor_text": "A quiet contract, promptly honoured.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Underworld capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "underworld",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Take the Contract",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "deal_damage_to_player",
+          "target": {
+            "scope": "any_opponent",
+            "min": 1,
+            "max": 1,
+            "optional": false,
+            "restrictions": []
+          },
+          "amount": 2
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_doctrine_3",
+    "name": "Smuggler's Routes",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: gain 1 Underworld capacity (once each turn).",
+    "flavor_text": "Every wall has a door that nobody drew.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Underworld capacity at the start of the match.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "underworld",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Open a New Route",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "underworld",
+          "amount": 1
         }
       ],
       "once_per_turn": true,

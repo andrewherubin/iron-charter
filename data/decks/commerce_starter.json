@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "name": "Exchange Starter",
+  "name": "Ledger Starter",
   "generation": "gen-01",
   "primary_faction": "commerce",
   "secondary_faction": null,
@@ -40,10 +40,6 @@
       "count": 3
     },
     {
-      "card": "com_card_09",
-      "count": 3
-    },
-    {
       "card": "com_card_10",
       "count": 3
     },
@@ -61,12 +57,17 @@
     },
     {
       "card": "com_card_14",
-      "count": 1
+      "count": 2
+    },
+    {
+      "card": "com_card_15",
+      "count": 2
     }
   ],
   "tags": [
     "starter",
     "commerce",
-    "gen01"
+    "gen01",
+    "alpha"
   ]
 }

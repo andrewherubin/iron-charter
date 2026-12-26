@@ -24,10 +24,6 @@
       "count": 3
     },
     {
-      "card": "ind_card_05",
-      "count": 3
-    },
-    {
       "card": "ind_card_06",
       "count": 3
     },
@@ -61,12 +57,17 @@
     },
     {
       "card": "ind_card_14",
-      "count": 1
+      "count": 2
+    },
+    {
+      "card": "ind_card_15",
+      "count": 2
     }
   ],
   "tags": [
     "starter",
     "industry",
-    "gen01"
+    "gen01",
+    "alpha"
   ]
 }

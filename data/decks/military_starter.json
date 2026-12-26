@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "name": "Command Starter",
+  "name": "Vanguard Starter",
   "generation": "gen-01",
   "primary_faction": "military",
   "secondary_faction": null,
@@ -25,10 +25,6 @@
     },
     {
       "card": "mil_card_05",
-      "count": 3
-    },
-    {
-      "card": "mil_card_06",
       "count": 3
     },
     {
@@ -61,12 +57,17 @@
     },
     {
       "card": "mil_card_14",
-      "count": 1
+      "count": 2
+    },
+    {
+      "card": "mil_card_15",
+      "count": 2
     }
   ],
   "tags": [
     "starter",
     "military",
-    "gen01"
+    "gen01",
+    "alpha"
   ]
 }
