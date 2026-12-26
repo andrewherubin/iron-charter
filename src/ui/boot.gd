@@ -18,9 +18,11 @@ var _status: Label
 var _log: RichTextLabel
 var _actions_box: VBoxContainer
 var _state_box: VBoxContainer
+var _detail_label: RichTextLabel
 var _p1_option: OptionButton
 var _p2_option: OptionButton
 var _seed_edit: LineEdit
+var _selected_instance_id := -1
 var _factions := ["industry", "military", "commerce", "government", "underworld"]
 
 
@@ -82,19 +84,33 @@ func _build_ui() -> void:
 	body.add_theme_constant_override("separation", 12)
 	main.add_child(body)
 
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.size_flags_stretch_ratio = 1.4
+	left.add_theme_constant_override("separation", 8)
+	body.add_child(left)
+
 	var state_scroll := ScrollContainer.new()
 	state_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	state_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	state_scroll.size_flags_stretch_ratio = 1.2
 	_state_box = VBoxContainer.new()
 	_state_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_state_box.size_flags_stretch_ratio = 1.1
 	_state_box.add_theme_constant_override("separation", 6)
 	state_scroll.add_child(_state_box)
-	body.add_child(_mk_panel("Match State", state_scroll))
+	left.add_child(_mk_panel("Board / Match State", state_scroll))
+
+	_detail_label = RichTextLabel.new()
+	_detail_label.bbcode_enabled = false
+	_detail_label.fit_content = true
+	_detail_label.custom_minimum_size = Vector2(0, 90)
+	_detail_label.size_flags_vertical = Control.SIZE_FILL
+	_detail_label.add_theme_color_override("default_color", Color(0.82, 0.83, 0.86, 1))
+	left.add_child(_mk_panel("Card Detail", _detail_label))
 
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mid.size_flags_stretch_ratio = 1.2
+	mid.size_flags_stretch_ratio = 1.0
 	mid.add_theme_constant_override("separation", 6)
 	body.add_child(_mk_panel("Log", mid))
 	_log = RichTextLabel.new()
@@ -109,10 +125,10 @@ func _build_ui() -> void:
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_actions_box = VBoxContainer.new()
 	_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_actions_box.size_flags_stretch_ratio = 1.0
 	_actions_box.add_theme_constant_override("separation", 4)
 	scroll.add_child(_actions_box)
 	var action_panel := _mk_panel("Legal Actions (You)", scroll)
+	action_panel.size_flags_stretch_ratio = 1.0
 	body.add_child(action_panel)
 
 
@@ -185,6 +201,7 @@ func _new_match() -> void:
 	_picker = RngScript.new(seed ^ 0xA5A5A5A5)
 	_actions_taken = 0
 	_busy = false
+	_selected_instance_id = -1
 	_log.clear()
 	_log_append("New match: %s vs %s (seed %d)" % [p1, p2, seed])
 	_refresh_ui()
@@ -224,45 +241,13 @@ func _render_state() -> void:
 		c.queue_free()
 	if _engine == null:
 		return
-	for p in _engine.state.players:
-		var seat := int(p.get("seat", -1))
-		var zones: Dictionary = p.get("zones", {})
-		var hdr := Label.new()
-		hdr.text = (
-			"P%d %s (%s)  Life:%d"
-			% [seat, str(p.get("name", "")), str(p.get("primary_faction", "")), int(p.get("life", 0))]
-		)
-		hdr.add_theme_color_override("font_color", Color(0.9, 0.9, 0.92, 1))
-		_state_box.add_child(hdr)
-		var stats := Label.new()
-		stats.text = (
-			"  hand:%d  bf:%d  deck:%d  discard:%d  ops:%d  proc:%d"
-			% [
-				(zones.get("hand", []) as Array).size(),
-				(zones.get("battlefield", []) as Array).size(),
-				(zones.get("deck", []) as Array).size(),
-				(zones.get("discard_pile", []) as Array).size(),
-				(zones.get("operation_zone", []) as Array).size(),
-				(zones.get("processing_zone", []) as Array).size(),
-			]
-		)
-		stats.add_theme_color_override("font_color", Color(0.72, 0.75, 0.8, 1))
-		_state_box.add_child(stats)
-		var res := Label.new()
-		res.text = "  Res: " + _resource_summary(p)
-		res.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		res.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55, 1))
-		_state_box.add_child(res)
-		var bf := Label.new()
-		bf.text = "  BF: " + _zone_summary(zones.get("battlefield", []))
-		bf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		bf.add_theme_color_override("font_color", Color(0.68, 0.78, 0.72, 1))
-		_state_box.add_child(bf)
-		var hand := Label.new()
-		hand.text = ("  Hand: " + (_zone_summary(zones.get("hand", [])) if seat == _human_seat else "(hidden)"))
-		hand.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		hand.add_theme_color_override("font_color", Color(0.72, 0.74, 0.82, 1))
-		_state_box.add_child(hand)
+	# Show opponent then player for board feel.
+	var seats := [_human_seat ^ 1, _human_seat]
+	for seat in seats:
+		if seat < 0 or seat >= _engine.state.players.size():
+			continue
+		var p: Dictionary = _engine.state.get_player(seat)
+		_render_player_board(p)
 	var pending: Dictionary = _engine.state.pending_decision
 	if not pending.is_empty():
 		var pd := Label.new()
@@ -270,6 +255,134 @@ func _render_state() -> void:
 		pd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		pd.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45, 1))
 		_state_box.add_child(pd)
+	_update_detail()
+
+
+func _render_player_board(p: Dictionary) -> void:
+	var seat := int(p.get("seat", -1))
+	var zones: Dictionary = p.get("zones", {})
+	var hdr := Label.new()
+	hdr.text = (
+		"P%d %s (%s)  Life:%d"
+		% [seat, str(p.get("name", "")), str(p.get("primary_faction", "")), int(p.get("life", 0))]
+	)
+	hdr.add_theme_color_override(
+		"font_color", Color(0.95, 0.9, 0.7, 1) if seat == _human_seat else Color(0.85, 0.85, 0.9, 1)
+	)
+	_state_box.add_child(hdr)
+	var stats := Label.new()
+	stats.text = (
+		"Res: %s | deck:%d discard:%d ops:%d proc:%d"
+		% [
+			_resource_summary(p),
+			(zones.get("deck", []) as Array).size(),
+			(zones.get("discard_pile", []) as Array).size(),
+			(zones.get("operation_zone", []) as Array).size(),
+			(zones.get("processing_zone", []) as Array).size(),
+		]
+	)
+	stats.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stats.add_theme_color_override("font_color", Color(0.72, 0.75, 0.8, 1))
+	_state_box.add_child(stats)
+	_state_box.add_child(_mk_zone_row("Battlefield", zones.get("battlefield", []), true))
+	var show_hand := seat == _human_seat
+	_state_box.add_child(_mk_zone_row("Hand", zones.get("hand", []), show_hand))
+	var sep := HSeparator.new()
+	_state_box.add_child(sep)
+
+
+func _mk_zone_row(label: String, ids: Array, reveal: bool) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 2)
+	var lbl := Label.new()
+	lbl.text = label + ":"
+	lbl.add_theme_color_override("font_color", Color(0.75, 0.77, 0.8, 1))
+	box.add_child(lbl)
+	if ids.is_empty():
+		var empty := Label.new()
+		empty.text = "  (empty)"
+		empty.add_theme_color_override("font_color", Color(0.55, 0.57, 0.6, 1))
+		box.add_child(empty)
+		return box
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	box.add_child(flow)
+	for iid in ids:
+		if reveal:
+			flow.add_child(_mk_card_button(int(iid)))
+		else:
+			var hidden := Label.new()
+			hidden.text = "[Hidden card]"
+			hidden.add_theme_color_override("font_color", Color(0.55, 0.57, 0.6, 1))
+			flow.add_child(hidden)
+	return box
+
+
+func _mk_card_button(instance_id: int) -> Button:
+	var card: Dictionary = _engine.state.card_instances.get(str(instance_id), {})
+	var btn := Button.new()
+	var cname := str(card.get("name", str(card.get("card_id", "#" + str(instance_id)))))
+	var kind := str(card.get("kind", ""))
+	var power := str(card.get("power", ""))
+	var tough := str(card.get("toughness", ""))
+	var stats := ""
+	if kind == "unit" or kind == "leader":
+		stats = " %s/%s" % [power, tough]
+	var markers := ""
+	if bool(card.get("summoning_sick", false)):
+		markers += " SS"
+	if bool(card.get("committed", false)):
+		markers += " T"
+	if int(card.get("damage", 0)) > 0:
+		markers += " dmg:%d" % int(card.get("damage", 0))
+	btn.text = "%s\n[%s%s]%s" % [cname, kind, stats, markers]
+	btn.custom_minimum_size = Vector2(140, 52)
+	btn.tooltip_text = cname
+	btn.pressed.connect(_on_card_selected.bind(instance_id))
+	return btn
+
+
+func _on_card_selected(instance_id: int) -> void:
+	_selected_instance_id = instance_id
+	_update_detail()
+
+
+func _update_detail() -> void:
+	if _detail_label == null:
+		return
+	if _engine == null or _selected_instance_id < 0:
+		_detail_label.text = "Click a card to inspect it."
+		return
+	var card: Dictionary = _engine.state.card_instances.get(str(_selected_instance_id), {})
+	if card.is_empty():
+		_detail_label.text = "No card selected."
+		return
+	var lines: Array[String] = []
+	lines.append(str(card.get("name", "")))
+	lines.append("Type: %s  Factions: %s" % [str(card.get("kind", "")), str(card.get("factions", []))])
+	lines.append("Cost: %s" % _cost_summary(card.get("cost", {})))
+	if str(card.get("kind", "")) in ["unit", "leader"]:
+		lines.append(
+			(
+				"P/T: %s/%s  Damage: %d"
+				% [str(card.get("power", "")), str(card.get("toughness", "")), int(card.get("damage", 0))]
+			)
+		)
+	lines.append(
+		(
+			"Zone: %s  Ready:%s  Committed:%s  SS:%s"
+			% [
+				str(card.get("zone", "")),
+				str(card.get("ready", false)),
+				str(card.get("committed", false)),
+				str(card.get("summoning_sick", false))
+			]
+		)
+	)
+	lines.append("ID: %s  Card: %s" % [str(card.get("instance_id", "")), str(card.get("card_id", ""))])
+	_detail_label.text = "\n".join(lines)
 
 
 func _resource_summary(player: Dictionary) -> String:
