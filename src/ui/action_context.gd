@@ -143,6 +143,53 @@ static func signature_set(actions: Array) -> Dictionary:
 	return out
 
 
+## Actions where the clicked card is the source (play/process/activate/attack/block),
+## excluding actions that merely target that card. Used for click-to-act popups.
+static func source_actions_for_card(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Array:
+	if instance_id < 0:
+		return []
+	var out: Array = []
+	var card: Dictionary = cards.get(str(instance_id), {}) if cards is Dictionary else {}
+	var is_leader_card := str(card.get("kind", "")) == "leader" or str(card.get("zone", "")) == "leader_zone"
+	for action in legal:
+		if not (action is Dictionary):
+			continue
+		var a: Dictionary = action
+		var action_type := str(a.get("type", ""))
+		var raw_payload = a.get("payload", {})
+		var payload: Dictionary = raw_payload if raw_payload is Dictionary else {}
+		if action_type == "deploy_leader" and is_leader_card:
+			var leader_iid := _leader_instance_id(view, int(a.get("actor", -1)))
+			if leader_iid == instance_id or leader_iid < 0:
+				out.append(a)
+			continue
+		if action_type in PLAY_CARD_TYPES and int(payload.get("instance_id", -999999)) == instance_id:
+			out.append(a)
+			continue
+		if action_type in ["resolve_operation", "resolve_trigger"]:
+			if (
+				int(payload.get("instance_id", -999999)) == instance_id
+				or int(payload.get("operation_instance_id", -999999)) == instance_id
+			):
+				out.append(a)
+			continue
+		if action_type == "declare_attackers":
+			var attackers = payload.get("attackers", [])
+			if attackers is Array and (attackers as Array).size() == 1 and (attackers as Array)[0] is Dictionary:
+				var entry: Dictionary = (attackers as Array)[0]
+				if int(entry.get("instance_id", -1)) == instance_id:
+					out.append(a)
+			continue
+		if action_type == "assign_blockers":
+			var assignments = payload.get("assignments", [])
+			if assignments is Array and (assignments as Array).size() == 1 and (assignments as Array)[0] is Dictionary:
+				var assignment: Dictionary = (assignments as Array)[0]
+				if int(assignment.get("blocker_instance_id", -1)) == instance_id:
+					out.append(a)
+			continue
+	return out
+
+
 static func actions_for_card(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Array:
 	var out: Array = []
 	if instance_id < 0:

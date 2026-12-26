@@ -14,11 +14,11 @@ const UiActionView = preload("res://src/ui/action_view.gd")
 const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiController = preload("res://src/ui/controller.gd")
 const UiSetupScreenScript = preload("res://src/ui/setup_screen.gd")
-const UiActionPanelScript = preload("res://src/ui/action_panel.gd")
 const UiArenaViewScript = preload("res://src/ui/arena_view.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
 
 const AI_STEP_DELAY := 0.38
+const MAX_LOG_LINES := 400
 
 var _engine
 var _picker
@@ -39,10 +39,17 @@ var _setup_open := true
 
 var _content_holder: Control
 var _arena
-var _action_panel
 var _setup_screen
 var _update_panel
 var _setup_button: Button
+var _actions_button: Button
+var _log_button: Button
+var _modal_layer: Control
+var _modal_title: Label
+var _modal_close: Button
+var _modal_body: VBoxContainer
+var _modal_kind: String = ""
+var _log_lines: Array[String] = []
 
 
 func _ready() -> void:
@@ -75,21 +82,24 @@ func _build_ui() -> void:
 	_content_holder.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_content_holder.clip_contents = true
 	root.add_child(_content_holder)
-	var match_view := HBoxContainer.new()
-	match_view.set_anchors_preset(Control.PRESET_FULL_RECT)
-	match_view.add_theme_constant_override("separation", 8)
-	_content_holder.add_child(match_view)
 	_arena = UiArenaViewScript.new()
-	match_view.add_child(_arena)
-	_action_panel = UiActionPanelScript.new()
-	match_view.add_child(_action_panel)
+	_arena.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_content_holder.add_child(_arena)
 	_setup_screen = UiSetupScreenScript.new()
 	_setup_screen.z_index = 10
 	_content_holder.add_child(_setup_screen)
+	_build_modal_layer()
 	_arena.card_clicked.connect(_on_card_clicked)
-	_arena.doctrine_clicked.connect(_on_doctrine_selected)
+	_arena.doctrine_clicked.connect(_on_doctrine_clicked)
 	_arena.new_match_requested.connect(_on_new_match_requested)
 	_arena.setup_requested.connect(func(): _open_setup())
+	_arena.action_dropped.connect(_on_dropped_action)
+	_arena.drop_message.connect(_on_drop_message)
+	_arena.submit_attacks_requested.connect(_submit_declared_attackers)
+	_arena.submit_blocks_requested.connect(_submit_declared_blocks)
+	_arena.clear_combat_selection_requested.connect(_clear_combat_selection)
+	_arena.attack_stage_requested.connect(_on_attack_stage_requested)
+	_arena.block_stage_requested.connect(_on_block_stage_requested)
 	_setup_screen.start_requested.connect(_on_setup_start_requested)
 	_setup_screen.cancel_requested.connect(_on_setup_cancel_requested)
 
@@ -98,7 +108,7 @@ func _build_top_bar() -> PanelContainer:
 	var bar := UiTheme.panel("TopBar")
 	bar.custom_minimum_size = Vector2(0, 46)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
+	row.add_theme_constant_override("separation", 8)
 	bar.add_child(row)
 	var icon_rect := TextureRect.new()
 	icon_rect.custom_minimum_size = Vector2(30, 30)
@@ -119,6 +129,14 @@ func _build_top_bar() -> PanelContainer:
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
+	_actions_button = UiTheme.button("Actions", "GhostButton")
+	_actions_button.tooltip_text = "Open the full legal-action list (fallback for click/drag options)"
+	_actions_button.pressed.connect(_open_actions_modal)
+	row.add_child(_actions_button)
+	_log_button = UiTheme.button("Log", "GhostButton")
+	_log_button.tooltip_text = "Open the match log"
+	_log_button.pressed.connect(_open_log_modal)
+	row.add_child(_log_button)
 	_update_panel = UiUpdatePanelScript.new()
 	row.add_child(_update_panel)
 	_setup_button = UiTheme.button("Match Setup", "SecondaryButton")
@@ -126,6 +144,52 @@ func _build_top_bar() -> PanelContainer:
 	_setup_button.pressed.connect(func(): _open_setup())
 	row.add_child(_setup_button)
 	return bar
+
+
+func _build_modal_layer() -> void:
+	_modal_layer = Control.new()
+	_modal_layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_modal_layer.z_index = 80
+	_modal_layer.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal_layer.visible = false
+	add_child(_modal_layer)
+	var dim := ColorRect.new()
+	dim.color = Color(0.015, 0.02, 0.03, 0.62)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	_modal_layer.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_modal_layer.add_child(center)
+	var panel := UiTheme.panel("GameOverPanel")
+	panel.custom_minimum_size = Vector2(580, 0)
+	panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	center.add_child(panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 8)
+	panel.add_child(column)
+	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 8)
+	column.add_child(header)
+	_modal_title = UiTheme.label("ACTIONS", 18, UiTheme.AMBER_BRIGHT)
+	_modal_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	header.add_child(_modal_title)
+	_modal_close = UiTheme.button("Close", "GhostButton")
+	_modal_close.pressed.connect(_on_modal_close_pressed)
+	header.add_child(_modal_close)
+	column.add_child(UiTheme.divider())
+	var scroll := ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(548, 300)
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	column.add_child(scroll)
+	_modal_body = VBoxContainer.new()
+	_modal_body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_modal_body.add_theme_constant_override("separation", 5)
+	scroll.add_child(_modal_body)
 
 
 func _init_content() -> void:
@@ -139,6 +203,7 @@ func _init_content() -> void:
 func _open_setup(keep_error: bool = false) -> void:
 	if _setup_screen == null:
 		return
+	_close_modal()
 	_setup_open = true
 	_setup_button.disabled = true
 	_setup_screen.open_setup(_engine != null, keep_error)
@@ -197,10 +262,11 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	_setup_open = false
 	_setup_screen.close_setup()
 	_setup_button.disabled = false
+	_close_modal()
 	_arena.reset_for_new_match()
-	_action_panel.clear_log()
-	_action_panel.append_log(
-		"New match: %s (You) vs %s (CPU) — seed %d" % [p1_faction.capitalize(), p2_faction.capitalize(), seed_value]
+	_log_lines.clear()
+	_append_log(
+		"New match: %s (You) vs %s (CPU) - seed %d" % [p1_faction.capitalize(), p2_faction.capitalize(), seed_value]
 	)
 	_refresh_ui()
 	var start_action := {"actor": int(_engine.state.active_seat), "type": "start_match", "payload": {}}
@@ -230,83 +296,267 @@ func _human_legal_actions() -> Array:
 
 
 func _render_actions() -> void:
-	if _action_panel == null:
+	if _arena == null:
 		return
 	var human_legal := _human_legal_actions()
-	if _arena != null:
-		_arena.update_view(
-			_view,
-			_view_cards,
-			_content,
-			_human_seat,
-			_selected_instance_id,
-			_selected_doctrine_seat,
-			human_legal,
-			_attack_selection,
-			_block_selection
-		)
-	_action_panel.render_actions(self, human_legal)
+	_arena.update_view(
+		_view,
+		_view_cards,
+		_content,
+		_human_seat,
+		_selected_instance_id,
+		_selected_doctrine_seat,
+		human_legal,
+		_attack_selection,
+		_block_selection
+	)
+	_sync_decision_modal(human_legal)
+
+
+func _append_log(text: String) -> void:
+	if text == "":
+		return
+	_log_lines.append(text)
+	if _log_lines.size() > MAX_LOG_LINES:
+		_log_lines.pop_front()
+	if _modal_kind == "log":
+		_populate_log_modal()
 
 
 func _on_card_clicked(instance_id: int) -> void:
-	if _engine == null or _setup_open:
+	if _engine == null or _setup_open or _busy or bool(_view.get("game_over", false)):
+		return
+	if UiActionView.deciding_seat_for_view(_view) != _human_seat:
 		return
 	var raw_card = _view_cards.get(str(instance_id), null)
 	if not (raw_card is Dictionary):
 		return
-	var card: Dictionary = raw_card
-	var zone := str(card.get("zone", ""))
-	if (
-		zone == "hand"
-		and not _busy
-		and not bool(_view.get("game_over", false))
-		and UiActionView.deciding_seat_for_view(_view) == _human_seat
-	):
-		var direct := UiActionContext.direct_card_action(_human_legal_actions(), _view, _view_cards, instance_id)
-		if not direct.is_empty() and UiActionContext.PLAY_CARD_TYPES.has(str(direct.get("type", ""))):
-			_submit_action(direct)
-			return
-	_on_card_selected(instance_id)
-
-
-func _on_card_selected(instance_id: int) -> void:
+	var actions := UiActionContext.source_actions_for_card(_human_legal_actions(), _view, _view_cards, instance_id)
+	if actions.is_empty():
+		return
 	_selected_instance_id = instance_id
 	_selected_doctrine_seat = -1
-	_render_actions()
+	_open_card_actions_menu(instance_id, actions)
 
 
-func _on_doctrine_selected(seat: int) -> void:
-	if _engine == null or _setup_open:
+func _on_doctrine_clicked(seat: int) -> void:
+	if _engine == null or _setup_open or _busy or bool(_view.get("game_over", false)):
+		return
+	if UiActionView.deciding_seat_for_view(_view) != _human_seat:
+		return
+	var actions := UiActionContext.actions_for_doctrine(_human_legal_actions(), seat)
+	if actions.is_empty():
 		return
 	_selected_instance_id = -1
 	_selected_doctrine_seat = seat
+	_open_doctrine_actions_menu(seat, actions)
+
+
+func _open_card_actions_menu(instance_id: int, actions: Array) -> void:
+	var card: Dictionary = _view_cards.get(str(instance_id), {})
+	var title := "CARD ACTIONS - %s" % str(card.get("name", "#%d" % instance_id))
+	_open_modal("card_menu", title, true)
+	_modal_body.add_child(
+		UiTheme.wrap_label(
+			UiBoardView.detail_text(_view, _view_cards, _content, instance_id, -1), 11, UiTheme.TEXT_MUTED
+		)
+	)
+	_modal_body.add_child(UiTheme.divider())
+	_add_action_buttons(actions, _view)
+
+
+func _open_doctrine_actions_menu(seat: int, actions: Array) -> void:
+	var player := _find_player(_view, seat)
+	var raw_doctrine = player.get("doctrine", {})
+	var doctrine_id := str((raw_doctrine as Dictionary).get("id", "")) if raw_doctrine is Dictionary else ""
+	var def: Dictionary = _content.get("doctrines_by_id", {}).get(doctrine_id, {})
+	_open_modal("doctrine_menu", "DOCTRINE ACTIONS - %s" % str(def.get("name", doctrine_id)), true)
+	_modal_body.add_child(
+		UiTheme.wrap_label(UiBoardView.detail_text(_view, _view_cards, _content, -1, seat), 11, UiTheme.TEXT_MUTED)
+	)
+	_modal_body.add_child(UiTheme.divider())
+	_add_action_buttons(actions, _view)
+
+
+func _add_action_buttons(actions: Array, view_for_labels: Dictionary) -> void:
+	var shown := 0
+	for raw_action in actions:
+		if not (raw_action is Dictionary):
+			continue
+		var action: Dictionary = raw_action
+		var label_text := UiActionContext.friendly_label(action, _view_cards, _content, view_for_labels)
+		var variation := "ActionButton"
+		if str(action.get("type", "")) == "concede":
+			variation = "DangerButton"
+		elif shown == 0:
+			variation = "PrimaryButton"
+		var button := UiTheme.button(label_text, variation)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(_on_modal_action_pressed.bind(action))
+		_modal_body.add_child(button)
+		shown += 1
+	if shown == 0:
+		_modal_body.add_child(UiTheme.wrap_label("No legal actions right now.", 12, UiTheme.TEXT_DIM))
+
+
+func _sync_decision_modal(human_legal: Array) -> void:
+	var required := false
+	if _engine != null and not _setup_open and not bool(_view.get("game_over", false)):
+		var pending := _pending()
+		var pending_type := str(pending.get("type", ""))
+		if (
+			pending_type in ["operation_trigger", "ability_trigger"]
+			and UiActionView.deciding_seat_for_view(_view) == _human_seat
+		):
+			var choices: Array = []
+			for action in human_legal:
+				if (
+					action is Dictionary
+					and (
+						str((action as Dictionary).get("type", ""))
+						in ["resolve_operation", "resolve_trigger", "decline_operation"]
+					)
+				):
+					choices.append(action)
+			if not choices.is_empty():
+				_show_decision_modal(pending, choices)
+				required = true
+	if not required and _modal_kind == "decision":
+		_close_modal()
+
+
+func _show_decision_modal(pending: Dictionary, choices: Array) -> void:
+	_open_modal("decision", "DECISION REQUIRED", false)
+	var prompt := UiPresenter.pending_prompt(pending).replace("Prompt: ", "").capitalize()
+	_modal_body.add_child(UiTheme.wrap_label(prompt, 15, UiTheme.AMBER_BRIGHT))
+	var lines := UiBoardView.pending_lines(pending, _view, _human_seat)
+	if not lines.is_empty():
+		_modal_body.add_child(UiTheme.wrap_label("\n".join(lines), 12, Color(0.95, 0.88, 0.76, 1)))
+	_modal_body.add_child(UiTheme.divider())
+	_add_action_buttons(choices, _view)
+
+
+func _open_actions_modal() -> void:
+	var legal := _human_legal_actions()
+	_open_modal("actions", "ALL LEGAL ACTIONS", true)
+	if legal.is_empty():
+		_modal_body.add_child(UiTheme.wrap_label("No legal actions right now.", 12, UiTheme.TEXT_DIM))
+		return
+	_modal_body.add_child(
+		UiTheme.wrap_label(
+			(
+				"Fallback list of every action the engine reports as legal for you. "
+				+ "Most turns work by dragging or clicking cards, or with the center-bar prompt button."
+			),
+			11,
+			UiTheme.TEXT_DIM
+		)
+	)
+	var groups := {}
+	for category in UiPresenter.ACTION_CATEGORY_ORDER:
+		groups[category] = []
+	for raw_action in legal:
+		if raw_action is Dictionary:
+			var category := UiPresenter.action_category(str((raw_action as Dictionary).get("type", "")))
+			if not groups.has(category):
+				groups[category] = []
+			(groups[category] as Array).append(raw_action)
+	for category in UiPresenter.ACTION_CATEGORY_ORDER:
+		var items: Array = groups.get(category, [])
+		if items.is_empty():
+			continue
+		_modal_body.add_child(UiTheme.label(UiPresenter.category_title(category).to_upper(), 11, UiTheme.AMBER))
+		_add_action_buttons(items, _view)
+
+
+func _open_log_modal() -> void:
+	_open_modal("log", "MATCH LOG", true)
+	_populate_log_modal()
+
+
+func _populate_log_modal() -> void:
+	if _modal_kind != "log" or _modal_body == null:
+		return
+	_clear_children(_modal_body)
+	var text_area := RichTextLabel.new()
+	text_area.bbcode_enabled = false
+	text_area.custom_minimum_size = Vector2(540, 280)
+	text_area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_area.add_theme_font_size_override("normal_font_size", 12)
+	text_area.add_theme_color_override("default_color", UiTheme.TEXT)
+	text_area.text = "\n".join(_log_lines) if not _log_lines.is_empty() else "(no log entries yet)"
+	_modal_body.add_child(text_area)
+
+
+func _open_modal(kind: String, title: String, closable: bool) -> void:
+	_modal_kind = kind
+	_modal_title.text = title
+	_modal_close.visible = closable
+	_clear_children(_modal_body)
+	_modal_layer.visible = true
+
+
+func _close_modal() -> void:
+	if _modal_layer == null:
+		return
+	_modal_layer.visible = false
+	_modal_kind = ""
+	_clear_children(_modal_body)
+
+
+func _on_modal_close_pressed() -> void:
+	if _modal_kind != "decision":
+		_close_modal()
+
+
+func _on_modal_action_pressed(action: Dictionary) -> void:
+	var was_decision := _modal_kind == "decision"
+	_close_modal()
+	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
+		return
+	if int(action.get("actor", -1)) != _human_seat:
+		return
+	if was_decision:
+		_append_log("Decision: %s" % _action_log_label(action))
+	_submit_action(action)
+
+
+func _on_dropped_action(action: Dictionary) -> void:
+	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
+		return
+	if action.is_empty() or int(action.get("actor", -1)) != _human_seat:
+		return
+	_submit_action(action)
+
+
+func _on_drop_message(text: String) -> void:
+	if text != "":
+		_append_log("Drop: " + text)
+
+
+func _on_attack_stage_requested(instance_id: int, target_seat: int) -> void:
+	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
+		return
+	if instance_id < 0 or target_seat < 0:
+		return
+	_attack_selection[str(instance_id)] = target_seat
 	_render_actions()
 
 
-func _clear_selection() -> void:
-	_selected_instance_id = -1
-	_selected_doctrine_seat = -1
+func _on_block_stage_requested(blocker_id: int, attacker_id: int) -> void:
+	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
+		return
+	if blocker_id < 0 or attacker_id < 0:
+		return
+	_block_selection[str(blocker_id)] = attacker_id
 	_render_actions()
 
 
-func _on_attack_toggle(pressed: bool, instance_id: int) -> void:
-	var key := str(instance_id)
-	if pressed:
-		if not _attack_selection.has(key):
-			var declares := UiCombatUI.legal_declare_attack_actions(_human_legal_actions())
-			var target := UiCombatUI.first_target_for_attacker(declares, instance_id)
-			if target >= 0:
-				_attack_selection[key] = target
-	else:
-		_attack_selection.erase(key)
+func _clear_combat_selection() -> void:
+	_attack_selection = {}
+	_block_selection = {}
 	_render_actions()
-
-
-func _on_attack_target_selected(index: int, instance_id: int, _opt: OptionButton) -> void:
-	var key := str(instance_id)
-	if _attack_selection.has(key):
-		_attack_selection[key] = int(_opt.get_item_id(index))
-		_render_actions()
 
 
 func _submit_declared_attackers() -> void:
@@ -320,31 +570,6 @@ func _submit_declared_attackers() -> void:
 	_submit_action({"actor": _human_seat, "type": "declare_attackers", "payload": {"attackers": attackers}})
 
 
-func _clear_attack_selection() -> void:
-	_attack_selection = {}
-	_render_actions()
-
-
-func _on_block_toggle(pressed: bool, blocker_id: int) -> void:
-	var key := str(blocker_id)
-	if pressed:
-		if not _block_selection.has(key):
-			var blocks := UiCombatUI.legal_assign_block_actions(_human_legal_actions())
-			var target := UiCombatUI.first_attacker_for_blocker(blocks, blocker_id)
-			if target >= 0:
-				_block_selection[key] = target
-	else:
-		_block_selection.erase(key)
-	_render_actions()
-
-
-func _on_block_target_selected(index: int, blocker_id: int, _opt: OptionButton) -> void:
-	var key := str(blocker_id)
-	if _block_selection.has(key):
-		_block_selection[key] = int(_opt.get_item_id(index))
-		_render_actions()
-
-
 func _submit_declared_blocks() -> void:
 	if _engine == null or _block_selection.is_empty():
 		return
@@ -354,19 +579,6 @@ func _submit_declared_blocks() -> void:
 	for key in keys:
 		assignments.append({"blocker_instance_id": int(str(key)), "attacker_instance_id": int(_block_selection[key])})
 	_submit_action({"actor": _human_seat, "type": "assign_blockers", "payload": {"assignments": assignments}})
-
-
-func _clear_block_selection() -> void:
-	_block_selection = {}
-	_render_actions()
-
-
-func _on_action_pressed(action: Dictionary) -> void:
-	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
-		return
-	if int(action.get("actor", -1)) != _human_seat:
-		return
-	_submit_action(action)
 
 
 func _action_log_label(action: Dictionary) -> String:
@@ -386,7 +598,7 @@ func _submit_action(action: Dictionary) -> void:
 	var label := _action_log_label(a)
 	var res: Dictionary = _engine.submit_action(a)
 	if not bool(res.get("ok", false)):
-		_action_panel.append_log("Rejected: %s (%s)" % [str(res.get("error", "")), label])
+		_append_log("Rejected: %s (%s)" % [str(res.get("error", "")), label])
 		_refresh_ui()
 		return
 	_actions_taken += 1
@@ -395,13 +607,13 @@ func _submit_action(action: Dictionary) -> void:
 	if int(a.get("actor", -1)) == _human_seat:
 		_selected_instance_id = -1
 		_selected_doctrine_seat = -1
-	_action_panel.append_log("P%d: %s" % [int(a.get("actor", -1)), label])
+	_append_log("P%d: %s" % [int(a.get("actor", -1)), label])
 	_refresh_ui()
 	if bool(_view.get("game_over", false)):
 		var result := UiPresenter.game_over_short(
 			bool(_view.get("is_draw", false)), int(_view.get("winner_seat", -1)), _human_seat
 		)
-		_action_panel.append_log(str(result.get("text", "GAME OVER")))
+		_append_log(str(result.get("text", "GAME OVER")))
 	_maybe_take_turn()
 
 
@@ -411,6 +623,8 @@ func _maybe_take_turn() -> void:
 	var deciding := UiActionView.deciding_seat_for_view(_view)
 	if deciding == _human_seat:
 		return
+	if _modal_kind in ["actions", "card_menu", "doctrine_menu"]:
+		_close_modal()
 	_busy = true
 	var generation := _match_generation
 	_render_actions()
@@ -438,7 +652,25 @@ func _maybe_take_turn() -> void:
 		if not _engine.validate_action(probe).get("ok", false):
 			chosen = UiController.fallback_choice(candidates, _picker)
 	if chosen.is_empty():
-		_action_panel.append_log("No AI actions available.")
+		_append_log("No AI actions available.")
 		_render_actions()
 		return
 	_submit_action(chosen)
+
+
+func _find_player(view: Dictionary, seat: int) -> Dictionary:
+	var raw_players = view.get("players", [])
+	if raw_players is Array:
+		for raw in raw_players:
+			if raw is Dictionary and int((raw as Dictionary).get("seat", -1)) == seat:
+				return raw
+	var raw_you = view.get("you", null)
+	if raw_you is Dictionary and int((raw_you as Dictionary).get("seat", -1)) == seat:
+		return raw_you
+	return {}
+
+
+func _clear_children(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
