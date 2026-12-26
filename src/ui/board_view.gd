@@ -101,36 +101,47 @@ static func card_button_text(card: Dictionary) -> String:
 
 
 static func ability_text(ab: Dictionary) -> String:
-	var name := str(ab.get("name", ""))
-	var kind := str(ab.get("kind", ""))
-	var head_parts: Array[String] = []
-	if name != "":
-		head_parts.append(name)
+	var name := _optional_text(ab, "name")
+	var kind := _optional_text(ab, "kind")
+	var meta: Array[String] = []
 	if kind != "":
-		head_parts.append("(%s)" % kind)
-	var head := " ".join(head_parts) if not head_parts.is_empty() else "(ability)"
-	var details: Array[String] = []
-	var trigger = ab.get("trigger", null)
-	if trigger != null and str(trigger) != "":
-		details.append("trigger: %s" % str(trigger))
-	var timing = ab.get("timing", null)
-	if timing != null and str(timing) != "":
-		details.append("timing: %s" % str(timing))
-	var cost = ab.get("cost", null)
-	if cost is Dictionary:
-		var cs := UiPresenter.cost_summary(cost)
-		if cs != "":
-			details.append("cost: %s" % cs)
+		meta.append(kind.capitalize())
+	var timing := _optional_text(ab, "timing")
+	if timing != "":
+		meta.append(timing.capitalize())
+	var trigger := _optional_text(ab, "trigger")
+	if trigger != "":
+		meta.append("when %s" % _friendly_trigger(trigger))
+	var cost_text := UiPresenter.friendly_cost(ab.get("cost", null))
+	if cost_text != "":
+		meta.append("cost: %s" % cost_text)
 	if bool(ab.get("once_per_turn", false)):
-		details.append("once per turn")
-	var fx = ab.get("effects", [])
-	if fx is Array and not (fx as Array).is_empty():
-		var summary := _effects_summary(fx)
-		if summary != "":
-			details.append("effects: " + summary)
-	if details.is_empty():
-		return head
-	return "%s - %s" % [head, "; ".join(details)]
+		meta.append("once per turn")
+	var label := name if name != "" else "Ability"
+	if meta.is_empty():
+		return label
+	return "%s (%s)" % [label, ", ".join(meta)]
+
+
+static func _optional_text(source: Dictionary, key: String) -> String:
+	var raw = source.get(key, null)
+	if raw == null:
+		return ""
+	return str(raw).strip_edges()
+
+
+static func _friendly_trigger(trigger: String) -> String:
+	var labels := {
+		"turn_started": "turn starts",
+		"turn_ended": "turn ends",
+		"attacked": "attacked",
+		"attack_declared": "attack declared",
+		"unit_deployed": "a unit is deployed",
+		"leader_deployed": "a Leader is deployed",
+		"leader_destroyed": "a Leader is destroyed",
+		"unit_destroyed": "a unit is destroyed",
+	}
+	return str(labels.get(trigger, trigger.replace("_", " ")))
 
 
 static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int) -> Array[String]:
@@ -147,11 +158,11 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 		var source := "Hidden operation"
 		if cards.has(str(oid)):
 			source = UiActionView.card_name(cards, oid)
-		var who := "You" if seat == human_seat else "AI"
+		var decision_text := "You decide" if seat == human_seat else "AI decides"
 		lines.append(
 			(
-				"Operation trigger: %s (trigger: %s) - deciding P%d (%s)"
-				% [source, str(pending.get("trigger", "")), seat, who]
+				"Triggered Operation: %s (%s) - %s"
+				% [source, _friendly_trigger(str(pending.get("trigger", ""))), decision_text]
 			)
 		)
 	elif ptype == "ability_trigger":
@@ -160,11 +171,11 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 		var idx := int(pending.get("ability_index", -1))
 		var source2 := UiActionView.card_name(cards, sid) if cards.has(str(sid)) else "Hidden source"
 		var ab_name := _ability_name_from_card(cards, sid, idx)
-		var who2 := "You" if seat2 == human_seat else "AI"
+		var decision_text2 := "You decide" if seat2 == human_seat else "AI decides"
 		lines.append(
 			(
-				"Ability trigger: %s / %s (trigger: %s) - deciding P%d (%s)"
-				% [source2, ab_name, str(pending.get("trigger", "")), seat2, who2]
+				"Triggered Ability: %s / %s (%s) - %s"
+				% [source2, ab_name, _friendly_trigger(str(pending.get("trigger", ""))), decision_text2]
 			)
 		)
 	else:
@@ -424,57 +435,99 @@ static func _card_detail(card: Dictionary, content: Dictionary) -> String:
 	var lines: Array[String] = []
 	var cname := str(card.get("name", def.get("name", "(unnamed)")))
 	lines.append(cname)
-	var factions_raw = card.get("factions", [])
-	var faction_text := str(factions_raw)
-	if factions_raw is Array:
-		var fparts: Array[String] = []
-		for f in factions_raw:
-			fparts.append(str(f))
-		faction_text = ", ".join(fparts)
-	lines.append("Type: %s  Factions: %s" % [kind, faction_text])
-	var cost_summary := UiPresenter.cost_summary(card.get("cost", {}))
-	if cost_summary != "":
-		lines.append("Cost: %s" % cost_summary)
-	if kind in ["unit", "leader"]:
-		lines.append(
-			(
-				"P/T: %s/%s  Damage: %d"
-				% [str(card.get("power", "0")), str(card.get("toughness", "0")), int(card.get("damage", 0))]
-			)
-		)
-	(
-		lines
-		. append(
-			(
-				"Zone: %s  Ready:%s  Committed:%s  SS:%s"
-				% [
-					str(card.get("zone", "")),
-					str(card.get("ready", false)),
-					str(card.get("committed", false)),
-					str(card.get("summoning_sick", false)),
-				]
-			)
-		)
-	)
-	lines.append("ID: %s  Card: %s" % [str(card.get("instance_id", "")), str(card.get("card_id", ""))])
-	var rules := str(def.get("rules_text", ""))
+	var type_parts: Array[String] = []
+	var kind_text := kind
+	if kind_text == "" and def is Dictionary:
+		kind_text = str(def.get("type", ""))
+	if kind_text != "":
+		type_parts.append(kind_text.capitalize())
+	var faction_names := _faction_names(card, def)
+	if not faction_names.is_empty():
+		type_parts.append(" / ".join(faction_names))
+	if not type_parts.is_empty():
+		lines.append(" · ".join(type_parts))
+	var cost_text := UiPresenter.friendly_cost(card.get("cost", def.get("cost", {})))
+	if cost_text != "":
+		lines.append("Cost: %s" % cost_text)
+	if kind in ["unit", "leader", "token"]:
+		var raw_stats = def.get("stats", {}) if def is Dictionary else {}
+		var stats: Dictionary = raw_stats if raw_stats is Dictionary else {}
+		var power := int(round(float(card.get("power", stats.get("power", 0)))))
+		var toughness := int(round(float(card.get("toughness", stats.get("toughness", 0)))))
+		lines.append("P/T: %d/%d" % [power, toughness])
+		var damage := int(card.get("damage", 0))
+		if damage > 0:
+			lines.append("Damage: %d" % damage)
+	var status := _card_status_line(card)
+	if status != "":
+		lines.append("Status: %s" % status)
+	var rules := str(def.get("rules_text", "")).strip_edges()
+	if rules == "":
+		rules = str(card.get("rules_text", "")).strip_edges()
 	if rules != "":
-		lines.append("Text: %s" % rules)
+		lines.append(rules)
+	var flavor := str(def.get("flavor_text", "")).strip_edges()
+	if flavor != "":
+		lines.append("“%s”" % flavor)
 	var def_abilities = def.get("abilities", [])
-	if def_abilities is Array and not (def_abilities as Array).is_empty():
-		_append_abilities(lines, def_abilities)
-	else:
-		_append_abilities(lines, card.get("abilities", []))
+	var abilities: Variant = def_abilities
+	if not (abilities is Array) or (abilities as Array).is_empty():
+		abilities = card.get("abilities", [])
+	if abilities is Array and not (abilities as Array).is_empty():
+		lines.append("Abilities:")
+		for ab_raw in abilities:
+			if ab_raw is Dictionary:
+				lines.append("  • " + ability_text(ab_raw as Dictionary))
 	return "\n".join(lines)
 
 
-static func _append_abilities(lines: Array[String], abilities_raw: Variant) -> void:
-	if not (abilities_raw is Array) or (abilities_raw as Array).is_empty():
-		return
-	lines.append("Abilities:")
-	for ab_raw in abilities_raw:
-		if ab_raw is Dictionary:
-			lines.append("  - " + ability_text(ab_raw as Dictionary))
+static func _faction_names(card: Dictionary, def: Dictionary) -> Array[String]:
+	var names: Array[String] = []
+	var raw_factions = card.get("factions", [])
+	if raw_factions is Array:
+		for raw_faction in raw_factions:
+			var faction_name := str(raw_faction).strip_edges()
+			if faction_name != "":
+				names.append(faction_name.capitalize())
+	if names.is_empty() and def is Dictionary:
+		var def_factions = def.get("factions", [])
+		if def_factions is Array:
+			for raw_faction in def_factions:
+				var faction_name := str(raw_faction).strip_edges()
+				if faction_name != "":
+					names.append(faction_name.capitalize())
+		if names.is_empty():
+			var single := str(def.get("faction", "")).strip_edges()
+			if single != "":
+				names.append(single.capitalize())
+	return names
+
+
+static func _card_status_line(card: Dictionary) -> String:
+	var parts: Array[String] = []
+	var zone := str(card.get("zone", ""))
+	match zone:
+		"hand":
+			parts.append("In hand")
+		"battlefield":
+			parts.append("Deployed")
+		"leader_zone":
+			parts.append("Leader Zone")
+		"operation_zone":
+			parts.append("Face-up" if bool(card.get("face_up", false)) else "Set face-down")
+		"processing_zone":
+			parts.append("Processed")
+		"discard_pile":
+			parts.append("Discard pile")
+		"deck":
+			parts.append("In deck")
+	if bool(card.get("committed", false)):
+		parts.append("Committed")
+	elif bool(card.get("ready", false)):
+		parts.append("Ready")
+	if bool(card.get("summoning_sick", false)):
+		parts.append("Summoning sick")
+	return ", ".join(parts)
 
 
 static func _doctrine_detail(view: Dictionary, content: Dictionary, seat: int) -> String:
@@ -488,21 +541,22 @@ static func _doctrine_detail(view: Dictionary, content: Dictionary, seat: int) -
 		return "Doctrine: %s" % doc_id
 	var lines: Array[String] = []
 	lines.append(str(def.get("name", doc_id)))
-	lines.append("Type: doctrine  Faction: %s" % str(def.get("faction", "")))
-	var rules := str(def.get("rules_text", ""))
+	var faction := str(def.get("faction", ""))
+	lines.append("Doctrine · %s" % faction.capitalize() if faction != "" else "Doctrine")
+	var rules := str(def.get("rules_text", "")).strip_edges()
 	if rules != "":
 		lines.append(rules)
 	var pe_raw = def.get("persistent_effect", {})
 	if pe_raw is Dictionary:
-		var desc := str((pe_raw as Dictionary).get("description", ""))
+		var desc := str((pe_raw as Dictionary).get("description", "")).strip_edges()
 		if desc != "":
 			lines.append("Passive: " + desc)
-		var pe_fx = (pe_raw as Dictionary).get("effects", [])
-		if pe_fx is Array and not (pe_fx as Array).is_empty():
-			lines.append("Passive effects: " + _effects_summary(pe_fx))
 	var aa_raw = def.get("activated_ability", {})
 	if aa_raw is Dictionary and not (aa_raw as Dictionary).is_empty():
-		lines.append("Activated: " + ability_text(aa_raw as Dictionary))
+		lines.append("Activate: " + ability_text(aa_raw as Dictionary))
+	var flavor := str(def.get("flavor_text", "")).strip_edges()
+	if flavor != "":
+		lines.append("“%s”" % flavor)
 	return "\n".join(lines)
 
 
@@ -567,30 +621,3 @@ static func _combat_lines(pending: Dictionary, cards: Dictionary, lines: Array[S
 		for s in pd:
 			seats.append("P%d" % int(s))
 		lines.append("Defenders to act: " + ", ".join(seats))
-
-
-static func _effects_summary(effects_raw: Variant) -> String:
-	if not (effects_raw is Array):
-		return ""
-	var parts: Array[String] = []
-	for raw in effects_raw:
-		if not (raw is Dictionary):
-			continue
-		var e: Dictionary = raw
-		var op := str(e.get("op", ""))
-		if op == "":
-			continue
-		var item := op
-		if e.has("faction"):
-			item += " %s" % str(e.get("faction"))
-		if e.has("amount"):
-			item += " %s" % str(e.get("amount"))
-		if e.has("count"):
-			item += " %s" % str(e.get("count"))
-		var target = e.get("target", null)
-		if target is Dictionary:
-			var scope := str((target as Dictionary).get("scope", ""))
-			if scope != "":
-				item += " -> %s" % scope
-		parts.append(item)
-	return ", ".join(parts)

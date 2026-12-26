@@ -131,9 +131,18 @@ func test_leader_and_doctrine_previews_include_stats_rules_and_flavor() -> void:
 	}
 	var leader_text := UiSetupView.leader_preview(leader)
 	assert_true(leader_text.contains("P/T 2/3"))
-	assert_true(leader_text.contains("Cost G2,IND1"))
+	assert_true(leader_text.contains("Cost: 2 generic + 1 Industry"))
 	assert_true(leader_text.contains("Other friendly units get +1 power."))
 	assert_true(leader_text.contains("The line moves."))
+	var float_stats_leader := {
+		"stats": {"power": 2.0, "toughness": 3.0},
+		"cost": {"generic": 2.0, "pips": {"industry": 1.0}},
+		"rules_text": "Float stats.",
+	}
+	var float_text := UiSetupView.leader_preview(float_stats_leader)
+	assert_true(float_text.contains("P/T 2/3"), "JSON floats must render as whole stats: %s" % float_text)
+	assert_false(float_text.contains("2.0/3.0"))
+	assert_true(float_text.contains("Cost: 2 generic + 1 Industry"))
 	var ability_only := UiSetupView.leader_preview({"rules_text": "", "abilities": [{"name": "Oversee"}]})
 	assert_eq(ability_only, "Oversee")
 	assert_eq(UiSetupView.leader_preview({"rules_text": "Bare"}), "Bare")
@@ -178,6 +187,38 @@ func test_deciding_seat_helpers_for_pending_and_view() -> void:
 		),
 		0
 	)
+
+
+func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
+	assert_eq(UiPresenter.friendly_cost({}), "")
+	assert_eq(
+		UiPresenter.friendly_cost({"generic": 2, "pips": {"industry": 1, "military": 2}}),
+		"2 generic + 1 Industry + 2 Military"
+	)
+	assert_eq(UiPresenter.friendly_cost({"generic": 0, "pips": {"commerce": 1}}), "1 Commerce")
+	assert_true(UiPresenter.confirm_prompt("").is_empty())
+	assert_true(UiPresenter.confirm_prompt("open_actions").is_empty())
+	var concede := UiPresenter.confirm_prompt("concede")
+	assert_eq(str(concede.get("title", "")), "CONCEDE MATCH")
+	assert_true(str(concede.get("message", "")).contains("ends immediately"))
+	assert_true(bool(concede.get("danger", false)))
+	var quit := UiPresenter.confirm_prompt("quit")
+	assert_eq(str(quit.get("title", "")), "QUIT IRON CHARTER")
+	assert_true(str(quit.get("message", "")).contains("lost"))
+	var sections := UiPresenter.help_sections()
+	assert_true(sections.size() >= 5)
+	var combined := ""
+	for raw_section in sections:
+		var section: Dictionary = raw_section
+		assert_true(str(section.get("title", "")) != "")
+		for raw_line in section.get("lines", []):
+			combined += str(raw_line) + "\n"
+	assert_true(combined.contains("Drag cards"))
+	assert_true(combined.contains("Click any card"))
+	assert_true(combined.contains("Only Unit cards"))
+	assert_true(combined.contains("LIFE bar"))
+	assert_true(combined.contains("Esc"))
+	assert_true(combined.contains("ask for confirmation"))
 
 
 func test_theme_constructs_variations_and_widgets_configure() -> void:

@@ -316,11 +316,11 @@ func test_ability_text_summarizes_ability_fields() -> void:
 	}
 	var text: String = UiBoardView.ability_text(activated)
 	assert_true(text.contains("Strike"))
-	assert_true(text.contains("(activated)"))
-	assert_true(text.contains("timing: development"))
-	assert_true(text.contains("cost: IND1"))
+	assert_true(text.contains("Activated"))
+	assert_true(text.contains("Development"))
+	assert_true(text.contains("cost: 1 Industry"))
 	assert_true(text.contains("once per turn"))
-	assert_true(text.contains("deal_damage_to_player 2 -> any_opponent"))
+	assert_false(text.contains("deal_damage_to_player"))
 	var triggered := {
 		"kind": "triggered",
 		"name": "Ambush",
@@ -328,10 +328,16 @@ func test_ability_text_summarizes_ability_fields() -> void:
 		"effects": [{"op": "draw_cards", "count": 1, "target": {"scope": "self"}}],
 	}
 	var trigger_text: String = UiBoardView.ability_text(triggered)
-	assert_true(trigger_text.contains("trigger: attacked"))
-	assert_true(trigger_text.contains("draw_cards 1 -> self"))
+	assert_true(trigger_text.contains("Triggered"))
+	assert_true(trigger_text.contains("when attacked"))
 	assert_false(trigger_text.contains("cost:"))
-	assert_eq(UiBoardView.ability_text({"kind": "static", "name": "Charm"}), "Charm (static)")
+	assert_false(trigger_text.contains("draw_cards"))
+	assert_false(trigger_text.contains("<null>"))
+	assert_eq(UiBoardView.ability_text({"kind": "static", "name": "Charm"}), "Charm (Static)")
+	var null_fields := {"kind": "activated", "name": "Tap", "timing": "development", "trigger": null}
+	var null_text: String = UiBoardView.ability_text(null_fields)
+	assert_eq(null_text, "Tap (Activated, Development)")
+	assert_false(null_text.contains("<null>"))
 
 
 func test_pending_lines_cover_combat_and_trigger_decisions() -> void:
@@ -367,13 +373,14 @@ func test_pending_lines_cover_combat_and_trigger_decisions() -> void:
 	var own_op := {"type": "operation_trigger", "seat": 0, "instance_id": 5, "trigger": "turn_started"}
 	var own_op_text := "\n".join(UiBoardView.pending_lines(own_op, view, 0))
 	assert_true(own_op_text.contains("Forge Ambush"))
-	assert_true(own_op_text.contains("turn_started"))
-	assert_true(own_op_text.contains("You"))
+	assert_true(own_op_text.contains("turn starts"))
+	assert_true(own_op_text.contains("You decide"))
+	assert_false(own_op_text.contains("turn_started"))
 	var hidden_op := {"type": "operation_trigger", "seat": 1, "instance_id": 999, "trigger": "attacked"}
 	var hidden_op_text := "\n".join(UiBoardView.pending_lines(hidden_op, view, 0))
 	assert_true(hidden_op_text.contains("Hidden operation"))
 	assert_false(hidden_op_text.contains("Secret Operation"))
-	assert_true(hidden_op_text.contains("AI"))
+	assert_true(hidden_op_text.contains("AI decides"))
 	var ability := {
 		"type": "ability_trigger",
 		"seat": 1,
@@ -399,30 +406,41 @@ func test_detail_text_for_cards_leaders_doctrines_and_hidden_items() -> void:
 	card_flags["damage"] = 1
 	var unit_text: String = UiBoardView.detail_text(view, cards, content, 2, -1)
 	assert_true(unit_text.contains("Forge Unit"))
-	assert_true(unit_text.contains("Type: unit"))
-	assert_true(unit_text.contains("Cost: G1,IND1"))
+	assert_true(unit_text.contains("Unit · Industry"))
+	assert_true(unit_text.contains("Cost: 1 generic + 1 Industry"))
 	assert_true(unit_text.contains("P/T: 2/2"))
 	assert_true(unit_text.contains("Damage: 1"))
-	assert_true(unit_text.contains("Text: Reliable recruit."))
+	assert_true(unit_text.contains("Status: Deployed, Ready"))
+	assert_true(unit_text.contains("Reliable recruit."))
 	assert_true(unit_text.contains("Field Ready"))
+	assert_false(unit_text.contains("ID:"))
+	assert_false(unit_text.contains("Ready:"))
+	assert_false(unit_text.contains("SS:"))
+	assert_false(unit_text.contains("gain_life"))
 	var leader_text: String = UiBoardView.detail_text(view, cards, content, 100, -1)
 	assert_true(leader_text.contains("Forge Vanguard"))
-	assert_true(leader_text.contains("Type: leader"))
-	assert_true(leader_text.contains("Cost: G3,IND2"))
+	assert_true(leader_text.contains("Leader · Industry"))
+	assert_true(leader_text.contains("Cost: 3 generic + 2 Industry"))
 	assert_true(leader_text.contains("P/T: 4/4"))
+	assert_true(leader_text.contains("Leader Zone"))
 	assert_true(leader_text.contains("A proven leader on the field."))
 	assert_true(leader_text.contains("Charter Mark"))
+	assert_true(leader_text.contains("Static"))
+	assert_false(leader_text.contains("ID:"))
 	var hidden_text: String = UiBoardView.detail_text(view, cards, content, 999, -1)
 	assert_eq(hidden_text, "Card is hidden or unavailable.")
 	assert_false(hidden_text.contains("Secret Operation"))
 	var doctrine_text: String = UiBoardView.detail_text(view, cards, content, -1, 0)
 	assert_true(doctrine_text.contains("Forge Charter"))
-	assert_true(doctrine_text.contains("Type: doctrine"))
+	assert_true(doctrine_text.contains("Doctrine · Industry"))
 	assert_true(doctrine_text.contains("Draw a card."))
 	assert_true(doctrine_text.contains("Passive: Gain 1 Industry capacity."))
-	assert_true(doctrine_text.contains("gain_resource_capacity industry 1"))
 	assert_true(doctrine_text.contains("Directive Draw"))
-	assert_true(doctrine_text.contains("draw_cards 1 -> self"))
+	assert_true(doctrine_text.contains("Activated"))
+	assert_true(doctrine_text.contains("Development"))
+	assert_true(doctrine_text.contains("cost: 1 Industry"))
+	assert_false(doctrine_text.contains("gain_resource_capacity"))
+	assert_false(doctrine_text.contains("draw_cards"))
 	var enemy_doctrine: String = UiBoardView.detail_text(view, cards, content, -1, 1)
 	assert_true(enemy_doctrine.contains("Command Charter"))
 	var no_doctrine_view := _fake_view()

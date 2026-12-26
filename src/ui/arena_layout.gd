@@ -40,12 +40,12 @@ static func build_root(arena) -> void:
 
 static func build_side(arena, role_text: String, _seat: int, is_human: bool) -> Dictionary:
 	var prefix := "player" if is_human else "opponent"
-	var nodes := build_player_bar(arena, role_text, prefix)
+	var nodes := build_player_bar(arena, role_text, prefix, is_human)
 	nodes["area"] = build_side_area(arena, prefix)
 	return nodes
 
 
-static func build_player_bar(arena, role_text: String, prefix: String) -> Dictionary:
+static func build_player_bar(arena, role_text: String, prefix: String, is_human: bool) -> Dictionary:
 	var panel := UiDropZone.new()
 	panel.configure("%s_player" % prefix, Callable(arena, "_validate_drop_zone"))
 	panel.theme_type_variation = "SideBarPanel"
@@ -78,7 +78,11 @@ static func build_player_bar(arena, role_text: String, prefix: String) -> Dictio
 	var life_label := UiTheme.label("30", 20, UiTheme.TEXT)
 	life_label.custom_minimum_size = Vector2(34, 0)
 	life_box.add_child(life_label)
-	var drop_hint := UiTheme.label("Drop targeted cards / attacks on this bar", 9, UiTheme.TEXT_DIM)
+	var drop_hint := UiTheme.label(
+		"Your life total - drop self-targeted cards here" if is_human else "Drop attacks or targeted cards here",
+		9,
+		UiTheme.TEXT_DIM
+	)
 	drop_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	drop_hint.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	drop_hint.clip_text = true
@@ -272,12 +276,27 @@ static func build_center_bar(arena) -> PanelContainer:
 static func build_hand_panel(arena) -> PanelContainer:
 	var panel := UiTheme.panel("FieldPanel")
 	panel.custom_minimum_size = Vector2(0, 98)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	panel.add_child(row)
+	var tag_column := VBoxContainer.new()
+	tag_column.add_theme_constant_override("separation", -2)
+	tag_column.alignment = BoxContainer.ALIGNMENT_CENTER
+	tag_column.custom_minimum_size = Vector2(64, 0)
+	row.add_child(tag_column)
+	var tag_title := UiTheme.label("HAND", 10, UiTheme.AMBER)
+	tag_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag_column.add_child(tag_title)
+	var tag_count := UiTheme.label("0 cards", 9, UiTheme.TEXT_DIM)
+	tag_count.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	tag_column.add_child(tag_count)
+	arena._hand_count_label = tag_count
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	panel.add_child(scroll)
+	row.add_child(scroll)
 	var hand_box := HBoxContainer.new()
 	hand_box.add_theme_constant_override("separation", 0)
 	hand_box.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -340,13 +359,15 @@ static func build_gameover_layer(arena) -> void:
 	buttons.add_theme_constant_override("separation", 8)
 	buttons.alignment = BoxContainer.ALIGNMENT_CENTER
 	column.add_child(buttons)
-	var new_match_button := UiTheme.button("New Match", "PrimaryButton")
-	new_match_button.add_theme_font_size_override("font_size", 15)
-	new_match_button.pressed.connect(func(): arena.new_match_requested.emit())
-	buttons.add_child(new_match_button)
-	var setup_button := UiTheme.button("Match Setup", "SecondaryButton")
-	setup_button.pressed.connect(func(): arena.setup_requested.emit())
-	buttons.add_child(setup_button)
+	var new_setup_button := UiTheme.button("New Match...", "PrimaryButton")
+	new_setup_button.add_theme_font_size_override("font_size", 15)
+	new_setup_button.tooltip_text = "Open Match Setup to choose factions, Leaders, Doctrines, or a new seed"
+	new_setup_button.pressed.connect(func(): arena.setup_requested.emit())
+	buttons.add_child(new_setup_button)
+	var replay_button := UiTheme.button("Replay Same Seed", "SecondaryButton")
+	replay_button.tooltip_text = "Start again with the same factions, Leader, Doctrine, and seed"
+	replay_button.pressed.connect(func(): arena.new_match_requested.emit())
+	buttons.add_child(replay_button)
 	var view_board_button := UiTheme.button("View Board", "GhostButton")
 	view_board_button.pressed.connect(arena._on_view_board_pressed)
 	buttons.add_child(view_board_button)
