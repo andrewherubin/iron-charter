@@ -69,6 +69,8 @@ var next_action_id: int = 1
 var next_instance_id: int = 1
 var next_event_seq: int = 1
 var pending_decision: Dictionary = {}
+var pending_triggers: Array = []
+var deferred_combat: Dictionary = {}
 var declined_trigger_ops: Array = []
 var temporary_effects: Array = []
 var players: Array = []
@@ -154,6 +156,8 @@ func to_dict() -> Dictionary:
 		"next_instance_id": next_instance_id,
 		"next_event_seq": next_event_seq,
 		"pending_decision": _deep_copy_variant(pending_decision),
+		"pending_triggers": _deep_copy_variant(pending_triggers),
+		"deferred_combat": _deep_copy_variant(deferred_combat),
 		"declined_trigger_ops": _deep_copy_variant(declined_trigger_ops),
 		"temporary_effects": _deep_copy_variant(temporary_effects),
 		"players": _deep_copy_variant(players),
@@ -180,6 +184,8 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.next_instance_id = int(data.get("next_instance_id", 1))
 	state.next_event_seq = int(data.get("next_event_seq", 1))
 	state.pending_decision = _deep_copy_variant(data.get("pending_decision", {}))
+	state.pending_triggers = _deep_copy_variant(data.get("pending_triggers", []))
+	state.deferred_combat = _deep_copy_variant(data.get("deferred_combat", {}))
 	state.declined_trigger_ops = _deep_copy_variant(data.get("declined_trigger_ops", []))
 	state.temporary_effects = _deep_copy_variant(data.get("temporary_effects", []))
 	state.players = _deep_copy_variant(data.get("players", []))

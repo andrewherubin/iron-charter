@@ -1,6 +1,6 @@
 class_name CardPlayActions
 extends RefCounted
-## Helpers for playing non-unit hand cards (M2 minimal slice).
+## Helpers for playing hand cards, Doctrine abilities, and card activated abilities (M2/M3).
 
 
 static func validate_hand_card_play(
@@ -19,6 +19,14 @@ static func validate_hand_card_play(
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty() or str(card.get("kind", "")) != kind:
 		return engine._err(kind_error)
+	var context := {"source_instance_id": instance_id}
+	if kind == "directive":
+		var fx: Array = card.get("effects", [])
+		var payload_targets: Array = payload.get("targets", [])
+		if not fx.is_empty():
+			var target_result := EffectExecutor.validate_effect_targets(engine, actor, fx, payload_targets, context)
+			if not target_result.get("ok", false):
+				return target_result
 	return engine._validate_payment(player, engine._card_cost(card), payload.get("payment", {}))
 
 
@@ -54,7 +62,7 @@ static func apply_play_from_hand(
 			{
 				"instance_id": instance_id,
 				"card_id": str(card.get("card_id", "")),
-				"payment": GameState.canonicalize(payment)
+				"payment": GameState.canonicalize(payment),
 			},
 		)
 	)
@@ -71,9 +79,9 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 	var fx: Array = card.get("effects", [])
 	if not fx.is_empty():
 		var targets: Array = payload.get("targets", [])
-		var fx_result := EffectExecutor.apply_effects(engine, actor, fx, card, events, targets)
+		var context := {"source_instance_id": instance_id}
+		var fx_result := EffectExecutor.apply_effects(engine, actor, fx, card, events, targets, context)
 		if not fx_result.get("ok", false):
-			# In minimal M2, treat as engine error by recording event; caller should validate first.
 			engine._append_event(
 				events, "effect_failed", actor, {"error": str(fx_result.get("error", "EFFECT_FAILED"))}
 			)
@@ -92,7 +100,7 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 			{
 				"instance_id": instance_id,
 				"card_id": str(card.get("card_id", "")),
-				"payment": GameState.canonicalize(payment)
+				"payment": GameState.canonicalize(payment),
 			},
 		)
 	)
@@ -116,7 +124,9 @@ static func validate_activate_doctrine(engine: GameEngine, actor: int, action: D
 	var fx: Array = config.get("effects", [])
 	if fx.is_empty():
 		return {"ok": true}
-	return EffectExecutor.validate_effect_targets(engine, actor, fx, action.get("payload", {}).get("targets", []))
+	return EffectExecutor.validate_effect_targets(
+		engine, actor, fx, action.get("payload", {}).get("targets", []), {"source_instance_id": -1}
+	)
 
 
 static func apply_activate_doctrine(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
@@ -127,15 +137,136 @@ static func apply_activate_doctrine(engine: GameEngine, actor: int, action: Dict
 	player["turn"]["doctrine_activated"] = true
 	var fx: Array = config.get("effects", [])
 	if not fx.is_empty():
-		EffectExecutor.apply_effects(engine, actor, fx, config, events, payload.get("targets", []))
-	engine._append_event(
-		events,
-		"doctrine_activated",
-		actor,
-		{
-			"doctrine_id": str(player.get("doctrine", {}).get("id", "")),
-			"payment": GameState.canonicalize(payload.get("payment", {}))
-		}
+		EffectExecutor.apply_effects(
+			engine, actor, fx, config, events, payload.get("targets", []), {"source_instance_id": -1}
+		)
+	(
+		engine
+		. _append_event(
+			events,
+			"doctrine_activated",
+			actor,
+			{
+				"doctrine_id": str(player.get("doctrine", {}).get("id", "")),
+				"payment": GameState.canonicalize(payload.get("payment", {})),
+			},
+		)
+	)
+
+
+static func _validate_ability_timing(engine: GameEngine, actor: int, timing: String) -> Dictionary:
+	var code := ""
+	if engine.state.game_over:
+		code = engine.ERROR_CODES.GAME_OVER
+	elif engine.state.phase == GameState.Phase.SETUP:
+		code = engine.ERROR_CODES.MATCH_NOT_STARTED
+	elif actor != engine.state.active_seat:
+		code = engine.ERROR_CODES.NOT_ACTIVE_PLAYER
+	elif not engine.state.pending_decision.is_empty():
+		code = engine.ERROR_CODES.PENDING_DECISION
+	else:
+		match timing:
+			"development":
+				if engine.state.phase != GameState.Phase.DEVELOPMENT:
+					code = engine.ERROR_CODES.WRONG_PHASE
+			"combat":
+				if engine.state.phase != GameState.Phase.COMBAT:
+					code = engine.ERROR_CODES.WRONG_PHASE
+			"any":
+				if engine.state.phase != GameState.Phase.DEVELOPMENT and engine.state.phase != GameState.Phase.COMBAT:
+					code = engine.ERROR_CODES.WRONG_PHASE
+			_:
+				code = engine.ERROR_CODES.INVALID_ABILITY_TIMING
+	if code != "":
+		return engine._err(code)
+	return {"ok": true}
+
+
+static func _resolve_activation(engine: GameEngine, actor: int, payload: Dictionary) -> Dictionary:
+	var result := {"ok": false, "error": engine.ERROR_CODES.ABILITY_NOT_AVAILABLE}
+	var instance_id := int(payload.get("instance_id", -1))
+	var ability_index := int(payload.get("ability_index", -1))
+	var player := engine.state.get_player(actor)
+	if instance_id >= 0 and player.get("zones", {}).get("battlefield", []).has(instance_id) and not player.is_empty():
+		var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+		if not card.is_empty() and int(card.get("controller_seat", -1)) == actor:
+			var abilities: Array = card.get("abilities", [])
+			if ability_index >= 0 and ability_index < abilities.size():
+				var ability = abilities[ability_index]
+				if ability is Dictionary and str(ability.get("kind", "")) == "activated":
+					result = {"ok": true, "card": card, "ability": ability}
+	return result
+
+
+static func validate_activate_ability(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var ability_index := int(payload.get("ability_index", -1))
+	var info := _resolve_activation(engine, actor, payload)
+	if not info.get("ok", false):
+		return info
+	var card: Dictionary = info.get("card", {})
+	var ability: Dictionary = info.get("ability", {})
+	var timing := str(ability.get("timing", "development"))
+	var timing_result := _validate_ability_timing(engine, actor, timing)
+	if not timing_result.get("ok", false):
+		return timing_result
+	if bool(ability.get("once_per_turn", false)):
+		var used: Dictionary = card.get("abilities_used", {})
+		if int(used.get(str(ability_index), -1)) == engine.state.turn_number:
+			return engine._err(engine.ERROR_CODES.ABILITY_ALREADY_USED)
+	var player := engine.state.get_player(actor)
+	var raw_cost = ability.get("cost", {})
+	var cost: Dictionary = raw_cost if raw_cost is Dictionary else {}
+	var pay_result := engine._validate_payment(player, engine._card_cost({"cost": cost}), payload.get("payment", {}))
+	if not pay_result.get("ok", false):
+		return pay_result
+	var fx: Array = ability.get("effects", [])
+	return EffectExecutor.validate_effect_targets(
+		engine, actor, fx, payload.get("targets", []), {"source_instance_id": instance_id}
+	)
+
+
+static func apply_activate_ability(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
+	var payload: Dictionary = action.get("payload", {})
+	var instance_id := int(payload.get("instance_id", -1))
+	var ability_index := int(payload.get("ability_index", -1))
+	var player := engine.state.get_player(actor)
+	var card: Dictionary = engine.state.card_instances[str(instance_id)]
+	var abilities: Array = card.get("abilities", [])
+	var ability: Dictionary = abilities[ability_index]
+	engine._apply_payment(player, payload.get("payment", {}))
+	if bool(ability.get("once_per_turn", false)):
+		var used: Dictionary = card.get("abilities_used", {})
+		used[str(ability_index)] = engine.state.turn_number
+		card["abilities_used"] = used
+	var fx: Array = ability.get("effects", [])
+	if not fx.is_empty():
+		(
+			EffectExecutor
+			. apply_effects(
+				engine,
+				actor,
+				fx,
+				card,
+				events,
+				payload.get("targets", []),
+				{"source_instance_id": instance_id},
+			)
+		)
+	(
+		engine
+		. _append_event(
+			events,
+			"ability_activated",
+			actor,
+			{
+				"instance_id": instance_id,
+				"ability_index": ability_index,
+				"ability_name": str(ability.get("name", "")),
+				"payment": GameState.canonicalize(payload.get("payment", {})),
+			},
+		)
 	)
 
 
@@ -152,27 +283,72 @@ static func validate_resolve_operation(engine: GameEngine, actor: int, action: D
 	var fx: Array = card.get("effects", [])
 	if fx.is_empty():
 		return {"ok": true}
-	return EffectExecutor.validate_effect_targets(engine, actor, fx, action.get("payload", {}).get("targets", []))
+	var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+	context["source_instance_id"] = instance_id
+	return EffectExecutor.validate_effect_targets(
+		engine, actor, fx, action.get("payload", {}).get("targets", []), context
+	)
 
 
 static func apply_resolve_operation(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
 	var pending: Dictionary = engine.state.pending_decision
 	var instance_id := int(pending.get("instance_id", -1))
 	var trigger := str(pending.get("trigger", ""))
-	var player := engine.state.get_player(actor)
-	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	engine.state.pending_decision = {}
-	var fx: Array = card.get("effects", [])
-	if not fx.is_empty():
-		EffectExecutor.apply_effects(engine, actor, fx, card, events, action.get("payload", {}).get("targets", []))
-	if not card.is_empty() and str(card.get("zone", "")) == "operation_zone":
-		engine._remove_from_zone(player, "operation_zone", instance_id)
-		engine._add_to_zone(player, "discard_pile", instance_id)
-		card["face_up"] = true
-		card["ready"] = false
-		card["committed"] = false
-	engine._append_event(events, "operation_resolved", actor, {"instance_id": instance_id, "trigger": trigger})
-	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events, false)
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+	context["source_instance_id"] = instance_id
+	var entry := {
+		"seat": actor,
+		"source_kind": "operation",
+		"source_instance_id": instance_id,
+		"ability_index": -1,
+		"trigger": trigger,
+		"effects": _effects_copy(card.get("effects", [])),
+		"context": context,
+	}
+	engine._resolve_trigger_entry(entry, action.get("payload", {}).get("targets", []), events)
+	engine._resolve_pending_triggers(events)
+
+
+static func validate_resolve_trigger(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var pending: Dictionary = engine.state.pending_decision
+	if str(pending.get("type", "")) != "ability_trigger":
+		return engine._err(engine.ERROR_CODES.NO_PENDING_TRIGGER)
+	if int(pending.get("seat", -1)) != actor:
+		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
+	var fx: Array = pending.get("effects", [])
+	if fx.is_empty():
+		return {"ok": true}
+	var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+	context["source_instance_id"] = int(pending.get("source_instance_id", -1))
+	return EffectExecutor.validate_effect_targets(
+		engine, actor, fx, action.get("payload", {}).get("targets", []), context
+	)
+
+
+static func apply_resolve_trigger(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
+	var pending: Dictionary = engine.state.pending_decision
+	engine.state.pending_decision = {}
+	var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+	context["source_instance_id"] = int(pending.get("source_instance_id", -1))
+	var entry := {
+		"seat": actor,
+		"source_kind": "ability",
+		"source_instance_id": int(pending.get("source_instance_id", -1)),
+		"ability_index": int(pending.get("ability_index", -1)),
+		"trigger": str(pending.get("trigger", "")),
+		"effects": _effects_copy(pending.get("effects", [])),
+		"context": context,
+	}
+	engine._resolve_trigger_entry(entry, action.get("payload", {}).get("targets", []), events)
+	engine._resolve_pending_triggers(events)
+
+
+static func _effects_copy(raw: Variant) -> Array:
+	if raw is Array:
+		return (raw as Array).duplicate(true)
+	return []
 
 
 static func validate_decline_operation(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
@@ -195,4 +371,4 @@ static func apply_decline_operation(engine: GameEngine, actor: int, _action: Dic
 		declined.append(instance_id)
 	engine.state.declined_trigger_ops = declined
 	engine._append_event(events, "operation_declined", actor, {"instance_id": instance_id, "trigger": trigger})
-	EffectExecutor.resolve_triggered_operations(engine, actor, trigger, events, false)
+	engine._resolve_pending_triggers(events)

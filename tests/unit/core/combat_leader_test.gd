@@ -126,6 +126,8 @@ func test_deployed_leader_is_a_unit_for_attacking() -> void:
 	# Give the deployed Leader unit stats and clear summoning sickness (later turn).
 	leader["power"] = 2
 	leader["toughness"] = 2
+	leader["base_power"] = 2
+	leader["base_toughness"] = 2
 	leader["summoning_sick"] = false
 	leader["ready"] = true
 	# DEV -> COMBAT

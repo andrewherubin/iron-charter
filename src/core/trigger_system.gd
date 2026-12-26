@@ -1,0 +1,338 @@
+class_name TriggerSystem
+extends RefCounted
+## Trigger collection, APNAP ordering, and pending-trigger resolution (M3).
+## Implementation choice: each player's own triggers resolve in deterministic scan order
+## (operation zone order, then battlefield deployment order and ability order) until an
+## explicit per-player ordering UI is added.
+
+
+static func trigger_event(engine, trigger_name: String, seats: Array, context: Dictionary, events: Array) -> void:
+	var entries: Array = []
+	var seen: Dictionary = {}
+	for raw_seat in seats:
+		var seat := int(raw_seat)
+		if seen.has(seat) or not engine.state.is_player_alive(seat):
+			continue
+		seen[seat] = true
+		entries.append({"trigger": trigger_name, "seat": seat, "context": context})
+	queue_events(engine, entries)
+	resolve_pending(engine, events)
+
+
+static func queue_events(engine, entries: Array) -> void:
+	if entries.is_empty() or engine.state.game_over:
+		return
+	var seats: Array = []
+	for entry in entries:
+		if entry is Dictionary:
+			seats.append(int(entry.get("seat", -1)))
+	for seat in apnap_order(engine, seats):
+		for entry in entries:
+			if not (entry is Dictionary) or int(entry.get("seat", -1)) != seat:
+				continue
+			var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
+			_collect_triggers_for_seat(engine, str(entry.get("trigger", "")), seat, context)
+
+
+static func apnap_order(engine, seats: Array) -> Array:
+	var unique: Array = []
+	for raw in seats:
+		var seat := int(raw)
+		if not unique.has(seat):
+			unique.append(seat)
+	var living: Array = engine.state.get_living_seats_in_turn_order()
+	var start_idx := living.find(engine.state.active_seat)
+	if start_idx < 0:
+		start_idx = 0
+	var ordered: Array = []
+	for i in range(living.size()):
+		var seat2 := int(living[(start_idx + i) % living.size()])
+		if unique.has(seat2):
+			ordered.append(seat2)
+	return ordered
+
+
+static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, context: Dictionary) -> void:
+	if engine.state.game_over or not engine.state.is_player_alive(seat):
+		return
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var ctx: Dictionary = context.duplicate(true)
+	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
+	for raw_id in op_ids:
+		var iid := int(raw_id)
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		if card.is_empty() or str(card.get("trigger", "")) != trigger_name:
+			continue
+		(
+			engine
+			. state
+			. pending_triggers
+			. append(
+				{
+					"seat": seat,
+					"source_kind": "operation",
+					"source_instance_id": iid,
+					"ability_index": -1,
+					"trigger": trigger_name,
+					"effects": _copy_effects(card.get("effects", [])),
+					"context": ctx.duplicate(true),
+				}
+			)
+		)
+	var battlefield: Array = player.get("zones", {}).get("battlefield", []).duplicate()
+	for raw_id in battlefield:
+		var iid2 := int(raw_id)
+		var src: Dictionary = engine.state.card_instances.get(str(iid2), {})
+		if src.is_empty() or int(src.get("controller_seat", -1)) != seat:
+			continue
+		var abilities: Array = src.get("abilities", [])
+		for idx in range(abilities.size()):
+			var ab = abilities[idx]
+			if not (ab is Dictionary) or str(ab.get("kind", "")) != "triggered":
+				continue
+			if str(ab.get("trigger", "")) != trigger_name:
+				continue
+			(
+				engine
+				. state
+				. pending_triggers
+				. append(
+					{
+						"seat": seat,
+						"source_kind": "ability",
+						"source_instance_id": iid2,
+						"ability_index": idx,
+						"trigger": trigger_name,
+						"effects": _copy_effects(ab.get("effects", [])),
+						"context": ctx.duplicate(true),
+					}
+				)
+			)
+
+
+static func _copy_effects(raw: Variant) -> Array:
+	if raw is Array:
+		return (raw as Array).duplicate(true)
+	return []
+
+
+static func resolve_pending(engine, events: Array) -> void:
+	if engine._resolving_triggers:
+		return
+	if engine.state.game_over:
+		engine.state.pending_triggers.clear()
+		engine.state.deferred_combat = {}
+		return
+	engine._resolving_triggers = true
+	while (
+		not engine.state.game_over
+		and not engine.state.pending_triggers.is_empty()
+		and engine.state.pending_decision.is_empty()
+	):
+		var entry: Dictionary = engine.state.pending_triggers.pop_front()
+		_process_entry(engine, entry, events)
+	engine._resolving_triggers = false
+	promote_deferred_combat(engine, events)
+
+
+static func _source_is_valid(engine, entry: Dictionary, source_card: Dictionary) -> bool:
+	var seat := int(entry.get("seat", -1))
+	var source_kind := str(entry.get("source_kind", ""))
+	var valid: bool = not source_card.is_empty() and engine.state.is_player_alive(seat)
+	if valid:
+		if source_kind == "operation":
+			valid = str(source_card.get("zone", "")) == "operation_zone"
+		elif source_kind == "ability":
+			valid = (
+				str(source_card.get("zone", "")) == "battlefield"
+				and int(source_card.get("controller_seat", -1)) == seat
+			)
+		else:
+			valid = false
+	return valid
+
+
+static func _fail_no_target(engine, entry: Dictionary, source_card: Dictionary, events: Array) -> void:
+	var seat := int(entry.get("seat", -1))
+	var source_kind := str(entry.get("source_kind", ""))
+	var iid := int(entry.get("source_instance_id", -1))
+	var trigger := str(entry.get("trigger", ""))
+	if source_kind == "operation":
+		var player: Dictionary = engine.state.get_player(seat)
+		engine._remove_from_zone(player, "operation_zone", iid)
+		engine._add_to_zone(player, "discard_pile", iid)
+		source_card["face_up"] = true
+		source_card["ready"] = false
+		source_card["committed"] = false
+		engine._append_event(events, "operation_trigger_failed", seat, {"instance_id": iid, "error": "NO_LEGAL_TARGET"})
+		engine._append_event(events, "operation_consumed", seat, {"instance_id": iid, "trigger": trigger})
+	else:
+		(
+			engine
+			. _append_event(
+				events,
+				"ability_trigger_failed",
+				seat,
+				{
+					"source_instance_id": iid,
+					"ability_index": int(entry.get("ability_index", -1)),
+					"error": "NO_LEGAL_TARGET",
+				},
+			)
+		)
+
+
+static func _set_pending(engine, entry: Dictionary, effects: Array, context: Dictionary, events: Array) -> void:
+	var seat := int(entry.get("seat", -1))
+	var source_kind := str(entry.get("source_kind", ""))
+	var iid := int(entry.get("source_instance_id", -1))
+	var trigger := str(entry.get("trigger", ""))
+	if source_kind == "operation":
+		engine.state.pending_decision = {
+			"type": "operation_trigger",
+			"seat": seat,
+			"instance_id": iid,
+			"trigger": trigger,
+			"may": false,
+			"context": context.duplicate(true),
+		}
+		engine._append_event(
+			events, "operation_trigger_pending", seat, {"instance_id": iid, "trigger": trigger, "may": false}
+		)
+	else:
+		engine.state.pending_decision = {
+			"type": "ability_trigger",
+			"seat": seat,
+			"source_instance_id": iid,
+			"ability_index": int(entry.get("ability_index", -1)),
+			"trigger": trigger,
+			"effects": effects.duplicate(true),
+			"context": context.duplicate(true),
+		}
+		(
+			engine
+			. _append_event(
+				events,
+				"ability_trigger_pending",
+				seat,
+				{
+					"source_instance_id": iid,
+					"ability_index": int(entry.get("ability_index", -1)),
+					"trigger": trigger,
+				},
+			)
+		)
+
+
+static func _process_entry(engine, entry: Dictionary, events: Array) -> void:
+	var seat := int(entry.get("seat", -1))
+	var iid := int(entry.get("source_instance_id", -1))
+	var effects: Array = entry.get("effects", [])
+	var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
+	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	if not _source_is_valid(engine, entry, source_card):
+		return
+	if EffectExecutor.effects_need_target(effects):
+		var options := EffectExecutor.target_options_for_effects(engine, seat, effects, source_card, context)
+		if options.is_empty():
+			_fail_no_target(engine, entry, source_card, events)
+		else:
+			_set_pending(engine, entry, effects, context, events)
+	else:
+		resolve_entry(engine, entry, [], events)
+
+
+static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Array) -> bool:
+	var seat := int(entry.get("seat", -1))
+	var source_kind := str(entry.get("source_kind", ""))
+	var iid := int(entry.get("source_instance_id", -1))
+	var trigger := str(entry.get("trigger", ""))
+	var effects: Array = entry.get("effects", [])
+	var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
+	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	if source_card.is_empty() or not engine.state.is_player_alive(seat):
+		return false
+	if source_kind == "operation":
+		if str(source_card.get("zone", "")) != "operation_zone":
+			return false
+	elif source_kind == "ability":
+		if str(source_card.get("zone", "")) != "battlefield" or int(source_card.get("controller_seat", -1)) != seat:
+			return false
+	if not effects.is_empty():
+		var result := EffectExecutor.apply_effects(engine, seat, effects, source_card, events, targets, context)
+		if not result.get("ok", false):
+			if source_kind == "operation":
+				(
+					engine
+					. _append_event(
+						events,
+						"operation_trigger_failed",
+						seat,
+						{"instance_id": iid, "error": str(result.get("error", ""))},
+					)
+				)
+			else:
+				(
+					engine
+					. _append_event(
+						events,
+						"ability_trigger_failed",
+						seat,
+						{
+							"source_instance_id": iid,
+							"ability_index": int(entry.get("ability_index", -1)),
+							"error": str(result.get("error", "")),
+						},
+					)
+				)
+	if source_kind == "operation":
+		if str(source_card.get("zone", "")) == "operation_zone":
+			var player: Dictionary = engine.state.get_player(seat)
+			engine._remove_from_zone(player, "operation_zone", iid)
+			engine._add_to_zone(player, "discard_pile", iid)
+			source_card["face_up"] = true
+			source_card["ready"] = false
+			source_card["committed"] = false
+			engine._append_event(events, "operation_resolved", seat, {"instance_id": iid, "trigger": trigger})
+	else:
+		(
+			engine
+			. _append_event(
+				events,
+				"ability_trigger_resolved",
+				seat,
+				{
+					"source_instance_id": iid,
+					"ability_index": int(entry.get("ability_index", -1)),
+					"trigger": trigger,
+				},
+			)
+		)
+	return true
+
+
+static func promote_deferred_combat(engine, events: Array) -> void:
+	if engine.state.game_over:
+		engine.state.deferred_combat = {}
+		return
+	if engine.state.deferred_combat.is_empty():
+		return
+	if not engine.state.pending_decision.is_empty() or not engine.state.pending_triggers.is_empty():
+		return
+	if engine.state.phase != GameState.Phase.COMBAT:
+		engine.state.deferred_combat = {}
+		return
+	engine.state.pending_decision = engine.state.deferred_combat
+	engine.state.deferred_combat = {}
+	engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
+	(
+		engine
+		. _append_event(
+			events,
+			"blocks_window_opened",
+			int(engine.state.pending_decision.get("attacker_seat", engine.state.active_seat)),
+			{},
+		)
+	)

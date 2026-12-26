@@ -225,4 +225,5 @@ func test_golden_replay_expected_state() -> void:
 	assert_eq(e.state.active_seat, 1)
 	assert_eq(e.state.turn_number, 2)
 	# Pin hash for golden replay.
-	assert_eq(e.state.state_hash(), "6470cd4473a095b65510b9abe0676e87a245a73d7e25f842bf72c1ccc2cb88df")
+	# Updated for M3 ability/trigger state fields (base stats, abilities, trigger queues).
+	assert_eq(e.state.state_hash(), "2ebcb0d8037e13b59c9e1eb832bac7e653626f243a04371020066b187e4ced4c")

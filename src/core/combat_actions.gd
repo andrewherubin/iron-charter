@@ -1,6 +1,6 @@
 class_name CombatActions
 extends RefCounted
-## Minimal combat action helpers for M2 (unblocked + simple blocked combat slice).
+## Combat action helpers for M2/M3 (declarations, multi-defender blocking, simultaneous damage).
 
 
 static func validate_declare_attackers(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
@@ -14,7 +14,7 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 		result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
 	elif state.phase != GameState.Phase.COMBAT:
 		result = engine._err(engine.ERROR_CODES.WRONG_PHASE)
-	elif not state.pending_decision.is_empty() and str(state.pending_decision.get("type", "")) != "":
+	elif not state.pending_decision.is_empty() or not state.deferred_combat.is_empty():
 		result = engine._err(engine.ERROR_CODES.COMBAT_ALREADY_DECLARED)
 	else:
 		var payload: Dictionary = action.get("payload", {})
@@ -76,21 +76,55 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 		card["committed"] = true
 		card["ready"] = false
 		declarations.append({"instance_id": iid, "target_seat": target})
-	engine.state.pending_decision = {
+	var defenders: Array = []
+	for d in declarations:
+		var target_seat := int(d.get("target_seat", -1))
+		if not defenders.has(target_seat):
+			defenders.append(target_seat)
+	var ordered_defenders: Array = engine._apnap_order(defenders)
+	engine.state.deferred_combat = {
 		"type": "combat",
 		"step": "blocks",
 		"attacker_seat": actor,
 		"declarations": declarations,
 		"blockers": [],
+		"pending_defenders": ordered_defenders,
 	}
-	engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
+	engine.state.step = GameState.Step.COMBAT_DECLARE_ATTACKERS
 	engine._append_event(events, "attackers_declared", actor, {"declarations": GameState.canonicalize(declarations)})
-	# Minimal trigger: resolve "attacked" operations for players who were targeted.
-	var targets: Dictionary = {}
-	for d in declarations:
-		targets[str(int(d.get("target_seat", -1)))] = true
-	for key in targets.keys():
-		engine._resolve_triggered_operations(int(key), "attacked", events)
+	var trigger_entries: Array = [
+		{
+			"trigger": "attack_declared",
+			"seat": actor,
+			"context": {"attacker_seat": actor, "declarations": declarations.duplicate(true)},
+		}
+	]
+	for d2 in declarations:
+		var target_seat2 := int(d2.get("target_seat", -1))
+		var already := false
+		for existing in trigger_entries:
+			if str(existing.get("trigger", "")) == "attacked" and int(existing.get("seat", -1)) == target_seat2:
+				already = true
+				break
+		if already:
+			continue
+		(
+			trigger_entries
+			. append(
+				{
+					"trigger": "attacked",
+					"seat": target_seat2,
+					"context":
+					{
+						"attacker_seat": actor,
+						"defending_seat": target_seat2,
+						"declarations": declarations.duplicate(true),
+					},
+				}
+			)
+		)
+	engine._queue_trigger_events(trigger_entries)
+	engine._resolve_pending_triggers(events)
 
 
 static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
@@ -131,6 +165,10 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 			if int(declaration.get("target_seat", -1)) != actor:
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
+		if result.get("ok", false):
+			var pending_defenders: Array = pending.get("pending_defenders", [])
+			if not pending_defenders.is_empty() and int(pending_defenders[0]) != actor:
+				result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
 	return result
 
 
@@ -154,8 +192,15 @@ static func apply_assign_blockers(engine: GameEngine, actor: int, action: Dictio
 			{"blocker_instance_id": blocker_id, "attacker_instance_id": attacker_id, "defender_seat": actor}
 		)
 	pending["blockers"] = blockers
-	pending["step"] = "resolve"
-	engine.state.step = GameState.Step.COMBAT_DAMAGE
+	var pending_defenders: Array = pending.get("pending_defenders", [])
+	if not pending_defenders.is_empty() and int(pending_defenders[0]) == actor:
+		pending_defenders.pop_front()
+	pending["pending_defenders"] = pending_defenders
+	if pending_defenders.is_empty():
+		pending["step"] = "resolve"
+		engine.state.step = GameState.Step.COMBAT_DAMAGE
+	else:
+		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	engine._append_event(events, "blockers_assigned", actor, {"assignments": GameState.canonicalize(blockers)})
 
 
@@ -166,8 +211,11 @@ static func validate_skip_blocks(engine: GameEngine, actor: int) -> Dictionary:
 		result = engine._err(engine.ERROR_CODES.GAME_OVER)
 	elif str(pending.get("type", "")) != "combat" or str(pending.get("step", "")) != "blocks":
 		result = engine._err(engine.ERROR_CODES.NOT_IN_COMBAT)
-	elif actor != int(pending.get("attacker_seat", -1)) and not _is_defender_for_pending(pending, actor):
-		result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
+	else:
+		var pending_defenders: Array = pending.get("pending_defenders", [])
+		var is_current_defender := not pending_defenders.is_empty() and int(pending_defenders[0]) == actor
+		if actor != int(pending.get("attacker_seat", -1)) and not is_current_defender:
+			result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
 	return result
 
 
@@ -179,9 +227,24 @@ static func _is_defender_for_pending(pending: Dictionary, actor: int) -> bool:
 
 
 static func apply_skip_blocks(engine: GameEngine, actor: int, events: Array) -> void:
-	engine.state.pending_decision["step"] = "resolve"
-	engine.state.step = GameState.Step.COMBAT_DAMAGE
-	engine._append_event(events, "blocks_skipped", actor, {})
+	var pending: Dictionary = engine.state.pending_decision
+	var pending_defenders: Array = pending.get("pending_defenders", [])
+	var skipped_all := false
+	if (
+		actor == int(pending.get("attacker_seat", -1))
+		and actor != (int(pending_defenders[0]) if not pending_defenders.is_empty() else -2)
+	):
+		pending_defenders.clear()
+		skipped_all = true
+	elif not pending_defenders.is_empty() and int(pending_defenders[0]) == actor:
+		pending_defenders.pop_front()
+	pending["pending_defenders"] = pending_defenders
+	if pending_defenders.is_empty():
+		pending["step"] = "resolve"
+		engine.state.step = GameState.Step.COMBAT_DAMAGE
+	else:
+		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
+	engine._append_event(events, "blocks_skipped", actor, {"skipped_all": skipped_all})
 
 
 static func validate_resolve_combat(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
@@ -202,6 +265,8 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 	var pending: Dictionary = engine.state.pending_decision
 	var declarations: Array = pending.get("declarations", [])
 	var blockers: Array = pending.get("blockers", [])
+	StatEffects.recompute(engine)
+	var player_damage: Array = []  # [{target_seat, damage}]
 	for entry in declarations:
 		var iid := int(entry.get("instance_id", -1))
 		var target := int(entry.get("target_seat", -1))
@@ -211,13 +276,59 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 		var power := maxi(0, int(attacker.get("power", 0)))
 		var assigned := _blockers_for_attacker(blockers, iid)
 		if assigned.is_empty():
-			_deal_unblocked(engine, actor, iid, target, power, events)
+			_record_unblocked_damage(engine, actor, iid, target, power, player_damage, events)
 		else:
 			_resolve_blocked(engine, actor, iid, attacker, assigned, action, events)
-	_cleanup_destroyed(engine, events)
+	# Apply unblocked damage to players simultaneously (after all damage assigned).
+	var eliminated: Array = []
+	for item in player_damage:
+		var target_seat := int(item.get("target_seat", -1))
+		if target_seat < 0 or target_seat >= engine.state.players.size():
+			continue
+		var target_player := engine.state.get_player(target_seat)
+		var before := int(target_player.get("life", 0))
+		var after: int = maxi(0, before - int(item.get("damage", 0)))
+		target_player["life"] = after
+		(
+			engine
+			. _append_event(
+				events,
+				"combat_damage_to_player",
+				actor,
+				{
+					"attacker_instance_id": int(item.get("attacker_instance_id", -1)),
+					"target_seat": target_seat,
+					"damage": int(item.get("damage", 0)),
+					"life_before": before,
+					"life_after": after,
+				},
+			)
+		)
+		if after <= 0 and not eliminated.has(target_seat):
+			eliminated.append(target_seat)
+	StatEffects.recompute(engine)
+	cleanup_lethal(engine, events)
 	engine.state.pending_decision = {}
 	engine.state.step = GameState.Step.NONE
 	engine._append_event(events, "combat_resolved", actor, {})
+	for seat in eliminated:
+		if engine.state.is_player_alive(int(seat)):
+			engine._eliminate_player(int(seat), "life_zero", events)
+	engine._check_victory(events)
+	if not engine.state.game_over:
+		engine._resolve_pending_triggers(events)
+
+
+static func _record_unblocked_damage(
+	engine: GameEngine, _actor: int, attacker_id: int, target: int, power: int, player_damage: Array, _events: Array
+) -> void:
+	if not _is_valid_attack_target(engine.state, _actor, target):
+		return
+	for item in player_damage:
+		if int(item.get("target_seat", -1)) == target:
+			item["damage"] = int(item.get("damage", 0)) + power
+			return
+	player_damage.append({"target_seat": target, "damage": power, "attacker_instance_id": attacker_id})
 
 
 static func _blockers_for_attacker(blockers: Array, attacker_id: int) -> Array:
@@ -226,32 +337,6 @@ static func _blockers_for_attacker(blockers: Array, attacker_id: int) -> Array:
 		if int(b.get("attacker_instance_id", -1)) == attacker_id:
 			result.append(int(b.get("blocker_instance_id", -1)))
 	return result
-
-
-static func _deal_unblocked(engine: GameEngine, actor: int, iid: int, target: int, power: int, events: Array) -> void:
-	if not _is_valid_attack_target(engine.state, actor, target):
-		return
-	var target_player := engine.state.get_player(target)
-	var before := int(target_player.get("life", 0))
-	var after: int = maxi(0, before - power)
-	target_player["life"] = after
-	(
-		engine
-		. _append_event(
-			events,
-			"combat_damage_to_player",
-			actor,
-			{
-				"attacker_instance_id": iid,
-				"target_seat": target,
-				"damage": power,
-				"life_before": before,
-				"life_after": after
-			},
-		)
-	)
-	if after <= 0:
-		engine._eliminate_player(target, "life_zero", events)
 
 
 static func _resolve_blocked(
@@ -286,8 +371,7 @@ static func _resolve_blocked(
 				{"source_instance_id": int(bid), "target_instance_id": attacker_id, "damage": bpower},
 			)
 		)
-	# Attacker assigns damage to blockers in order (lethal-first).
-	# If multiple blockers and no valid order, use deterministic id order.
+	# Attacker assigns damage to blockers in declared order (lethal-first, excess to last).
 	if order.is_empty():
 		order = blocker_ids.duplicate()
 	var valid_order: Array = []
@@ -300,10 +384,10 @@ static func _resolve_blocked(
 		valid_order.append(int(bid))
 	var remaining := attacker_power
 	for i in range(valid_order.size()):
-		var bid := int(valid_order[i])
-		var blocker: Dictionary = engine.state.card_instances.get(str(bid), {})
-		var toughness := int(blocker.get("toughness", 0))
-		var already := int(blocker.get("damage", 0))
+		var bid2 := int(valid_order[i])
+		var blocker2: Dictionary = engine.state.card_instances.get(str(bid2), {})
+		var toughness := int(blocker2.get("toughness", 0))
+		var already := int(blocker2.get("damage", 0))
 		var lethal: int = maxi(0, toughness - already)
 		var assign := 0
 		if remaining <= 0:
@@ -312,11 +396,10 @@ static func _resolve_blocked(
 			assign = lethal
 		else:
 			assign = remaining
-		# if last valid blocker in order, dump remaining
 		if i == valid_order.size() - 1:
 			assign = remaining
 		if assign > 0:
-			blocker["damage"] = int(blocker.get("damage", 0)) + assign
+			blocker2["damage"] = int(blocker2.get("damage", 0)) + assign
 			remaining -= assign
 			(
 				engine
@@ -324,30 +407,23 @@ static func _resolve_blocked(
 					events,
 					"combat_damage_to_unit",
 					actor,
-					{"source_instance_id": attacker_id, "target_instance_id": int(bid), "damage": assign},
+					{"source_instance_id": attacker_id, "target_instance_id": int(bid2), "damage": assign},
 				)
 			)
 
 
-static func _cleanup_destroyed(engine: GameEngine, events: Array) -> void:
+static func cleanup_lethal(engine: GameEngine, events: Array) -> void:
 	for player in engine.state.players:
 		var battlefield: Array = player.get("zones", {}).get("battlefield", []).duplicate()
-		for iid in battlefield:
-			var card: Dictionary = engine.state.card_instances.get(str(int(iid)), {})
-			if card.is_empty():
+		for raw_iid in battlefield:
+			var iid := int(raw_iid)
+			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+			if card.is_empty() or str(card.get("zone", "")) != "battlefield":
 				continue
 			var toughness := int(card.get("toughness", 0))
 			var damage := int(card.get("damage", 0))
-			if toughness > 0 and damage >= toughness:
+			if damage >= toughness:
 				if str(card.get("kind", "")) == "leader":
-					engine._destroy_or_sacrifice_leader(int(player.get("seat", -1)), int(iid), events, "destroyed")
+					engine._destroy_or_sacrifice_leader(int(player.get("seat", -1)), iid, events, "destroyed")
 				else:
-					# Unit destroyed to discard.
-					engine._remove_from_zone(player, "battlefield", int(iid))
-					engine._add_to_zone(player, "discard_pile", int(iid))
-					card["damage"] = 0
-					card["committed"] = false
-					card["ready"] = false
-					engine._append_event(
-						events, "unit_destroyed", int(player.get("seat", -1)), {"instance_id": int(iid)}
-					)
+					engine._destroy_nonleader(player, iid, events, "lethal")

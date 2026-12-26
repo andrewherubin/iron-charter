@@ -28,7 +28,7 @@ static func prompt_text(engine) -> String:
 		return "Prompt: start match"
 	if phase == 4:
 		return "Prompt: combat"
-	return
+	return ""
 
 
 static func action_category(t: String) -> String:
