@@ -237,3 +237,37 @@ func test_zone_uniqueness_invariant_holds_after_basic_actions() -> void:
 		var card: Dictionary = engine.state.card_instances[key]
 		var zone := str(card.get("zone", ""))
 		assert_true(zone != "", "card must have a zone")
+
+
+func test_out_of_turn_actions_are_rejected_outside_declared_windows() -> void:
+	var config := _make_config()
+	for i in range(config["players"].size()):
+		var faction := str(config["players"][i]["primary_faction"])
+		config["players"][i]["deck_config"] = []
+		for n in range(6):
+			config["players"][i]["deck_config"].append(
+				{"card_id": "%s_%d" % [faction, n], "name": "C%d" % n, "kind": "unit", "factions": [faction]}
+			)
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	# Advance to P1 DEVELOPMENT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(int(engine.state.active_seat), 0)
+	assert_eq(int(engine.state.phase), GameStateScript.Phase.DEVELOPMENT)
+
+	# Non-active player cannot take a development action.
+	var p2 = engine.state.get_player(1)
+	var hand_id := int(p2["zones"]["hand"][0])
+	var res = engine.submit_action(
+		{"action_id": 4, "actor": 1, "type": "process_card", "payload": {"instance_id": hand_id}}
+	)
+	assert_false(res.get("ok", true), "out-of-turn player must not process")
+	assert_eq(str(res.get("error", "")), "NOT_ACTIVE_PLAYER")
+
+	# Non-active player cannot end the active player's phase.
+	var res2 = engine.submit_action({"action_id": 4, "actor": 1, "type": "end_phase", "payload": {}})
+	assert_false(res2.get("ok", true), "out-of-turn player must not end phase")
+	assert_eq(str(res2.get("error", "")), "NOT_ACTIVE_PLAYER")
