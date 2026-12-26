@@ -92,6 +92,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`AGENTS.md`](AGENTS.md) | Rules of engagement for coding agents |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, conventions, and definition of done |
 | [`docs/design-brief.md`](docs/design-brief.md) | Original design handoff (source material) |
+| [`docs/playtest-guide.md`](docs/playtest-guide.md) | M3 playable-alpha guide, controls, limitations, and initial simulation observations |
 
 ## Current plan in one line
 
@@ -99,10 +100,10 @@ Build the deterministic headless rules engine and its automated test suite first
 
 ## Next steps
 
-1. **M2.A — State/action backbone:** deterministic `GameState`, validated action protocol (stable error codes, no mutation on reject), event log, canonical serialization/hash, replay, and PlayerView redaction primitives.
-2. **M2.B — Resources/turn machine:** setup, per-faction resources/refresh, Processing (incl. dual-faction choice), and Start/Draw/Development/Combat/End phase machine with tests.
-3. **M2.C-M2.E — Rules completion:** effect/target runtime, combat, Leaders (+2 generic redeploy tax), Doctrines, Operations, elimination/victory, legal-action generation, fuzz, and golden replays.
-4. Hold **Core Loop Review** after M3 playable prototype (playtest feel/pacing).
+1. **Core Loop Review (M3 exit):** play the GUI alpha (human vs heuristic CPU) and record pacing, clarity, faction feel, processing/combat interest, and first-player fairness (`docs/playtest-guide.md`, U-06/U-05).
+2. **M4 — Factions and coalitions:** review alpha content names/numbers, add dual-faction/ordered-coalition cards and preset decks, complete the 150-card Gen-1 target, and validate the 20 ordered pairings.
+3. **M5 — AI and balancing:** multiple bot tiers, reproducible simulation reports, balance passes from playtest + simulation evidence, and guardrail calibration.
+4. **M6/M7:** host-authoritative multiplayer over Tailscale/LAN, full setup/deckbuilder UX, content freeze, and release candidate.
 
 ## Not in scope for the first vertical slice
 
