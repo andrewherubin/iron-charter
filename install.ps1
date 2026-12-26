@@ -81,7 +81,9 @@ function Install-Godot {
     $destination = Join-Path $repoRoot ".tools\godot"
     $archiveUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
     $archive = Join-Path $env:TEMP "Godot_v4.8-stable_win64.exe.zip"
-    New-Item -ItemType Directory -Force -Path $destination | Out-Null
+    $staging = Join-Path $env:TEMP ("godot-extract-" + [Guid]::NewGuid().ToString("N"))
+    if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
+    New-Item -ItemType Directory -Force -Path $staging | Out-Null
     Write-Host "Downloading Godot 4.8 stable from the official Godot release..."
     $previousProgress = $ProgressPreference
     $ProgressPreference = "SilentlyContinue"
@@ -90,8 +92,15 @@ function Install-Godot {
     } finally {
         $ProgressPreference = $previousProgress
     }
-    Expand-Archive -Path $archive -DestinationPath $destination -Force
-    Remove-Item $archive -Force -ErrorAction SilentlyContinue
+    try {
+        Expand-Archive -Path $archive -DestinationPath $staging
+        if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
+        New-Item -ItemType Directory -Force -Path $destination | Out-Null
+        Get-ChildItem -Path $staging | Copy-Item -Destination $destination -Recurse -Force
+    } finally {
+        Remove-Item -Recurse -Force $staging -ErrorAction SilentlyContinue
+        Remove-Item $archive -Force -ErrorAction SilentlyContinue
+    }
     $console = Join-Path $destination "Godot_v4.8-stable_win64_console.exe"
     if (Test-Path $console) { return $console }
     $gui = Join-Path $destination "Godot_v4.8-stable_win64.exe"
