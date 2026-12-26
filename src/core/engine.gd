@@ -314,6 +314,14 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			CombatActions.apply_skip_blocks(self, actor, events)
 		ACTION_TYPES.RESOLVE_COMBAT:
 			CombatActions.apply_resolve_combat(self, actor, action, events)
+	# If active player was eliminated during action resolution, advance turn (P-10/§1.5).
+	if not state.game_over and state.phase != GameState.Phase.SETUP and state.phase != GameState.Phase.GAME_OVER:
+		var active := state.get_player(state.active_seat)
+		if (
+			not active.is_empty()
+			and int(active.get("status", GameState.PlayerStatus.ALIVE)) != GameState.PlayerStatus.ALIVE
+		):
+			_advance_to_next_turn(events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
