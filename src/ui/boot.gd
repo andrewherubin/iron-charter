@@ -84,6 +84,10 @@ func _build_ui() -> void:
 	new_btn.text = "New Match"
 	new_btn.pressed.connect(_new_match)
 	controls.add_child(new_btn)
+	var next_btn := Button.new()
+	next_btn.text = "Next Seed"
+	next_btn.pressed.connect(_next_seed_match)
+	controls.add_child(next_btn)
 
 	var body := HBoxContainer.new()
 	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -187,6 +191,12 @@ func _mk_panel(title: String, content: Control) -> PanelContainer:
 	content.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	v.add_child(content)
 	return panel
+
+
+func _next_seed_match() -> void:
+	var seed := int(_seed_edit.text) if _seed_edit.text.is_valid_int() else 1
+	_seed_edit.text = str(seed + 1)
+	_new_match()
 
 
 func _new_match() -> void:
@@ -887,6 +897,9 @@ func _submit_action(action: Dictionary) -> void:
 	_attack_selection = {}
 	_block_selection = {}
 	_log_append("P%d: %s" % [int(a.get("actor", -1)), _action_label(a)])
+	if _engine.state.game_over:
+		var result := UiPresenter.game_over_short(_engine.state.is_draw, int(_engine.state.winner_seat), _human_seat)
+		_log_append(str(result.get("text", "GAME OVER")))
 	_refresh_ui()
 	_maybe_take_turn()
 
