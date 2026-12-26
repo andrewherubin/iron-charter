@@ -221,3 +221,55 @@ func test_deploy_leader_rejected_outside_development() -> void:
 	var leader_id = int(p1["leader"]["instance_id"])
 	assert_true(p1["zones"]["leader_zone"].has(leader_id), "Leader must stay in Leader Zone")
 	assert_eq(int(p1["resources"]["industry"]["available"]), 2, "rejected deploys must not spend")
+
+
+func test_leader_abilities_function_while_deployed() -> void:
+	var config = _config()
+	config["players"][0]["leader_config"]["power"] = 1
+	config["players"][0]["leader_config"]["toughness"] = 1
+	config["players"][0]["leader_config"]["abilities"] = [
+		{
+			"kind": "static",
+			"name": "Command Aura",
+			"effects":
+			[
+				{
+					"op": "modify_stats",
+					"target": {"scope": "self"},
+					"power": 1,
+					"toughness": 1,
+					"duration": "while_source_on_battlefield",
+				}
+			],
+		}
+	]
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	p1["resources"]["industry"]["capacity"] = 2
+	p1["resources"]["industry"]["available"] = 2
+	var leader_id = int(p1["leader"]["instance_id"])
+	var leader: Dictionary = engine.state.card_instances[str(leader_id)]
+	assert_eq(int(leader.get("power", 0)), 1, "Leader ability inactive while in Leader Zone")
+	var dep = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_leader",
+				"payload": {"payment": {"industry": 2}},
+			}
+		)
+	)
+	assert_true(dep.get("ok", false), "leader deploy should work: %s" % str(dep))
+	assert_eq(int(leader.get("power", 0)), 2, "static ability active while deployed")
+	assert_eq(int(leader.get("toughness", 0)), 2)
+	var events: Array = []
+	engine._destroy_or_sacrifice_leader(0, leader_id, events, "destroyed")
+	assert_eq(int(leader.get("power", 0)), 1, "Leader ability stops after leaving battlefield")
+	assert_eq(int(leader.get("toughness", 0)), 1)

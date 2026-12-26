@@ -526,6 +526,8 @@ func test_lethal_effect_damage_returns_deployed_leader_to_leader_zone_with_tax()
 	leader["ready"] = true
 	leader["power"] = 1
 	leader["toughness"] = 2
+	leader["base_power"] = 1
+	leader["base_toughness"] = 2
 	var life_before = int(p2["life"])
 	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))

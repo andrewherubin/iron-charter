@@ -13,6 +13,7 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	player["turn"]["has_processed"] = false
 	player["turn"]["doctrine_activated"] = false
 	ready_battlefield_cards(engine, player)
+	StatEffects.recompute(engine)
 	(
 		engine
 		. _append_event(
@@ -22,7 +23,7 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 			{"turn_number": engine.state.turn_number, "active_seat": seat},
 		)
 	)
-	engine._resolve_triggered_operations(seat, "turn_started", events)
+	engine._trigger_event("turn_started", [seat], {}, events)
 
 
 static func refresh_resources(player: Dictionary) -> void:
@@ -50,18 +51,24 @@ static func clear_end_of_turn_damage(engine) -> void:
 		card["damage"] = 0
 	var remaining: Array = []
 	for e in engine.state.temporary_effects:
-		if e is Dictionary and str(e.get("duration", "")) != "end_of_turn":
+		var duration := str((e as Dictionary).get("duration", "")) if e is Dictionary else ""
+		if duration != "end_of_turn" and duration != "until_end_of_turn":
 			remaining.append(e)
 	engine.state.temporary_effects = remaining
+	StatEffects.recompute(engine)
 
 
 static func clear_while_source_temporary_effects(engine, source_instance_id: int) -> void:
 	var remaining: Array = []
 	for e in engine.state.temporary_effects:
 		var same := e is Dictionary and int(e.get("source_instance_id", -1)) == source_instance_id
-		if not (e is Dictionary and str(e.get("duration", "")) == "while_source" and same):
-			remaining.append(e)
+		var duration := str((e as Dictionary).get("duration", "")) if e is Dictionary else ""
+		var is_while := duration == "while_source" or duration == "while_source_on_battlefield"
+		if is_while and same:
+			continue
+		remaining.append(e)
 	engine.state.temporary_effects = remaining
+	StatEffects.recompute(engine)
 
 
 static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, events: Array, reason: String) -> void:
@@ -92,6 +99,19 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 			},
 		)
 	)
+	if reason == "destroyed" or reason == "sacrificed":
+		(
+			engine
+			. _queue_trigger_events(
+				[
+					{
+						"trigger": "leader_destroyed",
+						"seat": seat,
+						"context": {"destroyed_instance_id": instance_id, "reason": reason},
+					}
+				]
+			)
+		)
 
 
 static func begin_draw_phase(engine, seat: int, events: Array) -> void:

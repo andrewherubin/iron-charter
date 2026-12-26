@@ -1,0 +1,102 @@
+class_name Checkpoint
+extends RefCounted
+## Resolution checkpoints, destruction helpers, persistent setup, and deterministic RNG steps.
+
+
+static func run(engine, events: Array) -> void:
+	if engine.state.game_over:
+		return
+	StatEffects.recompute(engine)
+	CombatActions.cleanup_lethal(engine, events)
+	engine._check_victory(events)
+	if engine.state.game_over:
+		engine.state.pending_triggers.clear()
+		engine.state.deferred_combat = {}
+		return
+	TriggerSystem.resolve_pending(engine, events)
+
+
+static func destroy_nonleader(
+	engine, player: Dictionary, instance_id: int, events: Array, source: String = "effect"
+) -> bool:
+	if player.is_empty():
+		return false
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return false
+	var seat := int(player.get("seat", -1))
+	if str(card.get("kind", "")) == "leader":
+		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "destroyed")
+		return true
+	var kind := str(card.get("kind", ""))
+	engine._remove_from_zone(player, "battlefield", instance_id)
+	engine._add_to_zone(player, "discard_pile", instance_id)
+	card["damage"] = 0
+	card["committed"] = false
+	card["ready"] = false
+	card["summoning_sick"] = false
+	var event_type := "unit_destroyed" if kind == "unit" else "permanent_destroyed"
+	(
+		engine
+		. _append_event(
+			events,
+			event_type,
+			seat,
+			{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "source": source},
+		)
+	)
+	if kind == "unit":
+		(
+			TriggerSystem
+			. queue_events(
+				engine,
+				[
+					{
+						"trigger": "unit_destroyed",
+						"seat": seat,
+						"context": {"destroyed_instance_id": instance_id, "source": source},
+					}
+				]
+			)
+		)
+	return true
+
+
+static func apply_persistent_doctrine_effects(engine) -> void:
+	for player in engine.state.players:
+		if player.is_empty():
+			continue
+		var config: Dictionary = player.get("doctrine", {}).get("config", {})
+		var raw: Variant = config.get("persistent_effects", [])
+		if raw is Dictionary:
+			raw = (raw as Dictionary).get("effects", [])
+		if not (raw is Array):
+			continue
+		for item in raw:
+			if not (item is Dictionary):
+				continue
+			var effect: Dictionary = item
+			var op := str(effect.get("op", ""))
+			if op == "gain_resource_capacity":
+				var amount := maxi(0, int(effect.get("amount", 1)))
+				var faction_id := str(effect.get("faction", ""))
+				if faction_id == "":
+					faction_id = str(player.get("primary_faction", ""))
+				if player.get("resources", {}).has(faction_id):
+					player["resources"][faction_id]["capacity"] = (
+						int(player["resources"][faction_id].get("capacity", 0)) + amount
+					)
+					player["resources"][faction_id]["available"] = (
+						int(player["resources"][faction_id].get("available", 0)) + amount
+					)
+			elif op == "gain_life":
+				player["life"] = int(player.get("life", 0)) + maxi(0, int(effect.get("amount", 0)))
+
+
+static func next_random_int(engine, min_value: int, max_value: int) -> int:
+	var rng := DeterministicRng.new(0)
+	if not rng.set_state(engine.state.rng_state):
+		rng.reseed(int(engine.state.seed))
+	var value := rng.next_int(min_value, max_value)
+	engine.state.rng_state = rng.get_state()
+	return value

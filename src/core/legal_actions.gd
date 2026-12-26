@@ -1,6 +1,9 @@
 class_name LegalActions
 extends RefCounted
-## Minimal legal action enumeration for M2 testing/bot/fuzz.
+## Deterministic legal action enumeration for UI, AI, simulation, and fuzz tests.
+
+const MAX_COMBAT_COMBOS := 256
+const MAX_BLOCK_COMBOS := 128
 
 
 static func pick_valid_action(engine: GameEngine, rng: RandomNumberGenerator) -> Dictionary:
@@ -57,7 +60,9 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var op_id := int(pending.get("instance_id", -1))
 		var card: Dictionary = engine.state.card_instances.get(str(op_id), {})
 		var fx: Array = card.get("effects", [])
-		for targets in _target_options_for_effects(engine, seat, fx):
+		var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+		context["source_instance_id"] = op_id
+		for targets in EffectExecutor.target_options_for_effects(engine, seat, fx, card, context):
 			(
 				actions
 				. append(
@@ -70,20 +75,40 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 			)
 		return actions
 
+	if str(pending.get("type", "")) == "ability_trigger":
+		var seat2 := int(pending.get("seat", -1))
+		var source_id := int(pending.get("source_instance_id", -1))
+		var source_card: Dictionary = engine.state.card_instances.get(str(source_id), {})
+		var fx2: Array = pending.get("effects", [])
+		var ctx2: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
+		ctx2["source_instance_id"] = source_id
+		for targets2 in EffectExecutor.target_options_for_effects(engine, seat2, fx2, source_card, ctx2):
+			(
+				actions
+				. append(
+					{
+						"actor": seat2,
+						"type": GameEngine.ACTION_TYPES.RESOLVE_TRIGGER,
+						"payload": {"targets": targets2},
+					}
+				)
+			)
+		return actions
+
 	var actor := state.active_seat
-	# End phase is always legal for active player when no pending combat decision.
-	if state.pending_decision.is_empty():
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
 	# Concede is always legal for any living player.
 	for p in state.players:
 		if int(p.get("status", 0)) == GameState.PlayerStatus.ALIVE:
 			actions.append({"actor": int(p.get("seat", -1)), "type": GameEngine.ACTION_TYPES.CONCEDE, "payload": {}})
 
-	if state.phase == GameState.Phase.DEVELOPMENT and state.pending_decision.is_empty():
-		_append_process_actions(engine, actor, actions)
-		_append_hand_play_actions(engine, actor, actions)
-		_append_deploy_leader_actions(engine, actor, actions)
-		_append_doctrine_actions(engine, actor, actions)
+	if state.pending_decision.is_empty():
+		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
+		if state.phase == GameState.Phase.DEVELOPMENT:
+			_append_process_actions(engine, actor, actions)
+			_append_hand_play_actions(engine, actor, actions)
+			_append_deploy_leader_actions(engine, actor, actions)
+			_append_doctrine_actions(engine, actor, actions)
+		_append_activated_ability_actions(engine, actor, actions)
 
 	if state.phase == GameState.Phase.COMBAT:
 		_append_combat_actions(engine, actor, actions)
@@ -154,98 +179,58 @@ static func _append_directive_actions(
 	engine: GameEngine, actor: int, instance_id: int, card: Dictionary, payment: Dictionary, actions: Array
 ) -> void:
 	var fx: Array = card.get("effects", [])
-	var options := _target_options_for_effects(engine, actor, fx)
+	var context := {"source_instance_id": instance_id}
+	var options := EffectExecutor.target_options_for_effects(engine, actor, fx, card, context)
 	for targets in options:
 		var payload := {"instance_id": instance_id, "payment": payment}
 		if not (targets as Array).is_empty():
 			payload["targets"] = targets
 		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE, "payload": payload})
-	# If options is empty (e.g. no legal targets for required target), emit nothing.
 
 
-static func _effect_needs_target(effect: Dictionary) -> bool:
-	var op := str(effect.get("op", ""))
-	return op in ["deal_damage_to_player", "deal_damage", "destroy_permanent", "return_to_hand"]
-
-
-static func _target_options_for_effects(engine: GameEngine, actor: int, effects: Array) -> Array:
-	var target_indices: Array[int] = []
-	for i in range(effects.size()):
-		var e = effects[i]
-		if e is Dictionary and _effect_needs_target(e):
-			target_indices.append(i)
-	if target_indices.is_empty():
-		return [[]]
-	if target_indices.size() > 1:
-		return []  # Minimal: multi-target-effect combinations not enumerated.
-	var idx := target_indices[0]
-	var effect: Dictionary = effects[idx]
-	var op := str(effect.get("op", ""))
-	var scope := str(effect.get("target", {}).get("scope", ""))
-	var candidates: Array = []
-	if op == "deal_damage_to_player":
-		for seat in _legal_player_targets(engine.state, actor, scope):
-			candidates.append({"seat": seat})
-	elif op in ["deal_damage", "destroy_permanent", "return_to_hand"]:
-		for tid in _legal_unit_targets(engine.state, actor, scope):
-			candidates.append({"instance_id": tid})
-	else:
-		return []
-	var options: Array = []
-	for c in candidates:
-		var arr: Array = []
-		for i in range(effects.size()):
-			arr.append(c if i == idx else {})
-		options.append(arr)
-	return options
-
-
-static func _legal_player_targets(state: GameState, actor: int, scope: String) -> Array:
-	var out: Array = []
-	for p in state.players:
-		var seat := int(p.get("seat", -1))
-		if not state.is_player_alive(seat):
+static func _append_activated_ability_actions(engine: GameEngine, actor: int, actions: Array) -> void:
+	var player := engine.state.get_player(actor)
+	for raw_iid in player.get("zones", {}).get("battlefield", []):
+		var iid := int(raw_iid)
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		if card.is_empty() or int(card.get("controller_seat", -1)) != actor:
 			continue
-		var actor_team := str(state.get_player(actor).get("team", ""))
-		var target_team := str(p.get("team", ""))
-		var is_opponent := seat != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
-		var ok := false
-		match scope:
-			"any_player":
-				ok = true
-			"any_opponent", "specific_opponent":
-				ok = is_opponent
-			"active_player":
-				ok = seat == state.active_seat
-		if ok:
-			out.append(seat)
-	return out
-
-
-static func _legal_unit_targets(state: GameState, actor: int, scope: String) -> Array:
-	var out: Array = []
-	for p in state.players:
-		for iid in p.get("zones", {}).get("battlefield", []):
-			var card: Dictionary = state.card_instances.get(str(int(iid)), {})
-			if card.is_empty():
+		var abilities: Array = card.get("abilities", [])
+		for idx in range(abilities.size()):
+			var ab = abilities[idx]
+			if not (ab is Dictionary) or str(ab.get("kind", "")) != "activated":
 				continue
-			var controller := int(card.get("controller_seat", -1))
-			var actor_team := str(state.get_player(actor).get("team", ""))
-			var target_team := str(state.get_player(controller).get("team", ""))
-			var is_opponent := (
-				controller != actor and (actor_team == "" or target_team == "" or actor_team != target_team)
-			)
-			var ok := false
-			match scope:
-				"any_unit", "any_permanent":
-					ok = true
-				"friendly_unit":
-					ok = controller == actor
-				"opposing_unit":
-					ok = is_opponent
-			if ok:
-				out.append(int(iid))
-	return out
+			var timing := str(ab.get("timing", "development"))
+			if not _ability_timing_ok(engine, timing):
+				continue
+			if bool(ab.get("once_per_turn", false)):
+				var used: Dictionary = card.get("abilities_used", {})
+				if int(used.get(str(idx), -1)) == engine.state.turn_number:
+					continue
+			var cost: Dictionary = ab.get("cost", {}) if ab.get("cost", {}) is Dictionary else {}
+			var payment := _find_simple_payment(player, cost)
+			if payment.is_empty() and not _cost_is_zero(cost):
+				continue
+			var fx: Array = ab.get("effects", [])
+			var context := {"source_instance_id": iid}
+			var options := EffectExecutor.target_options_for_effects(engine, actor, fx, card, context)
+			for targets in options:
+				var payload := {"instance_id": iid, "ability_index": idx, "payment": payment}
+				if not (targets as Array).is_empty():
+					payload["targets"] = targets
+				actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_ABILITY, "payload": payload})
+
+
+static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
+	var phase := engine.state.phase
+	match timing:
+		"development":
+			return phase == GameState.Phase.DEVELOPMENT
+		"combat":
+			return phase == GameState.Phase.COMBAT
+		"any":
+			return phase == GameState.Phase.DEVELOPMENT or phase == GameState.Phase.COMBAT
+	return false
 
 
 static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Array) -> void:
@@ -260,7 +245,7 @@ static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Ar
 	if payment.is_empty() and not _cost_is_zero(cost):
 		return
 	var fx: Array = config.get("effects", [])
-	var options := _target_options_for_effects(engine, actor, fx)
+	var options := EffectExecutor.target_options_for_effects(engine, actor, fx, config, {"source_instance_id": -1})
 	for targets in options:
 		var payload := {"payment": payment}
 		if not (targets as Array).is_empty():
@@ -284,92 +269,198 @@ static func _append_deploy_leader_actions(engine: GameEngine, actor: int, action
 	var payment := _find_simple_payment(player, cost)
 	if payment.is_empty() and not _cost_is_zero(cost):
 		return
-	(
-		actions
-		. append(
-			{
-				"actor": actor,
-				"type": GameEngine.ACTION_TYPES.DEPLOY_LEADER,
-				"payload": {"payment": payment},
-			}
-		)
-	)
+	actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DEPLOY_LEADER, "payload": {"payment": payment}})
 
 
 static func _append_combat_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var state := engine.state
 	var pending: Dictionary = state.pending_decision
 	if pending.is_empty():
-		# Declare single-attacker actions (minimal but legal). No-attack = end_phase.
 		var player := state.get_player(actor)
-		for instance_id in player.get("zones", {}).get("battlefield", []):
-			var card: Dictionary = state.card_instances.get(str(int(instance_id)), {})
-			if not _can_attack(card, actor):
-				continue
-			for target in _legal_targets(state, actor):
-				(
-					actions
-					. append(
-						{
-							"actor": actor,
-							"type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS,
-							"payload": {"attackers": [{"instance_id": int(instance_id), "target_seat": target}]},
-						}
-					)
-				)
+		var ready_attackers: Array = []
+		for raw_iid in player.get("zones", {}).get("battlefield", []):
+			var iid := int(raw_iid)
+			var card: Dictionary = state.card_instances.get(str(iid), {})
+			if _can_attack(card, actor):
+				ready_attackers.append(iid)
+		var targets := _legal_targets(state, actor)
+		if ready_attackers.is_empty() or targets.is_empty():
+			return
+		_append_attack_declaration_options(actor, ready_attackers, targets, actions)
 		return
 
 	if str(pending.get("type", "")) != "combat":
 		return
 	if str(pending.get("step", "")) == "blocks":
-		# defender skip
-		for p in state.players:
-			var seat := int(p.get("seat", -1))
-			if seat == actor:
-				continue
-			if _is_defender_for_pending(pending, seat):
-				actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
-		# active player skip
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
-		# simple single-block assignments
-		for p in state.players:
-			var seat := int(p.get("seat", -1))
-			if seat == actor or not _is_defender_for_pending(pending, seat):
-				continue
-			for blocker_id in p.get("zones", {}).get("battlefield", []):
-				var blocker: Dictionary = state.card_instances.get(str(int(blocker_id)), {})
-				if not _can_block(blocker, seat):
-					continue
-				for decl in pending.get("declarations", []):
-					if int(decl.get("target_seat", -1)) != seat:
-						continue
-					(
-						actions
-						. append(
-							{
-								"actor": seat,
-								"type": GameEngine.ACTION_TYPES.ASSIGN_BLOCKERS,
-								"payload":
-								{
-									"assignments":
-									[
-										{
-											"blocker_instance_id": int(blocker_id),
-											"attacker_instance_id": int(decl.get("instance_id", -1)),
-										}
-									]
-								},
-							}
-						)
-					)
+		var pending_defenders: Array = pending.get("pending_defenders", [])
+		if pending_defenders.is_empty():
+			return
+		var current_defender := int(pending_defenders[0])
+		actions.append({"actor": current_defender, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
+		if actor != current_defender:
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
+		_append_blocker_assignment_options(engine, current_defender, pending, actions)
 	elif str(pending.get("step", "")) == "resolve":
-		actions.append(
-			{
-				"actor": int(pending.get("attacker_seat", actor)),
-				"type": GameEngine.ACTION_TYPES.RESOLVE_COMBAT,
-				"payload": {}
-			}
+		(
+			actions
+			. append(
+				{
+					"actor": int(pending.get("attacker_seat", actor)),
+					"type": GameEngine.ACTION_TYPES.RESOLVE_COMBAT,
+					"payload": {},
+				}
+			)
 		)
+
+
+static func _append_attack_declaration_options(
+	actor: int, ready_attackers: Array, targets: Array, actions: Array
+) -> void:
+	var seen: Dictionary = {}
+	# Always include single-attacker declarations.
+	for iid in ready_attackers:
+		for target in targets:
+			var payload := {"attackers": [{"instance_id": int(iid), "target_seat": int(target)}]}
+			var key := JSON.stringify(payload)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload})
+	var total := 1
+	for _i in range(ready_attackers.size()):
+		total *= targets.size() + 1
+		if total > MAX_COMBAT_COMBOS:
+			break
+	if total <= MAX_COMBAT_COMBOS:
+		var combos: Array = []
+		_build_attack_combos(ready_attackers, targets, 0, [], combos, MAX_COMBAT_COMBOS)
+		for combo in combos:
+			if (combo as Array).is_empty():
+				continue
+			var payload2 := {"attackers": combo}
+			var key2 := JSON.stringify(payload2)
+			if seen.has(key2):
+				continue
+			seen[key2] = true
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload2})
+	else:
+		# Large boards: add deterministic mass-attack presets per target.
+		for target in targets:
+			var all_attackers: Array = []
+			for iid in ready_attackers:
+				all_attackers.append({"instance_id": int(iid), "target_seat": int(target)})
+			var key3 := JSON.stringify({"attackers": all_attackers})
+			if seen.has(key3):
+				continue
+			seen[key3] = true
+			actions.append(
+				{
+					"actor": actor,
+					"type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS,
+					"payload": {"attackers": all_attackers}
+				}
+			)
+
+
+static func _build_attack_combos(
+	ready_attackers: Array, targets: Array, index: int, current: Array, combos: Array, limit: int
+) -> void:
+	if combos.size() >= limit:
+		return
+	if index >= ready_attackers.size():
+		combos.append(current.duplicate(true))
+		return
+	# Option: idle.
+	_build_attack_combos(ready_attackers, targets, index + 1, current, combos, limit)
+	var iid := int(ready_attackers[index])
+	for target in targets:
+		current.append({"instance_id": iid, "target_seat": int(target)})
+		_build_attack_combos(ready_attackers, targets, index + 1, current, combos, limit)
+		current.pop_back()
+		if combos.size() >= limit:
+			return
+
+
+static func _append_blocker_assignment_options(
+	engine: GameEngine, defender: int, pending: Dictionary, actions: Array
+) -> void:
+	var state := engine.state
+	var player := state.get_player(defender)
+	var legal_blockers: Array = []
+	for raw_iid in player.get("zones", {}).get("battlefield", []):
+		var blocker_id := int(raw_iid)
+		var blocker: Dictionary = state.card_instances.get(str(blocker_id), {})
+		if _can_block(blocker, defender):
+			legal_blockers.append(blocker_id)
+	var attacker_ids: Array = []
+	for decl in pending.get("declarations", []):
+		if int(decl.get("target_seat", -1)) == defender:
+			attacker_ids.append(int(decl.get("instance_id", -1)))
+	if legal_blockers.is_empty() or attacker_ids.is_empty():
+		return
+	# Single assignments are always included for the UI builder and simple bots.
+	var seen: Dictionary = {}
+	for bid in legal_blockers:
+		for aid in attacker_ids:
+			var payload := {"assignments": [{"blocker_instance_id": bid, "attacker_instance_id": aid}]}
+			var key := JSON.stringify(payload)
+			if seen.has(key):
+				continue
+			seen[key] = true
+			actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.ASSIGN_BLOCKERS, "payload": payload})
+	# Combined assignments (multiple blockers blocking one or several attackers).
+	var total := 1
+	for _i in range(legal_blockers.size()):
+		total *= attacker_ids.size() + 1
+		if total > MAX_BLOCK_COMBOS:
+			break
+	if total <= MAX_BLOCK_COMBOS:
+		var combos: Array = []
+		_build_block_combos(legal_blockers, attacker_ids, 0, [], combos, MAX_BLOCK_COMBOS)
+		for combo in combos:
+			if (combo as Array).is_empty():
+				continue
+			var payload2 := {"assignments": combo}
+			var key2 := JSON.stringify(payload2)
+			if seen.has(key2):
+				continue
+			seen[key2] = true
+			actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.ASSIGN_BLOCKERS, "payload": payload2})
+	else:
+		for aid in attacker_ids:
+			var all_blocks: Array = []
+			for bid in legal_blockers:
+				all_blocks.append({"blocker_instance_id": bid, "attacker_instance_id": int(aid)})
+			var key3 := JSON.stringify({"assignments": all_blocks})
+			if seen.has(key3):
+				continue
+			seen[key3] = true
+			actions.append(
+				{
+					"actor": defender,
+					"type": GameEngine.ACTION_TYPES.ASSIGN_BLOCKERS,
+					"payload": {"assignments": all_blocks}
+				}
+			)
+
+
+static func _build_block_combos(
+	blockers: Array, attackers: Array, index: int, current: Array, combos: Array, limit: int
+) -> void:
+	if combos.size() >= limit:
+		return
+	if index >= blockers.size():
+		combos.append(current.duplicate(true))
+		return
+	# Option: do not block with this blocker.
+	_build_block_combos(blockers, attackers, index + 1, current, combos, limit)
+	var bid := int(blockers[index])
+	for aid in attackers:
+		current.append({"blocker_instance_id": bid, "attacker_instance_id": int(aid)})
+		_build_block_combos(blockers, attackers, index + 1, current, combos, limit)
+		current.pop_back()
+		if combos.size() >= limit:
+			return
 
 
 static func _can_attack(card: Dictionary, actor: int) -> bool:
@@ -423,14 +514,15 @@ static func _is_defender_for_pending(pending: Dictionary, actor: int) -> bool:
 static func _cost_is_zero(cost: Dictionary) -> bool:
 	if int(cost.get("generic", 0)) != 0:
 		return false
-	for k in cost.get("pips", {}).keys():
-		if int(cost["pips"][k]) != 0:
+	var pips: Dictionary = cost.get("pips", {})
+	for k in pips.keys():
+		if int(pips[k]) != 0:
 			return false
 	return true
 
 
 static func _find_simple_payment(player: Dictionary, cost: Dictionary) -> Dictionary:
-	# Minimal deterministic payment picker: satisfy pips first, then generic from any available.
+	# Deterministic payment picker: satisfy pips first, then generic from any available.
 	var resources: Dictionary = player.get("resources", {})
 	var available: Dictionary = {}
 	for faction_id in GameState.FACTION_IDS:

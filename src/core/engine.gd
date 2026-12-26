@@ -20,7 +20,9 @@ const ACTION_TYPES := {
 	"PLAY_DIRECTIVE": "play_directive",
 	"SET_OPERATION": "set_operation",
 	"ACTIVATE_DOCTRINE": "activate_doctrine",
+	"ACTIVATE_ABILITY": "activate_ability",
 	"RESOLVE_OPERATION": "resolve_operation",
+	"RESOLVE_TRIGGER": "resolve_trigger",
 	"DECLINE_OPERATION": "decline_operation",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
@@ -65,11 +67,17 @@ const ERROR_CODES := {
 	"DOCTRINE_NOT_AVAILABLE": "DOCTRINE_NOT_AVAILABLE",
 	"NO_PENDING_OPERATION": "NO_PENDING_OPERATION",
 	"NOT_DECISION_CONTROLLER": "NOT_DECISION_CONTROLLER",
+	"PENDING_DECISION": "PENDING_DECISION",
+	"ABILITY_NOT_AVAILABLE": "ABILITY_NOT_AVAILABLE",
+	"ABILITY_ALREADY_USED": "ABILITY_ALREADY_USED",
+	"INVALID_ABILITY_TIMING": "INVALID_ABILITY_TIMING",
+	"NO_PENDING_TRIGGER": "NO_PENDING_TRIGGER",
 }
 
 var state: GameState
 var event_log: Array = []
 var seen_action_ids: Dictionary = {}
+var _resolving_triggers := false
 
 
 func _init(initial_state: GameState = null) -> void:
@@ -105,6 +113,8 @@ func _setup_state(config: Dictionary) -> void:
 	state.players = []
 	state.card_instances = {}
 	state.pending_decision = {}
+	state.pending_triggers = []
+	state.deferred_combat = {}
 	state.game_over = false
 	state.is_draw = false
 	state.winner_seat = -1
@@ -123,6 +133,8 @@ func _setup_state(config: Dictionary) -> void:
 
 	for player in state.players:
 		_setup_player_cards(player, rng)
+	_apply_persistent_doctrine_effects()
+	StatEffects.recompute(self)
 
 	state.rng_state = rng.get_state()
 	event_log = []
@@ -225,6 +237,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 		elif action_id != state.next_action_id:
 			# Keep deterministic ordering for M2.A.
 			result = {"ok": false, "error": ERROR_CODES.INVALID_ACTION}
+		elif not _is_action_allowed_while_pending(action_type):
+			result = {"ok": false, "error": ERROR_CODES.PENDING_DECISION}
 		else:
 			match action_type:
 				ACTION_TYPES.START_MATCH:
@@ -253,8 +267,12 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					)
 				ACTION_TYPES.ACTIVATE_DOCTRINE:
 					result = CardPlayActions.validate_activate_doctrine(self, actor, action)
+				ACTION_TYPES.ACTIVATE_ABILITY:
+					result = CardPlayActions.validate_activate_ability(self, actor, action)
 				ACTION_TYPES.RESOLVE_OPERATION:
 					result = CardPlayActions.validate_resolve_operation(self, actor, action)
+				ACTION_TYPES.RESOLVE_TRIGGER:
+					result = CardPlayActions.validate_resolve_trigger(self, actor, action)
 				ACTION_TYPES.DECLINE_OPERATION:
 					result = CardPlayActions.validate_decline_operation(self, actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
@@ -303,8 +321,12 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			)
 		ACTION_TYPES.ACTIVATE_DOCTRINE:
 			CardPlayActions.apply_activate_doctrine(self, actor, action, events)
+		ACTION_TYPES.ACTIVATE_ABILITY:
+			CardPlayActions.apply_activate_ability(self, actor, action, events)
 		ACTION_TYPES.RESOLVE_OPERATION:
 			CardPlayActions.apply_resolve_operation(self, actor, action, events)
+		ACTION_TYPES.RESOLVE_TRIGGER:
+			CardPlayActions.apply_resolve_trigger(self, actor, action, events)
 		ACTION_TYPES.DECLINE_OPERATION:
 			CardPlayActions.apply_decline_operation(self, actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
@@ -315,6 +337,9 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			CombatActions.apply_skip_blocks(self, actor, events)
 		ACTION_TYPES.RESOLVE_COMBAT:
 			CombatActions.apply_resolve_combat(self, actor, action, events)
+	# Resolve any automatically queued triggers before checking turn advancement.
+	if not state.game_over and not state.pending_triggers.is_empty() and state.pending_decision.is_empty():
+		_resolve_pending_triggers(events)
 	# If active player was eliminated during action resolution, advance turn (P-10/§1.5).
 	if not state.game_over and state.phase != GameState.Phase.SETUP and state.phase != GameState.Phase.GAME_OVER:
 		var active := state.get_player(state.active_seat)
@@ -323,6 +348,31 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			and int(active.get("status", GameState.PlayerStatus.ALIVE)) != GameState.PlayerStatus.ALIVE
 		):
 			_advance_to_next_turn(events)
+
+
+func _is_action_allowed_while_pending(action_type: String) -> bool:
+	var ptype := str(state.pending_decision.get("type", ""))
+	if ptype == "":
+		return true
+	if action_type == ACTION_TYPES.CONCEDE:
+		return true
+	match ptype:
+		"operation_trigger":
+			return action_type in [ACTION_TYPES.RESOLVE_OPERATION, ACTION_TYPES.DECLINE_OPERATION]
+		"ability_trigger":
+			return action_type == ACTION_TYPES.RESOLVE_TRIGGER
+		"combat":
+			return (
+				action_type
+				in [
+					ACTION_TYPES.ASSIGN_BLOCKERS,
+					ACTION_TYPES.SKIP_BLOCKS,
+					ACTION_TYPES.RESOLVE_COMBAT,
+					ACTION_TYPES.DECLARE_ATTACKERS,
+				]
+			)
+		_:
+			return false
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -412,7 +462,7 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 	if state.phase == GameState.Phase.DRAW:
 		_begin_draw_phase(state.active_seat, events)
 	if state.phase == GameState.Phase.END:
-		_resolve_triggered_operations(state.active_seat, "turn_ended", events)
+		_trigger_event("turn_ended", [state.active_seat], {}, events)
 		_clear_end_of_turn_damage()
 
 
@@ -504,6 +554,12 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var pips: Dictionary = {}
 	for pip_key in cost_config.get("pips", {}).keys():
 		pips[str(pip_key)] = int(cost_config["pips"][pip_key])
+	var base_power := int(config.get("power", 0))
+	var base_toughness := int(config.get("toughness", 0))
+	var abilities_raw: Variant = config.get("abilities", [])
+	var abilities: Array = []
+	if abilities_raw is Array:
+		abilities = abilities_raw.duplicate(true)
 	var card := {
 		"instance_id": instance_id,
 		"card_id": str(config.get("card_id", "card_%d" % instance_id)),
@@ -511,9 +567,13 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"kind": str(config.get("kind", "unit")),
 		"factions": factions,
 		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
-		"power": int(config.get("power", 0)),
-		"toughness": int(config.get("toughness", 0)),
-		"effects": config.get("effects", []),
+		"power": base_power,
+		"toughness": base_toughness,
+		"base_power": base_power,
+		"base_toughness": base_toughness,
+		"abilities": abilities,
+		"abilities_used": {},
+		"effects": _deep_copy_array(config.get("effects", [])),
 		"trigger": str(config.get("trigger", "")),
 		"may": bool(config.get("may", false)),
 		"owner_seat": seat,
@@ -528,6 +588,12 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	}
 	state.card_instances[str(instance_id)] = card
 	return instance_id
+
+
+func _deep_copy_array(raw: Variant) -> Array:
+	if not (raw is Array):
+		return []
+	return (raw as Array).duplicate(true)
 
 
 func _draw_one_card(player: Dictionary) -> Dictionary:
@@ -550,6 +616,13 @@ func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) 
 	zone.remove_at(idx)
 	if zone_name == "battlefield":
 		_clear_while_source_temporary_effects(instance_id)
+		var remaining: Array = []
+		for eff in state.temporary_effects:
+			if eff is Dictionary and int(eff.get("target_instance_id", -1)) == instance_id:
+				continue
+			remaining.append(eff)
+		state.temporary_effects = remaining
+		StatEffects.recompute(self)
 	return true
 
 
@@ -558,6 +631,8 @@ func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> vo
 	var card: Dictionary = state.card_instances.get(str(instance_id), {})
 	if not card.is_empty():
 		card["zone"] = zone_name
+	if zone_name == "battlefield":
+		StatEffects.recompute(self)
 
 
 func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
@@ -657,8 +732,48 @@ func _clear_while_source_temporary_effects(source_instance_id: int) -> void:
 	TurnFlowScript.clear_while_source_temporary_effects(self, source_instance_id)
 
 
-func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array, fresh_scan: bool = true) -> void:
-	EffectExecutor.resolve_triggered_operations(self, seat, trigger_event, events, fresh_scan)
+func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array, _fresh_scan: bool = true) -> void:
+	_trigger_event(trigger_event, [seat], {}, events)
+
+
+func _apply_persistent_doctrine_effects() -> void:
+	Checkpoint.apply_persistent_doctrine_effects(self)
+
+
+func _trigger_event(trigger_name: String, seats: Array, context: Dictionary, events: Array) -> void:
+	TriggerSystem.trigger_event(self, trigger_name, seats, context, events)
+
+
+func _queue_trigger_events(entries: Array) -> void:
+	TriggerSystem.queue_events(self, entries)
+
+
+func _apnap_order(seats: Array) -> Array:
+	return TriggerSystem.apnap_order(self, seats)
+
+
+func _resolve_pending_triggers(events: Array) -> void:
+	TriggerSystem.resolve_pending(self, events)
+
+
+func _resolve_trigger_entry(entry: Dictionary, targets: Array, events: Array) -> bool:
+	return TriggerSystem.resolve_entry(self, entry, targets, events)
+
+
+func _promote_deferred_combat(events: Array) -> void:
+	TriggerSystem.promote_deferred_combat(self, events)
+
+
+func _run_checkpoint(events: Array) -> void:
+	Checkpoint.run(self, events)
+
+
+func _destroy_nonleader(player: Dictionary, instance_id: int, events: Array, source: String = "effect") -> bool:
+	return Checkpoint.destroy_nonleader(self, player, instance_id, events, source)
+
+
+func _rng_next_int(min_value: int, max_value: int) -> int:
+	return Checkpoint.next_random_int(self, min_value, max_value)
 
 
 func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:
@@ -752,6 +867,12 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 			"payment": GameState.canonicalize(payment),
 		}
 	)
+	_trigger_event(
+		"unit_deployed",
+		[actor],
+		{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
+		events
+	)
 
 
 func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
@@ -800,6 +921,12 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 			"payment": GameState.canonicalize(payment),
 			"tax_generic": int(leader.get("tax_generic", 0)),
 		}
+	)
+	_trigger_event(
+		"leader_deployed",
+		[actor],
+		{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
+		events
 	)
 
 
