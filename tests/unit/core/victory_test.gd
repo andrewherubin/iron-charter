@@ -41,3 +41,24 @@ func test_team_wins_when_all_opponents_eliminated() -> void:
 	var last: Dictionary = e.event_log[e.event_log.size() - 1]
 	assert_eq(str(last.get("type", "")), "game_won")
 	assert_eq(str(last.get("payload", {}).get("winner_team", "")), "red")
+
+
+func test_no_living_players_results_in_draw() -> void:
+	var config = {
+		"match_id": "draw",
+		"seed": 1,
+		"players":
+		[
+			{"name": "P1", "primary_faction": "industry", "team": "", "deck_config": _deck("industry")},
+			{"name": "P2", "primary_faction": "military", "team": "", "deck_config": _deck("military")},
+		],
+	}
+	var e = GameEngineScript.create_match(config)
+	assert_true(e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
+	# Precondition setup: mark P2 already eliminated (simulates simultaneous elimination window).
+	e.state.get_player(1)["status"] = 1
+	var r = e.submit_action({"action_id": 2, "actor": 0, "type": "concede", "payload": {}})
+	assert_true(r.get("ok", false), "concede should be accepted: %s" % str(r))
+	assert_true(e.state.game_over)
+	assert_true(e.state.is_draw)
+	assert_eq(e.state.winner_seat, -1)
