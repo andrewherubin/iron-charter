@@ -6,7 +6,8 @@ Status: **M3 playable alpha — ready for Core Loop Review (designer playtest).*
 
 - Deterministic headless rules engine with generic static/triggered/activated abilities, Doctrine persistent effects, APNAP trigger queue, automatic Operations, multi-defender blocking, simultaneous combat damage, Leaders (+2 generic redeployment tax), and victory/elimination.
 - Seeded Gen-1 alpha content: **75 cards** (15 per faction), **10 Leaders** (2 per faction), **15 Doctrines** (3 per faction), and **5 legal 40-card mono starter decks**.
-- Rules-free Godot GUI with content-driven setup (faction, Leader, Doctrine, seed), PlayerView-based board, card/ability detail panel, targeting/pending-decision prompts, combat attack/block builders, and automatic heuristic CPU turns.
+- Arena-style rules-free Godot GUI: dark-industrial theme, full-screen match setup, drawn card faces with cost/stat/status/ability presentation, opponent/player battlefield rows, hand, phase bar, contextual action panel with full legal-action fallback, combat builders, game-over overlay, and in-game version / Check for Updates / Update Game controls.
+- Balance simulation + scenario suite (`tools/balance_report.py`, `tools/scenario_probe.gd`) and release balance requirements gate (`tools/balance_gate.py`, `balance-gate` workflow).
 - Deterministic `HeuristicBot` + `RandomBot` over `PlayerView`/legal actions only.
 - Seeded simulation bridge: `python tools/sim.py` / `tools/run_sim.gd` with invariant checks each action.
 
@@ -21,12 +22,12 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 & $env:GODOT_BIN --path .
 ```
 
-`install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured and creates a desktop shortcut. Python is not needed to play; `update.cmd` just pulls the latest code with git and refreshes Godot if missing. Python 3.13+ is optional and only used for developer tooling (`tools/ci.py`, `tools/sim.py`).
+`install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured and creates a desktop shortcut. Python is not needed to play; `update.cmd` just pulls the latest code with git and refreshes Godot if missing. Python 3.13+ is optional and only used for developer tooling (`tools/ci.py`, `tools/sim.py`). In the GUI, the top-bar **Check for Updates** button compares your local commit with origin, and **Update Game** launches `update.cmd` / `update.ps1` in a new console window; restart the game when it finishes.
 
-1. Pick P1 (you) and P2 (AI) factions, Leaders, and Doctrines; set a seed; click **New Match**.
-2. Click cards to inspect their rules text/abilities; use the **Legal Actions** panel for processing, deployment, Directives, infrastructure, setting Operations, Doctrine/ability activation, ending phases, and combat.
-3. In Combat, select attackers + targets in the attack builder (multi-attacker supported); as defender, choose blockers or skip; pending triggered abilities/Operations prompt for target selection.
-4. The CPU plays through the same validated action protocol using the heuristic bot.
+1. On the full-screen setup panel, pick You/AI factions, Leaders, and Doctrines (rules text previews update with each choice), set a seed, and click **Start Match**. **Match Setup** in the top bar reopens it during a match.
+2. Click playable hand cards to play them directly when there is one clear action, or click any card / Leader / Doctrine / Operation to select it and see its rules, targets, and contextual actions in the right-hand action panel. Use **End Turn / Next Phase** for the primary phase action; expand **All Legal Actions** if you ever need the full technical action list.
+3. Hover cards for a zoomed preview. In Combat, use the styled declare-attackers / assign-blockers builders (multi-attacker supported), then choose Skip Blocks or Resolve Combat; pending triggered abilities/Operations show clear target prompts.
+4. The CPU plays through the same validated action protocol using the heuristic bot with a short pacing delay. Top-bar **Check for Updates** compares with origin; **Update Game** launches `update.cmd` in a new window (restart after it finishes).
 
 ### Headless human vs CPU
 
@@ -83,4 +84,4 @@ python -m unittest discover -s tools/tests -v
 python tools/ci.py
 ```
 
-Full gate currently covers content/schema, Python validator tests, gdformat/gdlint, headless import, unit/integration tests (engine rules, content pipeline/alpha content, AI bots, UI helpers, simulation batch), and headless smoke.
+Full gate currently covers content/schema, Python validator tests, gdformat/gdlint, headless import, unit/integration tests (engine rules, content pipeline/alpha content, AI bots, UI helpers, balance telemetry/suite, scenario probes for every card/ability/op/trigger/scope/duration, thresholds evaluator, simulation batch), and headless smoke.

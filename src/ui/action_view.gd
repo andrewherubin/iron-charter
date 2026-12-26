@@ -33,17 +33,29 @@ static func deciding_seat(state) -> int:
 	if state == null:
 		return -1
 	var pending: Dictionary = state.pending_decision if state.pending_decision is Dictionary else {}
+	return deciding_seat_for_pending(pending, int(state.active_seat))
+
+
+static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> int:
 	if pending.is_empty():
-		return int(state.active_seat)
+		return active_seat
 	var ptype := str(pending.get("type", ""))
 	if ptype in ["operation_trigger", "ability_trigger"]:
-		return int(pending.get("seat", state.active_seat))
+		return int(pending.get("seat", active_seat))
 	if ptype == "combat":
 		var defenders = pending.get("pending_defenders", [])
 		if str(pending.get("step", "")) == "blocks" and defenders is Array and not defenders.is_empty():
 			return int(defenders[0])
-		return int(pending.get("attacker_seat", state.active_seat))
-	return int(state.active_seat)
+		return int(pending.get("attacker_seat", active_seat))
+	return active_seat
+
+
+static func deciding_seat_for_view(view: Dictionary) -> int:
+	if view.is_empty():
+		return -1
+	var raw_pending = view.get("pending_decision", {})
+	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
+	return deciding_seat_for_pending(pending, int(view.get("active_seat", -1)))
 
 
 static func card_name(cards: Dictionary, instance_id: int) -> String:
