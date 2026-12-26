@@ -422,3 +422,105 @@ func test_assign_blockers_rejects_foreign_blocker_and_unknown_attacker() -> void
 	assert_true(bool(engine.state.card_instances["951"].get("committed", false)), "attacker stays committed")
 	assert_true(bool(engine.state.card_instances["952"].get("ready", false)), "blocker must stay ready")
 	assert_false(bool(engine.state.card_instances["952"].get("committed", false)), "blocker must not be committed")
+
+
+func _config_ffa3() -> Dictionary:
+	return {
+		"match_id": "combat_ffa3",
+		"seed": 1,
+		"players":
+		[
+			{"name": "P1", "primary_faction": "industry", "deck_config": []},
+			{"name": "P2", "primary_faction": "military", "deck_config": []},
+			{"name": "P3", "primary_faction": "commerce", "deck_config": []},
+		],
+	}
+
+
+func _start_ffa3() -> GameEngineScript:
+	var e = GameEngineScript.create_match(_config_ffa3())
+	e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	return e
+
+
+func test_assign_blockers_cannot_block_attacker_targeting_another_seat() -> void:
+	# Rule 6.3: a player may only block attackers targeting them.
+	var engine = _start_ffa3()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	# 951 is P1's attacker; 952 is P2's potential blocker.
+	p1["zones"]["battlefield"] = [951]
+	p2["zones"]["battlefield"] = [952]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "att",
+		"name": "Att",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.card_instances["952"] = {
+		"instance_id": 952,
+		"card_id": "blk",
+		"name": "Blk",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	# Advance to COMBAT.
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	# P1's attacker targets P3 (seat 2), not P2.
+	var decl = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 2}]},
+			}
+		)
+	)
+	assert_true(decl.get("ok", false), "declaration should succeed: %s" % str(decl))
+	# P2 cannot block an attacker that targets someone else.
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 952, "attacker_instance_id": 951}]},
+			}
+		)
+	)
+	assert_false(r.get("ok", true), "block must be rejected: %s" % str(r))
+	assert_eq(str(r.get("error", "")), "INVALID_BLOCKER", "expected INVALID_BLOCKER: %s" % str(r))
+	# Rejected block must not commit P2's blocker or advance combat past blocks.
+	assert_true(bool(engine.state.card_instances["952"].get("ready", false)), "blocker must stay ready")
+	assert_false(bool(engine.state.card_instances["952"].get("committed", false)), "blocker must not be committed")
+	assert_eq(str(engine.state.pending_decision.get("step", "")), "blocks", "combat must remain in blocks step")
