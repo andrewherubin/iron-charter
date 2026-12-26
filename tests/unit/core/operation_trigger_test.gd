@@ -249,7 +249,8 @@ func test_operation_triggers_on_attacked() -> void:
 	assert_true(p2["zones"]["discard_pile"].has(op_id))
 
 
-func test_may_operation_prompts_and_resolves() -> void:
+func test_operation_auto_resolves_even_if_marked_may() -> void:
+	# Designer clarification 2026-12-26: operations auto-trigger/resolve (no may/decline).
 	var config = _config()
 	config["players"][0]["deck_config"][0]["may"] = true
 	var engine = GameEngineScript.create_match(config)
@@ -274,13 +275,7 @@ func test_may_operation_prompts_and_resolves() -> void:
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
 		seq += 1
-	# Now on P1 start, may operation should be pending
-	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	assert_eq(int(engine.state.pending_decision.get("seat", -1)), 0)
-	var rr = engine.submit_action(
-		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": []}}
-	)
-	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	# No pending prompt; auto-resolved.
 	assert_true(engine.state.pending_decision.is_empty())
 	var p1 = engine.state.get_player(0)
 	assert_false(p1["zones"]["operation_zone"].has(op_id))
@@ -288,7 +283,54 @@ func test_may_operation_prompts_and_resolves() -> void:
 	assert_eq(int(p1["life"]), 32)
 
 
-func test_may_operation_with_targeted_effect() -> void:
+func test_targeted_operation_auto_triggers_but_requires_target_choice() -> void:
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "op_zap",
+		"name": "Zap",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": "turn_started",
+		"may": true,
+		"effects": [{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_opponent"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_zap")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var seq = 5
+	for _i in range(8):
+		var actor = engine.state.active_seat
+		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
+		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
+		seq += 1
+	# Auto-triggered but needs target selection (no may/decline).
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	assert_false(bool(engine.state.pending_decision.get("may", true)))
+	var legal = LegalActionsScript.list_legal_actions(engine)
+	for a in legal:
+		assert_ne(str((a as Dictionary).get("type", "")), "decline_operation")
+	var rr = engine.submit_action(
+		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": [{"seat": 1}]}}
+	)
+	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	assert_eq(int(engine.state.get_player(1)["life"]), 28)
+
+
+func test_decline_operation_is_rejected() -> void:
 	var config = _config()
 	config["players"][0]["deck_config"][0] = {
 		"card_id": "op_zap",
@@ -323,56 +365,17 @@ func test_may_operation_with_targeted_effect() -> void:
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
 		seq += 1
 	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	var rr = engine.submit_action(
-		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": [{"seat": 1}]}}
-	)
-	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
-	assert_eq(int(engine.state.get_player(1)["life"]), 28)
+	var decline = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
+	assert_false(decline.get("ok", true), "decline must be rejected (operations auto-resolve)")
+	assert_eq(str(decline.get("error", "")), "INVALID_ACTION")
 
 
-func test_may_operation_can_decline() -> void:
+func test_multiple_operations_auto_resolve_in_scan_order() -> void:
 	var config = _config()
 	config["players"][0]["deck_config"][0]["may"] = true
-	var engine = GameEngineScript.create_match(config)
-	assert_true(
-		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
-	)
-	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	var op_id = _find_hand(engine, 0, "op_gain")
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
-			)
-			. get("ok", false)
-		)
-	)
-	var seq = 5
-	for _i in range(8):
-		var actor = engine.state.active_seat
-		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
-		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
-		seq += 1
-	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	var rr = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
-	assert_true(rr.get("ok", false), "decline should work: %s" % str(rr))
-	assert_true(engine.state.pending_decision.is_empty())
-	var p1 = engine.state.get_player(0)
-	assert_true(p1["zones"]["operation_zone"].has(op_id))
-	assert_false(p1["zones"]["discard_pile"].has(op_id))
-	assert_eq(int(p1["life"]), 30)
-
-
-func test_decline_re_scans_other_may_operations() -> void:
-	var config = _config()
-	config["players"][0]["deck_config"][0]["may"] = true
-	config["players"][0]["deck_config"][0]["card_id"] = "op_a"
-	config["players"][0]["deck_config"][0]["name"] = "OpA"
 	config["players"][0]["deck_config"][1] = {
-		"card_id": "op_b",
-		"name": "OpB",
+		"card_id": "op_gain_b",
+		"name": "OpGainB",
 		"kind": "operation",
 		"factions": ["industry"],
 		"cost": {"generic": 0, "pips": {}},
@@ -386,10 +389,9 @@ func test_decline_re_scans_other_may_operations() -> void:
 	)
 	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	var op_a = _find_hand(engine, 0, "op_a")
-	var op_b = _find_hand(engine, 0, "op_b")
-	assert_true(op_a != -1)
-	assert_true(op_b != -1)
+	var op_a = _find_hand(engine, 0, "op_gain")
+	var op_b = _find_hand(engine, 0, "op_gain_b")
+	assert_true(op_a != -1 and op_b != -1)
 	assert_true(
 		(
 			engine
@@ -414,31 +416,17 @@ func test_decline_re_scans_other_may_operations() -> void:
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
 		seq += 1
-	# First may op pending.
-	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	var first = int(engine.state.pending_decision.get("instance_id", -1))
-	assert_true(first == op_a or first == op_b)
-	# Decline first; second should prompt.
-	var rd = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
-	seq += 1
-	assert_true(rd.get("ok", false), "decline should work: %s" % str(rd))
-	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	var second = int(engine.state.pending_decision.get("instance_id", -1))
-	assert_true(second != first)
-	# Resolve second.
-	var rr = engine.submit_action(
-		{"action_id": seq, "actor": 0, "type": "resolve_operation", "payload": {"targets": []}}
-	)
-	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
+	# Both auto-resolved (no prompts).
 	assert_true(engine.state.pending_decision.is_empty())
 	var p1 = engine.state.get_player(0)
-	# first declined stays set, second resolved goes to discard
-	assert_true(p1["zones"]["operation_zone"].has(first))
-	assert_false(p1["zones"]["operation_zone"].has(second))
-	assert_true(p1["zones"]["discard_pile"].has(second))
+	assert_false(p1["zones"]["operation_zone"].has(op_a))
+	assert_false(p1["zones"]["operation_zone"].has(op_b))
+	assert_true(p1["zones"]["discard_pile"].has(op_a))
+	assert_true(p1["zones"]["discard_pile"].has(op_b))
+	assert_eq(int(p1["life"]), 33)
 
 
-func test_may_targeted_operation_with_no_legal_targets_can_decline() -> void:
+func test_targeted_operation_with_no_legal_targets_is_consumed() -> void:
 	var config = _config()
 	config["players"][0]["deck_config"][0] = {
 		"card_id": "op_snipe",
@@ -472,20 +460,11 @@ func test_may_targeted_operation_with_no_legal_targets_can_decline() -> void:
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
 		seq += 1
-	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
-	# No battlefield units => no resolve target candidates, but decline is legal.
-	var legal: Array = LegalActionsScript.list_legal_actions(engine)
-	var has_decline := false
-	var has_resolve := false
-	for a in legal:
-		if str(a.get("type", "")) == "decline_operation":
-			has_decline = true
-		if str(a.get("type", "")) == "resolve_operation":
-			has_resolve = true
-	assert_true(has_decline)
-	assert_false(has_resolve)
-	var rd = engine.submit_action({"action_id": seq, "actor": 0, "type": "decline_operation", "payload": {}})
-	assert_true(rd.get("ok", false))
+	# No legal targets => trigger attempt consumed, moved to discard (Rule 9.3).
+	assert_true(engine.state.pending_decision.is_empty())
+	var p1 = engine.state.get_player(0)
+	assert_false(p1["zones"]["operation_zone"].has(op_id))
+	assert_true(p1["zones"]["discard_pile"].has(op_id))
 
 
 func test_non_may_targeted_operation_requires_target_choice() -> void:
