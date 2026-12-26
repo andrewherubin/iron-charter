@@ -186,7 +186,7 @@ The card system represents different layers of an organization. Working type nam
 | **Unit** | Personnel, creatures, constructs, and forces. Power and toughness. |
 | **Infrastructure** | Persistent facilities, institutions, equipment, and assets. |
 | **Directive** | One-shot proactive effect played during your Development Phase. |
-| **Operation** | A pre-invested effect set face-down and triggered later. |
+| **Operation** | A trap: pay cost to set face-down (upside down) in your Operation Zone. It triggers and resolves automatically when its condition is met, with no player intervention. |
 
 Doctrines sit outside the deck and are always active.
 
