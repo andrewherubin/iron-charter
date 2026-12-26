@@ -435,3 +435,119 @@ func test_processing_is_not_playing_card() -> void:
 		{"action_id": 5, "actor": 0, "type": "deploy_unit", "payload": {"instance_id": hand_id, "payment": {}}}
 	)
 	assert_false(play.get("ok", true), "processed card must not be deployable")
+
+
+func _pass_full_turn(engine: GameEngineScript, actor: int) -> void:
+	for _i in range(5):
+		var r = engine.submit_action(
+			{"action_id": int(engine.state.next_action_id), "actor": actor, "type": "end_phase", "payload": {}}
+		)
+		assert_true(r.get("ok", false), "end_phase should succeed: %s" % str(r))
+
+
+func test_resource_refresh_at_start_and_no_carry_over() -> void:
+	# Rule 3.1: resources refresh at Start, spending does not reduce capacity,
+	# and unspent resources never carry over/accumulate.
+	var config = {
+		"match_id": "refresh",
+		"seed": 3,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{
+						"card_id": "ind_u1",
+						"name": "U1",
+						"kind": "unit",
+						"factions": ["industry"],
+						"cost": {"generic": 0, "pips": {"industry": 1}},
+					},
+					{"card_id": "ind_u2", "name": "U2", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u3", "name": "U3", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u4", "name": "U4", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u5", "name": "U5", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u6", "name": "U6", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u7", "name": "U7", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u8", "name": "U8", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u9", "name": "U9", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "ind_u10", "name": "U10", "kind": "unit", "factions": ["industry"]},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "mil_u1", "name": "M1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u2", "name": "M2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u3", "name": "M3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u4", "name": "M4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u5", "name": "M5", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u6", "name": "M6", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u7", "name": "M7", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u8", "name": "M8", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u9", "name": "M9", "kind": "unit", "factions": ["military"]},
+					{"card_id": "mil_u10", "name": "M10", "kind": "unit", "factions": ["military"]},
+				],
+			},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1)
+	assert_eq(int(p1["resources"]["industry"]["available"]), 1)
+	# START -> DRAW -> DEV
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# Deploy the 1-industry-pip unit to spend the resource.
+	var deploy_id := -1
+	for idv in p1["zones"]["hand"]:
+		var c: Dictionary = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "ind_u1":
+			deploy_id = int(idv)
+			break
+	if deploy_id == -1:
+		deploy_id = int(p1["zones"]["hand"][0])
+		engine.state.card_instances[str(deploy_id)]["cost"] = {"generic": 0, "pips": {"industry": 1}}
+	var dep = (
+		engine
+		. submit_action(
+			{
+				"action_id": 4,
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": deploy_id, "payment": {"industry": 1}},
+			}
+		)
+	)
+	assert_true(dep.get("ok", false), "deploy should succeed: %s" % str(dep))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["available"]), 0, "spending moves available to spent")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "spending must not reduce capacity")
+	# Finish P1 turn: DEV -> COMBAT -> END -> P2 START.
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(int(engine.state.active_seat), 1)
+	# P1 does not refresh until P1's own Start.
+	assert_eq(int(engine.state.get_player(0)["resources"]["industry"]["available"]), 0)
+	# P2 takes a full turn without spending.
+	_pass_full_turn(engine, 1)
+	assert_eq(int(engine.state.active_seat), 0, "should return to P1")
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["available"]), 1, "available refreshes to capacity at Start")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "unspent resources must not raise capacity")
+	# P1 takes a full turn without spending, then P2 does; P1 Start refreshes to capacity again.
+	_pass_full_turn(engine, 0)
+	assert_eq(int(engine.state.active_seat), 1, "should pass to P2")
+	_pass_full_turn(engine, 1)
+	assert_eq(int(engine.state.active_seat), 0, "should return to P1 again")
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "unspent resources must not carry over")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 1, "available stays equal to capacity")
