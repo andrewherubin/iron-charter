@@ -206,7 +206,7 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 		var iid := int(entry.get("instance_id", -1))
 		var target := int(entry.get("target_seat", -1))
 		var attacker: Dictionary = engine.state.card_instances.get(str(iid), {})
-		if attacker.is_empty():
+		if attacker.is_empty() or str(attacker.get("zone", "")) != "battlefield":
 			continue
 		var power := maxi(0, int(attacker.get("power", 0)))
 		var assigned := _blockers_for_attacker(blockers, iid)
@@ -273,7 +273,7 @@ static func _resolve_blocked(
 	# Each blocker deals damage to attacker simultaneously.
 	for bid in blocker_ids:
 		var blocker: Dictionary = engine.state.card_instances.get(str(int(bid)), {})
-		if blocker.is_empty():
+		if blocker.is_empty() or str(blocker.get("zone", "")) != "battlefield":
 			continue
 		var bpower := maxi(0, int(blocker.get("power", 0)))
 		attacker["damage"] = int(attacker.get("damage", 0)) + bpower

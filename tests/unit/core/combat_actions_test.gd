@@ -343,3 +343,57 @@ func test_unblocked_attack_can_eliminate_and_win() -> void:
 	assert_eq(int(p2["status"]), 1)
 	assert_true(engine.state.game_over)
 	assert_eq(engine.state.winner_seat, 0)
+
+
+func test_removed_attacker_does_not_deal_damage_but_was_committed() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	p1["zones"]["battlefield"] = [800]
+	engine.state.card_instances["800"] = {
+		"instance_id": 800,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	var target_life_before = int(engine.state.get_player(1)["life"])
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var dec = {
+		"action_id": 5,
+		"actor": 0,
+		"type": "declare_attackers",
+		"payload": {"attackers": [{"instance_id": 800, "target_seat": 1}]},
+	}
+	assert_true(engine.submit_action(dec).get("ok", false))
+	# Simulate attacker removal before combat resolution (e.g. trigger/effect window in full rules).
+	var attacker = engine.state.card_instances["800"]
+	assert_true(bool(attacker.get("committed", false)))
+	attacker["zone"] = "discard_pile"
+	engine.state.get_player(0)["zones"]["battlefield"].erase(800)
+	engine.state.get_player(0)["zones"]["discard_pile"].append(800)
+	assert_true(
+		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+	)
+	var res = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
+	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
+	# Damage prevented because attacker was removed.
+	assert_eq(int(engine.state.get_player(1)["life"]), target_life_before)
+	# Commitment happened at declaration (rule 6.2): still marked committed.
+	assert_true(bool(attacker.get("committed", false)))
