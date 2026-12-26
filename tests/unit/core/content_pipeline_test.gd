@@ -12,8 +12,8 @@ func test_content_db_loads_generation_and_starter_decks() -> void:
 	assert_true(content.get("ok", false), "content should load: %s" % str(content.get("error", "")))
 	assert_eq(content["generation"].get("id", ""), "gen-01")
 	assert_eq((content["factions"] as Array).size(), 5)
-	assert_eq((content["leaders"] as Array).size(), 5)
-	assert_eq((content["doctrines"] as Array).size(), 5)
+	assert_true((content["leaders"] as Array).size() >= 10, "two leaders per faction expected")
+	assert_true((content["doctrines"] as Array).size() >= 15, "three doctrines per faction expected")
 	assert_true((content["cards"] as Array).size() >= 5)
 	assert_eq((content["cards_by_id"] as Dictionary).size(), (content["cards"] as Array).size())
 	var format_def: Dictionary = content["format"]

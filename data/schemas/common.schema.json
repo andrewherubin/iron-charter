@@ -212,6 +212,11 @@
         "target": {
           "$ref": "#/$defs/target_spec"
         },
+        "each": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the effect applies to every legal target matching its scope instead of requiring target selection."
+        },
         "amount": {
           "type": "integer",
           "minimum": 0,

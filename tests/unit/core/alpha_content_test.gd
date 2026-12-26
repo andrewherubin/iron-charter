@@ -1,0 +1,590 @@
+extends "res://tests/framework/test_case.gd"
+## Validates the Gen-1 alpha content set against the engine's supported vocabulary.
+
+const ContentDBScript = preload("res://src/content/content_db.gd")
+const MatchSetupScript = preload("res://src/content/match_setup.gd")
+const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
+const DeckValidationScript = preload("res://src/core/deck_validation.gd")
+const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
+const RngScript = preload("res://src/core/rng.gd")
+
+const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
+const CARD_TYPES := ["unit", "infrastructure", "directive", "operation"]
+const ABILITY_KINDS := ["static", "triggered", "activated"]
+const TRIGGERS := [
+	"turn_started",
+	"turn_ended",
+	"attacked",
+	"attack_declared",
+	"unit_deployed",
+	"leader_deployed",
+	"leader_destroyed",
+	"unit_destroyed",
+]
+const OPS := [
+	"deal_damage",
+	"deal_damage_to_player",
+	"draw_cards",
+	"gain_life",
+	"lose_life",
+	"gain_resource_capacity",
+	"spend_resource",
+	"modify_stats",
+	"destroy_permanent",
+	"return_to_hand",
+	"discard_random",
+	"extra_processing",
+	"extra_activation",
+]
+const TARGETED_OPS := [
+	"deal_damage",
+	"deal_damage_to_player",
+	"modify_stats",
+	"destroy_permanent",
+	"return_to_hand",
+	"discard_random",
+]
+const CARD_SCOPES := [
+	"self",
+	"friendly_unit",
+	"friendly_leader",
+	"opposing_unit",
+	"any_unit",
+	"friendly_infrastructure",
+	"opposing_infrastructure",
+	"any_infrastructure",
+	"any_permanent",
+	"own_operation",
+	"opponent_operation",
+]
+const PLAYER_SCOPES := [
+	"any_player",
+	"any_opponent",
+	"specific_opponent",
+	"teammate",
+	"active_player",
+	"defending_player",
+]
+const SCOPES := [
+	"self",
+	"friendly_unit",
+	"friendly_leader",
+	"opposing_unit",
+	"any_unit",
+	"friendly_infrastructure",
+	"opposing_infrastructure",
+	"any_infrastructure",
+	"any_permanent",
+	"any_player",
+	"any_opponent",
+	"specific_opponent",
+	"teammate",
+	"defending_player",
+	"active_player",
+	"own_operation",
+	"opponent_operation",
+]
+const DURATIONS := ["until_end_of_turn", "while_source_on_battlefield", "permanent"]
+const TIMINGS := ["development", "combat", "any"]
+
+
+func _content() -> Dictionary:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false), "content should load: %s" % str(content.get("error", "")))
+	return content
+
+
+func _is_number(value: Variant) -> bool:
+	return value is int or value is float
+
+
+func _validate_cost(errors: Array, where: String, cost_obj: Variant, factions: Array) -> void:
+	if not (cost_obj is Dictionary):
+		errors.append("%s: cost must be an object" % where)
+		return
+	var cost_dict: Dictionary = cost_obj
+	if not _is_number(cost_dict.get("generic", null)) or int(cost_dict.get("generic", -1)) < 0:
+		errors.append("%s: invalid generic cost" % where)
+	var pips = cost_dict.get("pips", {})
+	if not (pips is Dictionary):
+		errors.append("%s: pips must be an object" % where)
+		return
+	for key in pips.keys():
+		if not FACTIONS.has(str(key)):
+			errors.append("%s: unknown pip faction '%s'" % [where, str(key)])
+		if not factions.has(str(key)):
+			errors.append("%s: pip faction '%s' not on definition" % [where, str(key)])
+		if not _is_number(pips[key]) or int(pips[key]) < 0:
+			errors.append("%s: invalid pip count for '%s'" % [where, str(key)])
+
+
+func _validate_effect(
+	errors: Array, where: String, effect: Dictionary, ability_kind: String, owner_kind: String
+) -> void:
+	var op := str(effect.get("op", ""))
+	if not OPS.has(op):
+		errors.append("%s: unsupported op '%s'" % [where, op])
+		return
+	var each := bool(effect.get("each", false))
+	if each and not TARGETED_OPS.has(op):
+		errors.append("%s: each is only valid on targeted ops" % where)
+	var target = effect.get("target", null)
+	var scope := ""
+	if target is Dictionary:
+		scope = str((target as Dictionary).get("scope", ""))
+	if TARGETED_OPS.has(op):
+		if not (target is Dictionary) or not SCOPES.has(scope):
+			errors.append("%s: %s requires a supported target scope" % [where, op])
+		elif each and (owner_kind == "directive" or ability_kind == "activated") and not PLAYER_SCOPES.has(scope):
+			errors.append("%s: each card-scope effects are unsafe in %s/activated abilities" % [where, owner_kind])
+	if op in ["deal_damage", "deal_damage_to_player", "gain_life", "lose_life"]:
+		if int(effect.get("amount", 0)) <= 0:
+			errors.append("%s: %s needs a positive amount" % [where, op])
+	elif op == "draw_cards":
+		if int(effect.get("count", 0)) <= 0:
+			errors.append("%s: draw_cards needs a positive count" % where)
+	elif op in ["gain_resource_capacity", "spend_resource"]:
+		if int(effect.get("amount", 0)) <= 0:
+			errors.append("%s: %s needs a positive amount" % [where, op])
+		if not FACTIONS.has(str(effect.get("faction", ""))):
+			errors.append("%s: %s needs a valid faction" % [where, op])
+	elif op == "modify_stats":
+		var power := int(effect.get("power", 0))
+		var toughness := int(effect.get("toughness", 0))
+		if power == 0 and toughness == 0:
+			errors.append("%s: modify_stats must change stats" % where)
+		if not DURATIONS.has(str(effect.get("duration", ""))):
+			errors.append("%s: modify_stats needs a supported duration" % where)
+		if not CARD_SCOPES.has(scope):
+			errors.append("%s: modify_stats needs a card scope" % where)
+	elif op == "deal_damage_to_player" or op == "discard_random":
+		if not PLAYER_SCOPES.has(scope):
+			errors.append("%s: %s needs a player scope" % [where, op])
+	elif op == "deal_damage" or op == "destroy_permanent" or op == "return_to_hand":
+		if not CARD_SCOPES.has(scope):
+			errors.append("%s: %s needs a card scope" % [where, op])
+
+
+func _validate_ability(errors: Array, where: String, ability: Dictionary, owner_kind: String) -> void:
+	var kind := str(ability.get("kind", ""))
+	if not ABILITY_KINDS.has(kind):
+		errors.append("%s: unsupported ability kind '%s'" % [where, kind])
+	var effects: Array = ability.get("effects", [])
+	if effects.is_empty():
+		errors.append("%s: ability has no effects" % where)
+	var targeted_count := 0
+	for raw_effect in effects:
+		if not (raw_effect is Dictionary):
+			errors.append("%s: effect must be an object" % where)
+			continue
+		var effect: Dictionary = raw_effect
+		_validate_effect(errors, where, effect, kind, owner_kind)
+		if TARGETED_OPS.has(str(effect.get("op", ""))) and not bool(effect.get("each", false)):
+			targeted_count += 1
+	if targeted_count > 1:
+		errors.append("%s: more than one targeted effect is unsupported" % where)
+	if kind == "static":
+		if (
+			ability.get("trigger", null) != null
+			or ability.get("cost", null) != null
+			or ability.get("timing", null) != null
+		):
+			errors.append("%s: static ability may not have trigger, cost, or timing" % where)
+		for raw_static in effects:
+			if raw_static is Dictionary and str((raw_static as Dictionary).get("op", "")) != "modify_stats":
+				errors.append("%s: static abilities only support modify_stats" % where)
+	elif kind == "triggered":
+		if not TRIGGERS.has(str(ability.get("trigger", ""))):
+			errors.append("%s: unsupported trigger '%s'" % [where, str(ability.get("trigger", ""))])
+		if ability.get("cost", null) != null or ability.get("timing", null) != null:
+			errors.append("%s: triggered ability may not have cost or timing" % where)
+	elif kind == "activated":
+		if not TIMINGS.has(str(ability.get("timing", ""))):
+			errors.append("%s: unsupported timing '%s'" % [where, str(ability.get("timing", ""))])
+		var cost_obj = ability.get("cost", null)
+		if owner_kind == "directive":
+			if cost_obj != null:
+				errors.append("%s: directive ability cost must be null" % where)
+		elif not (cost_obj is Dictionary):
+			errors.append("%s: activated ability requires a cost object" % where)
+		else:
+			_validate_cost(errors, where, cost_obj, FACTIONS)
+
+
+func _validate_card(errors: Array, card_def: Dictionary) -> void:
+	var card_id := str(card_def.get("id", "?"))
+	var ctype := str(card_def.get("type", ""))
+	var factions: Array = card_def.get("factions", [])
+	if not CARD_TYPES.has(ctype):
+		errors.append("%s: unsupported card type '%s'" % [card_id, ctype])
+	if factions.is_empty() or factions.size() > 2:
+		errors.append("%s: factions must contain one or two entries" % card_id)
+	_validate_cost(errors, card_id, card_def.get("cost", null), factions)
+	var abilities: Array = card_def.get("abilities", [])
+	var rules_text := str(card_def.get("rules_text", ""))
+	if ctype == "unit":
+		var stats = card_def.get("stats", null)
+		if not (stats is Dictionary):
+			errors.append("%s: unit requires stats" % card_id)
+		elif int(stats.get("power", -1)) < 0 or int(stats.get("toughness", 0)) < 1:
+			errors.append("%s: unit stats out of range" % card_id)
+		if abilities.size() > 8:
+			errors.append("%s: too many abilities" % card_id)
+		if not abilities.is_empty() and rules_text.is_empty():
+			errors.append("%s: unit with abilities needs rules text" % card_id)
+		for ability in abilities:
+			if ability is Dictionary:
+				_validate_ability(errors, card_id, ability, "unit")
+	elif ctype in ["infrastructure", "directive", "operation"]:
+		if card_def.get("stats", null) != null:
+			errors.append("%s: %s must have null stats" % [card_id, ctype])
+		if rules_text.is_empty():
+			errors.append("%s: %s requires rules text" % [card_id, ctype])
+		if ctype == "directive":
+			if abilities.size() != 1:
+				errors.append("%s: directive must have exactly one ability" % card_id)
+			for ability in abilities:
+				if ability is Dictionary:
+					if str(ability.get("kind", "")) != "activated" or str(ability.get("timing", "")) != "development":
+						errors.append("%s: directive ability must be activated/development" % card_id)
+					_validate_ability(errors, card_id, ability, "directive")
+		elif ctype == "operation":
+			if abilities.size() != 1:
+				errors.append("%s: operation must have exactly one ability" % card_id)
+			for ability in abilities:
+				if ability is Dictionary:
+					if str(ability.get("kind", "")) != "triggered":
+						errors.append("%s: operation ability must be triggered" % card_id)
+					_validate_ability(errors, card_id, ability, "operation")
+		else:
+			if abilities.is_empty():
+				errors.append("%s: infrastructure requires at least one ability" % card_id)
+			for ability in abilities:
+				if ability is Dictionary:
+					_validate_ability(errors, card_id, ability, "infrastructure")
+
+
+func _validate_leader(errors: Array, leader_def: Dictionary) -> void:
+	var leader_id := str(leader_def.get("id", "?"))
+	var faction := str(leader_def.get("faction", ""))
+	if not FACTIONS.has(faction):
+		errors.append("%s: invalid leader faction" % leader_id)
+	_validate_cost(errors, leader_id, leader_def.get("cost", null), [faction])
+	var stats = leader_def.get("stats", null)
+	if not (stats is Dictionary) or int(stats.get("power", -1)) < 0 or int(stats.get("toughness", 0)) < 1:
+		errors.append("%s: leader requires valid stats" % leader_id)
+	var abilities: Array = leader_def.get("abilities", [])
+	if abilities.is_empty():
+		errors.append("%s: leader needs at least one ability" % leader_id)
+	for ability in abilities:
+		if ability is Dictionary:
+			_validate_ability(errors, leader_id, ability, "leader")
+
+
+func _validate_doctrine(errors: Array, doctrine_def: Dictionary) -> void:
+	var doctrine_id := str(doctrine_def.get("id", "?"))
+	var faction := str(doctrine_def.get("faction", ""))
+	if not FACTIONS.has(faction):
+		errors.append("%s: invalid doctrine faction" % doctrine_id)
+	if str(doctrine_def.get("rules_text", "")).is_empty():
+		errors.append("%s: doctrine requires rules text" % doctrine_id)
+	var persistent: Dictionary = doctrine_def.get("persistent_effect", {})
+	var persistent_effects: Array = persistent.get("effects", [])
+	if persistent_effects.is_empty():
+		errors.append("%s: doctrine requires persistent effects" % doctrine_id)
+	for raw_effect in persistent_effects:
+		if not (raw_effect is Dictionary):
+			errors.append("%s: persistent effect must be an object" % doctrine_id)
+			continue
+		var effect: Dictionary = raw_effect
+		var op := str(effect.get("op", ""))
+		if op == "gain_resource_capacity":
+			if int(effect.get("amount", 0)) <= 0 or not FACTIONS.has(str(effect.get("faction", ""))):
+				errors.append("%s: invalid persistent capacity effect" % doctrine_id)
+		elif op == "gain_life":
+			if int(effect.get("amount", 0)) <= 0:
+				errors.append("%s: invalid persistent life effect" % doctrine_id)
+		else:
+			errors.append("%s: unsupported persistent op '%s'" % [doctrine_id, op])
+	var activated: Dictionary = doctrine_def.get("activated_ability", {})
+	if str(activated.get("kind", "")) != "activated" or str(activated.get("timing", "")) != "development":
+		errors.append("%s: doctrine activated ability must be activated/development" % doctrine_id)
+	if not bool(activated.get("once_per_turn", false)):
+		errors.append("%s: doctrine activated ability must be once_per_turn" % doctrine_id)
+	_validate_ability(errors, doctrine_id, activated, "doctrine")
+
+
+func _vocabulary_errors(content: Dictionary) -> Array:
+	var errors: Array = []
+	for card_def in content.get("cards", []):
+		if card_def is Dictionary:
+			_validate_card(errors, card_def)
+	for leader_def in content.get("leaders", []):
+		if leader_def is Dictionary:
+			_validate_leader(errors, leader_def)
+	for doctrine_def in content.get("doctrines", []):
+		if doctrine_def is Dictionary:
+			_validate_doctrine(errors, doctrine_def)
+	return errors
+
+
+func test_content_counts_and_faction_coverage() -> void:
+	var content := _content()
+	assert_true((content["leaders"] as Array).size() >= 10, "expected at least 2 leaders per faction")
+	assert_true((content["doctrines"] as Array).size() >= 15, "expected at least 3 doctrines per faction")
+	assert_true((content["cards"] as Array).size() >= 70, "expected at least 70 mono-faction cards")
+	for faction in FACTIONS:
+		var leader_count := 0
+		var doctrine_count := 0
+		var card_count := 0
+		for leader_def in content["leaders"]:
+			if str(leader_def.get("faction", "")) == faction:
+				leader_count += 1
+		for doctrine_def in content["doctrines"]:
+			if str(doctrine_def.get("faction", "")) == faction:
+				doctrine_count += 1
+		for card_def in content["cards"]:
+			var factions: Array = card_def.get("factions", [])
+			if factions == [faction]:
+				card_count += 1
+		assert_true(leader_count >= 2, "%s needs at least 2 leaders, got %d" % [faction, leader_count])
+		assert_true(doctrine_count >= 3, "%s needs at least 3 doctrines, got %d" % [faction, doctrine_count])
+		assert_true(card_count >= 14, "%s needs at least 14 cards, got %d" % [faction, card_count])
+
+
+func test_all_definitions_use_supported_vocabulary() -> void:
+	var content := _content()
+	var errors := _vocabulary_errors(content)
+	var detail := " | ".join(errors.slice(0, 8))
+	assert_true(errors.is_empty(), "unsupported vocabulary found (%d): %s" % [errors.size(), detail])
+
+
+func test_definitions_convert_through_content_runtime() -> void:
+	var content := _content()
+	var errors: Array = []
+	for card_def in content["cards"]:
+		var rt: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def)
+		var card_id := str(card_def.get("id", ""))
+		var ctype := str(card_def.get("type", ""))
+		if str(rt.get("card_id", "")) != card_id or str(rt.get("kind", "")) != ctype:
+			errors.append("%s: runtime identity mismatch" % card_id)
+		if ctype == "directive":
+			if (rt.get("effects", []) as Array).is_empty():
+				errors.append("%s: directive compiled without effects" % card_id)
+		elif ctype == "operation":
+			if not TRIGGERS.has(str(rt.get("trigger", ""))):
+				errors.append("%s: operation trigger did not compile" % card_id)
+			if (rt.get("effects", []) as Array).is_empty():
+				errors.append("%s: operation compiled without effects" % card_id)
+		else:
+			var raw_count: int = (card_def.get("abilities", []) as Array).size()
+			if (rt.get("abilities", []) as Array).size() != raw_count:
+				errors.append("%s: ability count mismatch after compile" % card_id)
+		if ctype == "unit":
+			var stats: Dictionary = card_def.get("stats", {})
+			if int(rt.get("power", -1)) != int(stats.get("power", -2)):
+				errors.append("%s: power mismatch after compile" % card_id)
+			if int(rt.get("toughness", -1)) != int(stats.get("toughness", -2)):
+				errors.append("%s: toughness mismatch after compile" % card_id)
+	for leader_def in content["leaders"]:
+		var leader_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(leader_def)
+		var leader_id := str(leader_def.get("id", ""))
+		if str(leader_rt.get("kind", "")) != "leader" or str(leader_rt.get("card_id", "")) != leader_id:
+			errors.append("%s: leader runtime identity mismatch" % leader_id)
+		if (leader_rt.get("abilities", []) as Array).size() != (leader_def.get("abilities", []) as Array).size():
+			errors.append("%s: leader abilities did not compile" % leader_id)
+	for doctrine_def in content["doctrines"]:
+		var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrine_def)
+		var doctrine_id := str(doctrine_def.get("id", ""))
+		if (doctrine_rt.get("persistent_effects", []) as Array).is_empty():
+			errors.append("%s: persistent effects did not compile" % doctrine_id)
+		if (doctrine_rt.get("effects", []) as Array).is_empty():
+			errors.append("%s: activated effects did not compile" % doctrine_id)
+		if not (doctrine_rt.get("cost", null) is Dictionary):
+			errors.append("%s: doctrine cost did not compile" % doctrine_id)
+	var detail := " | ".join(errors.slice(0, 8))
+	assert_true(errors.is_empty(), "content runtime conversion problems (%d): %s" % [errors.size(), detail])
+
+
+func test_no_placeholder_or_noop_abilities() -> void:
+	var content := _content()
+	var errors: Array = []
+	var defs: Array = []
+	defs.append_array(content["cards"])
+	defs.append_array(content["leaders"])
+	for raw_def in defs:
+		var def: Dictionary = raw_def
+		var def_id := str(def.get("id", "?"))
+		if str(def.get("rules_text", "")) == "A proven leader on the field.":
+			errors.append("%s: placeholder rules text" % def_id)
+		for raw_ability in def.get("abilities", []):
+			if not (raw_ability is Dictionary):
+				continue
+			var ability: Dictionary = raw_ability
+			if str(ability.get("name", "")) == "Charter Mark" or str(ability.get("name", "")) == "Field Ready":
+				errors.append("%s: placeholder ability name" % def_id)
+			for raw_effect in ability.get("effects", []):
+				if not (raw_effect is Dictionary):
+					continue
+				var effect: Dictionary = raw_effect
+				var op := str(effect.get("op", ""))
+				if op in ["deal_damage", "deal_damage_to_player", "gain_life", "lose_life", "gain_resource_capacity"]:
+					if int(effect.get("amount", 0)) <= 0:
+						errors.append("%s: no-op %s amount" % [def_id, op])
+				if op == "draw_cards" and int(effect.get("count", 0)) <= 0:
+					errors.append("%s: no-op draw_cards count" % def_id)
+				if op == "modify_stats" and int(effect.get("power", 0)) == 0 and int(effect.get("toughness", 0)) == 0:
+					errors.append("%s: no-op modify_stats" % def_id)
+				if str(ability.get("kind", "")) == "static" and op != "modify_stats":
+					errors.append("%s: non-functional static op '%s'" % [def_id, op])
+		if str(def.get("type", "")) == "unit" and (def.get("abilities", []) as Array).is_empty():
+			if int((def.get("stats", {}) as Dictionary).get("power", 0)) <= 0:
+				errors.append("%s: ability-less unit has no power" % def_id)
+	var detail := " | ".join(errors.slice(0, 8))
+	assert_true(errors.is_empty(), "placeholder/no-op abilities found (%d): %s" % [errors.size(), detail])
+
+
+func _deck_errors(content: Dictionary, faction: String) -> Array:
+	var errors: Array = []
+	var deck = ContentDBScript.load_starter_deck(faction)
+	if not (deck is Dictionary):
+		errors.append("%s: starter deck failed to load" % faction)
+		return errors
+	var deck_def: Dictionary = deck
+	var format_def: Dictionary = content["format"]
+	var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, format_def)
+	if not validation.get("ok", false):
+		errors.append("%s: deck validation failed: %s" % [faction, str(validation.get("error", ""))])
+	if str(deck_def.get("primary_faction", "")) != faction:
+		errors.append("%s: primary faction mismatch" % faction)
+	if deck_def.get("secondary_faction", null) != null:
+		errors.append("%s: starter deck must be mono-faction" % faction)
+	var leader_id := str(deck_def.get("leader", ""))
+	var doctrine_id := str(deck_def.get("doctrine", ""))
+	var leader_def = content["leaders_by_id"].get(leader_id, null)
+	var doctrine_def = content["doctrines_by_id"].get(doctrine_id, null)
+	if not (leader_def is Dictionary) or str(leader_def.get("faction", "")) != faction:
+		errors.append("%s: leader reference invalid" % faction)
+	if not (doctrine_def is Dictionary) or str(doctrine_def.get("faction", "")) != faction:
+		errors.append("%s: doctrine reference invalid" % faction)
+	var total := 0
+	var distinct_cards := 0
+	var type_counts := {"unit": 0, "infrastructure": 0, "directive": 0, "operation": 0}
+	for entry in deck_def.get("cards", []):
+		var card_id := str(entry.get("card", ""))
+		var count := int(entry.get("count", 0))
+		total += count
+		distinct_cards += 1
+		var card_def = content["cards_by_id"].get(card_id, null)
+		if not (card_def is Dictionary):
+			errors.append("%s: unknown card '%s'" % [faction, card_id])
+			continue
+		if card_def.get("factions", []) != [faction]:
+			errors.append("%s: card '%s' is not mono-faction" % [faction, card_id])
+		var ctype := str(card_def.get("type", ""))
+		if type_counts.has(ctype):
+			type_counts[ctype] += count
+		if count < 1 or count > 3:
+			errors.append("%s: invalid copy count for '%s'" % [faction, card_id])
+	if total != 40:
+		errors.append("%s: starter deck has %d cards, expected 40" % [faction, total])
+	if distinct_cards < 12:
+		errors.append("%s: starter deck is not varied enough (%d distinct cards)" % [faction, distinct_cards])
+	for ctype in CARD_TYPES:
+		if int(type_counts[ctype]) <= 0:
+			errors.append("%s: starter deck does not include any %s" % [faction, ctype])
+	return errors
+
+
+func test_starter_decks_validate_and_showcase_mechanics() -> void:
+	var content := _content()
+	var errors: Array = []
+	for faction in FACTIONS:
+		errors.append_array(_deck_errors(content, faction))
+	var detail := " | ".join(errors.slice(0, 8))
+	assert_true(errors.is_empty(), "starter deck problems (%d): %s" % [errors.size(), detail])
+
+
+func _run_engine_match(
+	content: Dictionary, faction_a: String, faction_b: String, seed: int, max_actions: int
+) -> Dictionary:
+	var deck_a: Dictionary = ContentDBScript.load_starter_deck(faction_a)
+	var deck_b: Dictionary = ContentDBScript.load_starter_deck(faction_b)
+	var built: Dictionary = (
+		MatchSetupScript
+		. build_match_config(
+			[
+				{"name": "Alpha", "deck_def": deck_a},
+				{"name": "Beta", "deck_def": deck_b},
+			],
+			content,
+			{"match_id": "alpha_%s_vs_%s_%d" % [faction_a, faction_b, seed], "seed": seed}
+		)
+	)
+	if not built.get("ok", false):
+		return {"ok": false, "error": "build failed: %s" % str(built.get("error", "")), "actions": 0, "hash": ""}
+	var engine = GameEngineScript.create_match(built["config"])
+	var picker = RngScript.new(seed ^ 0x9E3779B9)
+	var actions := 0
+	var guard := 0
+	var error_text := ""
+	while not engine.state.game_over and actions < max_actions and guard < max_actions * 4:
+		guard += 1
+		var legal: Array = LegalActionsScript.list_legal_actions(engine)
+		var filtered: Array = []
+		for action in legal:
+			if str((action as Dictionary).get("type", "")) != "concede":
+				filtered.append(action)
+		if filtered.is_empty():
+			break
+		var idx := 0
+		if filtered.size() > 1:
+			idx = picker.next_int(0, filtered.size() - 1)
+		var chosen: Dictionary = (filtered[idx] as Dictionary).duplicate(true)
+		chosen["action_id"] = engine.state.next_action_id
+		var result: Dictionary = engine.submit_action(chosen)
+		if not result.get("ok", false):
+			error_text = "%s on %s" % [str(result.get("error", "")), JSON.stringify(chosen)]
+			break
+		actions += 1
+	return {
+		"ok": error_text == "",
+		"error": error_text,
+		"actions": actions,
+		"game_over": engine.state.game_over,
+		"hash": engine.state.state_hash(),
+	}
+
+
+func test_starter_deck_match_via_match_setup_is_deterministic() -> void:
+	var content := _content()
+	var first: Dictionary = _run_engine_match(content, "industry", "military", 11, 500)
+	var second: Dictionary = _run_engine_match(content, "industry", "military", 11, 500)
+	assert_true(first.get("ok", false), "first deterministic match failed: %s" % str(first.get("error", "")))
+	assert_true(second.get("ok", false), "second deterministic match failed: %s" % str(second.get("error", "")))
+	assert_true(int(first.get("actions", 0)) > 10, "match should make meaningful progress")
+	assert_eq(str(first.get("hash", "")), str(second.get("hash", "")), "same seed must produce identical state hash")
+	assert_eq(int(first.get("actions", 0)), int(second.get("actions", 0)), "same seed must take identical actions")
+
+
+func test_every_starter_deck_plays_in_engine() -> void:
+	var content := _content()
+	var pairings := [
+		["industry", "military"],
+		["military", "commerce"],
+		["commerce", "government"],
+		["government", "underworld"],
+		["underworld", "industry"],
+	]
+	var errors: Array = []
+	for pairing in pairings:
+		var result: Dictionary = _run_engine_match(content, str(pairing[0]), str(pairing[1]), 23, 180)
+		if not result.get("ok", false):
+			errors.append("%s vs %s: %s" % [pairing[0], pairing[1], str(result.get("error", ""))])
+		elif int(result.get("actions", 0)) < 5:
+			errors.append(
+				"%s vs %s: match stalled after %d actions" % [pairing[0], pairing[1], int(result.get("actions", 0))]
+			)
+	var detail := " | ".join(errors.slice(0, 4))
+	assert_true(errors.is_empty(), "starter deck engine matches failed: %s" % detail)

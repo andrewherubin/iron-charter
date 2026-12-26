@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "name": "Civic Starter",
+  "name": "Charter Starter",
   "generation": "gen-01",
   "primary_faction": "government",
   "secondary_faction": null,
@@ -21,10 +21,6 @@
     },
     {
       "card": "gov_card_04",
-      "count": 3
-    },
-    {
-      "card": "gov_card_05",
       "count": 3
     },
     {
@@ -49,7 +45,7 @@
     },
     {
       "card": "gov_card_11",
-      "count": 3
+      "count": 1
     },
     {
       "card": "gov_card_12",
@@ -61,12 +57,17 @@
     },
     {
       "card": "gov_card_14",
-      "count": 1
+      "count": 3
+    },
+    {
+      "card": "gov_card_15",
+      "count": 3
     }
   ],
   "tags": [
     "starter",
     "government",
-    "gen01"
+    "gen01",
+    "alpha"
   ]
 }

@@ -1,8 +1,1478 @@
 [
   {
     "schema_version": 1,
+    "id": "ind_card_01",
+    "name": "Foundry Hand",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "",
+    "flavor_text": "Steady hands and a steady wage.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_02",
+    "name": "Assembly Worker",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 3
+    },
+    "rules_text": "Other friendly units get +0/+1.",
+    "flavor_text": "Every bolt tightened keeps the whole line standing.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Team Assembly",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "aura"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_03",
+    "name": "Smelter Automaton",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Development: Pay 1 Industry: gain 1 Industry capacity (once each turn).",
+    "flavor_text": "It eats ore and exhales capacity.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Refine",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "industry",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "ramp"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_04",
+    "name": "Cogwork Overseer",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Other friendly units get +1 power.",
+    "flavor_text": "A whistle, a scowl, and another ten percent.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Oversee Production",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "aura"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_05",
+    "name": "Bulk Hauler",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 5
+    },
+    "rules_text": "",
+    "flavor_text": "Slow, heavy, and nearly impossible to shift.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_06",
+    "name": "Forge Barrage",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 3 damage to target opponent.",
+    "flavor_text": "The foundry does not build only plows.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Forge Barrage",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 3
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_07",
+    "name": "Ironclad Colossus",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 4,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 6,
+      "toughness": 6
+    },
+    "rules_text": "At the start of your turn, deal 1 damage to each opposing unit.",
+    "flavor_text": "A walking factory gate.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Rolling Thunder",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "each": true,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "mass_damage"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_08",
+    "name": "Rolling Mill",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 2 generic and 1 Industry: give a friendly unit +1/+1 permanently (once each turn).",
+    "flavor_text": "Patience pressed into steel.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Masterwork",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 2,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 1,
+            "duration": "permanent"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_09",
+    "name": "Power Grid",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, gain 1 Industry capacity.",
+    "flavor_text": "The city hums when the turbines wake.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Grid Output",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "industry",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "ramp"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_10",
+    "name": "Salvage Yard",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever one of your units is destroyed, gain 1 Industry capacity.",
+    "flavor_text": "Nothing is wasted, least of all the fallen.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Scrap Recovery",
+        "trigger": "unit_destroyed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "industry",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_11",
+    "name": "Production Surge",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Draw 2 cards.",
+    "flavor_text": "The line runs through the night.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Production Surge",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_12",
+    "name": "Emergency Refit",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Give a friendly unit +2/+2 until end of turn.",
+    "flavor_text": "Weld it, oil it, send it back out.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Emergency Refit",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 2,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_13",
+    "name": "Industrial Output",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Gain 1 Industry capacity.",
+    "flavor_text": "Build the tools that build the future.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Industrial Output",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "industry",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_14",
+    "name": "Overpressure Trap",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 1 damage to each opposing unit.",
+    "flavor_text": "The pressure gauge was never the problem.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Overpressure",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "each": true,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "ind_card_15",
+    "name": "Automated Turret",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 2 damage to an opposing unit.",
+    "flavor_text": "It does not ask who is at the gate.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Automated Fire",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_01",
+    "name": "Line Infantry",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "",
+    "flavor_text": "Discipline holds the line together.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_02",
+    "name": "Standard Bearer",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Other friendly units get +1 power.",
+    "flavor_text": "The banner marks where the line will not break.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Banner",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "aura"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_03",
+    "name": "Veteran Sergeant",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Other friendly units get +0/+1.",
+    "flavor_text": "Twenty years of shouting, distilled.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Drill Discipline",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "aura"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_04",
+    "name": "Armored Cavalry",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 3
+    },
+    "rules_text": "Whenever you attack, this unit gets +1/+1 until end of turn.",
+    "flavor_text": "Hooves and iron boilers in equal measure.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Charge",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "self",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 1,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_05",
+    "name": "Siege Engine",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 4,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 5,
+      "toughness": 5
+    },
+    "rules_text": "Development: Pay 1 generic and 1 Military: deal 2 damage to an opposing unit (once each turn).",
+    "flavor_text": "Measured in tons of powder per wall.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Bombard",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "military": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_06",
+    "name": "Shock Trooper",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Whenever you attack, deal 1 damage to an opposing unit.",
+    "flavor_text": "First through the breach, always.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Opening Volley",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_07",
+    "name": "Field Headquarters",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Other friendly units get +1 power.",
+    "flavor_text": "Orders flow down; courage flows back up.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Command Presence",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "aura"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_08",
+    "name": "Arsenal",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever you attack, friendly units get +1 power until end of turn.",
+    "flavor_text": "Preparation meeting opportunity.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Battle Drill",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "each": true,
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_09",
+    "name": "Coordinated Strike",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 3 damage to an opposing unit.",
+    "flavor_text": "Three signals, one hammer blow.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Coordinated Strike",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 3
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_10",
+    "name": "Rally the Line",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Give a friendly unit +2/+2 until end of turn.",
+    "flavor_text": "Hold fast. Help is coming.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Rally the Line",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 2,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_11",
+    "name": "Requisition Order",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Draw 2 cards.",
+    "flavor_text": "The quartermaster always finds more.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Requisition Order",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_12",
+    "name": "Siege Barrage",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy an opposing unit.",
+    "flavor_text": "When the walls fall, soldiers follow.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Siege Barrage",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "removal"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_13",
+    "name": "Ambush Volley",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 2 damage to an opposing unit.",
+    "flavor_text": "Let them come into range.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Ambush Volley",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_14",
+    "name": "Counteroffensive",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, friendly units get +1 power until end of turn.",
+    "flavor_text": "A defense that does not strike back is a surrender.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Counteroffensive",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "each": true,
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_15",
+    "name": "Reprisal",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever one of your units is destroyed, deal 1 damage to each opponent.",
+    "flavor_text": "Every fallen soldier has a ledger of debts.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Reprisal",
+        "trigger": "unit_destroyed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "each": true,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
     "id": "com_card_01",
-    "name": "Exchange Recruit",
+    "name": "Ledger Clerk",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -15,26 +1485,39 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 1,
       "toughness": 2
     },
-    "rules_text": "A reliable recruit.",
+    "rules_text": "Development: Pay 1 generic and 1 Commerce: draw a card (once each turn).",
+    "flavor_text": "Numbers do not lie; people do.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
+        "kind": "activated",
+        "name": "Audit",
         "trigger": null,
         "condition": null,
-        "cost": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "commerce": 1
+          }
+        },
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
-        "once_per_turn": false,
-        "timing": null
+        "once_per_turn": true,
+        "timing": "development"
       }
     ],
     "tags": [
@@ -46,7 +1529,7 @@
   {
     "schema_version": 1,
     "id": "com_card_02",
-    "name": "Exchange Specialist",
+    "name": "Trade Envoy",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -59,22 +1542,30 @@
       }
     },
     "stats": {
-      "power": 3,
+      "power": 2,
       "toughness": 2
     },
-    "rules_text": "Trained for the job.",
+    "rules_text": "Whenever you deploy a unit, gain 1 life.",
+    "flavor_text": "Every new hire signs the same contract.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Commission",
+        "trigger": "unit_deployed",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
             "op": "gain_life",
-            "amount": 0
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -90,35 +1581,43 @@
   {
     "schema_version": 1,
     "id": "com_card_03",
-    "name": "Exchange Enforcer",
+    "name": "Hired Enforcer",
     "generation": "gen-01",
     "factions": [
       "commerce"
     ],
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 2,
       "pips": {
         "commerce": 1
       }
     },
     "stats": {
-      "power": 4,
-      "toughness": 3
+      "power": 3,
+      "toughness": 2
     },
-    "rules_text": "Holds the line.",
+    "rules_text": "Whenever you attack, deal 1 damage to an opponent.",
+    "flavor_text": "Payment is due on delivery of force.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Collect Debts",
+        "trigger": "attack_declared",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "deal_damage_to_player",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
           }
         ],
         "once_per_turn": false,
@@ -134,35 +1633,43 @@
   {
     "schema_version": 1,
     "id": "com_card_04",
-    "name": "Exchange Elite",
+    "name": "Factor Prime",
     "generation": "gen-01",
     "factions": [
       "commerce"
     ],
     "type": "unit",
     "cost": {
-      "generic": 4,
+      "generic": 3,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
-      "power": 5,
+      "power": 2,
       "toughness": 4
     },
-    "rules_text": "The best of the charter.",
+    "rules_text": "At the start of your turn, gain 2 life.",
+    "flavor_text": "A good contract pays every quarter.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Dividends",
+        "trigger": "turn_started",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
             "op": "gain_life",
-            "amount": 0
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -178,7 +1685,118 @@
   {
     "schema_version": 1,
     "id": "com_card_05",
-    "name": "Exchange Depot",
+    "name": "Mercenary Company",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Development: Pay 1 generic and 1 Commerce: give a friendly unit +2/+2 until end of turn (once each turn).",
+    "flavor_text": "Loyalty is a line item.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Bonus Pay",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 2,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_06",
+    "name": "Guild Treasurer",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Development: Pay 2 generic and 1 Commerce: gain 2 Commerce capacity (once each turn).",
+    "flavor_text": "Money makes capacity; capacity makes money.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Reinvest",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 2,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "commerce",
+            "amount": 2
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "ramp"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_07",
+    "name": "Trading Post",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -191,21 +1809,27 @@
       }
     },
     "stats": null,
-    "rules_text": "Supports operations.",
+    "rules_text": "When you are attacked, draw a card.",
+    "flavor_text": "Crisis is simply an unfavourable exchange rate.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Depot Support",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Insurance Clause",
+        "trigger": "attacked",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_resource_capacity",
-            "faction": "commerce",
-            "amount": 0,
-            "duration": "permanent"
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -220,8 +1844,117 @@
   },
   {
     "schema_version": 1,
-    "id": "com_card_06",
-    "name": "Exchange Strike",
+    "id": "com_card_08",
+    "name": "Counting House",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 4,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, gain 1 life and draw a card.",
+    "flavor_text": "Where every transaction is remembered.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Ledger Balance",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_09",
+    "name": "Chartered Exchange",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever you deploy a unit, gain 1 life.",
+    "flavor_text": "Every recruit pays a registration fee.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Listing Fee",
+        "trigger": "unit_deployed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_10",
+    "name": "Repossession Order",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -234,29 +1967,21 @@
       }
     },
     "stats": null,
-    "rules_text": "A direct hit.",
+    "rules_text": "Return an opposing unit to its owner's hand.",
+    "flavor_text": "The asset was never really theirs.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Strike",
+        "name": "Repossession",
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [
-          {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
+        "targets": [],
         "effects": [
           {
-            "op": "deal_damage_to_player",
-            "amount": 2,
+            "op": "return_to_hand",
             "target": {
-              "scope": "any_opponent",
+              "scope": "opposing_unit",
               "min": 1,
               "max": 1,
               "optional": false,
@@ -276,8 +2001,8 @@
   },
   {
     "schema_version": 1,
-    "id": "com_card_07",
-    "name": "Exchange Recovery",
+    "id": "com_card_11",
+    "name": "Capital Injection",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -290,19 +2015,38 @@
       }
     },
     "stats": null,
-    "rules_text": "Stabilize and regroup.",
+    "rules_text": "Draw 2 cards. Lose 1 life.",
+    "flavor_text": "Borrow against tomorrow; spend it today.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Recover",
+        "name": "Capital Injection",
         "trigger": null,
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 2
+            "op": "draw_cards",
+            "count": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "lose_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -317,8 +2061,117 @@
   },
   {
     "schema_version": 1,
-    "id": "com_card_08",
-    "name": "Exchange Ambush",
+    "id": "com_card_12",
+    "name": "Negotiated Settlement",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to an opponent and gain 2 life.",
+    "flavor_text": "A fair deal is one where both sides stop bleeding.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Settlement",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
+          },
+          {
+            "op": "gain_life",
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_13",
+    "name": "Hostile Takeover",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy an opposing infrastructure.",
+    "flavor_text": "The board voted. The board was replaced.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Hostile Takeover",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "target": {
+              "scope": "opposing_infrastructure",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "removal"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_14",
+    "name": "Insurance Contract",
     "generation": "gen-01",
     "factions": [
       "commerce"
@@ -331,19 +2184,90 @@
       }
     },
     "stats": null,
-    "rules_text": "Prepared for trouble.",
+    "rules_text": "When you are attacked, gain 2 life and draw a card.",
+    "flavor_text": "Read the fine print; then read it again.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Ambush",
+        "name": "Payout",
         "trigger": "attacked",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
+            "op": "gain_life",
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
             "op": "draw_cards",
             "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_15",
+    "name": "Fine Print",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, an opponent discards a card at random and you gain 1 life.",
+    "flavor_text": "Clause 14(b) was always there.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hidden Clause",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "discard_random",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "gain_life",
+            "amount": 1,
             "target": {
               "scope": "self",
               "min": 0,
@@ -366,7 +2290,7 @@
   {
     "schema_version": 1,
     "id": "gov_card_01",
-    "name": "Civic Recruit",
+    "name": "Tax Collector",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -379,22 +2303,30 @@
       }
     },
     "stats": {
-      "power": 2,
-      "toughness": 2
+      "power": 1,
+      "toughness": 3
     },
-    "rules_text": "A reliable recruit.",
+    "rules_text": "At the start of your turn, gain 1 life.",
+    "flavor_text": "The ledger of the city never sleeps.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Collect Taxes",
+        "trigger": "turn_started",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
             "op": "gain_life",
-            "amount": 0
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -410,7 +2342,7 @@
   {
     "schema_version": 1,
     "id": "gov_card_02",
-    "name": "Civic Specialist",
+    "name": "Constable",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -423,22 +2355,34 @@
       }
     },
     "stats": {
-      "power": 3,
-      "toughness": 2
+      "power": 1,
+      "toughness": 3
     },
-    "rules_text": "Trained for the job.",
+    "rules_text": "Other friendly units get +0/+1.",
+    "flavor_text": "A badge and a stubborn stance.",
     "abilities": [
       {
         "kind": "static",
-        "name": "Field Ready",
+        "name": "Civic Order",
         "trigger": null,
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": [
+                "other"
+              ]
+            },
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
           }
         ],
         "once_per_turn": false,
@@ -448,85 +2392,110 @@
     "tags": [
       "unit",
       "government",
-      "gen01"
+      "gen01",
+      "aura"
     ]
   },
   {
     "schema_version": 1,
     "id": "gov_card_03",
-    "name": "Civic Enforcer",
+    "name": "Regulator",
     "generation": "gen-01",
     "factions": [
       "government"
     ],
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 2,
       "pips": {
         "government": 1
       }
     },
     "stats": {
-      "power": 4,
+      "power": 2,
       "toughness": 3
     },
-    "rules_text": "Holds the line.",
+    "rules_text": "Development: Pay 1 generic and 1 Government: an opposing unit gets -2/-2 until end of turn (once each turn).",
+    "flavor_text": "Permits, inspections, and the power to revoke.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
+        "kind": "activated",
+        "name": "Enforce Code",
         "trigger": null,
         "condition": null,
-        "cost": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "government": 1
+          }
+        },
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "modify_stats",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": -2,
+            "toughness": -2,
+            "duration": "until_end_of_turn"
           }
         ],
-        "once_per_turn": false,
-        "timing": null
+        "once_per_turn": true,
+        "timing": "development"
       }
     ],
     "tags": [
       "unit",
       "government",
-      "gen01"
+      "gen01",
+      "regulation"
     ]
   },
   {
     "schema_version": 1,
     "id": "gov_card_04",
-    "name": "Civic Elite",
+    "name": "Municipal Guard",
     "generation": "gen-01",
     "factions": [
       "government"
     ],
     "type": "unit",
     "cost": {
-      "generic": 4,
+      "generic": 2,
       "pips": {
-        "government": 2
+        "government": 1
       }
     },
     "stats": {
-      "power": 5,
-      "toughness": 4
+      "power": 2,
+      "toughness": 3
     },
-    "rules_text": "The best of the charter.",
+    "rules_text": "When you are attacked, gain 2 life.",
+    "flavor_text": "The ward stands behind its guard.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Shield the Ward",
+        "trigger": "attacked",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
             "op": "gain_life",
-            "amount": 0
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -542,7 +2511,59 @@
   {
     "schema_version": 1,
     "id": "gov_card_05",
-    "name": "Civic Depot",
+    "name": "High Constable",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 4,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "At the start of your turn, gain 2 life.",
+    "flavor_text": "An institution in a uniform.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "City Pride",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_06",
+    "name": "Tax Office",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -555,11 +2576,388 @@
       }
     },
     "stats": null,
-    "rules_text": "Supports operations.",
+    "rules_text": "Development: Pay 1 Government: deal 1 damage to an opponent (once each turn).",
+    "flavor_text": "Forms in triplicate, paid in full.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Depot Support",
+        "kind": "activated",
+        "name": "Levy",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_07",
+    "name": "Civic Bastion",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, friendly units get +0/+2 until end of turn.",
+    "flavor_text": "Stone, statute, and stubbornness.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hold the Walls",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "each": true,
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 0,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_08",
+    "name": "Hall of Records",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, gain 1 life and draw a card.",
+    "flavor_text": "Everything the city has ever done is filed here.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Public Record",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_09",
+    "name": "Special Assessment",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 1 damage to each opponent.",
+    "flavor_text": "An unexpected bill from the city.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Special Assessment",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "each": true,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_10",
+    "name": "Regulatory Injunction",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Give an opposing unit -3/-3 until end of turn.",
+    "flavor_text": "Shut down by order of the magistrate.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Regulatory Injunction",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": -3,
+            "toughness": -3,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_11",
+    "name": "Eminent Domain",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy any permanent.",
+    "flavor_text": "The charter always allowed it. The courts agreed.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Eminent Domain",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "target": {
+              "scope": "any_permanent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "removal"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_12",
+    "name": "Civic Relief",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Gain 2 life. Draw a card.",
+    "flavor_text": "A ration card and a kind word.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Civic Relief",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_13",
+    "name": "Civic Bonds",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Gain 1 Government capacity and 1 life.",
+    "flavor_text": "Citizens lend; the city builds.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Civic Bonds",
         "trigger": null,
         "condition": null,
         "cost": null,
@@ -568,2291 +2966,11 @@
           {
             "op": "gain_resource_capacity",
             "faction": "government",
-            "amount": 0,
-            "duration": "permanent"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_06",
-    "name": "Civic Strike",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "A direct hit.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Strike",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_07",
-    "name": "Civic Recovery",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Stabilize and regroup.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Recover",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
+            "amount": 1
+          },
           {
             "op": "gain_life",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_08",
-    "name": "Civic Ambush",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "operation",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Prepared for trouble.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Ambush",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_01",
-    "name": "Forge Recruit",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "A reliable recruit.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_02",
-    "name": "Forge Specialist",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 2
-    },
-    "rules_text": "Trained for the job.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_03",
-    "name": "Forge Enforcer",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": {
-      "power": 4,
-      "toughness": 3
-    },
-    "rules_text": "Holds the line.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_04",
-    "name": "Forge Elite",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 4,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": {
-      "power": 5,
-      "toughness": 4
-    },
-    "rules_text": "The best of the charter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_05",
-    "name": "Forge Depot",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "infrastructure",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Supports operations.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Depot Support",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_resource_capacity",
-            "faction": "industry",
-            "amount": 0,
-            "duration": "permanent"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_06",
-    "name": "Forge Strike",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "A direct hit.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Strike",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_07",
-    "name": "Forge Recovery",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Stabilize and regroup.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Recover",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_08",
-    "name": "Forge Ambush",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "operation",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Prepared for trouble.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Ambush",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_01",
-    "name": "Command Recruit",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "A reliable recruit.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_02",
-    "name": "Command Specialist",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 2
-    },
-    "rules_text": "Trained for the job.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_03",
-    "name": "Command Enforcer",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": {
-      "power": 4,
-      "toughness": 3
-    },
-    "rules_text": "Holds the line.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_04",
-    "name": "Command Elite",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 4,
-      "pips": {
-        "military": 2
-      }
-    },
-    "stats": {
-      "power": 5,
-      "toughness": 4
-    },
-    "rules_text": "The best of the charter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_05",
-    "name": "Command Depot",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "infrastructure",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Supports operations.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Depot Support",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_resource_capacity",
-            "faction": "military",
-            "amount": 0,
-            "duration": "permanent"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_06",
-    "name": "Command Strike",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "A direct hit.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Strike",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_07",
-    "name": "Command Recovery",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Stabilize and regroup.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Recover",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_08",
-    "name": "Command Ambush",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "operation",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Prepared for trouble.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Ambush",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_01",
-    "name": "Shadow Recruit",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "A reliable recruit.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_02",
-    "name": "Shadow Specialist",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 2
-    },
-    "rules_text": "Trained for the job.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_03",
-    "name": "Shadow Enforcer",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 4,
-      "toughness": 3
-    },
-    "rules_text": "Holds the line.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_04",
-    "name": "Shadow Elite",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 4,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": {
-      "power": 5,
-      "toughness": 4
-    },
-    "rules_text": "The best of the charter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_05",
-    "name": "Shadow Depot",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "infrastructure",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Supports operations.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Depot Support",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_resource_capacity",
-            "faction": "underworld",
-            "amount": 0,
-            "duration": "permanent"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_06",
-    "name": "Shadow Strike",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "A direct hit.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Strike",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_07",
-    "name": "Shadow Recovery",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Stabilize and regroup.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Recover",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_08",
-    "name": "Shadow Ambush",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "type": "operation",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Prepared for trouble.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Ambush",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_09",
-    "name": "Forge Scout",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {}
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 1
-    },
-    "rules_text": "Quick scout.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_10",
-    "name": "Forge Veteran",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "Seasoned veteran.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_11",
-    "name": "Forge Captain",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Leads from the front.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_12",
-    "name": "Forge Colossus",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 5,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": {
-      "power": 6,
-      "toughness": 5
-    },
-    "rules_text": "A heavy hitter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_13",
-    "name": "Forge Insight",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Draw strength.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Insight",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 2,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_14",
-    "name": "Forge Salvage",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Bring one back.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Salvage",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "return_to_hand",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_09",
-    "name": "Command Scout",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {}
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 1
-    },
-    "rules_text": "Quick scout.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_10",
-    "name": "Command Veteran",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "Seasoned veteran.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_11",
-    "name": "Command Captain",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "military": 2
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Leads from the front.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_12",
-    "name": "Command Colossus",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 5,
-      "pips": {
-        "military": 2
-      }
-    },
-    "stats": {
-      "power": 6,
-      "toughness": 5
-    },
-    "rules_text": "A heavy hitter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_13",
-    "name": "Command Insight",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Draw strength.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Insight",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 2,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_card_14",
-    "name": "Command Salvage",
-    "generation": "gen-01",
-    "factions": [
-      "military"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Bring one back.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Salvage",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "return_to_hand",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_09",
-    "name": "Exchange Scout",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {}
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 1
-    },
-    "rules_text": "Quick scout.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_10",
-    "name": "Exchange Veteran",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "Seasoned veteran.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_11",
-    "name": "Exchange Captain",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "commerce": 2
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Leads from the front.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_12",
-    "name": "Exchange Colossus",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 5,
-      "pips": {
-        "commerce": 2
-      }
-    },
-    "stats": {
-      "power": 6,
-      "toughness": 5
-    },
-    "rules_text": "A heavy hitter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_13",
-    "name": "Exchange Insight",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Draw strength.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Insight",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 2,
-            "target": {
-              "scope": "self",
-              "min": 0,
-              "max": 0,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_card_14",
-    "name": "Exchange Salvage",
-    "generation": "gen-01",
-    "factions": [
-      "commerce"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Bring one back.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Salvage",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [
-          {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
-        "effects": [
-          {
-            "op": "return_to_hand",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_09",
-    "name": "Civic Scout",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {}
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 1
-    },
-    "rules_text": "Quick scout.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_10",
-    "name": "Civic Veteran",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "Seasoned veteran.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_11",
-    "name": "Civic Captain",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 3,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Leads from the front.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_12",
-    "name": "Civic Colossus",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "unit",
-    "cost": {
-      "generic": 5,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": {
-      "power": 6,
-      "toughness": 5
-    },
-    "rules_text": "A heavy hitter.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "gain_life",
-            "amount": 0
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_13",
-    "name": "Civic Insight",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "type": "directive",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Draw strength.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Insight",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 2,
+            "amount": 1,
             "target": {
               "scope": "self",
               "min": 0,
@@ -2875,62 +2993,107 @@
   {
     "schema_version": 1,
     "id": "gov_card_14",
-    "name": "Civic Salvage",
+    "name": "Bureaucratic Delay",
     "generation": "gen-01",
     "factions": [
       "government"
     ],
-    "type": "directive",
+    "type": "operation",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "government": 1
       }
     },
     "stats": null,
-    "rules_text": "Bring one back.",
+    "rules_text": "When you are attacked, an opposing unit gets -2/-2 until end of turn.",
+    "flavor_text": "The attack is pending review.",
     "abilities": [
       {
-        "kind": "activated",
-        "name": "Salvage",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Red Tape",
+        "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [
-          {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
+        "targets": [],
         "effects": [
           {
-            "op": "return_to_hand",
+            "op": "modify_stats",
             "target": {
-              "scope": "friendly_unit",
+              "scope": "opposing_unit",
               "min": 1,
               "max": 1,
               "optional": false,
               "restrictions": []
-            }
+            },
+            "power": -2,
+            "toughness": -2,
+            "duration": "until_end_of_turn"
           }
         ],
         "once_per_turn": false,
-        "timing": "development"
+        "timing": null
       }
     ],
     "tags": [
-      "directive",
+      "operation",
       "government",
       "gen01"
     ]
   },
   {
     "schema_version": 1,
-    "id": "und_card_09",
-    "name": "Shadow Scout",
+    "id": "gov_card_15",
+    "name": "Civic Duty",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, gain 3 life.",
+    "flavor_text": "The ward answers the call.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Stand Together",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 3,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_01",
+    "name": "Cutthroat",
     "generation": "gen-01",
     "factions": [
       "underworld"
@@ -2938,25 +3101,74 @@
     "type": "unit",
     "cost": {
       "generic": 1,
-      "pips": {}
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "flavor_text": "Cheap, quick, and gone before the watch arrives.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_02",
+    "name": "Street Informant",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "underworld": 1
+      }
     },
     "stats": {
       "power": 1,
-      "toughness": 1
+      "toughness": 2
     },
-    "rules_text": "Quick scout.",
+    "rules_text": "At the start of your turn, draw a card and lose 1 life.",
+    "flavor_text": "Information is never free.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Whispers",
+        "trigger": "turn_started",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "lose_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -2971,8 +3183,8 @@
   },
   {
     "schema_version": 1,
-    "id": "und_card_10",
-    "name": "Shadow Veteran",
+    "id": "und_card_03",
+    "name": "Blackmailer",
     "generation": "gen-01",
     "factions": [
       "underworld"
@@ -2986,37 +3198,50 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 3
+      "toughness": 2
     },
-    "rules_text": "Seasoned veteran.",
+    "rules_text": "Development: Pay 1 generic and 1 Underworld: an opponent discards a card at random (once each turn).",
+    "flavor_text": "Everyone has something they would rather you not see.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
+        "kind": "activated",
+        "name": "Leverage",
         "trigger": null,
         "condition": null,
-        "cost": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "underworld": 1
+          }
+        },
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "discard_random",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
-        "once_per_turn": false,
-        "timing": null
+        "once_per_turn": true,
+        "timing": "development"
       }
     ],
     "tags": [
       "unit",
       "underworld",
-      "gen01"
+      "gen01",
+      "disruption"
     ]
   },
   {
     "schema_version": 1,
-    "id": "und_card_11",
-    "name": "Shadow Captain",
+    "id": "und_card_04",
+    "name": "Smuggler",
     "generation": "gen-01",
     "factions": [
       "underworld"
@@ -3025,26 +3250,28 @@
     "cost": {
       "generic": 3,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
-      "power": 3,
-      "toughness": 3
+      "power": 2,
+      "toughness": 2
     },
-    "rules_text": "Leads from the front.",
+    "rules_text": "At the start of your turn, gain 1 Underworld capacity.",
+    "flavor_text": "There is always a back door into the city.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Contraband",
+        "trigger": "turn_started",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "gain_resource_capacity",
+            "faction": "underworld",
+            "amount": 1
           }
         ],
         "once_per_turn": false,
@@ -3054,41 +3281,50 @@
     "tags": [
       "unit",
       "underworld",
-      "gen01"
+      "gen01",
+      "ramp"
     ]
   },
   {
     "schema_version": 1,
-    "id": "und_card_12",
-    "name": "Shadow Colossus",
+    "id": "und_card_05",
+    "name": "Assassin",
     "generation": "gen-01",
     "factions": [
       "underworld"
     ],
     "type": "unit",
     "cost": {
-      "generic": 5,
+      "generic": 3,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
-      "power": 6,
-      "toughness": 5
+      "power": 3,
+      "toughness": 2
     },
-    "rules_text": "A heavy hitter.",
+    "rules_text": "Whenever you attack, deal 2 damage to an opposing unit.",
+    "flavor_text": "No declaration of war, only a result.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Field Ready",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Marked Target",
+        "trigger": "attack_declared",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 0
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
           }
         ],
         "once_per_turn": false,
@@ -3103,8 +3339,315 @@
   },
   {
     "schema_version": 1,
-    "id": "und_card_13",
-    "name": "Shadow Insight",
+    "id": "und_card_06",
+    "name": "Underboss",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "unit",
+    "cost": {
+      "generic": 4,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 4
+    },
+    "rules_text": "When you are attacked, deal 2 damage to an opposing unit.",
+    "flavor_text": "Every insult is answered in kind.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Retaliation",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 2
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_07",
+    "name": "Safehouse",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 1 damage to each opponent.",
+    "flavor_text": "The ambush was arranged before the attack began.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Ambush from the Shadows",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "each": true,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_08",
+    "name": "Smuggler's Tunnel",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Underworld: you may process an additional card this turn (once each turn).",
+    "flavor_text": "A tunnel turns cargo into capacity.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Hidden Route",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "extra_processing"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_09",
+    "name": "Smuggler's Den",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "infrastructure",
+    "cost": {
+      "generic": 3,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, deal 1 damage to each opponent.",
+    "flavor_text": "Every crate that passes pays a toll.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Black Market Tolls",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "each": true,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_10",
+    "name": "Sabotage",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy an opposing infrastructure.",
+    "flavor_text": "One loose bolt is worth a thousand soldiers.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Sabotage",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "target": {
+              "scope": "opposing_infrastructure",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
+      "removal"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_11",
+    "name": "Shakedown",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "directive",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "An opponent discards a card at random. Draw a card.",
+    "flavor_text": "The protection fee is mandatory.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Shakedown",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "discard_random",
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
+      "disruption"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_12",
+    "name": "Blood Money",
     "generation": "gen-01",
     "factions": [
       "underworld"
@@ -3117,11 +3660,12 @@
       }
     },
     "stats": null,
-    "rules_text": "Draw strength.",
+    "rules_text": "Draw 2 cards. Lose 2 life.",
+    "flavor_text": "The ink is still wet and it is not ink.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Insight",
+        "name": "Blood Money",
         "trigger": null,
         "condition": null,
         "cost": null,
@@ -3130,6 +3674,17 @@
           {
             "op": "draw_cards",
             "count": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "lose_life",
+            "amount": 2,
             "target": {
               "scope": "self",
               "min": 0,
@@ -3151,47 +3706,41 @@
   },
   {
     "schema_version": 1,
-    "id": "und_card_14",
-    "name": "Shadow Salvage",
+    "id": "und_card_13",
+    "name": "Night Raid",
     "generation": "gen-01",
     "factions": [
       "underworld"
     ],
     "type": "directive",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "underworld": 1
       }
     },
     "stats": null,
-    "rules_text": "Bring one back.",
+    "rules_text": "Deal 2 damage to an opponent.",
+    "flavor_text": "No banners, no warning, no witnesses.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Salvage",
+        "name": "Night Raid",
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [
-          {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          }
-        ],
+        "targets": [],
         "effects": [
           {
-            "op": "return_to_hand",
+            "op": "deal_damage_to_player",
             "target": {
-              "scope": "friendly_unit",
+              "scope": "any_opponent",
               "min": 1,
               "max": 1,
               "optional": false,
               "restrictions": []
-            }
+            },
+            "amount": 2
           }
         ],
         "once_per_turn": false,
@@ -3200,6 +3749,114 @@
     ],
     "tags": [
       "directive",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_14",
+    "name": "Escape Route",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, return an opposing unit to its owner's hand.",
+    "flavor_text": "The alley was never on the map.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Escape Route",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "return_to_hand",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_card_15",
+    "name": "Dead Drop",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "type": "operation",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, draw 2 cards and lose 1 life.",
+    "flavor_text": "A loose brick, a sealed letter, a new opportunity.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Dead Drop",
+        "trigger": "turn_started",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 2,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "lose_life",
+            "amount": 1,
+            "target": {
+              "scope": "self",
+              "min": 0,
+              "max": 0,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
       "underworld",
       "gen01"
     ]
