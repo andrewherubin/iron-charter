@@ -340,3 +340,91 @@ func test_deck_with_no_operations_is_fully_playable() -> void:
 	)
 	assert_eq(int(engine.state.active_seat), 1)
 	assert_false(engine.state.game_over)
+
+
+func test_set_operation_rejects_insufficient_payment_without_mutation() -> void:
+	# Rule 9.1/3.3: setting an Operation requires paying its cost; rejection must not mutate.
+	var engine = _start_to_dev()
+	var iid = _find_hand_card(engine, 0, "operation")
+	assert_true(iid != -1)
+	# Give the Operation a non-zero cost and try to pay nothing.
+	engine.state.card_instances[str(iid)]["cost"] = {"generic": 1, "pips": {"industry": 1}}
+	var p1 = engine.state.get_player(0)
+	var avail_before = int(p1["resources"]["industry"]["available"])
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "set_operation",
+				"payload": {"instance_id": iid, "payment": {}},
+			}
+		)
+	)
+	assert_false(r.get("ok", true), "setting without payment must be rejected: %s" % str(r))
+	assert_eq(str(r.get("error", "")), "INSUFFICIENT_RESOURCES")
+	p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["hand"].has(iid), "Operation must stay in hand")
+	assert_false(p1["zones"]["operation_zone"].has(iid), "Operation must not enter Operation Zone")
+	assert_eq(int(p1["resources"]["industry"]["available"]), avail_before, "resources must not change")
+	assert_true(bool(engine.state.card_instances[str(iid)].get("face_up", false)) == false, "Operation stays face-down")
+
+
+func test_set_operation_rejected_outside_development() -> void:
+	# Rule 9.1: Operations are set only during the active player's Development Phase.
+	var engine = _start_to_dev()
+	var iid = _find_hand_card(engine, 0, "operation")
+	assert_true(iid != -1)
+	# DEV -> COMBAT
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "set_operation",
+				"payload": {"instance_id": iid, "payment": {}},
+			}
+		)
+	)
+	assert_false(r.get("ok", true), "setting in COMBAT must be rejected: %s" % str(r))
+	assert_eq(str(r.get("error", "")), "WRONG_PHASE")
+	assert_true(engine.state.get_player(0)["zones"]["hand"].has(iid), "Operation must stay in hand")
+	assert_false(engine.state.get_player(0)["zones"]["operation_zone"].has(iid))
+
+
+func test_setting_operation_does_not_resolve_it() -> void:
+	# Rule 9.1: setting an Operation face-down is not resolving it.
+	var engine = _start_to_dev()
+	var iid = _find_hand_card(engine, 0, "operation")
+	assert_true(iid != -1)
+	engine.state.card_instances[str(iid)]["effects"] = [{"op": "gain_life", "amount": 1}]
+	var life_before = int(engine.state.get_player(0)["life"])
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "set_operation",
+				"payload": {"instance_id": iid, "payment": {}},
+			}
+		)
+	)
+	assert_true(r.get("ok", false), "set operation should succeed: %s" % str(r))
+	assert_eq(int(engine.state.get_player(0)["life"]), life_before, "setting must not apply effects")
+	var p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["operation_zone"].has(iid), "Operation should be set in Operation Zone")
+	assert_false(p1["zones"]["discard_pile"].has(iid), "set Operation must not be discarded yet")
+	assert_false(bool(engine.state.card_instances[str(iid)].get("face_up", true)), "set Operation stays face-down")
