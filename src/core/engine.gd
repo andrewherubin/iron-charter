@@ -7,6 +7,7 @@ const CardPlayActions = preload("res://src/core/card_play_actions.gd")
 const CombatActions = preload("res://src/core/combat_actions.gd")
 const EffectExecutor = preload("res://src/core/effect_executor.gd")
 const EliminationScript = preload("res://src/core/elimination.gd")
+const TurnFlowScript = preload("res://src/core/turn_flow.gd")
 
 const ACTION_TYPES := {
 	"START_MATCH": "start_match",
@@ -416,36 +417,7 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 
 
 func _advance_to_next_turn(events: Array) -> void:
-	var previous_seat := state.active_seat
-	var next_seat := state.get_next_living_seat(previous_seat)
-	if next_seat == -1:
-		state.game_over = true
-		state.is_draw = true
-		state.phase = GameState.Phase.GAME_OVER
-		_append_event(events, "game_drawn", previous_seat, {"reason": "no_living_players"})
-		return
-	state.active_seat = next_seat
-	state.priority_seat = next_seat
-	state.turn_number += 1
-	state.phase = GameState.Phase.START
-	state.step = GameState.Step.NONE
-	var player := state.get_player(next_seat)
-	if not player.is_empty():
-		player["turn"] = {
-			"has_processed": false,
-			"doctrine_activated": false,
-			"skips_next_draw": bool(player.get("turn", {}).get("skips_next_draw", false)),
-		}
-	_append_event(
-		events,
-		"turn_started",
-		next_seat,
-		{
-			"turn_number": state.turn_number,
-			"active_seat": next_seat,
-		}
-	)
-	_begin_start_phase(next_seat, events)
+	TurnFlowScript.advance_to_next_turn(self, events)
 
 
 func _validate_concede(actor: int) -> Dictionary:
@@ -471,50 +443,7 @@ func _eliminate_player(seat: int, reason: String = "", events: Array = []) -> vo
 
 
 func _check_victory(events: Array) -> void:
-	var living := state.get_living_seats_in_turn_order()
-	if living.is_empty():
-		state.game_over = true
-		state.phase = GameState.Phase.GAME_OVER
-		state.is_draw = true
-		state.winner_seat = -1
-		_append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
-		return
-
-	var teams_alive: Array[String] = []
-	for seat in living:
-		var p := state.get_player(seat)
-		var team := str(p.get("team", ""))
-		if team != "" and not teams_alive.has(team):
-			teams_alive.append(team)
-	# Determine if this is a team game (any player has team).
-	var is_team_game := false
-	for p in state.players:
-		if str(p.get("team", "")) != "":
-			is_team_game = true
-			break
-
-	if not is_team_game:
-		if living.size() == 1:
-			state.game_over = true
-			state.phase = GameState.Phase.GAME_OVER
-			state.winner_seat = living[0]
-			state.is_draw = false
-			_append_event(events, "game_won", living[0], {"winner_seat": living[0]})
-		return
-
-	# Team game: win when exactly one team remains.
-	if teams_alive.size() == 1:
-		state.game_over = true
-		state.phase = GameState.Phase.GAME_OVER
-		state.winner_seat = -1
-		state.is_draw = false
-		_append_event(events, "game_won", -1, {"winner_team": teams_alive[0]})
-	elif teams_alive.is_empty():
-		state.game_over = true
-		state.phase = GameState.Phase.GAME_OVER
-		state.is_draw = true
-		state.winner_seat = -1
-		_append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+	TurnFlowScript.check_victory(self, events)
 
 
 func _append_event(events: Array, event_type: String, actor: int, payload: Dictionary) -> void:
@@ -709,62 +638,23 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 
 
 func _begin_start_phase(seat: int, events: Array) -> void:
-	var player := state.get_player(seat)
-	if player.is_empty():
-		return
-	_refresh_resources(player)
-	player["turn"]["has_processed"] = false
-	player["turn"]["doctrine_activated"] = false
-	_ready_battlefield_cards(player)
-	_append_event(
-		events,
-		"start_phase_began",
-		seat,
-		{
-			"turn_number": state.turn_number,
-			"active_seat": seat,
-		}
-	)
-	_resolve_triggered_operations(seat, "turn_started", events)
+	TurnFlowScript.begin_start_phase(self, seat, events)
 
 
 func _refresh_resources(player: Dictionary) -> void:
-	var resources: Dictionary = player.get("resources", {})
-	for faction_id in GameState.FACTION_IDS:
-		if not resources.has(faction_id):
-			resources[faction_id] = {"capacity": 0, "available": 0}
-		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+	TurnFlowScript.refresh_resources(player)
 
 
 func _ready_battlefield_cards(player: Dictionary) -> void:
-	var zones: Dictionary = player.get("zones", {})
-	for instance_id in zones.get("battlefield", []):
-		var card: Dictionary = state.card_instances.get(str(int(instance_id)), {})
-		if card.is_empty():
-			continue
-		card["ready"] = true
-		card["committed"] = false
-		card["summoning_sick"] = false
+	TurnFlowScript.ready_battlefield_cards(self, player)
 
 
 func _clear_end_of_turn_damage() -> void:
-	for key in state.card_instances.keys():
-		var card: Dictionary = state.card_instances[key]
-		card["damage"] = 0
-	var remaining: Array = []
-	for e in state.temporary_effects:
-		if e is Dictionary and str(e.get("duration", "")) != "end_of_turn":
-			remaining.append(e)
-	state.temporary_effects = remaining
+	TurnFlowScript.clear_end_of_turn_damage(self)
 
 
 func _clear_while_source_temporary_effects(source_instance_id: int) -> void:
-	var remaining: Array = []
-	for e in state.temporary_effects:
-		var same := e is Dictionary and int(e.get("source_instance_id", -1)) == source_instance_id
-		if not (e is Dictionary and str(e.get("duration", "")) == "while_source" and same):
-			remaining.append(e)
-	state.temporary_effects = remaining
+	TurnFlowScript.clear_while_source_temporary_effects(self, source_instance_id)
 
 
 func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array, fresh_scan: bool = true) -> void:
@@ -772,72 +662,15 @@ func _resolve_triggered_operations(seat: int, trigger_event: String, events: Arr
 
 
 func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:
-	var player := state.get_player(seat)
-	if player.is_empty():
-		return
-	var card: Dictionary = state.card_instances.get(str(instance_id), {})
-	if card.is_empty():
-		return
-	_remove_from_zone(player, "battlefield", instance_id)
-	_add_to_zone(player, "leader_zone", instance_id)
-	card["ready"] = false
-	card["committed"] = false
-	card["summoning_sick"] = false
-	card["damage"] = 0
-	var leader: Dictionary = player.get("leader", {})
-	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
-	_append_event(
-		events,
-		"leader_left_battlefield",
-		seat,
-		{
-			"instance_id": instance_id,
-			"reason": reason,
-			"new_tax_generic": int(leader.get("tax_generic", 0)),
-		},
-	)
+	TurnFlowScript.destroy_or_sacrifice_leader(self, seat, instance_id, events, reason)
 
 
 func _begin_draw_phase(seat: int, events: Array) -> void:
-	var player := state.get_player(seat)
-	if player.is_empty():
-		return
-	var turn: Dictionary = player.get("turn", {})
-	if bool(turn.get("skips_next_draw", false)):
-		turn["skips_next_draw"] = false
-		_append_event(
-			events,
-			"draw_skipped",
-			seat,
-			{
-				"turn_number": state.turn_number,
-				"reason": "first_player_first_turn",
-			}
-		)
-		return
-	_draw_card_for_turn(player, events)
+	TurnFlowScript.begin_draw_phase(self, seat, events)
 
 
 func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
-	var result := _draw_one_card(player)
-	if not result.get("ok", false):
-		# Accepted P-10: empty-deck draw causes elimination.
-		var pseat := int(player.get("seat", -1))
-		_eliminate_player(pseat, "empty_deck_draw", events)
-		if not state.game_over and pseat == state.active_seat:
-			_advance_to_next_turn(events)
-		return
-	var instance_id := int(result.get("instance_id", -1))
-	var card: Dictionary = state.card_instances.get(str(instance_id), {})
-	_append_event(
-		events,
-		"card_drawn",
-		int(player.get("seat", -1)),
-		{
-			"instance_id": instance_id,
-			"card_id": str(card.get("card_id", "")),
-		}
-	)
+	TurnFlowScript.draw_card_for_turn(self, player, events)
 
 
 func _card_cost(card: Dictionary) -> Dictionary:
