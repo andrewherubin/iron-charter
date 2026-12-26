@@ -450,3 +450,109 @@ func test_opposing_unit_scope_excludes_teammate_unit() -> void:
 	assert_true(opposing_play.get("ok", false), "opposing unit target should succeed: %s" % str(opposing_play))
 	assert_eq(int(engine.state.card_instances["952"].get("damage", -1)), 1)
 	assert_eq(int(engine.state.card_instances["953"].get("damage", -1)), 0)
+
+
+func test_lethal_effect_damage_destroys_unit_to_discard() -> void:
+	# Rule 5.5/10.3: lethal damage to a unit destroys it at the checkpoint.
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "dir_burn3",
+		"name": "Burn3",
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"effects": [{"op": "deal_damage", "amount": 3, "target": {"scope": "any_unit"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var p2 = engine.state.get_player(1)
+	p2["zones"]["battlefield"] = [900]
+	engine.state.card_instances["900"] = _opponent_unit(900, 2)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var dir_id = -1
+	for idv in engine.state.get_player(0)["zones"]["hand"]:
+		var c = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "dir_burn3":
+			dir_id = int(idv)
+			break
+	assert_true(dir_id != -1, "directive should be in opening hand")
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": dir_id, "payment": {}, "targets": [{"instance_id": 900}]},
+			}
+		)
+	)
+	assert_true(r.get("ok", false), "lethal damage directive should succeed: %s" % str(r))
+	p2 = engine.state.get_player(1)
+	assert_false(p2["zones"]["battlefield"].has(900), "lethally damaged unit must leave battlefield")
+	assert_true(p2["zones"]["discard_pile"].has(900), "destroyed unit must go to discard")
+	var card: Dictionary = engine.state.card_instances["900"]
+	assert_eq(str(card.get("zone", "")), "discard_pile")
+	assert_eq(int(card.get("damage", -1)), 0, "destroyed unit damage resets")
+	assert_false(engine.state.game_over, "destroying a unit must not end the game")
+
+
+func test_lethal_effect_damage_returns_deployed_leader_to_leader_zone_with_tax() -> void:
+	# Rule 5.5/4.4/7.4: lethal damage to a deployed Leader returns it to the Leader
+	# Zone with +2 generic tax; controller stays alive with unchanged life.
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "dir_burn3",
+		"name": "Burn3",
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"effects": [{"op": "deal_damage", "amount": 3, "target": {"scope": "any_unit"}}],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var p2 = engine.state.get_player(1)
+	var leader_id = int(p2["leader"]["instance_id"])
+	p2["zones"]["leader_zone"].erase(leader_id)
+	p2["zones"]["battlefield"].append(leader_id)
+	var leader: Dictionary = engine.state.card_instances[str(leader_id)]
+	leader["zone"] = "battlefield"
+	leader["face_up"] = true
+	leader["ready"] = true
+	leader["power"] = 1
+	leader["toughness"] = 2
+	var life_before = int(p2["life"])
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var dir_id = -1
+	for idv in engine.state.get_player(0)["zones"]["hand"]:
+		var c = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "dir_burn3":
+			dir_id = int(idv)
+			break
+	assert_true(dir_id != -1, "directive should be in opening hand")
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": dir_id, "payment": {}, "targets": [{"instance_id": leader_id}]},
+			}
+		)
+	)
+	assert_true(r.get("ok", false), "lethal damage to Leader should succeed: %s" % str(r))
+	p2 = engine.state.get_player(1)
+	assert_false(p2["zones"]["battlefield"].has(leader_id), "Leader must leave battlefield")
+	assert_true(p2["zones"]["leader_zone"].has(leader_id), "Leader must return to Leader Zone")
+	assert_false(p2["zones"]["discard_pile"].has(leader_id), "Leader must not go to discard")
+	assert_eq(int(p2["leader"]["tax_generic"]), 2, "Leader tax must increase by +2 generic")
+	assert_eq(int(p2["life"]), life_before, "destroying Leader must not reduce controller life")
+	assert_eq(int(p2["status"]), 0, "controller must stay ALIVE")  # ALIVE
+	assert_false(engine.state.game_over, "Leader destruction must not end the game")
