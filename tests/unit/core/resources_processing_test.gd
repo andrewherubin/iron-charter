@@ -640,3 +640,38 @@ func test_processing_persists_beyond_once_per_turn() -> void:
 	assert_true(p1["zones"]["processing_zone"].has(first_id), "first processed card still remains")
 	assert_true(p1["zones"]["processing_zone"].has(second_id), "second processed card added")
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 3, "capacity bonus stacks from both processed cards")
+
+
+func test_resources_and_processing_zone_are_public_to_opponent_view() -> void:
+	# Rule 3.5: resource capacity/available and Processing Zone contents are public.
+	var engine = _start()
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var proc_id = int(p1["zones"]["hand"][0])
+	var proc_card: Dictionary = engine.state.card_instances[str(proc_id)]
+	assert_true(
+		(
+			engine
+			. submit_action({"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": proc_id}})
+			. get("ok", false)
+		)
+	)
+	var opp_view = engine.get_player_view(1)
+	var p1_public: Dictionary = opp_view["players"][0]
+	assert_eq(int(p1_public["resources"]["industry"]["capacity"]), 2, "opponent can see capacity")
+	assert_eq(int(p1_public["resources"]["industry"]["available"]), 2, "opponent can see available")
+	var processing: Dictionary = p1_public["zones"]["processing_zone"]
+	assert_eq(int(processing.get("count", 0)), 1, "opponent can see Processing Zone count")
+	var shown: Dictionary = processing["cards"][0]
+	assert_eq(str(shown.get("card_id", "")), str(proc_card.get("card_id", "")), "card identity is public")
+	assert_eq(str(shown.get("zone", "")), "processing_zone")
+	assert_true(bool(shown.get("face_up", false)), "processed card is face-up public")
+	assert_eq(str(shown.get("processed_faction", "")), "industry", "processed faction is public")
+	# Opponent's hand remains redacted (regression guard while checking public zones).
+	assert_false(p1_public["zones"]["hand"].has("cards"), "opponent hand must stay redacted")
+	# The owner's own view also shows the processed card.
+	var own_view = engine.get_player_view(0)
+	var own_proc: Dictionary = own_view["you"]["zones"]["processing_zone"]
+	assert_eq(int(own_proc.get("count", 0)), 1)
+	assert_eq(str(own_proc["cards"][0].get("card_id", "")), str(proc_card.get("card_id", "")))
