@@ -75,4 +75,4 @@ Update rule: when a rule changes, update `GAME_RULES.md`, `DECISIONS.md`, this t
 - Test file names are implementation targets; M2 may split/rename files but must keep equivalent coverage.
 - "Covered" requires a deterministic automated test that fails on regression.
 - Fuzz/invariant coverage (`tests/unit/core/fuzz_random_legal_test.gd`, 1000 games) supplements this table but does not replace rule-specific tests.
-- M2 minimal assumptions currently include: explicit payment maps, sequential `action_id`s, minimal combat (no full multi-defender/order window), auto non-`may` triggers only for non-targeted effects, and player-explicit target selection for targeted pending operations.
+- M2 minimal assumptions currently include: explicit payment maps, sequential `action_id`s, minimal combat (no full multi-defender/order window), auto-trigger/auto-resolve Operations (no may/decline; targeted ops still require explicit target selection when triggered), and no-legal-target trigger attempts consumed to discard.

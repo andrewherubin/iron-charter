@@ -279,25 +279,27 @@ static func resolve_triggered_operations(
 		return
 	if fresh_scan:
 		engine.state.declined_trigger_ops = []
-	var declined: Array = engine.state.declined_trigger_ops
 	var op_ids: Array = player.get("zones", {}).get("operation_zone", []).duplicate()
 	for instance_id in op_ids:
 		var iid := int(instance_id)
-		if declined.has(iid):
-			continue
 		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 		if card.is_empty():
 			continue
 		if str(card.get("trigger", "")) != trigger_event:
 			continue
 		var fx: Array = card.get("effects", [])
-		var may := bool(card.get("may", false))
 		var needs_target := _effects_need_target(fx)
-		if may or needs_target:
+		if needs_target:
 			if not engine.state.pending_decision.is_empty():
 				# Can't queue a prompt while another decision is pending.
 				continue
-			if not may and needs_target and not _has_any_legal_target(engine, seat, fx):
+			if not _has_any_legal_target(engine, seat, fx):
+				# No legal target: consume trigger attempt and move to discard (Rule 9.3).
+				engine._remove_from_zone(player, "operation_zone", iid)
+				engine._add_to_zone(player, "discard_pile", iid)
+				card["face_up"] = true
+				card["ready"] = false
+				card["committed"] = false
 				(
 					engine
 					. _append_event(
@@ -307,13 +309,14 @@ static func resolve_triggered_operations(
 						{"instance_id": iid, "error": "NO_LEGAL_TARGET"},
 					)
 				)
+				engine._append_event(events, "operation_consumed", seat, {"instance_id": iid, "trigger": trigger_event})
 				continue
 			engine.state.pending_decision = {
 				"type": "operation_trigger",
 				"seat": seat,
 				"instance_id": iid,
 				"trigger": trigger_event,
-				"may": may,
+				"may": false,
 			}
 			(
 				engine
@@ -321,7 +324,7 @@ static func resolve_triggered_operations(
 					events,
 					"operation_trigger_pending",
 					seat,
-					{"instance_id": iid, "trigger": trigger_event, "may": may},
+					{"instance_id": iid, "trigger": trigger_event, "may": false},
 				)
 			)
 			return

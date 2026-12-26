@@ -176,14 +176,13 @@ static func apply_resolve_operation(engine: GameEngine, actor: int, action: Dict
 
 
 static func validate_decline_operation(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
+	# Designer clarification 2026-12-26: Operations auto-trigger/resolve; no decline.
 	var pending: Dictionary = engine.state.pending_decision
 	if str(pending.get("type", "")) != "operation_trigger":
 		return engine._err(engine.ERROR_CODES.NO_PENDING_OPERATION)
 	if int(pending.get("seat", -1)) != actor:
 		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
-	if not bool(pending.get("may", true)):
-		return engine._err(engine.ERROR_CODES.INVALID_ACTION)
-	return {"ok": true}
+	return engine._err(engine.ERROR_CODES.INVALID_ACTION)
 
 
 static func apply_decline_operation(engine: GameEngine, actor: int, _action: Dictionary, events: Array) -> void:

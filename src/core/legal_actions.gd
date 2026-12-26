@@ -57,7 +57,6 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var op_id := int(pending.get("instance_id", -1))
 		var card: Dictionary = engine.state.card_instances.get(str(op_id), {})
 		var fx: Array = card.get("effects", [])
-		var may := bool(pending.get("may", card.get("may", true)))
 		for targets in _target_options_for_effects(engine, seat, fx):
 			(
 				actions
@@ -69,8 +68,6 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 					}
 				)
 			)
-		if may:
-			actions.append({"actor": seat, "type": GameEngine.ACTION_TYPES.DECLINE_OPERATION, "payload": {}})
 		return actions
 
 	var actor := state.active_seat
