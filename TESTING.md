@@ -71,15 +71,22 @@ python tools/ci.py
 
 `tools/ci.py` requires Godot 4.8 (`GODOT_BIN`, or `godot`/`godot4` on `PATH`) and resolves `gdformat`/`gdlint` from the running Python environment first, then `PATH`. Local tooling works on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable with a verified Linux archive checksum.
 
-### 3.2 Planned (not yet available)
-
-These target commands arrive with later milestones and are listed so docs and tests evolve toward one interface:
+### 3.2 Available (M2/M3 simulation bridge)
 
 ```bash
-# Planned M2: seeded invariant fuzz / short random games
-godot --headless --path . --script res://tests/run_tests.gd -- --suite fuzz --games 200
+# Seeded CPU-vs-CPU batch summary (validated content + starter decks)
+python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot random --max_actions 1200
 
-# Planned M5: simulation batches (reproducible schedule)
+# Direct Godot runner (JSON summary)
+godot --headless --path . --script res://tools/run_sim.gd -- --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1200
+```
+
+`BatchRunner` (`src/sim/batch_runner.gd`) runs seeded matches through the same validated action protocol and checks invariants each action. `--bot heuristic` uses `src/ai/heuristic_bot.gd` when present (falls back to random-legal for smoke). Rich M5 batch schedules, parallel workers, and HTML/CSV reports remain planned.
+
+### 3.3 Planned (not yet available)
+
+```bash
+# Planned M5: simulation schedules/reports (reproducible config + parallel workers)
 python tools/sim.py --config data/sim/standard-smoke.json --out reports/sim/smoke
 python tools/sim.py --config data/sim/standard-2000.json --jobs 4
 ```
