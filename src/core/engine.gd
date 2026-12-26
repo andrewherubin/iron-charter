@@ -3,6 +3,11 @@ extends RefCounted
 ## Validated action protocol for Iron Charter (M2).
 ## All state mutations happen here. Invalid actions do not mutate state.
 
+const CardPlayActions = preload("res://src/core/card_play_actions.gd")
+const CombatActions = preload("res://src/core/combat_actions.gd")
+const EffectExecutor = preload("res://src/core/effect_executor.gd")
+const EliminationScript = preload("res://src/core/elimination.gd")
+
 const ACTION_TYPES := {
 	"START_MATCH": "start_match",
 	"END_PHASE": "end_phase",
@@ -309,6 +314,14 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			CombatActions.apply_skip_blocks(self, actor, events)
 		ACTION_TYPES.RESOLVE_COMBAT:
 			CombatActions.apply_resolve_combat(self, actor, action, events)
+	# If active player was eliminated during action resolution, advance turn (P-10/§1.5).
+	if not state.game_over and state.phase != GameState.Phase.SETUP and state.phase != GameState.Phase.GAME_OVER:
+		var active := state.get_player(state.active_seat)
+		if (
+			not active.is_empty()
+			and int(active.get("status", GameState.PlayerStatus.ALIVE)) != GameState.PlayerStatus.ALIVE
+		):
+			_advance_to_next_turn(events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -449,36 +462,12 @@ func _apply_concede(actor: int, events: Array) -> void:
 	_eliminate_player(actor)
 	_append_event(events, "player_conceded", actor, {"seat": actor})
 	_check_victory(events)
+	if not state.game_over and actor == state.active_seat:
+		_advance_to_next_turn(events)
 
 
 func _eliminate_player(seat: int, reason: String = "", events: Array = []) -> void:
-	var player := state.get_player(seat)
-	if (
-		player.is_empty()
-		or int(player.get("status", GameState.PlayerStatus.ELIMINATED)) == GameState.PlayerStatus.ELIMINATED
-	):
-		return
-	player["status"] = GameState.PlayerStatus.ELIMINATED
-	# §1.5: remove zones/cards/resources from active play; no transfer.
-	for zone_name in GameState.ZONE_NAMES:
-		var zone: Array = player.get("zones", {}).get(zone_name, [])
-		for iid in zone:
-			var card: Dictionary = state.card_instances.get(str(int(iid)), {})
-			if not card.is_empty():
-				card["zone"] = "eliminated"
-				card["ready"] = false
-				card["committed"] = false
-		zone.clear()
-	for fid in GameState.FACTION_IDS:
-		player["resources"][fid] = {"capacity": 0, "available": 0}
-	player["leader"] = {
-		"id": str(player.get("leader", {}).get("id", "")),
-		"tax_generic": int(player.get("leader", {}).get("tax_generic", 0)),
-		"instance_id": -1,
-	}
-	player["doctrine"] = {"id": str(player.get("doctrine", {}).get("id", ""))}
-	if reason != "":
-		_append_event(events, "player_eliminated", seat, {"seat": seat, "reason": reason})
+	EliminationScript.eliminate_player(self, seat, reason, events)
 
 
 func _check_victory(events: Array) -> void:
@@ -818,9 +807,7 @@ func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
 	if not result.get("ok", false):
 		# Accepted P-10: empty-deck draw causes elimination.
 		var pseat := int(player.get("seat", -1))
-		_eliminate_player(pseat)
-		_append_event(events, "player_eliminated", pseat, {"reason": "empty_deck_draw"})
-		_check_victory(events)
+		_eliminate_player(pseat, "empty_deck_draw", events)
 		if not state.game_over and pseat == state.active_seat:
 			_advance_to_next_turn(events)
 		return

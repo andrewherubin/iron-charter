@@ -62,3 +62,49 @@ func test_no_living_players_results_in_draw() -> void:
 	assert_true(e.state.game_over)
 	assert_true(e.state.is_draw)
 	assert_eq(e.state.winner_seat, -1)
+
+
+func test_self_life_loss_elimination_advances_turn() -> void:
+	var config = _team_config()
+	config["players"] = [
+		{"name": "P1", "primary_faction": "industry", "team": "", "deck_config": _deck("industry")},
+		{"name": "P2", "primary_faction": "military", "team": "", "deck_config": _deck("military")},
+		{"name": "P3", "primary_faction": "commerce", "team": "", "deck_config": _deck("commerce")},
+	]
+	var e = GameEngineScript.create_match(config)
+	assert_true(e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
+	# Give P1 a directive that makes them lose life to 0.
+	e.state.get_player(0)["life"] = 1
+	var iid = 900
+	e.state.card_instances[str(iid)] = {
+		"instance_id": iid,
+		"card_id": "self_hit",
+		"name": "Self Hit",
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "hand",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [{"op": "lose_life", "amount": 1}],
+		"trigger": "",
+		"may": false,
+	}
+	e.state.get_player(0)["zones"]["hand"].append(iid)
+	# Advance to DEVELOPMENT so directive can be played.
+	assert_true(e.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(e.state.active_seat, 0)
+	var r = e.submit_action(
+		{"action_id": 4, "actor": 0, "type": "play_directive", "payload": {"instance_id": iid, "payment": {}}}
+	)
+	assert_true(r.get("ok", false), "directive should resolve: %s" % str(r))
+	assert_eq(int(e.state.get_player(0)["status"]), 1)
+	assert_false(e.state.game_over)
+	assert_eq(e.state.active_seat, 1)
