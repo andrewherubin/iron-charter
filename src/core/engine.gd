@@ -749,15 +749,10 @@ func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
 	if not result.get("ok", false):
 		# Accepted P-10: empty-deck draw causes elimination.
 		player["status"] = GameState.PlayerStatus.ELIMINATED
-		_append_event(
-			events,
-			"player_eliminated",
-			int(player.get("seat", -1)),
-			{
-				"reason": "empty_deck_draw",
-			}
-		)
+		_append_event(events, "player_eliminated", int(player.get("seat", -1)), {"reason": "empty_deck_draw"})
 		_check_victory(events)
+		if not state.game_over and int(player.get("seat", -1)) == state.active_seat:
+			_advance_to_next_turn(events)
 		return
 	var instance_id := int(result.get("instance_id", -1))
 	var card: Dictionary = state.card_instances.get(str(instance_id), {})
