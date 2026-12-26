@@ -71,8 +71,17 @@ func _init(initial_state: GameState = null) -> void:
 
 
 static func create_match(config: Dictionary) -> GameEngine:
+	var validation: Dictionary = preload("res://src/core/match_config.gd").validate(config)
 	var engine := GameEngine.new()
-	engine._setup_state(config)
+	if validation.get("ok", false):
+		engine._setup_state(config)
+	else:
+		engine.state = GameState.new()
+		engine.state.phase = GameState.Phase.GAME_OVER
+		engine.state.game_over = true
+		engine._append_event(
+			engine.event_log, "match_setup_rejected", -1, {"error": str(validation.get("error", "INVALID_CONFIG"))}
+		)
 	return engine
 
 
