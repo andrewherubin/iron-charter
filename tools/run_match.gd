@@ -1,5 +1,5 @@
 extends SceneTree
-## Headless match runner entrypoint.
+## Headless seeded match runner entrypoint.
 
 const MatchRunnerScript = preload("res://src/sim/match_runner.gd")
 
@@ -10,7 +10,8 @@ func _initialize() -> void:
 		int(args.get("seed", "1")),
 		str(args.get("p1", "industry")),
 		str(args.get("p2", "military")),
-		int(args.get("max_actions", "5000"))
+		int(args.get("max_actions", "5000")),
+		str(args.get("bot", "random"))
 	)
 	print(JSON.stringify(result))
 	quit(0 if bool(result.get("ok", false)) else 1)

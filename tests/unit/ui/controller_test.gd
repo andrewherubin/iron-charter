@@ -2,6 +2,10 @@ extends "res://tests/framework/test_case.gd"
 
 const UiController = preload("res://src/ui/controller.gd")
 const RngScript = preload("res://src/core/rng.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
+const MatchSetupScript = preload("res://src/content/match_setup.gd")
+const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
 func test_ai_candidate_actions_filters_actor_and_prefers_non_concede() -> void:
@@ -59,3 +63,31 @@ func test_bot_available_is_boolean() -> void:
 	var available: bool = UiController.bot_available()
 	assert_true(available == true or available == false)
 	assert_eq(str(UiController.AI_BOT_PATH), "res://src/ai/heuristic_bot.gd")
+
+
+func test_choose_ai_action_uses_heuristic_bot_when_available() -> void:
+	assert_true(UiController.bot_available(), "heuristic bot script should be present")
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var deck1 = ContentDBScript.load_starter_deck("industry")
+	var deck2 = ContentDBScript.load_starter_deck("military")
+	var built: Dictionary = MatchSetupScript.build_match_config(
+		[{"name": "P1", "deck_def": deck1}, {"name": "P2", "deck_def": deck2}], content, {"seed": 3}
+	)
+	assert_true(built.get("ok", false))
+	var engine = GameEngineScript.create_match(built["config"])
+	assert_true(
+		(
+			engine
+			. submit_action({"action_id": 1, "actor": engine.state.active_seat, "type": "start_match", "payload": {}})
+			. get("ok", false)
+		)
+	)
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var candidates: Array = UiController.ai_candidate_actions(legal, 0)
+	assert_true(candidates.size() > 0)
+	var picked: Dictionary = UiController.choose_ai_action(engine.get_player_view(0), candidates, 0, RngScript.new(1))
+	assert_false(picked.is_empty(), "heuristic bot should choose an action")
+	assert_eq(int(picked.get("actor", -1)), 0)
+	assert_ne(str(picked.get("type", "")), "concede")
+	assert_true(candidates.has(picked), "picked action must be one of the offered candidates")
