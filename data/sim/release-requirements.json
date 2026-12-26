@@ -1,0 +1,111 @@
+{
+  "schema_version": 1,
+  "status": "Proposed",
+  "description": "Release balance requirements for Iron Charter. Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
+  "profile": {
+    "games_per_pairing": 6,
+    "games_per_leader": 2,
+    "games_per_doctrine": 2,
+    "max_actions": 2000,
+    "bot": "heuristic",
+    "seed": 20261226
+  },
+  "requirements": [
+    {
+      "id": "simulation_integrity",
+      "kind": "simulation_integrity",
+      "required": true,
+      "description": "All scheduled matches complete without engine/setup errors or unfinished games, and scenario probes succeed."
+    },
+    {
+      "id": "content_coverage",
+      "kind": "scenario_coverage",
+      "required": true,
+      "description": "Every card, Leader, Doctrine, ability, effect op, trigger, target scope, and duration is exercised by deterministic scenario probes."
+    },
+    {
+      "id": "minimum_sample",
+      "kind": "minimum_games",
+      "required": true,
+      "min_games": 200,
+      "description": "Release profile completes enough matches to produce meaningful signal."
+    },
+    {
+      "id": "faction_win_rate",
+      "kind": "faction_win_rate",
+      "required": true,
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 20,
+      "description": "Each faction's non-mirror win rate is within 40-60%."
+    },
+    {
+      "id": "matchup_win_rate",
+      "kind": "matchup_win_rate",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 8,
+      "description": "No unordered cross-faction matchup is outside 30-70% for either side."
+    },
+    {
+      "id": "first_player_win_rate",
+      "kind": "first_player_win_rate",
+      "required": true,
+      "scope": "all",
+      "min": 0.45,
+      "max": 0.55,
+      "min_games": 40,
+      "description": "First-player win rate is within 45-55% across decided games."
+    },
+    {
+      "id": "mirror_first_player_win_rate",
+      "kind": "first_player_win_rate",
+      "required": true,
+      "scope": "mirror",
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 20,
+      "description": "Mirror-match first-player win rate is within 40-60%."
+    },
+    {
+      "id": "game_length",
+      "kind": "avg_turns",
+      "required": true,
+      "min": 8,
+      "max": 16,
+      "min_games": 40,
+      "description": "Average faction-matrix game length is 8-16 turns."
+    },
+    {
+      "id": "leader_win_rate",
+      "kind": "roster_win_rate",
+      "required": true,
+      "matrix": "leader_matrix",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 6,
+      "description": "Every Leader win rate (cross-faction) is within 30-70% with at least min_games decided games."
+    },
+    {
+      "id": "doctrine_win_rate",
+      "kind": "roster_win_rate",
+      "required": true,
+      "matrix": "doctrine_matrix",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 6,
+      "description": "Every Doctrine win rate (cross-faction) is within 30-70% with at least min_games decided games."
+    },
+    {
+      "id": "card_win_rate",
+      "kind": "card_win_rate",
+      "required": true,
+      "min": 0.25,
+      "max": 0.75,
+      "min_games": 12,
+      "min_eligible_cards": 10,
+      "description": "At least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
+    }
+  ]
+}

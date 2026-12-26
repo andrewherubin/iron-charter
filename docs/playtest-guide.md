@@ -21,7 +21,7 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 & $env:GODOT_BIN --path .
 ```
 
-`install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured; Python 3.13+ is optional for the game and used only for dev tooling/verification.
+`install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured and creates a desktop shortcut. Python is not needed to play; `update.cmd` just pulls the latest code with git and refreshes Godot if missing. Python 3.13+ is optional and only used for developer tooling (`tools/ci.py`, `tools/sim.py`).
 
 1. Pick P1 (you) and P2 (AI) factions, Leaders, and Doctrines; set a seed; click **New Match**.
 2. Click cards to inspect their rules text/abilities; use the **Legal Actions** panel for processing, deployment, Directives, infrastructure, setting Operations, Doctrine/ability activation, ending phases, and combat.

@@ -460,8 +460,8 @@
           </div>
           <p class="fine">
             Small bootstrap installer (.exe): downloads the latest source from GitHub, installs Godot
-            4.8 stable automatically if needed, sets up the optional Python dev environment, and
-            creates a desktop shortcut. No account or store required.
+            4.8 stable automatically if needed, checks that Godot responds, and creates a desktop
+            shortcut. No Python, account, or store required.
           </p>
         </div>
         <div class="crest">
@@ -575,8 +575,8 @@
         <h2>Download &amp; Install</h2>
         <p class="lead">
           Windows 10/11. The bootstrap installer downloads the latest repository, installs Godot 4.8
-          stable into the game folder if needed, prepares optional Python dev tools, runs the quality
-          gate when possible, and creates a desktop shortcut.
+          stable into the game folder if needed, and creates a desktop shortcut. No Python is
+          required to play.
         </p>
         <div class="split">
           <div class="download-panel">
@@ -604,7 +604,7 @@
 cd iron-charter
 .\install.cmd        # reuses GODOT_BIN / PATH Godot, else downloads 4.8
 .\launch.cmd         # starts the playable GUI
-.\update.cmd         # pull latest changes and verify</div>
+.\update.cmd         # pull latest changes (refreshes Godot if missing)</div>
             <p style="margin-top: 12px">
               <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/install.ps1">
                 View install.ps1
@@ -620,16 +620,16 @@ cd iron-charter
           <summary>How do I update after the installer?</summary>
           <p>
             Run <span class="mono">update.cmd</span> in your install folder (or use the installer exe
-            again). It does a fast-forward git pull, refreshes optional Python dev dependencies, and
-            runs the quality gate when Godot and Python are available.
+            again). It does a fast forward-only git pull and downloads Godot 4.8 if it is missing;
+            it does not run Python or the test suite.
           </p>
         </details>
         <details>
           <summary>Do I need Python or Godot pre-installed?</summary>
           <p>
-            No for the game: the installer can download Godot 4.8 stable automatically. Python 3.13+
-            is optional and only used for development/verification tooling and simulation scripts;
-            without it the installer still sets up Godot and the game launcher.
+            No for playing: the installer downloads Godot 4.8 stable automatically. Python 3.13+ is
+            optional and only needed for development tooling (content validation, simulation
+            scripts, and the test suite).
           </p>
         </details>
         <details>

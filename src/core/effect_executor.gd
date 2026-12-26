@@ -228,19 +228,22 @@ static func _draw_cards(engine: GameEngine, actor: int, effect: Dictionary, even
 		if player.get("zones", {}).get("deck", []).is_empty():
 			engine._eliminate_player(actor, "empty_deck", events)
 			break
-		engine._draw_one_card(player)
+		var drawn: Dictionary = engine._draw_one_card(player)
+		var drawn_id := int(drawn.get("instance_id", -1))
+		var drawn_card: Dictionary = engine.state.card_instances.get(str(drawn_id), {})
 		(
-			events
-			. append(
+			engine
+			. _append_event(
+				events,
+				"card_drawn",
+				actor,
 				{
-					"seq": engine.state.next_event_seq,
-					"type": "card_drawn",
-					"actor": actor,
-					"payload": {"source": "effect"},
-				}
+					"source": "effect",
+					"instance_id": drawn_id,
+					"card_id": str(drawn_card.get("card_id", "")),
+				},
 			)
 		)
-		engine.state.next_event_seq += 1
 	return {"ok": true}
 
 

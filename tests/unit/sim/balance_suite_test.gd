@@ -1,0 +1,137 @@
+extends "res://tests/framework/test_case.gd"
+## Deterministic tests for balance simulation telemetry and aggregation.
+
+const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
+const BalanceSuiteScript = preload("res://src/sim/balance_suite.gd")
+
+
+func test_balance_metrics_summarize_counts_public_events() -> void:
+	var fake_engine := {
+		"event_log":
+		[
+			{"type": "card_drawn", "actor": 0, "payload": {"card_id": "ind_card_11", "instance_id": 5}},
+			{"type": "unit_deployed", "actor": 0, "payload": {"card_id": "ind_card_01"}},
+			{"type": "card_processed", "actor": 0, "payload": {"card_id": "ind_card_01"}},
+			{
+				"type": "attackers_declared",
+				"actor": 0,
+				"payload": {"declarations": [{"instance_id": 1, "target_seat": 1}]},
+			},
+			{
+				"type": "blockers_assigned",
+				"actor": 1,
+				"payload": {"assignments": [{"blocker_instance_id": 2, "attacker_instance_id": 1}]},
+			},
+			{"type": "combat_damage_to_player", "actor": 0, "payload": {"damage": 3}},
+			{"type": "combat_damage_to_unit", "actor": 0, "payload": {"damage": 2}},
+			{"type": "life_gained", "actor": 0, "payload": {"amount": 2}},
+			{"type": "life_lost", "actor": 1, "payload": {"amount": 1}},
+			{"type": "resource_capacity_gained", "actor": 0, "payload": {"amount": 1}},
+			{"type": "ability_activated", "actor": 0, "payload": {"card_id": "ind_card_03", "ability_index": 0}},
+			{
+				"type": "ability_trigger_resolved",
+				"actor": 0,
+				"payload": {"card_id": "ind_card_07", "ability_index": 0, "trigger": "turn_started"},
+			},
+			{"type": "operation_resolved", "actor": 1, "payload": {"card_id": "ind_card_14", "trigger": "attacked"}},
+			{"type": "doctrine_activated", "actor": 0, "payload": {"doctrine_id": "ind_doctrine_1"}},
+			{"type": "unit_destroyed", "actor": 1, "payload": {"card_id": "mil_card_01"}},
+			{
+				"type": "leader_left_battlefield",
+				"actor": 0,
+				"payload": {"card_id": "ind_leader_1", "reason": "destroyed"}
+			},
+			{
+				"type": "leader_left_battlefield",
+				"actor": 0,
+				"payload": {"card_id": "ind_leader_1", "reason": "undeployed"}
+			},
+		],
+		"state": {"players": []},
+	}
+	var summary: Dictionary = BalanceMetricsScript.summarize(fake_engine)
+	var counters: Dictionary = summary["counters"]
+	assert_eq(int(counters.get("draws", 0)), 1)
+	assert_eq(int(counters.get("processed", 0)), 1)
+	assert_eq(int(counters.get("attackers_declared", 0)), 1)
+	assert_eq(int(counters.get("attacker_count", 0)), 1)
+	assert_eq(int(counters.get("blockers_assigned", 0)), 1)
+	assert_eq(int(counters.get("damage_to_players", 0)), 3)
+	assert_eq(int(counters.get("damage_to_units", 0)), 2)
+	assert_eq(int(counters.get("life_gained", 0)), 2)
+	assert_eq(int(counters.get("life_lost", 0)), 1)
+	assert_eq(int(counters.get("capacity_gained", 0)), 1)
+	assert_eq(int(counters.get("abilities_activated", 0)), 1)
+	assert_eq(int(counters.get("triggers_resolved", 0)), 2)
+	assert_eq(int(counters.get("operations_resolved", 0)), 1)
+	assert_eq(int(counters.get("doctrines_activated", 0)), 1)
+	assert_eq(int(counters.get("units_destroyed", 0)), 1)
+	assert_eq(int(counters.get("leaders_left_battlefield", 0)), 1)
+	var card_stats: Dictionary = summary["card_stats_by_seat"]["0"]
+	assert_eq(int(card_stats["ind_card_03"]["abilities_activated"]), 1)
+	assert_eq(int(card_stats["ind_card_07"]["triggers_resolved"]), 1)
+	assert_eq(int(summary["card_stats_by_seat"]["1"]["ind_card_14"]["operations_resolved"]), 1)
+	assert_eq(int(summary["doctrine_stats_by_seat"]["0"]["ind_doctrine_1"]), 1)
+	assert_eq(int(summary["trigger_counts_by_seat"]["0"]["turn_started"]), 1)
+	assert_eq(int(summary["trigger_counts_by_seat"]["1"]["attacked"]), 1)
+	assert_eq(int(summary["ability_stats_by_seat"]["0"]["ind_card_03#0"]["activations"]), 1)
+	assert_eq(int(summary["ability_stats_by_seat"]["0"]["ind_card_07#0"]["triggers_resolved"]), 1)
+	assert_eq(int(summary["counters_by_seat"]["0"]["draws"]), 1)
+	assert_true(summary.has("counters_by_seat"))
+
+
+func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_player() -> void:
+	var opts := {"bot": "random", "max_actions": 1500, "telemetry": true}
+	var a: Dictionary = BalanceSuiteScript.run_faction_matrix(11, 1, opts)
+	var b: Dictionary = BalanceSuiteScript.run_faction_matrix(11, 1, opts)
+	assert_true(a.get("ok", false), "faction matrix should complete: %s" % str(a.get("errors", [])))
+	assert_eq(JSON.stringify(a), JSON.stringify(b), "seeded faction matrix must be reproducible")
+	assert_eq(int(a.get("games_completed", 0)), 25)
+	assert_eq(int(a["factions"].size()), 5)
+	for faction in BalanceSuiteScript.FACTIONS:
+		assert_eq(int(a["factions"][faction]["games"]), 10, "each faction should play 5*2 games")
+	assert_eq(int(a["first_player"]["games"]), 25)
+	assert_eq(
+		(
+			int(a["first_player"]["first_player_wins"])
+			+ int(a["first_player"]["second_player_wins"])
+			+ int(a["first_player"]["draws"])
+		),
+		int(a["first_player"]["games"]),
+		"first-player totals must sum to games"
+	)
+	assert_eq(int(a["cards"].size()), 75, "every content card should be represented in card stats")
+	var coverage: Dictionary = a.get("coverage", {})
+	assert_true(coverage.has("cards_total"), "coverage summary should exist")
+	assert_eq(int(coverage.get("cards_total", 0)), 75)
+	assert_true(int(coverage.get("cards_drawn", 0)) > 0, "cards should be drawn in simulation")
+	assert_true(int(a["mechanics"]["counters"]["draws"]) > 0, "mechanic counters should be aggregated")
+	assert_true(a["mechanics"]["by_faction"]["industry"].has("counters"))
+
+
+func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
+	var opts := {
+		"seed": 3,
+		"bot": "random",
+		"games_per_pairing": 1,
+		"games_per_leader": 1,
+		"games_per_doctrine": 1,
+		"max_actions": 1500,
+	}
+	var result: Dictionary = BalanceSuiteScript.run_all(opts)
+	assert_true(result.get("ok", false), "suite should run: %s" % str(result.get("errors", [])))
+	var fm: Dictionary = result["faction_matrix"]
+	assert_eq(int(fm.get("games_completed", 0)), 25)
+	assert_eq(int(fm.get("errors", []).size()), 0)
+	var lm: Dictionary = result["leader_matrix"]
+	assert_eq(int(lm.get("games_completed", 0)), 40)
+	assert_eq(int(lm.get("errors", []).size()), 0)
+	assert_eq(int(lm["entries"].size()), 10, "all leaders measured")
+	for leader in lm["entries"].values():
+		assert_eq(int(leader["games"]), 4, "each leader should play 4 cross-faction games")
+	var dm: Dictionary = result["doctrine_matrix"]
+	assert_eq(int(dm.get("games_completed", 0)), 60)
+	assert_eq(int(dm.get("errors", []).size()), 0)
+	assert_eq(int(dm["entries"].size()), 15, "all doctrines measured")
+	for doctrine in dm["entries"].values():
+		assert_eq(int(doctrine["games"]), 4, "each doctrine should play 4 cross-faction games")

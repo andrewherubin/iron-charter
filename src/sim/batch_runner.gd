@@ -6,6 +6,7 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const MatchSetupScript = preload("res://src/content/match_setup.gd")
+const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const RngScript = preload("res://src/core/rng.gd")
 const HEURISTIC_PATH := "res://src/ai/heuristic_bot.gd"
 
@@ -29,11 +30,12 @@ static func run_match(
 		loop["seed"] = seed
 		return loop
 	var config: Dictionary = prepared["config"]
-	return {
+	var result := {
 		"ok": true,
 		"seed": seed,
 		"match_id": str(config.get("match_id", "")),
 		"seats": _seat_summary(config),
+		"first_player_seat": int(engine.state.first_player_seat),
 		"game_over": engine.state.game_over,
 		"winner_seat": int(engine.state.winner_seat),
 		"is_draw": bool(engine.state.is_draw),
@@ -42,13 +44,17 @@ static func run_match(
 		"state_hash": engine.state.state_hash(),
 		"bot": str(options.get("bot", "random")),
 	}
+	if bool(options.get("telemetry", false)):
+		result["telemetry"] = BalanceMetricsScript.summarize(engine)
+		result["roles"] = BalanceMetricsScript.player_roles(engine)
+	return result
 
 
 static func _prepare_match(
 	seed: int, seat_entries: Array, options: Dictionary, loaded_content: Dictionary
 ) -> Dictionary:
 	var content: Dictionary = (
-		loaded_content.duplicate(true) if not loaded_content.is_empty() else ContentDBScript.load_content("gen-01")
+		loaded_content if not loaded_content.is_empty() else ContentDBScript.load_content("gen-01")
 	)
 	if not content.get("ok", false):
 		return {"ok": false, "error": "CONTENT_LOAD_FAILED", "seed": seed}

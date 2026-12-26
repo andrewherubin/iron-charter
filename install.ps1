@@ -1,6 +1,7 @@
 # Iron Charter - Windows install script
-# Ensures Godot 4.8 is available (downloads stable if missing), prepares the
-# optional Python dev environment, verifies when possible, and creates a shortcut.
+# Ensures Godot 4.8 stable is available (downloads it into .tools\godot if
+# missing), checks that it responds to --version, and creates a desktop shortcut.
+# No Python or development tooling is required to play.
 
 [CmdletBinding()]
 param(
@@ -28,34 +29,6 @@ function Fail([string]$Message) {
     exit 1
 }
 
-function Resolve-Python {
-    $candidates = @(
-        @{ Cmd = "py"; Args = @("-3.13") },
-        @{ Cmd = "py"; Args = @("-3") },
-        @{ Cmd = "python"; Args = @() },
-        @{ Cmd = "python3"; Args = @() }
-    )
-    foreach ($candidate in $candidates) {
-        $cmd = Get-Command $candidate.Cmd -ErrorAction SilentlyContinue
-        if (-not $cmd) { continue }
-        try {
-            $versionArgs = @($candidate.Args) + @("-c", "import sys; print(f'{sys.version_info[0]}.{sys.version_info[1]}')")
-            $version = & $candidate.Cmd @versionArgs 2>$null
-            if ($LASTEXITCODE -ne 0 -or -not $version) { continue }
-            $version = $version.Trim()
-            $parts = $version.Split(".")
-            $major = [int]$parts[0]
-            $minor = [int]$parts[1]
-            if ($major -eq 3 -and $minor -ge 13) {
-                return @{ Cmd = $candidate.Cmd; Args = @($candidate.Args); Version = $version }
-            }
-        } catch {
-            continue
-        }
-    }
-    return $null
-}
-
 function Resolve-Godot {
     $configured = $env:GODOT_BIN
     if ($configured) {
@@ -77,13 +50,17 @@ function Resolve-Godot {
     return $null
 }
 
+function Expand-ZipArchive([string]$ZipPath, [string]$DestinationPath) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $DestinationPath)
+}
+
 function Install-Godot {
     $destination = Join-Path $repoRoot ".tools\godot"
     $archiveUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
     $archive = Join-Path $env:TEMP "Godot_v4.8-stable_win64.exe.zip"
     $staging = Join-Path $env:TEMP ("godot-extract-" + [Guid]::NewGuid().ToString("N"))
     if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
-    New-Item -ItemType Directory -Force -Path $staging | Out-Null
     Write-Host "Downloading Godot 4.8 stable from the official Godot release..."
     $previousProgress = $ProgressPreference
     $ProgressPreference = "SilentlyContinue"
@@ -93,7 +70,7 @@ function Install-Godot {
         $ProgressPreference = $previousProgress
     }
     try {
-        Expand-Archive -Path $archive -DestinationPath $staging
+        Expand-ZipArchive $archive $staging
         if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Get-ChildItem -Path $staging | Copy-Item -Destination $destination -Recurse -Force
@@ -106,6 +83,33 @@ function Install-Godot {
     $gui = Join-Path $destination "Godot_v4.8-stable_win64.exe"
     if (Test-Path $gui) { return $gui }
     return $null
+}
+
+function Test-GodotVersion([string]$GodotPath) {
+    try {
+        $output = & $GodotPath --version 2>$null
+        if ($LASTEXITCODE -ne 0 -or -not $output) { return $null }
+        return ([string]($output | Select-Object -First 1)).Trim()
+    } catch {
+        return $null
+    }
+}
+
+function Initialize-GodotProject([string]$GodotPath) {
+    $cache = Join-Path $repoRoot ".godot\global_script_class_cache.cfg"
+    if (Test-Path $cache) { return $true }
+    Write-Host "Preparing the game project for first launch..."
+    $previousErrorAction = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    $output = & $GodotPath --headless --path $repoRoot --import 2>&1
+    $importExit = $LASTEXITCODE
+    $ErrorActionPreference = $previousErrorAction
+    if ($importExit -ne 0) {
+        Write-Warn "Initial Godot project import failed (exit code $importExit)."
+        $output | ForEach-Object { Write-Host "  $_" }
+        return $false
+    }
+    return $true
 }
 
 $repoRoot = $PSScriptRoot
@@ -131,6 +135,7 @@ if (-not $git) {
     Write-Ok "git found: $($git.Source)"
 }
 
+Write-Step "Setting up Godot 4.8 stable"
 $godot = Resolve-Godot
 if (-not $godot) {
     try {
@@ -144,51 +149,28 @@ if ($godot) {
     Write-Ok "Godot found: $godot"
 } else {
     Write-Warn "Godot 4.8 was not found and could not be downloaded automatically."
-    Write-Warn "Install Godot 4.8 stable and set GODOT_BIN, or add it to PATH."
+    Write-Warn "Install Godot 4.8 stable and set GODOT_BIN, or add it to PATH, then run install.cmd again."
 }
 
-$python = Resolve-Python
-$venvDir = Join-Path $repoRoot ".venv"
-$venvPython = Join-Path $venvDir "Scripts\python.exe"
-$pythonReady = $false
-
-if (-not $python) {
-    Write-Warn "Python 3.13+ was not found. The game can still run with Godot;"
-    Write-Warn "install Python 3.13 from https://www.python.org/downloads/ for dev tools/verification."
-} else {
-    $pyDisplay = if ($python.Args.Count -gt 0) { "$($python.Cmd) $($python.Args -join ' ')" } else { $python.Cmd }
-    Write-Ok "Python found: $pyDisplay (version $($python.Version))"
-    Write-Step "Setting up virtual environment"
-    if (-not (Test-Path $venvPython)) {
-        Write-Host "Creating .venv ..."
-        & $python.Cmd @($python.Args) -m venv $venvDir
-        if ($LASTEXITCODE -ne 0) { Fail "Failed to create virtual environment." }
-        Write-Ok "Created .venv"
+if ($godot -and -not $SkipVerify) {
+    Write-Step "Checking Godot"
+    $version = Test-GodotVersion $godot
+    if ($version -and $version.StartsWith("4.8")) {
+        Write-Ok "Godot responds: $version"
+    } elseif ($version) {
+        Write-Warn "Godot reports version $version; Iron Charter targets Godot 4.8 stable."
     } else {
-        Write-Ok "Existing .venv found"
+        Write-Warn "Could not read Godot's version. Launch the game to check it works."
     }
-
-    Write-Step "Installing Python dev dependencies"
-    & $venvPython -m pip install --upgrade pip --disable-pip-version-check
-    if ($LASTEXITCODE -ne 0) { Write-Warn "Failed to upgrade pip; continuing with existing pip." }
-    & $venvPython -m pip install -r (Join-Path $repoRoot "tools\requirements-dev.txt")
-    if ($LASTEXITCODE -ne 0) { Fail "Failed to install Python dependencies." }
-    Write-Ok "Dependencies installed"
-    $pythonReady = $true
+} elseif ($SkipVerify) {
+    Write-Warn "Skipped Godot startup check (-SkipVerify)"
 }
 
-if (-not $SkipVerify) {
-    if ($pythonReady -and $godot) {
-        Write-Step "Verifying installation"
-        & $venvPython (Join-Path $repoRoot "tools\ci.py")
-        if ($LASTEXITCODE -ne 0) { Fail "Verification failed. See output above." }
-        Write-Ok "Verification passed"
-    } else {
-        Write-Warn "Skipping full verification (requires Godot 4.8 and Python 3.13+)."
-        if ($pythonReady) { Write-Warn "After installing Godot, run: python tools\ci.py" }
+if ($godot) {
+    Write-Step "Preparing game project"
+    if (Initialize-GodotProject $godot) {
+        Write-Ok "Game project ready"
     }
-} else {
-    Write-Warn "Skipped verification (-SkipVerify)"
 }
 
 Write-Step "Creating desktop shortcut"
@@ -212,12 +194,7 @@ if ($SkipShortcut) {
 
 Write-Step "Install complete"
 Write-Host "Next steps:" -ForegroundColor White
-Write-Host "  1. Launch game:               .\launch.cmd (or desktop shortcut)"
-Write-Host "  2. Update later:              .\update.cmd"
-if ($pythonReady) {
-    Write-Host "  3. Activate dev environment:  .\.venv\Scripts\Activate.ps1"
-    Write-Host "  4. Run quality gate:          python tools\ci.py"
-} else {
-    Write-Host "  3. Optional dev tools:        install Python 3.13+, then run .\install.cmd again"
-}
+Write-Host "  1. Launch game:   .\launch.cmd (or the desktop shortcut)"
+Write-Host "  2. Update later:  .\update.cmd (or run the installer again)"
+Write-Host "  3. Developers:    Python 3.13+ and git are only needed for tools\ci.py (see TESTING.md)"
 exit 0
