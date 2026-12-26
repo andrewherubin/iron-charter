@@ -126,8 +126,11 @@ func _setup_state(config: Dictionary) -> void:
 
 	var seats := state.get_living_seats_in_turn_order()
 	if not seats.is_empty():
-		var requested_first := int(config.get("first_player_seat", seats[0]))
-		state.first_player_seat = requested_first if seats.has(requested_first) else seats[0]
+		if bool(config.get("random_first_player", false)):
+			state.first_player_seat = int(seats[rng.next_int(0, seats.size() - 1)])
+		else:
+			var requested_first := int(config.get("first_player_seat", seats[0]))
+			state.first_player_seat = requested_first if seats.has(requested_first) else seats[0]
 		state.active_seat = state.first_player_seat
 		state.priority_seat = state.first_player_seat
 

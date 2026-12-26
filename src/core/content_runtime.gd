@@ -1,66 +1,79 @@
 class_name ContentRuntime
 extends RefCounted
-## Minimal adapter from schema-valid content definitions to engine runtime card configs.
-## Implementation choice (M2/M4 bridge): maps first matching ability to runtime trigger/effects/may.
-## Not a full content compiler.
+## Adapter from schema-valid content definitions to engine runtime configs.
+## Keeps the closed ability/effect vocabulary data-driven: static, triggered, and
+## activated abilities map into runtime ability dictionaries consumed by GameEngine.
 
 
 static func card_def_to_runtime(def: Dictionary) -> Dictionary:
+	var kind := str(def.get("type", ""))
 	var out := {
 		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
-		"kind": str(def.get("type", "")),
+		"kind": kind,
 		"factions": (def.get("factions", []) as Array).duplicate(),
 		"cost": _cost(def.get("cost", {})),
 		"effects": [],
 		"trigger": "",
 		"may": false,
+		"abilities": [],
 	}
 	var stats = def.get("stats", null)
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))
 		out["toughness"] = int(stats.get("toughness", 1))
 	var abilities: Array = def.get("abilities", [])
-	for ab in abilities:
-		if not (ab is Dictionary):
-			continue
-		var kind := str(ab.get("kind", ""))
-		if kind == "triggered":
-			out["trigger"] = str(ab.get("trigger", ""))
-			out["may"] = false
-			out["effects"] = _effects(ab.get("effects", []))
-			break
-		if kind == "activated" and str(def.get("type", "")) == "directive":
-			out["effects"] = _effects(ab.get("effects", []))
-			break
-		if kind == "activated" and str(def.get("type", "")) == "operation":
-			out["effects"] = _effects(ab.get("effects", []))
-			break
-	# Operations may encode trigger on triggered ability; also support may flag later.
+	if kind == "directive":
+		out["effects"] = _first_ability_effects(abilities)
+	elif kind == "operation":
+		var op_ability := _first_triggered_ability(abilities)
+		out["trigger"] = str(op_ability.get("trigger", "")) if not op_ability.is_empty() else ""
+		out["effects"] = _effects(op_ability.get("effects", [])) if not op_ability.is_empty() else []
+	else:
+		var runtime_abilities: Array = []
+		for ab in abilities:
+			if ab is Dictionary:
+				runtime_abilities.append(_map_ability(ab))
+		out["abilities"] = runtime_abilities
 	return out
 
 
 static func leader_def_to_runtime(def: Dictionary) -> Dictionary:
-	var stats: Dictionary = def.get("stats", {})
+	var stats: Dictionary = def.get("stats", {}) if def.get("stats", {}) is Dictionary else {}
+	var faction := str(def.get("faction", ""))
+	var abilities: Array = def.get("abilities", [])
+	var runtime_abilities: Array = []
+	for ab in abilities:
+		if ab is Dictionary:
+			runtime_abilities.append(_map_ability(ab))
 	return {
 		"id": str(def.get("id", "")),
+		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
-		"faction": str(def.get("faction", "")),
+		"kind": "leader",
+		"factions": [faction],
+		"faction": faction,
 		"cost": _cost(def.get("cost", {})),
 		"power": int(stats.get("power", 0)),
 		"toughness": int(stats.get("toughness", 1)),
+		"abilities": runtime_abilities,
 		"effects": [],
+		"trigger": "",
+		"may": false,
 	}
 
 
 static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
-	var aa: Dictionary = def.get("activated_ability", {})
+	var aa: Dictionary = def.get("activated_ability", {}) if def.get("activated_ability", {}) is Dictionary else {}
+	var pe: Dictionary = def.get("persistent_effect", {}) if def.get("persistent_effect", {}) is Dictionary else {}
 	return {
 		"id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
 		"faction": str(def.get("faction", "")),
 		"cost": _cost(aa.get("cost", {})),
 		"effects": _effects(aa.get("effects", [])),
+		"persistent_effects": _effects(pe.get("effects", [])),
+		"timing": str(aa.get("timing", "development")),
 		"text": str(def.get("rules_text", "")),
 	}
 
@@ -78,6 +91,42 @@ static func deck_def_to_runtime_deck_config(deck_def: Dictionary, cards_by_id: D
 		for _i in range(count):
 			out.append(card_def_to_runtime(def))
 	return out
+
+
+static func _first_ability_effects(abilities: Array) -> Array:
+	for ab in abilities:
+		if ab is Dictionary:
+			return _effects(ab.get("effects", []))
+	return []
+
+
+static func _first_triggered_ability(abilities: Array) -> Dictionary:
+	for ab in abilities:
+		if ab is Dictionary and str(ab.get("kind", "")) == "triggered":
+			return ab
+	return {}
+
+
+static func _map_ability(ab: Dictionary) -> Dictionary:
+	var cost: Dictionary = {}
+	if ab.get("cost", null) is Dictionary:
+		cost = _cost(ab.get("cost", {}))
+	var trigger := ""
+	if ab.get("trigger", null) != null:
+		trigger = str(ab.get("trigger", ""))
+	var timing := ""
+	if ab.get("timing", null) != null:
+		timing = str(ab.get("timing", ""))
+	return {
+		"kind": str(ab.get("kind", "")),
+		"name": str(ab.get("name", "")),
+		"trigger": trigger,
+		"condition": str(ab.get("condition", "")) if ab.get("condition", null) != null else "",
+		"cost": cost,
+		"effects": _effects(ab.get("effects", [])),
+		"once_per_turn": bool(ab.get("once_per_turn", false)),
+		"timing": timing,
+	}
 
 
 static func _cost(raw) -> Dictionary:
