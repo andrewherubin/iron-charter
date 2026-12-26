@@ -70,6 +70,7 @@ var next_instance_id: int = 1
 var next_event_seq: int = 1
 var pending_decision: Dictionary = {}
 var declined_trigger_ops: Array = []
+var temporary_effects: Array = []
 var players: Array = []
 var card_instances: Dictionary = {}
 var winner_seat: int = -1
@@ -154,6 +155,7 @@ func to_dict() -> Dictionary:
 		"next_event_seq": next_event_seq,
 		"pending_decision": _deep_copy_variant(pending_decision),
 		"declined_trigger_ops": _deep_copy_variant(declined_trigger_ops),
+		"temporary_effects": _deep_copy_variant(temporary_effects),
 		"players": _deep_copy_variant(players),
 		"card_instances": _deep_copy_variant(card_instances),
 		"winner_seat": winner_seat,
@@ -179,6 +181,7 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.next_event_seq = int(data.get("next_event_seq", 1))
 	state.pending_decision = _deep_copy_variant(data.get("pending_decision", {}))
 	state.declined_trigger_ops = _deep_copy_variant(data.get("declined_trigger_ops", []))
+	state.temporary_effects = _deep_copy_variant(data.get("temporary_effects", []))
 	state.players = _deep_copy_variant(data.get("players", []))
 	state.card_instances = _deep_copy_variant(data.get("card_instances", {}))
 	state.winner_seat = int(data.get("winner_seat", -1))

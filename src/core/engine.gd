@@ -749,6 +749,18 @@ func _clear_end_of_turn_damage() -> void:
 	for key in state.card_instances.keys():
 		var card: Dictionary = state.card_instances[key]
 		card["damage"] = 0
+	_clear_end_of_turn_temporary_effects()
+
+
+func _clear_end_of_turn_temporary_effects() -> void:
+	var remaining: Array = []
+	for entry in state.temporary_effects:
+		if not (entry is Dictionary):
+			continue
+		if str(entry.get("duration", "")) == "end_of_turn":
+			continue
+		remaining.append(entry)
+	state.temporary_effects = remaining
 
 
 func _resolve_triggered_operations(seat: int, trigger_event: String, events: Array, fresh_scan: bool = true) -> void:
