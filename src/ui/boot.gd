@@ -304,9 +304,9 @@ func _render_player_board(p: Dictionary) -> void:
 		"P%d %s (%s)  Life:%d"
 		% [seat, str(p.get("name", "")), str(p.get("primary_faction", "")), int(p.get("life", 0))]
 	)
-	hdr.add_theme_color_override(
-		"font_color", Color(0.95, 0.9, 0.7, 1) if seat == _human_seat else Color(0.85, 0.85, 0.9, 1)
-	)
+	var fac_col := _faction_color(str(p.get("primary_faction", "")))
+	var hdr_col := fac_col.lightened(0.25) if seat == _human_seat else fac_col.lightened(0.05)
+	hdr.add_theme_color_override("font_color", hdr_col)
 	_state_box.add_child(hdr)
 	var stats := Label.new()
 	stats.text = (
@@ -376,10 +376,34 @@ func _mk_card_button(instance_id: int) -> Button:
 	if int(card.get("damage", 0)) > 0:
 		markers += " dmg:%d" % int(card.get("damage", 0))
 	btn.text = "%s\n[%s%s]%s" % [cname, kind, stats, markers]
-	btn.custom_minimum_size = Vector2(140, 52)
+	btn.custom_minimum_size = Vector2(150, 56)
 	btn.tooltip_text = cname
+	var fac := _card_primary_faction(card)
+	var col := _faction_color(fac)
+	btn.add_theme_color_override("font_color", col)
+	if instance_id == _selected_instance_id:
+		btn.add_theme_color_override("font_outline_color", Color(1, 1, 1, 0.9))
+		btn.add_theme_constant_override("outline_size", 2)
 	btn.pressed.connect(_on_card_selected.bind(instance_id))
 	return btn
+
+
+func _card_primary_faction(card: Dictionary) -> String:
+	var factions = card.get("factions", [])
+	if factions is Array and not factions.is_empty():
+		return str(factions[0])
+	return ""
+
+
+func _faction_color(faction_id: String) -> Color:
+	var colors := {
+		"industry": Color(0.95, 0.62, 0.35, 1),
+		"military": Color(0.9, 0.45, 0.45, 1),
+		"commerce": Color(0.95, 0.85, 0.45, 1),
+		"government": Color(0.55, 0.78, 0.95, 1),
+		"underworld": Color(0.72, 0.62, 0.95, 1),
+	}
+	return colors.get(faction_id, Color(0.85, 0.85, 0.88, 1))
 
 
 func _on_filter_toggled(pressed: bool) -> void:
@@ -501,17 +525,34 @@ func _render_actions() -> void:
 			note2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			note2.add_theme_color_override("font_color", Color(0.7, 0.75, 0.8, 1))
 			_actions_box.add_child(note2)
+
+	var primary: Array = []
+	var rest: Array = []
+	for action in actions_to_show:
+		var a: Dictionary = action
+		if _is_primary_action(str(a.get("type", ""))):
+			primary.append(a)
+		else:
+			rest.append(a)
+	if not primary.is_empty():
+		var ph := Label.new()
+		ph.text = "[PRIMARY]"
+		ph.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
+		_actions_box.add_child(ph)
+		for a2 in primary:
+			_actions_box.add_child(_make_action_button(a2, true))
+
 	var groups := {}
-	var order := ["start", "combat", "play", "process", "doctrine", "operation", "end", "other"]
+	var order := ["combat", "play", "process", "doctrine", "operation", "start", "end", "other"]
 	for k in order:
 		groups[k] = []
-	for action in actions_to_show:
+	for action in rest:
 		var a: Dictionary = action
 		var cat := _action_category(str(a.get("type", "")))
 		if not groups.has(cat):
 			groups[cat] = []
 		(groups[cat] as Array).append(a)
-	var shown := 0
+	var shown := primary.size()
 	for cat in order:
 		var arr: Array = groups.get(cat, [])
 		if arr.is_empty():
@@ -520,23 +561,27 @@ func _render_actions() -> void:
 		hdr.text = "[%s]" % cat.to_upper()
 		hdr.add_theme_color_override("font_color", Color(0.93, 0.77, 0.43, 1))
 		_actions_box.add_child(hdr)
-		for a in arr:
-			if shown >= 80:
+		for a3 in arr:
+			if shown >= 90:
 				var more := Label.new()
 				more.text = "... (%d more actions not shown)" % (actions_to_show.size() - shown)
 				_actions_box.add_child(more)
 				return
-			var btn := Button.new()
-			var label := _action_label(a)
-			if _is_primary_action(str(a.get("type", ""))):
-				label = "★ " + label
-				btn.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
-			btn.text = label
-			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			btn.pressed.connect(_on_action_pressed.bind(a))
-			_actions_box.add_child(btn)
+			_actions_box.add_child(_make_action_button(a3, false))
 			shown += 1
+
+
+func _make_action_button(action: Dictionary, primary: bool) -> Button:
+	var btn := Button.new()
+	var label := _action_label(action)
+	if primary:
+		label = "★ " + label
+		btn.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
+	btn.text = label
+	btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	btn.pressed.connect(_on_action_pressed.bind(action))
+	return btn
 
 
 func _action_category(t: String) -> String:
