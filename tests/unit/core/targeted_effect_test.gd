@@ -556,3 +556,71 @@ func test_lethal_effect_damage_returns_deployed_leader_to_leader_zone_with_tax()
 	assert_eq(int(p2["life"]), life_before, "destroying Leader must not reduce controller life")
 	assert_eq(int(p2["status"]), 0, "controller must stay ALIVE")  # ALIVE
 	assert_false(engine.state.game_over, "Leader destruction must not end the game")
+
+
+func test_cannot_target_cards_in_hidden_zones_by_identity() -> void:
+	# Rule 11.3: hidden cards (hand, deck, face-down Operation) cannot be targeted
+	# by identity unless an effect explicitly permits it.
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "dir_boom3",
+		"name": "Boom3",
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"effects": [{"op": "destroy_permanent", "target": {"scope": "any_unit"}}],
+	}
+	# Give P2 extra deck cards so a card remains in the deck after the opening hand.
+	config["players"][1]["deck_config"].append(
+		{"card_id": "m6", "name": "M6", "kind": "unit", "factions": ["military"]}
+	)
+	config["players"][1]["deck_config"].append(
+		{"card_id": "m7", "name": "M7", "kind": "unit", "factions": ["military"]}
+	)
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p2 = engine.state.get_player(1)
+	assert_true(p2["zones"]["hand"].size() >= 3, "P2 should have hand cards")
+	# Pick one hand card, one deck card, and move one hand card face-down to the Operation Zone.
+	var hand_card_id = int(p2["zones"]["hand"][0])
+	var deck_card_id = int(p2["zones"]["deck"][0])
+	var op_card_id = int(p2["zones"]["hand"][1])
+	p2["zones"]["hand"].erase(op_card_id)
+	p2["zones"]["operation_zone"].append(op_card_id)
+	engine.state.card_instances[str(op_card_id)]["zone"] = "operation_zone"
+	engine.state.card_instances[str(op_card_id)]["face_up"] = false
+	# Find the directive in P1's hand.
+	var dir_id := -1
+	for idv in engine.state.get_player(0)["zones"]["hand"]:
+		var c: Dictionary = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "dir_boom3":
+			dir_id = int(idv)
+			break
+	assert_true(dir_id != -1, "directive should be in opening hand")
+	var hidden_targets := [hand_card_id, deck_card_id, op_card_id]
+	var hash_before = engine.state.state_hash()
+	for hidden_id in hidden_targets:
+		var r = (
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "play_directive",
+					"payload": {"instance_id": dir_id, "payment": {}, "targets": [{"instance_id": hidden_id}]},
+				}
+			)
+		)
+		assert_false(r.get("ok", true), "hidden card %d must not be targetable: %s" % [hidden_id, str(r)])
+		assert_eq(str(r.get("error", "")), "INVALID_TARGET")
+		assert_eq(engine.state.state_hash(), hash_before, "rejected hidden-zone target must not mutate state")
+	# Hidden zones are still intact and the directive remains in hand.
+	p2 = engine.state.get_player(1)
+	assert_true(p2["zones"]["hand"].has(hand_card_id))
+	assert_true(p2["zones"]["deck"].has(deck_card_id))
+	assert_true(p2["zones"]["operation_zone"].has(op_card_id))
+	assert_true(engine.state.get_player(0)["zones"]["hand"].has(dir_id))
