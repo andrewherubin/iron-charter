@@ -615,3 +615,86 @@ func test_summoning_sick_unit_cannot_attack_but_can_block() -> void:
 	assert_true(p1["zones"]["battlefield"].has(930))
 	assert_true(p2["zones"]["battlefield"].has(931))
 	assert_eq(int(engine.state.card_instances["931"].get("damage", 0)), 2)
+
+
+func test_committed_unit_cannot_block() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [940]
+	p2["zones"]["battlefield"] = [941]
+	engine.state.card_instances["940"] = {
+		"instance_id": 940,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	engine.state.card_instances["941"] = {
+		"instance_id": 941,
+		"card_id": "b",
+		"name": "Committed Blocker",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 3,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": false,
+		"committed": true,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+
+	# Move to COMBAT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 940, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(atk.get("ok", false), "attack should be declared: %s" % str(atk))
+
+	var blk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 941, "attacker_instance_id": 940}]},
+			}
+		)
+	)
+	assert_false(blk.get("ok", true), "committed unit must not block")
