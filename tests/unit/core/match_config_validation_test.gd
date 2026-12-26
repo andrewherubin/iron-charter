@@ -71,3 +71,64 @@ func test_create_match_rejects_invalid_config() -> void:
 	assert_eq(e.state.players.size(), 0)
 	assert_true(e.event_log.size() > 0)
 	assert_eq(str(e.event_log[0].get("type", "")), "match_setup_rejected")
+
+
+func test_accepts_alternating_3v3_teams() -> void:
+	var players = [
+		_player("A1", "industry", "red"),
+		_player("B1", "military", "blue"),
+		_player("A2", "commerce", "red"),
+		_player("B2", "government", "blue"),
+		_player("A3", "underworld", "red"),
+		_player("B3", "industry", "blue"),
+	]
+	var r = MatchConfigScript.validate({"players": players})
+	assert_true(r.get("ok", false), str(r))
+
+
+func test_rejects_three_team_config() -> void:
+	var players = [
+		_player("A1", "industry", "red"),
+		_player("B1", "military", "blue"),
+		_player("C1", "commerce", "green"),
+		_player("A2", "government", "red"),
+		_player("B2", "underworld", "blue"),
+		_player("C2", "industry", "green"),
+	]
+	var r = MatchConfigScript.validate({"players": players})
+	assert_false(r.get("ok", true))
+	assert_eq(str(r.get("error", "")), "INVALID_TEAM_CONFIG")
+
+
+func test_turn_order_follows_seats_not_teams() -> void:
+	var config = {
+		"match_id": "teams",
+		"seed": 1,
+		"players":
+		[
+			_player("A1", "industry", "red"),
+			_player("B1", "military", "blue"),
+			_player("A2", "commerce", "red"),
+			_player("B2", "government", "blue"),
+		],
+	}
+	for p in config["players"]:
+		p["deck_config"] = [
+			{"card_id": "c1", "name": "C1", "kind": "unit", "factions": [p["primary_faction"]]},
+			{"card_id": "c2", "name": "C2", "kind": "unit", "factions": [p["primary_faction"]]},
+			{"card_id": "c3", "name": "C3", "kind": "unit", "factions": [p["primary_faction"]]},
+			{"card_id": "c4", "name": "C4", "kind": "unit", "factions": [p["primary_faction"]]},
+			{"card_id": "c5", "name": "C5", "kind": "unit", "factions": [p["primary_faction"]]},
+			{"card_id": "c6", "name": "C6", "kind": "unit", "factions": [p["primary_faction"]]},
+		]
+	var e = GameEngineScript.create_match(config)
+	assert_false(e.state.game_over)
+	assert_eq(e.state.active_seat, 0)
+	assert_true(e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
+	# Advance P1 turn to P2 (seat 1, blue team) - turn order is seat order.
+	assert_true(e.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(e.state.active_seat, 1)
