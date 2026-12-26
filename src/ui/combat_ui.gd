@@ -3,6 +3,8 @@ extends RefCounted
 ## UI-only combat builder helpers (no rules). Uses legal actions as source of truth.
 
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiTheme = preload("res://src/ui/theme.gd")
+const UiBoardView = preload("res://src/ui/board_view.gd")
 
 
 static func legal_declare_attack_actions(legal: Array) -> Array:
@@ -95,93 +97,215 @@ static func first_attacker_for_blocker(block_actions: Array, blocker_id: int) ->
 	return int(arr[0])
 
 
-static func render_attack_builder(ui, declare_actions: Array) -> void:
-	var targets_by_attacker := attacker_targets(declare_actions)
-	var hdr := Label.new()
-	hdr.text = "[COMBAT] Declare attackers (select attackers + targets)"
-	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))
-	ui._actions_box.add_child(hdr)
-
-	for key in targets_by_attacker.keys():
+static func attack_summary(selection: Dictionary, cards: Dictionary) -> String:
+	if selection.is_empty():
+		return ""
+	var keys: Array = selection.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	var parts: Array[String] = []
+	for key in keys:
 		var iid := int(str(key))
-		var card: Dictionary = ui._engine.state.card_instances.get(str(iid), {})
-		var cname := str(card.get("name", "#" + str(iid)))
+		var card_name := _card_name(cards, iid)
+		parts.append("%s → P%d" % [card_name, int(selection[key])])
+	return "Attackers: " + ", ".join(parts)
+
+
+static func block_summary(selection: Dictionary, cards: Dictionary) -> String:
+	if selection.is_empty():
+		return ""
+	var keys: Array = selection.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	var parts: Array[String] = []
+	for key in keys:
+		var blocker_id := int(str(key))
+		parts.append("%s blocks %s" % [_card_name(cards, blocker_id), _card_name(cards, int(selection[key]))])
+	return "Blocks: " + ", ".join(parts)
+
+
+static func combat_summary(
+	view: Dictionary, cards: Dictionary, human_seat: int, attack_selection: Dictionary, block_selection: Dictionary
+) -> String:
+	var raw_pending = view.get("pending_decision", {}) if view is Dictionary else {}
+	if raw_pending is Dictionary and str((raw_pending as Dictionary).get("type", "")) == "combat":
+		var lines := UiBoardView.pending_lines(raw_pending as Dictionary, view, human_seat)
+		if not lines.is_empty():
+			return " · ".join(lines)
+	if not attack_selection.is_empty():
+		return "Staged — " + attack_summary(attack_selection, cards)
+	if not block_selection.is_empty():
+		return "Staged — " + block_summary(block_selection, cards)
+	return ""
+
+
+static func render_attack_builder(ui, declare_actions: Array, parent: Node = null) -> void:
+	var box := _container(ui, parent)
+	var targets_by_attacker := attacker_targets(declare_actions)
+	box.add_child(_section_header("DECLARE ATTACKERS", "Select ready units and targets, then confirm."))
+	var cards: Dictionary = _ui_cards(ui)
+	if not ui._attack_selection.is_empty():
+		var summary := UiTheme.wrap_label(attack_summary(ui._attack_selection, cards), 12, UiTheme.AMBER_BRIGHT)
+		box.add_child(summary)
+	var keys: Array = targets_by_attacker.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	for key in keys:
+		var iid := int(str(key))
+		var card: Dictionary = cards.get(str(iid), {})
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override(
+			"panel", UiTheme.panel_style(Color(0.07, 0.08, 0.1, 0.85), Color(0.18, 0.2, 0.25, 1), 5, 1, 4)
+		)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
-		ui._actions_box.add_child(row)
+		row_panel.add_child(row)
+		box.add_child(row_panel)
 		var cb := CheckBox.new()
-		cb.text = cname
+		cb.text = _attacker_text(card, iid)
+		cb.clip_text = true
+		cb.add_theme_font_size_override("font_size", 12)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.button_pressed = ui._attack_selection.has(key)
+		cb.tooltip_text = "Select %s as an attacker" % _card_name(cards, iid)
+		var faction := UiPresenter.card_primary_faction(card)
+		if faction != "":
+			cb.add_theme_color_override("font_color", UiPresenter.faction_color(faction).lightened(0.5))
 		cb.toggled.connect(ui._on_attack_toggle.bind(iid))
 		row.add_child(cb)
 		var targets: Array = targets_by_attacker[key]
 		var opt := OptionButton.new()
+		var selected_target := int(ui._attack_selection.get(key, int(targets[0]) if not targets.is_empty() else -1))
 		for i in range(targets.size()):
-			var tseat := int(targets[i])
-			opt.add_item("Target P%d" % tseat, tseat)
-			var selected_target := int(ui._attack_selection.get(key, targets[0]))
-			if tseat == selected_target:
+			var target_seat := int(targets[i])
+			opt.add_item("→ P%d %s" % [target_seat, _seat_name(ui, target_seat)], target_seat)
+			if target_seat == selected_target:
 				opt.select(i)
-		opt.item_selected.connect(ui._on_attack_target_selected.bind(iid, opt))
 		opt.disabled = not ui._attack_selection.has(key)
+		opt.custom_minimum_size = Vector2(118, 0)
+		opt.add_theme_font_size_override("font_size", 12)
+		opt.item_selected.connect(ui._on_attack_target_selected.bind(iid, opt))
 		row.add_child(opt)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 6)
+	box.add_child(buttons)
+	var declare_button := UiTheme.button("Declare Attack (%d)" % ui._attack_selection.size(), "PrimaryButton")
+	declare_button.add_theme_font_size_override("font_size", 14)
+	declare_button.disabled = ui._attack_selection.is_empty()
+	declare_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	declare_button.pressed.connect(ui._submit_declared_attackers)
+	buttons.add_child(declare_button)
+	var clear_button := UiTheme.button("Clear", "GhostButton")
+	clear_button.pressed.connect(ui._clear_attack_selection)
+	buttons.add_child(clear_button)
 
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 6)
-	ui._actions_box.add_child(btn_row)
-	var declare_btn := Button.new()
-	declare_btn.text = "Declare Attack (%d)" % ui._attack_selection.size()
-	declare_btn.disabled = ui._attack_selection.is_empty()
-	declare_btn.pressed.connect(ui._submit_declared_attackers)
-	btn_row.add_child(declare_btn)
-	var clear_btn := Button.new()
-	clear_btn.text = "Clear"
-	clear_btn.pressed.connect(ui._clear_attack_selection)
-	btn_row.add_child(clear_btn)
 
-
-static func render_block_builder(ui, block_actions: Array) -> void:
+static func render_block_builder(ui, block_actions: Array, parent: Node = null) -> void:
+	var box := _container(ui, parent)
 	var attackers_by_blocker := blocker_options(block_actions)
-	var hdr := Label.new()
-	hdr.text = "[COMBAT] Assign blockers (select blocker + attacker to block)"
-	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))
-	ui._actions_box.add_child(hdr)
-
-	for key in attackers_by_blocker.keys():
+	box.add_child(_section_header("ASSIGN BLOCKERS", "Select ready blockers and the attacker each blocks."))
+	var cards: Dictionary = _ui_cards(ui)
+	if not ui._block_selection.is_empty():
+		var summary := UiTheme.wrap_label(block_summary(ui._block_selection, cards), 12, UiTheme.AMBER_BRIGHT)
+		box.add_child(summary)
+	var keys: Array = attackers_by_blocker.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	for key in keys:
 		var bid := int(str(key))
-		var card: Dictionary = ui._engine.state.card_instances.get(str(bid), {})
-		var cname := str(card.get("name", "#" + str(bid)))
+		var card: Dictionary = cards.get(str(bid), {})
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override(
+			"panel", UiTheme.panel_style(Color(0.07, 0.08, 0.1, 0.85), Color(0.18, 0.2, 0.25, 1), 5, 1, 4)
+		)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
-		ui._actions_box.add_child(row)
+		row_panel.add_child(row)
+		box.add_child(row_panel)
 		var cb := CheckBox.new()
-		cb.text = cname
+		cb.text = _attacker_text(card, bid)
+		cb.clip_text = true
+		cb.add_theme_font_size_override("font_size", 12)
+		cb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cb.button_pressed = ui._block_selection.has(key)
+		cb.tooltip_text = "Select %s as a blocker" % _card_name(cards, bid)
+		var faction := UiPresenter.card_primary_faction(card)
+		if faction != "":
+			cb.add_theme_color_override("font_color", UiPresenter.faction_color(faction).lightened(0.5))
 		cb.toggled.connect(ui._on_block_toggle.bind(bid))
 		row.add_child(cb)
 		var attackers: Array = attackers_by_blocker[key]
 		var opt := OptionButton.new()
+		var selected_attacker := int(
+			ui._block_selection.get(key, int(attackers[0]) if not attackers.is_empty() else -1)
+		)
 		for i in range(attackers.size()):
-			var aid := int(attackers[i])
-			var ac: Dictionary = ui._engine.state.card_instances.get(str(aid), {})
-			var aname := str(ac.get("name", "#" + str(aid)))
-			opt.add_item("Block %s" % aname, aid)
-			var selected := int(ui._block_selection.get(key, attackers[0]))
-			if aid == selected:
+			var attacker_id := int(attackers[i])
+			opt.add_item("Block %s" % _card_name(cards, attacker_id), attacker_id)
+			if attacker_id == selected_attacker:
 				opt.select(i)
-		opt.item_selected.connect(ui._on_block_target_selected.bind(bid, opt))
 		opt.disabled = not ui._block_selection.has(key)
+		opt.custom_minimum_size = Vector2(132, 0)
+		opt.add_theme_font_size_override("font_size", 12)
+		opt.item_selected.connect(ui._on_block_target_selected.bind(bid, opt))
 		row.add_child(opt)
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 6)
+	box.add_child(buttons)
+	var assign_button := UiTheme.button("Assign Blocks (%d)" % ui._block_selection.size(), "PrimaryButton")
+	assign_button.add_theme_font_size_override("font_size", 14)
+	assign_button.disabled = ui._block_selection.is_empty()
+	assign_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	assign_button.pressed.connect(ui._submit_declared_blocks)
+	buttons.add_child(assign_button)
+	var clear_button := UiTheme.button("Clear", "GhostButton")
+	clear_button.pressed.connect(ui._clear_block_selection)
+	buttons.add_child(clear_button)
 
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 6)
-	ui._actions_box.add_child(btn_row)
-	var assign_btn := Button.new()
-	assign_btn.text = "Assign Blocks (%d)" % ui._block_selection.size()
-	assign_btn.disabled = ui._block_selection.is_empty()
-	assign_btn.pressed.connect(ui._submit_declared_blocks)
-	btn_row.add_child(assign_btn)
-	var clear_btn := Button.new()
-	clear_btn.text = "Clear"
-	clear_btn.pressed.connect(ui._clear_block_selection)
-	btn_row.add_child(clear_btn)
+
+static func _container(ui, parent: Node) -> Node:
+	if parent != null:
+		return parent
+	return ui._actions_box
+
+
+static func _ui_cards(ui) -> Dictionary:
+	var raw = ui.get("_view_cards")
+	if raw is Dictionary:
+		return raw
+	var engine_state = ui._engine.state
+	var out := {}
+	for key in engine_state.card_instances.keys():
+		out[str(key)] = engine_state.card_instances[key]
+	return out
+
+
+static func _card_name(cards: Dictionary, instance_id: int) -> String:
+	var raw = cards.get(str(instance_id), null)
+	if raw is Dictionary and str((raw as Dictionary).get("name", "")) != "":
+		return str((raw as Dictionary).get("name", ""))
+	return "#%d" % instance_id
+
+
+static func _attacker_text(card: Dictionary, instance_id: int) -> String:
+	var card_name := str(card.get("name", "#%d" % instance_id))
+	if card.has("power") or card.has("toughness"):
+		return "%s %d/%d" % [card_name, int(card.get("power", 0)), int(card.get("toughness", 0))]
+	return card_name
+
+
+static func _seat_name(ui, seat: int) -> String:
+	var raw_view = ui.get("_view")
+	if raw_view is Dictionary:
+		var players = (raw_view as Dictionary).get("players", [])
+		if players is Array:
+			for raw in players:
+				if raw is Dictionary and int((raw as Dictionary).get("seat", -1)) == seat:
+					var display := str((raw as Dictionary).get("name", ""))
+					if display != "":
+						return display
+	return "Player"
+
+
+static func _section_header(title: String, hint: String) -> VBoxContainer:
+	var header := VBoxContainer.new()
+	header.add_theme_constant_override("separation", 1)
+	header.add_child(UiTheme.label(title, 13, UiTheme.AMBER_BRIGHT))
+	header.add_child(UiTheme.wrap_label(hint, 11, UiTheme.TEXT_DIM))
+	return header

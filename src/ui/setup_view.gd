@@ -4,6 +4,7 @@ extends RefCounted
 
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const MatchSetupScript = preload("res://src/content/match_setup.gd")
+const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 
 const FACTIONS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
 
@@ -94,6 +95,83 @@ static func build_match_config(
 			failure["seat"] = int(built.get("seat", -1))
 		return failure
 	return {"ok": true, "error": "", "config": built.get("config", {})}
+
+
+static func parse_seed(text: String) -> Dictionary:
+	var cleaned := text.strip_edges()
+	if cleaned == "":
+		return {"ok": false, "seed": 1, "error": "Enter a seed (whole number 0-2147483647)."}
+	if not cleaned.is_valid_int():
+		return {"ok": false, "seed": 1, "error": "Seed must be a whole number (0-2147483647)."}
+	var value := int(cleaned)
+	if value < 0 or value > 2147483647:
+		return {"ok": false, "seed": 1, "error": "Seed must be between 0 and 2147483647."}
+	return {"ok": true, "seed": value, "error": ""}
+
+
+static func leader_preview(leader_def: Dictionary) -> String:
+	if leader_def.is_empty():
+		return ""
+	var header_parts: Array[String] = []
+	var stats = leader_def.get("stats", {})
+	if stats is Dictionary and not (stats as Dictionary).is_empty():
+		(
+			header_parts
+			. append(
+				(
+					"P/T %s/%s"
+					% [
+						str((stats as Dictionary).get("power", "0")),
+						str((stats as Dictionary).get("toughness", "0")),
+					]
+				)
+			)
+		)
+	var cost := UiPresenter.cost_summary(leader_def.get("cost", {}))
+	if cost != "":
+		header_parts.append("Cost %s" % cost)
+	var lines: Array[String] = []
+	if not header_parts.is_empty():
+		lines.append(" · ".join(header_parts))
+	var rules := str(leader_def.get("rules_text", "")).strip_edges()
+	if rules != "":
+		lines.append(rules)
+	else:
+		var names: Array[String] = []
+		var abilities = leader_def.get("abilities", [])
+		if abilities is Array:
+			for ability in abilities:
+				if ability is Dictionary and str((ability as Dictionary).get("name", "")) != "":
+					names.append(str((ability as Dictionary).get("name", "")))
+		if not names.is_empty():
+			lines.append(" · ".join(names))
+	var flavor := str(leader_def.get("flavor_text", "")).strip_edges()
+	if flavor != "":
+		lines.append("“%s”" % flavor)
+	return "\n".join(lines)
+
+
+static func doctrine_preview(doctrine_def: Dictionary) -> String:
+	if doctrine_def.is_empty():
+		return ""
+	var lines: Array[String] = []
+	var rules := str(doctrine_def.get("rules_text", "")).strip_edges()
+	if rules != "":
+		lines.append(rules)
+	var passive = doctrine_def.get("persistent_effect", {})
+	if passive is Dictionary:
+		var description := str((passive as Dictionary).get("description", "")).strip_edges()
+		if description != "":
+			lines.append("Passive: %s" % description)
+	var activated = doctrine_def.get("activated_ability", {})
+	if activated is Dictionary:
+		var ability_name := str((activated as Dictionary).get("name", "")).strip_edges()
+		if ability_name != "":
+			lines.append("Activate: %s" % ability_name)
+	var flavor := str(doctrine_def.get("flavor_text", "")).strip_edges()
+	if flavor != "":
+		lines.append("“%s”" % flavor)
+	return "\n".join(lines)
 
 
 static func error_text(result: Dictionary) -> String:

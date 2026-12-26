@@ -15,6 +15,45 @@ const ACTION_CATEGORY_ORDER: Array[String] = [
 	"other",
 ]
 
+const PHASE_STEPS: Array[Dictionary] = [
+	{"phase": 1, "name": "Start"},
+	{"phase": 2, "name": "Draw"},
+	{"phase": 3, "name": "Development"},
+	{"phase": 4, "name": "Combat"},
+	{"phase": 5, "name": "End"},
+]
+
+
+static func phase_step_states(phase: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for step in PHASE_STEPS:
+		var step_phase := int(step.get("phase", 0))
+		var state := "upcoming"
+		if phase == 6:
+			state = "done"
+		elif phase == step_phase:
+			state = "active"
+		elif phase > step_phase:
+			state = "done"
+		out.append({"phase": step_phase, "name": str(step.get("name", "")), "state": state})
+	return out
+
+
+static func category_title(category: String) -> String:
+	var titles := {
+		"combat": "Combat",
+		"play": "Play Cards",
+		"ability": "Abilities",
+		"process": "Process",
+		"doctrine": "Doctrine",
+		"operation": "Operations",
+		"trigger": "Triggers",
+		"start": "Match",
+		"end": "Turn",
+		"other": "Other",
+	}
+	return str(titles.get(category, category.capitalize()))
+
 
 static func phase_name(phase: int) -> String:
 	var names := {0: "SETUP", 1: "START", 2: "DRAW", 3: "DEVELOPMENT", 4: "COMBAT", 5: "END", 6: "GAME_OVER"}
