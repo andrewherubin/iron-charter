@@ -587,3 +587,50 @@ func test_may_operation_with_mixed_effects_targets_correct_index() -> void:
 	assert_true(rr.get("ok", false), "resolve should work: %s" % str(rr))
 	assert_eq(int(engine.state.get_player(0)["life"]), life_before + 1)
 	assert_eq(int(engine.state.get_player(1)["life"]), 28)
+
+
+func test_operation_triggers_on_turn_ended() -> void:
+	# Rule 9.2: a set Operation with trigger "turn_ended" automatically resolves
+	# when its controller enters the End Phase.
+	var config = _config()
+	config["players"][0]["deck_config"][0]["trigger"] = "turn_ended"
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var op_id = _find_hand(engine, 0, "op_gain")
+	assert_true(op_id != -1, "Operation should be in opening hand")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
+			)
+			. get("ok", false)
+		)
+	)
+	var p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["operation_zone"].has(op_id))
+	assert_eq(int(p1["life"]), 30, "setting must not resolve the Operation")
+	# DEV -> COMBAT
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# COMBAT -> END triggers turn_ended on P1's operation.
+	var end_r = engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(end_r.get("ok", false), "entering END should succeed: %s" % str(end_r))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["life"]), 32, "turn_ended Operation should apply its gain_life effect")
+	assert_false(p1["zones"]["operation_zone"].has(op_id), "resolved Operation leaves Operation Zone")
+	assert_true(p1["zones"]["discard_pile"].has(op_id), "resolved Operation goes to discard")
+	var card: Dictionary = engine.state.card_instances[str(op_id)]
+	assert_true(bool(card.get("face_up", false)), "resolved Operation is now face-up")
+	var resolved := false
+	for ev in end_r.get("events", []):
+		if (
+			str(ev.get("type", "")) == "operation_resolved"
+			and int(ev.get("payload", {}).get("instance_id", -1)) == op_id
+		):
+			resolved = true
+			assert_eq(str(ev.get("payload", {}).get("trigger", "")), "turn_ended")
+	assert_true(resolved, "operation_resolved event should reference the turn_ended trigger")
