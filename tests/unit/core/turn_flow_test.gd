@@ -223,3 +223,57 @@ func test_three_player_ffa_player_state_is_independent() -> void:
 	assert_eq(p3["zones"]["deck"].size(), 3, "P3 deck unaffected")
 	assert_false(p2["zones"]["processing_zone"].has(hand_id))
 	assert_false(p3["zones"]["processing_zone"].has(hand_id))
+
+
+func test_six_player_ffa_turn_rotation_and_draw_counts() -> void:
+	# Rule 1.1/2.4/2.5: 6-player FFA runtime; seats rotate in order; first player
+	# skips only their own first draw.
+	var factions := ["industry", "military", "commerce", "government", "underworld", "industry"]
+	var players: Array = []
+	for i in range(6):
+		var deck: Array = []
+		for j in range(8):
+			(
+				deck
+				. append(
+					{
+						"card_id": "%s_p%d_u%d" % [factions[i], i, j],
+						"name": "U%d" % j,
+						"kind": "unit",
+						"factions": [factions[i]],
+					}
+				)
+			)
+		players.append({"name": "P%d" % (i + 1), "primary_faction": factions[i], "deck_config": deck})
+	var engine = GameEngineScript.create_match({"match_id": "ffa6", "seed": 9, "players": players})
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_eq(engine.state.players.size(), 6)
+	assert_eq(int(engine.state.active_seat), 0)
+	assert_eq(int(engine.state.turn_number), 1)
+	for seat in range(6):
+		assert_eq(int(engine.state.active_seat), seat, "turn should be seat %d" % seat)
+		assert_eq(int(engine.state.turn_number), seat + 1)
+		# Pass this seat's full turn (5 end_phase actions: START..END -> next START).
+		for _i in range(5):
+			var r = (
+				engine
+				. submit_action(
+					{
+						"action_id": int(engine.state.next_action_id),
+						"actor": seat,
+						"type": "end_phase",
+						"payload": {},
+					}
+				)
+			)
+			assert_true(r.get("ok", false), "seat %d end_phase failed: %s" % [seat, str(r)])
+	# Back to seat 0 at the start of turn 7.
+	assert_eq(int(engine.state.active_seat), 0, "turn order should wrap to seat 0")
+	assert_eq(int(engine.state.turn_number), 7)
+	assert_eq(int(engine.state.phase), int(GameStateScript.Phase.START))
+	# Seat 0 skipped its first draw (still 5); all other seats drew once (6).
+	for seat in range(6):
+		var expected_hand := 5 if seat == 0 else 6
+		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), expected_hand, "seat %d hand count" % seat)
