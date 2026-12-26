@@ -446,11 +446,39 @@ func _validate_concede(actor: int) -> Dictionary:
 
 
 func _apply_concede(actor: int, events: Array) -> void:
-	var player := state.get_player(actor)
-	if not player.is_empty():
-		player["status"] = GameState.PlayerStatus.ELIMINATED
+	_eliminate_player(actor)
 	_append_event(events, "player_conceded", actor, {"seat": actor})
 	_check_victory(events)
+
+
+func _eliminate_player(seat: int, reason: String = "", events: Array = []) -> void:
+	var player := state.get_player(seat)
+	if (
+		player.is_empty()
+		or int(player.get("status", GameState.PlayerStatus.ELIMINATED)) == GameState.PlayerStatus.ELIMINATED
+	):
+		return
+	player["status"] = GameState.PlayerStatus.ELIMINATED
+	# §1.5: remove zones/cards/resources from active play; no transfer.
+	for zone_name in GameState.ZONE_NAMES:
+		var zone: Array = player.get("zones", {}).get(zone_name, [])
+		for iid in zone:
+			var card: Dictionary = state.card_instances.get(str(int(iid)), {})
+			if not card.is_empty():
+				card["zone"] = "eliminated"
+				card["ready"] = false
+				card["committed"] = false
+		zone.clear()
+	for fid in GameState.FACTION_IDS:
+		player["resources"][fid] = {"capacity": 0, "available": 0}
+	player["leader"] = {
+		"id": str(player.get("leader", {}).get("id", "")),
+		"tax_generic": int(player.get("leader", {}).get("tax_generic", 0)),
+		"instance_id": -1,
+	}
+	player["doctrine"] = {"id": str(player.get("doctrine", {}).get("id", ""))}
+	if reason != "":
+		_append_event(events, "player_eliminated", seat, {"seat": seat, "reason": reason})
 
 
 func _check_victory(events: Array) -> void:
@@ -758,10 +786,11 @@ func _draw_card_for_turn(player: Dictionary, events: Array) -> void:
 	var result := _draw_one_card(player)
 	if not result.get("ok", false):
 		# Accepted P-10: empty-deck draw causes elimination.
-		player["status"] = GameState.PlayerStatus.ELIMINATED
-		_append_event(events, "player_eliminated", int(player.get("seat", -1)), {"reason": "empty_deck_draw"})
+		var pseat := int(player.get("seat", -1))
+		_eliminate_player(pseat)
+		_append_event(events, "player_eliminated", pseat, {"reason": "empty_deck_draw"})
 		_check_victory(events)
-		if not state.game_over and int(player.get("seat", -1)) == state.active_seat:
+		if not state.game_over and pseat == state.active_seat:
 			_advance_to_next_turn(events)
 		return
 	var instance_id := int(result.get("instance_id", -1))

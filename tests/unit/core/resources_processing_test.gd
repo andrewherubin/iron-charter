@@ -308,3 +308,37 @@ func test_empty_deck_elimination_advances_turn_in_multiplayer() -> void:
 	assert_false(engine.state.game_over)
 	assert_eq(engine.state.active_seat, 2)
 	assert_eq(engine.state.phase, GameStateScript.Phase.START)
+
+
+func test_elimination_clears_player_zones_and_resources() -> void:
+	var config = _config()
+	config["players"][1]["deck_config"] = [
+		{"card_id": "m1", "name": "M1", "kind": "unit", "factions": ["military"]},
+		{"card_id": "m2", "name": "M2", "kind": "unit", "factions": ["military"]},
+		{"card_id": "m3", "name": "M3", "kind": "unit", "factions": ["military"]},
+		{"card_id": "m4", "name": "M4", "kind": "unit", "factions": ["military"]},
+		{"card_id": "m5", "name": "M5", "kind": "unit", "factions": ["military"]},
+	]
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var a2 = {"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}
+	var a3 = {"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}
+	var a4 = {"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}
+	var a5 = {"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}
+	var a6 = {"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}
+	assert_true(engine.submit_action(a2).get("ok", false))
+	assert_true(engine.submit_action(a3).get("ok", false))
+	assert_true(engine.submit_action(a4).get("ok", false))
+	assert_true(engine.submit_action(a5).get("ok", false))
+	assert_true(engine.submit_action(a6).get("ok", false))
+	var a7 = {"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}
+	assert_true(engine.submit_action(a7).get("ok", false))
+	var p2 = engine.state.get_player(1)
+	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
+	for z in GameStateScript.ZONE_NAMES:
+		assert_eq((p2["zones"][z] as Array).size(), 0, "zone %s should be cleared" % z)
+	for fid in GameStateScript.FACTION_IDS:
+		assert_eq(int(p2["resources"][fid]["capacity"]), 0)
+		assert_eq(int(p2["resources"][fid]["available"]), 0)
