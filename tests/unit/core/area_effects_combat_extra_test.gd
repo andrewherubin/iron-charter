@@ -343,3 +343,60 @@ func _manual_unit(iid: int, seat: int, faction: String, power: int, toughness: i
 		"trigger": "",
 		"may": false,
 	}
+
+
+func test_static_toughness_aura_removal_can_be_lethal_at_checkpoint() -> void:
+	var lord := _unit("aura_lord", "industry", 2, 2, [_static_ability("friendly_unit", 0, 1, ["other"])])
+	var ally := _unit("aura_ally", "industry", 1, 2)
+	var config := _two_player_config([lord, ally] + _filler_deck("industry", 6), _filler_deck("military", 8))
+	var engine = GameEngineScript.create_match(config)
+	_to_dev(engine)
+	var p1 = engine.state.get_player(0)
+	var lord_id := -1
+	var ally_id := -1
+	for raw in p1["zones"]["hand"]:
+		var cid := str(engine.state.card_instances[str(int(raw))].get("card_id", ""))
+		if cid == "aura_lord":
+			lord_id = int(raw)
+		if cid == "aura_ally":
+			ally_id = int(raw)
+	assert_true(lord_id != -1 and ally_id != -1)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "deploy_unit",
+					"payload": {"instance_id": lord_id, "payment": {}}
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "deploy_unit",
+					"payload": {"instance_id": ally_id, "payment": {}}
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	# Ally has 2 toughness base + 1 aura = 3. Mark 2 damage (survives while aura active).
+	engine.state.card_instances[str(ally_id)]["damage"] = 2
+	StatEffects.recompute(engine)
+	assert_eq(int(engine.state.card_instances[str(ally_id)]["toughness"]), 3)
+	# Destroy the aura source and run checkpoint: ally toughness drops to 2 with 2 damage, dies.
+	var events: Array = []
+	engine._destroy_nonleader(engine.state.get_player(0), lord_id, events, "test")
+	engine._run_checkpoint(events)
+	var p1_after = engine.state.get_player(0)
+	assert_true(p1_after["zones"]["discard_pile"].has(lord_id), "aura source destroyed")
+	assert_true(p1_after["zones"]["discard_pile"].has(ally_id), "ally becomes lethal when aura ends")

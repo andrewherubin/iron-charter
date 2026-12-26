@@ -413,17 +413,26 @@ static func _resolve_blocked(
 
 
 static func cleanup_lethal(engine: GameEngine, events: Array) -> void:
-	for player in engine.state.players:
-		var battlefield: Array = player.get("zones", {}).get("battlefield", []).duplicate()
-		for raw_iid in battlefield:
-			var iid := int(raw_iid)
-			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
-			if card.is_empty() or str(card.get("zone", "")) != "battlefield":
-				continue
-			var toughness := int(card.get("toughness", 0))
-			var damage := int(card.get("damage", 0))
-			if damage >= toughness:
-				if str(card.get("kind", "")) == "leader":
-					engine._destroy_or_sacrifice_leader(int(player.get("seat", -1)), iid, events, "destroyed")
-				else:
-					engine._destroy_nonleader(player, iid, events, "lethal")
+	# Recompute after each destruction pass so removal of static stat auras can make
+	# other permanents lethal at the same checkpoint (rules 5.5/6.4).
+	var changed := true
+	var guard := 0
+	while changed and guard < 20:
+		changed = false
+		guard += 1
+		StatEffects.recompute(engine)
+		for player in engine.state.players:
+			var battlefield: Array = player.get("zones", {}).get("battlefield", []).duplicate()
+			for raw_iid in battlefield:
+				var iid := int(raw_iid)
+				var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+				if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+					continue
+				var toughness := int(card.get("toughness", 0))
+				var damage := int(card.get("damage", 0))
+				if damage >= toughness:
+					changed = true
+					if str(card.get("kind", "")) == "leader":
+						engine._destroy_or_sacrifice_leader(int(player.get("seat", -1)), iid, events, "destroyed")
+					else:
+						engine._destroy_nonleader(player, iid, events, "lethal")
