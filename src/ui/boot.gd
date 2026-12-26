@@ -82,11 +82,15 @@ func _build_ui() -> void:
 	body.add_theme_constant_override("separation", 12)
 	main.add_child(body)
 
+	var state_scroll := ScrollContainer.new()
+	state_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	state_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_state_box = VBoxContainer.new()
 	_state_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_state_box.size_flags_stretch_ratio = 1.1
 	_state_box.add_theme_constant_override("separation", 6)
-	body.add_child(_mk_panel("Match State", _state_box))
+	state_scroll.add_child(_state_box)
+	body.add_child(_mk_panel("Match State", state_scroll))
 
 	var mid := VBoxContainer.new()
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -100,11 +104,15 @@ func _build_ui() -> void:
 	_log.add_theme_color_override("default_color", Color(0.78, 0.8, 0.84, 1))
 	mid.add_child(_log)
 
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	_actions_box = VBoxContainer.new()
 	_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions_box.size_flags_stretch_ratio = 1.0
 	_actions_box.add_theme_constant_override("separation", 4)
-	var action_panel := _mk_panel("Legal Actions (You)", _actions_box)
+	scroll.add_child(_actions_box)
+	var action_panel := _mk_panel("Legal Actions (You)", scroll)
 	body.add_child(action_panel)
 
 
@@ -198,7 +206,7 @@ func _update_status() -> void:
 		if _engine.state.is_draw:
 			_status.text = "Game over: DRAW (turn %d)" % _engine.state.turn_number
 		else:
-			_status.text = "Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number]
+			_status.text = ("Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number])
 	else:
 		_status.text = (
 			"Turn %d | Phase %s | Active seat %d | Actions %d"
@@ -228,7 +236,7 @@ func _render_state() -> void:
 		_state_box.add_child(hdr)
 		var stats := Label.new()
 		stats.text = (
-			"  hand:%d  battlefield:%d  deck:%d  discard:%d  ops:%d  proc:%d"
+			"  hand:%d  bf:%d  deck:%d  discard:%d  ops:%d  proc:%d"
 			% [
 				(zones.get("hand", []) as Array).size(),
 				(zones.get("battlefield", []) as Array).size(),
@@ -240,19 +248,49 @@ func _render_state() -> void:
 		)
 		stats.add_theme_color_override("font_color", Color(0.72, 0.75, 0.8, 1))
 		_state_box.add_child(stats)
+		var res := Label.new()
+		res.text = "  Res: " + _resource_summary(p)
+		res.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		res.add_theme_color_override("font_color", Color(0.85, 0.78, 0.55, 1))
+		_state_box.add_child(res)
 		var bf := Label.new()
 		bf.text = "  BF: " + _zone_summary(zones.get("battlefield", []))
 		bf.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		bf.add_theme_color_override("font_color", Color(0.68, 0.78, 0.72, 1))
 		_state_box.add_child(bf)
 		var hand := Label.new()
-		if seat == _human_seat:
-			hand.text = "  Hand: " + _zone_summary(zones.get("hand", []))
-		else:
-			hand.text = "  Hand: (hidden)"
+		hand.text = ("  Hand: " + (_zone_summary(zones.get("hand", [])) if seat == _human_seat else "(hidden)"))
 		hand.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		hand.add_theme_color_override("font_color", Color(0.72, 0.74, 0.82, 1))
 		_state_box.add_child(hand)
+	var pending: Dictionary = _engine.state.pending_decision
+	if not pending.is_empty():
+		var pd := Label.new()
+		pd.text = "Pending: %s" % str(pending)
+		pd.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		pd.add_theme_color_override("font_color", Color(0.95, 0.6, 0.45, 1))
+		_state_box.add_child(pd)
+
+
+func _resource_summary(player: Dictionary) -> String:
+	var resources: Dictionary = player.get("resources", {})
+	var parts: Array[String] = []
+	for fid in ["industry", "military", "commerce", "government", "underworld"]:
+		if not resources.has(fid):
+			continue
+		var r: Dictionary = resources[fid]
+		var cap := int(r.get("capacity", 0))
+		var avail := int(r.get("available", 0))
+		if cap > 0 or avail > 0:
+			parts.append("%s %d/%d" % [fid.substr(0, 3).to_upper(), avail, cap])
+	var turn: Dictionary = player.get("turn", {})
+	var flags := ""
+	if bool(turn.get("has_processed", false)):
+		flags += " processed"
+	if bool(turn.get("doctrine_activated", false)):
+		flags += " doctrine_used"
+	var s := ", ".join(parts) if not parts.is_empty() else "(none)"
+	return s + flags
 
 
 func _zone_summary(ids: Array) -> String:
@@ -285,21 +323,60 @@ func _render_actions() -> void:
 		info.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 1))
 		_actions_box.add_child(info)
 		return
-	# group by type for usability; show all buttons
-	var shown := 0
+	var groups := {}
+	var order := ["start", "combat", "play", "process", "doctrine", "operation", "end", "other"]
+	for k in order:
+		groups[k] = []
 	for action in legal:
-		if shown >= 60:
-			var more := Label.new()
-			more.text = "... (%d more actions)" % (legal.size() - shown)
-			_actions_box.add_child(more)
-			break
 		var a: Dictionary = action
-		var btn := Button.new()
-		btn.text = _action_label(a)
-		btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		btn.pressed.connect(_on_action_pressed.bind(a))
-		_actions_box.add_child(btn)
-		shown += 1
+		var cat := _action_category(str(a.get("type", "")))
+		if not groups.has(cat):
+			groups[cat] = []
+		(groups[cat] as Array).append(a)
+	var shown := 0
+	for cat in order:
+		var arr: Array = groups.get(cat, [])
+		if arr.is_empty():
+			continue
+		var hdr := Label.new()
+		hdr.text = "[%s]" % cat.to_upper()
+		hdr.add_theme_color_override("font_color", Color(0.93, 0.77, 0.43, 1))
+		_actions_box.add_child(hdr)
+		for a in arr:
+			if shown >= 80:
+				var more := Label.new()
+				more.text = "... (%d more actions not shown)" % (legal.size() - shown)
+				_actions_box.add_child(more)
+				return
+			var btn := Button.new()
+			btn.text = _action_label(a)
+			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			btn.pressed.connect(_on_action_pressed.bind(a))
+			_actions_box.add_child(btn)
+			shown += 1
+
+
+func _action_category(t: String) -> String:
+	var m := {
+		"start_match": "start",
+		"declare_attackers": "combat",
+		"assign_blockers": "combat",
+		"skip_blocks": "combat",
+		"resolve_combat": "combat",
+		"process_card": "process",
+		"deploy_unit": "play",
+		"deploy_leader": "play",
+		"deploy_infrastructure": "play",
+		"play_directive": "play",
+		"set_operation": "play",
+		"activate_doctrine": "doctrine",
+		"resolve_operation": "operation",
+		"decline_operation": "operation",
+		"end_phase": "end",
+		"concede": "end",
+	}
+	return str(m.get(t, "other"))
 
 
 func _on_action_pressed(action: Dictionary) -> void:
@@ -365,14 +442,69 @@ func _action_label(action: Dictionary) -> String:
 		var iid := int(payload.get("instance_id", -1))
 		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
 		var cname := str(card.get("name", str(card.get("card_id", "#" + str(iid)))))
-		parts.append(cname)
+		var cost := _cost_summary(card.get("cost", {}))
+		if cost != "":
+			parts.append("%s [%s]" % [cname, cost])
+		else:
+			parts.append(cname)
 	if payload.has("resource_faction"):
 		parts.append("->%s" % str(payload.get("resource_faction", "")))
-	if payload.has("targets"):
-		parts.append("targets=%s" % str(payload.get("targets", [])))
 	if payload.has("operation_instance_id"):
-		parts.append("op#%s" % str(payload.get("operation_instance_id", "")))
+		var oid := int(payload.get("operation_instance_id", -1))
+		var oc: Dictionary = _engine.state.card_instances.get(str(oid), {})
+		parts.append("op:" + str(oc.get("name", str(oid))))
+	if payload.has("targets"):
+		parts.append("targets=" + _targets_summary(payload.get("targets", [])))
+	if payload.has("attackers"):
+		parts.append("atk=" + str(payload.get("attackers", [])))
+	if payload.has("payment"):
+		var ps := _payment_summary(payload.get("payment", {}))
+		if ps != "":
+			parts.append("pay:" + ps)
 	return " ".join(parts)
+
+
+func _cost_summary(cost) -> String:
+	if not (cost is Dictionary):
+		return ""
+	var g := int(cost.get("generic", 0))
+	var pips: Dictionary = cost.get("pips", {})
+	var parts: Array[String] = []
+	if g > 0:
+		parts.append("G%d" % g)
+	for k in pips.keys():
+		parts.append("%s%d" % [str(k).substr(0, 3).to_upper(), int(pips[k])])
+	return ",".join(parts)
+
+
+func _payment_summary(payment) -> String:
+	if not (payment is Dictionary):
+		return ""
+	var parts: Array[String] = []
+	for k in payment.keys():
+		var v := int(payment[k])
+		if v > 0:
+			parts.append("%s%d" % [str(k).substr(0, 3).to_upper(), v])
+	return ",".join(parts)
+
+
+func _targets_summary(targets) -> String:
+	if not (targets is Array):
+		return str(targets)
+	var parts: Array[String] = []
+	for t in targets:
+		if not (t is Dictionary):
+			parts.append(str(t))
+			continue
+		if t.has("seat"):
+			parts.append("P%d" % int(t.get("seat", -1)))
+		elif t.has("instance_id"):
+			var iid := int(t.get("instance_id", -1))
+			var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
+			parts.append(str(card.get("name", "#" + str(iid))))
+		else:
+			parts.append(str(t))
+	return "[" + ", ".join(parts) + "]"
 
 
 func _phase_name(phase: int) -> String:
