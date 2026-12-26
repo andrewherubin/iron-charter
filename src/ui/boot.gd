@@ -7,6 +7,7 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const RngScript = preload("res://src/core/rng.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const CombatUI = preload("res://src/ui/combat_ui.gd")
 
 var _engine
 var _picker
@@ -26,6 +27,7 @@ var _seed_edit: LineEdit
 var _selected_instance_id := -1
 var _filter_to_selected := true
 var _attack_selection := {}  # instance_id(str) -> target_seat(int)
+var _block_selection := {}  # blocker_instance_id(str) -> attacker_instance_id(int)
 var _factions := ["industry", "military", "commerce", "government", "underworld"]
 
 
@@ -216,6 +218,7 @@ func _new_match() -> void:
 	_busy = false
 	_selected_instance_id = -1
 	_attack_selection = {}
+	_block_selection = {}
 	_log.clear()
 	_log_append("New match: %s vs %s (seed %d)" % [p1, p2, seed])
 	_refresh_ui()
@@ -490,14 +493,22 @@ func _render_actions() -> void:
 		_actions_box.add_child(info)
 		return
 	var actions_to_show: Array = legal
-	var declare_actions := _legal_declare_attack_actions(legal)
+	var declare_actions := CombatUI.legal_declare_attack_actions(legal)
 	if not declare_actions.is_empty():
-		_render_attack_builder(declare_actions)
+		CombatUI.render_attack_builder(self, declare_actions)
 		var without_declares: Array = []
 		for action in legal:
 			if str((action as Dictionary).get("type", "")) != "declare_attackers":
 				without_declares.append(action)
 		actions_to_show = without_declares
+	var block_actions := CombatUI.legal_assign_block_actions(actions_to_show)
+	if not block_actions.is_empty():
+		CombatUI.render_block_builder(self, block_actions)
+		var without_blocks: Array = []
+		for action in actions_to_show:
+			if str((action as Dictionary).get("type", "")) != "assign_blockers":
+				without_blocks.append(action)
+		actions_to_show = without_blocks
 	if _filter_to_selected and _selected_instance_id >= 0:
 		var matching: Array = []
 		for action in actions_to_show:
@@ -610,77 +621,53 @@ func _make_action_button(action: Dictionary, primary: bool) -> Button:
 	return btn
 
 
-func _legal_declare_attack_actions(legal: Array) -> Array:
-	var out: Array = []
-	for action in legal:
-		if str((action as Dictionary).get("type", "")) == "declare_attackers":
-			out.append(action)
-	return out
+func _on_block_toggle(pressed: bool, blocker_id: int) -> void:
+	var key := str(blocker_id)
+	if pressed:
+		if not _block_selection.has(key):
+			var legal: Array = LegalActionsScript.list_legal_actions(_engine)
+			var target := -1
+			for action in legal:
+				var a: Dictionary = action
+				if str(a.get("type", "")) != "assign_blockers":
+					continue
+				var assignments = a.get("payload", {}).get("assignments", [])
+				if assignments is Array and not assignments.is_empty() and (assignments[0] is Dictionary):
+					var e: Dictionary = assignments[0]
+					if int(e.get("blocker_instance_id", -1)) == blocker_id:
+						target = int(e.get("attacker_instance_id", -1))
+						break
+			if target >= 0:
+				_block_selection[key] = target
+	else:
+		_block_selection.erase(key)
+	_render_actions()
 
 
-func _render_attack_builder(declare_actions: Array) -> void:
-	# Build legal (attacker -> [targets]) map from legal actions (source of truth).
-	var targets_by_attacker := {}
-	for action in declare_actions:
-		var a: Dictionary = action
-		var attackers = a.get("payload", {}).get("attackers", [])
-		if not (attackers is Array) or attackers.is_empty():
-			continue
-		var entry = attackers[0]
-		if not (entry is Dictionary):
-			continue
-		var iid := int((entry as Dictionary).get("instance_id", -1))
-		var target := int((entry as Dictionary).get("target_seat", -1))
-		var key := str(iid)
-		if not targets_by_attacker.has(key):
-			targets_by_attacker[key] = []
-		var arr: Array = targets_by_attacker[key]
-		if not arr.has(target):
-			arr.append(target)
+func _on_block_target_selected(index: int, blocker_id: int, opt: OptionButton) -> void:
+	var key := str(blocker_id)
+	if _block_selection.has(key):
+		_block_selection[key] = int(opt.get_item_id(index))
+		_render_actions()
 
-	var hdr := Label.new()
-	hdr.text = "[COMBAT] Declare attackers (select attackers + targets)"
-	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))
-	_actions_box.add_child(hdr)
 
-	for key in targets_by_attacker.keys():
-		var iid := int(str(key))
-		var card: Dictionary = _engine.state.card_instances.get(str(iid), {})
-		var cname := str(card.get("name", "#" + str(iid)))
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 6)
-		_actions_box.add_child(row)
+func _submit_declared_blocks() -> void:
+	if _engine == null or _block_selection.is_empty():
+		return
+	var assignments: Array = []
+	for key in _block_selection.keys():
+		assignments.append({"blocker_instance_id": int(str(key)), "attacker_instance_id": int(_block_selection[key])})
+	var action := {
+		"actor": _human_seat,
+		"type": "assign_blockers",
+		"payload": {"assignments": assignments},
+	}
+	_submit_action(action)
 
-		var cb := CheckBox.new()
-		cb.text = cname
-		cb.button_pressed = _attack_selection.has(key)
-		cb.toggled.connect(_on_attack_toggle.bind(iid))
-		row.add_child(cb)
 
-		var targets: Array = targets_by_attacker[key]
-		var opt := OptionButton.new()
-		for i in range(targets.size()):
-			var tseat := int(targets[i])
-			opt.add_item("Target P%d" % tseat, tseat)
-			var selected_target := int(_attack_selection.get(key, targets[0]))
-			if tseat == selected_target:
-				opt.select(i)
-		opt.item_selected.connect(_on_attack_target_selected.bind(iid, opt))
-		opt.disabled = not _attack_selection.has(key)
-		row.add_child(opt)
-
-	var btn_row := HBoxContainer.new()
-	btn_row.add_theme_constant_override("separation", 6)
-	_actions_box.add_child(btn_row)
-	var declare_btn := Button.new()
-	declare_btn.text = "Declare Attack (%d)" % _attack_selection.size()
-	declare_btn.disabled = _attack_selection.is_empty()
-	declare_btn.pressed.connect(_submit_declared_attackers)
-	btn_row.add_child(declare_btn)
-	var clear_btn := Button.new()
-	clear_btn.text = "Clear"
-	clear_btn.pressed.connect(_clear_attack_selection)
-	btn_row.add_child(clear_btn)
+func _clear_block_selection() -> void:
+	_block_selection = {}
+	_render_actions()
 
 
 func _on_attack_toggle(pressed: bool, instance_id: int) -> void:
@@ -832,6 +819,7 @@ func _submit_action(action: Dictionary) -> void:
 		return
 	_actions_taken += 1
 	_attack_selection = {}
+	_block_selection = {}
 	_log_append("P%d: %s" % [int(a.get("actor", -1)), _action_label(a)])
 	_refresh_ui()
 	_maybe_take_turn()
