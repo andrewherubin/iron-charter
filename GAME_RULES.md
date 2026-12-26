@@ -210,18 +210,21 @@ Doctrines are not cards and never enter a zone.
 
 ## 9. Operations
 
-9.1 **Setting:** during their Development Phase, a player may pay the printed cost of an Operation in their hand and place it face-down in their Operation Zone. The opponent sees a face-down Operation, not its identity. Setting is not playing/resolving the effect.
+Operations are the game's trap/pre-invested reaction mechanic.
 
-9.2 **Triggering (Accepted baseline, P-09):** a set Operation has a machine-readable trigger condition and an effect. It may trigger at defined windows (for example, "when you are attacked", "at the start of your turn", "when an opponent deploys a unit"). When its condition occurs after it was set, it is queued. Its controller chooses whether to resolve it if the text says "may"; otherwise it resolves automatically.
+9.1 **Setting (trap placement):** during their Development Phase, a player may pay an Operation's printed resource cost and set that Operation from hand face-down (upside down) into their Operation Zone. The Operation is not revealed, not played onto the battlefield, and its effect does not resolve when set. Opponents can see that a face-down Operation exists, but not its identity.
 
-9.3 **Resolution:** resolving an Operation applies its effect, then places it in its owner's discard pile. A set Operation that is removed from the Operation Zone without resolving is placed in the discard pile unless the effect says otherwise. It does not enter the battlefield.
+9.2 **Automatic trigger (Designer clarification, 2026-12-26):** each set Operation has a machine-readable trigger condition and an effect. The game checks trigger conditions automatically at defined windows (for example, "when you are attacked", "at the start of your turn", "when an opponent deploys a unit"). When the condition is met after the Operation was set, the Operation triggers automatically. The controller does not manually activate it and does not need to intervene for it to trigger.
 
-9.4 If several Operations/abilities trigger at once, trigger order follows §5.6. A player may not look at another player's face-down Operation.
+9.3 **Automatic resolution:** when triggered, the Operation reveals and resolves its effect automatically, then is placed in its owner's discard pile. If a triggered Operation cannot legally resolve (for example, no legal targets when targets are required), it does not resolve as an effect; the trigger attempt is consumed and the card is moved to discard per engine rules (implementation must make this explicit). A set Operation removed from the Operation Zone without resolving is placed in the discard pile unless an effect says otherwise.
+
+9.4 If several Operations/abilities trigger at once, trigger order follows 5.6. A player may not look at another player's face-down Operation.
 
 9.5 Operations are optional card design space and must not be required for basic interaction. A deck with no Operations must remain fully playable.
 
----
+> **Designer clarification (2026-12-26):** Operations are traps: set face-down by paying cost, trigger automatically from their condition, and resolve automatically without player intervention. This supersedes the earlier P-09 "may/optional resolve" wording; implementation and tests must be updated to match.
 
+---
 ## 10. Effects, costs, and targets
 
 10.1 **Playing cards:**
