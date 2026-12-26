@@ -107,3 +107,71 @@ func test_leader_destruction_moves_to_leader_zone_and_adds_tax() -> void:
 
 	engine._destroy_or_sacrifice_leader(0, leader_id, events, "destroyed")
 	assert_eq(int(p1["leader"]["tax_generic"]), 4)
+
+
+func test_deployed_leader_is_a_unit_for_attacking() -> void:
+	# Rule 7.4: a deployed Leader is a unit for all purposes and can attack.
+	var engine = GameEngineScript.create_match(_config())
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	# START -> DRAW -> DEV
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var leader_id = int(p1["leader"]["instance_id"])
+	var dep = engine.submit_action({"action_id": 4, "actor": 0, "type": "deploy_leader", "payload": {"payment": {}}})
+	assert_true(dep.get("ok", false), "leader deploy should succeed: %s" % str(dep))
+	var leader: Dictionary = engine.state.card_instances[str(leader_id)]
+	# Give the deployed Leader unit stats and clear summoning sickness (later turn).
+	leader["power"] = 2
+	leader["toughness"] = 2
+	leader["summoning_sick"] = false
+	leader["ready"] = true
+	# DEV -> COMBAT
+	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": 6,
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": leader_id, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(atk.get("ok", false), "Leader should be able to attack as a unit: %s" % str(atk))
+	assert_true(bool(leader.get("committed", false)), "attacking Leader should commit")
+	assert_false(bool(leader.get("ready", true)), "attacking Leader should not be ready")
+	assert_true(
+		engine.submit_action({"action_id": 7, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 8, "actor": 0, "type": "resolve_combat", "payload": {}}).get("ok", false)
+	)
+	assert_eq(int(engine.state.get_player(1)["life"]), 28, "unblocked Leader should deal its power as damage")
+	assert_true(engine.state.get_player(0)["zones"]["battlefield"].has(leader_id), "Leader should stay deployed")
+
+
+func test_destroying_deployed_leader_does_not_eliminate_or_damage_controller() -> void:
+	# Rule 7.4: destroying a Leader does not eliminate its controller or cause life loss.
+	var engine = GameEngineScript.create_match(_config())
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var leader_id = int(p1["leader"]["instance_id"])
+	var life_before = int(p1["life"])
+	var dep = engine.submit_action({"action_id": 4, "actor": 0, "type": "deploy_leader", "payload": {"payment": {}}})
+	assert_true(dep.get("ok", false), "leader deploy should succeed: %s" % str(dep))
+	var events: Array = []
+	engine._destroy_or_sacrifice_leader(0, leader_id, events, "destroyed")
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["life"]), life_before, "destroying Leader must not cause life loss")
+	assert_eq(int(p1["status"]), 0, "controller must remain ALIVE")  # ALIVE
+	assert_true(p1["zones"]["leader_zone"].has(leader_id), "Leader should return to Leader Zone")
+	assert_eq(int(p1["leader"]["tax_generic"]), 2, "Leader redeployment tax should increase by 2")
