@@ -295,3 +295,51 @@ func test_end_phase_clears_damage() -> void:
 	assert_eq(engine.state.phase, GameStateScript.Phase.END)
 	var card = engine.state.card_instances["700"]
 	assert_eq(int(card.get("damage", -1)), 0)
+
+
+func test_unblocked_attack_can_eliminate_and_win() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	p1["zones"]["battlefield"] = [800]
+	engine.state.card_instances["800"] = {
+		"instance_id": 800,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	engine.state.get_player(1)["life"] = 1
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var dec = {
+		"action_id": 5,
+		"actor": 0,
+		"type": "declare_attackers",
+		"payload": {"attackers": [{"instance_id": 800, "target_seat": 1}]},
+	}
+	assert_true(engine.submit_action(dec).get("ok", false))
+	assert_true(
+		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+	)
+	var res = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
+	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
+	var p2 = engine.state.get_player(1)
+	assert_eq(int(p2["status"]), 1)
+	assert_true(engine.state.game_over)
+	assert_eq(engine.state.winner_seat, 0)
