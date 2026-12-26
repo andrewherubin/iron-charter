@@ -212,3 +212,51 @@ func test_declare_attackers_rejects_foreign_controller_and_bad_target_seat() -> 
 	assert_false(
 		bool(engine.state.card_instances["951"].get("committed", false)), "valid attacker must not be committed"
 	)
+
+
+func test_declare_attackers_rejects_eliminated_target() -> void:
+	# Rule 6.1: each attacker targets one living opponent.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	# 951 is a valid ready attacker; P2 is eliminated.
+	p1["zones"]["battlefield"] = [951]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "ok",
+		"name": "Ok",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.get_player(1)["status"] = 1  # ELIMINATED
+	# Advance to COMBAT.
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	# Targeting the eliminated seat is rejected.
+	var r = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(r.get("ok", true), "eliminated target must be rejected: %s" % str(r))
+	assert_eq(str(r.get("error", "")), "INVALID_TARGET", "expected INVALID_TARGET: %s" % str(r))
+	# The attacker must not be committed by a rejected declaration.
+	assert_false(bool(engine.state.card_instances["951"].get("committed", false)), "attacker must not be committed")
