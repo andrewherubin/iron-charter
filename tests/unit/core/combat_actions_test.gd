@@ -744,3 +744,59 @@ func test_committed_unit_cannot_attack() -> void:
 		)
 	)
 	assert_false(atk.get("ok", true), "committed unit must not attack")
+
+
+func test_illegal_attack_declaration_does_not_mutate_state() -> void:
+	# Rule 5.5: illegal action must be rejected without partial state mutation.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	p1["zones"]["battlefield"] = [960]
+	engine.state.card_instances["960"] = {
+		"instance_id": 960,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+
+	# Move to COMBAT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+
+	var before = engine.state.to_canonical_dict().duplicate(true)
+	var hash_before = engine.state.state_hash()
+	var next_before = int(engine.state.next_action_id)
+
+	var bad = (
+		engine
+		. submit_action(
+			{
+				"action_id": next_before,
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 999999, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(bad.get("ok", true), "invalid attacker should be rejected")
+	assert_eq(engine.state.to_canonical_dict(), before, "state must not mutate on illegal action")
+	assert_eq(engine.state.state_hash(), hash_before, "hash must not change on illegal action")
+	assert_eq(int(engine.state.next_action_id), next_before, "action id must not advance on illegal action")
+	assert_false(bool(engine.state.card_instances["960"].get("committed", true)))
+	assert_true(bool(engine.state.card_instances["960"].get("ready", false)))
