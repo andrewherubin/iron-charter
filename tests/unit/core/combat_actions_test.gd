@@ -397,3 +397,93 @@ func test_removed_attacker_does_not_deal_damage_but_was_committed() -> void:
 	assert_eq(int(engine.state.get_player(1)["life"]), target_life_before)
 	# Commitment happened at declaration (rule 6.2): still marked committed.
 	assert_true(bool(attacker.get("committed", false)))
+
+
+func test_multi_blocker_lethal_assignment_destroys_all_involved() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [910]
+	p2["zones"]["battlefield"] = [920, 921]
+	engine.state.card_instances["910"] = {
+		"instance_id": 910,
+		"card_id": "a",
+		"name": "Big Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 4,
+		"toughness": 4,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	for bid in [920, 921]:
+		engine.state.card_instances[str(bid)] = {
+			"instance_id": bid,
+			"card_id": "b%s" % str(bid),
+			"name": "Blocker%s" % str(bid),
+			"kind": "unit",
+			"factions": ["military"],
+			"cost": {"generic": 0, "pips": {}},
+			"power": 2,
+			"toughness": 2,
+			"owner_seat": 1,
+			"controller_seat": 1,
+			"zone": "battlefield",
+			"face_up": true,
+			"ready": true,
+			"committed": false,
+			"summoning_sick": false,
+			"damage": 0,
+			"processed_faction": "",
+			"effects": [],
+			"trigger": "",
+			"may": false,
+		}
+	# To COMBAT
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var dec = {
+		"action_id": 5,
+		"actor": 0,
+		"type": "declare_attackers",
+		"payload": {"attackers": [{"instance_id": 910, "target_seat": 1}]}
+	}
+	assert_true(engine.submit_action(dec).get("ok", false))
+	# Both blockers block attacker 910 (P2 is actor for block action in this engine? check)
+	var blk = {
+		"action_id": 6,
+		"actor": 0,
+		"type": "assign_blockers",
+		"payload":
+		{
+			"assignments":
+			[
+				{"blocker_instance_id": 920, "attacker_instance_id": 910},
+				{"blocker_instance_id": 921, "attacker_instance_id": 910}
+			]
+		},
+	}
+	var blk_res = engine.submit_action(blk)
+	if not blk_res.get("ok", false):
+		# Try actor 1 (defender assigns blockers)
+		blk["actor"] = 1
+		blk_res = engine.submit_action(blk)
+	assert_true(blk_res.get("ok", false), "block should work: %s" % str(blk_res))
+	var res = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
+	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
+	# All should be destroyed (attacker took 4, each blocker took 2 lethal).
+	assert_false(p1["zones"]["battlefield"].has(910))
+	assert_false(p2["zones"]["battlefield"].has(920))
+	assert_false(p2["zones"]["battlefield"].has(921))
