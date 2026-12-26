@@ -290,13 +290,18 @@ static func _resolve_blocked(
 	# If multiple blockers and no valid order, use deterministic id order.
 	if order.is_empty():
 		order = blocker_ids.duplicate()
-	var remaining := attacker_power
+	var valid_order: Array = []
 	for bid in order:
 		if not blocker_ids.has(int(bid)):
 			continue
-		var blocker: Dictionary = engine.state.card_instances.get(str(int(bid)), {})
-		if blocker.is_empty():
+		var b: Dictionary = engine.state.card_instances.get(str(int(bid)), {})
+		if b.is_empty() or str(b.get("zone", "")) != "battlefield":
 			continue
+		valid_order.append(int(bid))
+	var remaining := attacker_power
+	for i in range(valid_order.size()):
+		var bid := int(valid_order[i])
+		var blocker: Dictionary = engine.state.card_instances.get(str(bid), {})
 		var toughness := int(blocker.get("toughness", 0))
 		var already := int(blocker.get("damage", 0))
 		var lethal: int = maxi(0, toughness - already)
@@ -307,8 +312,8 @@ static func _resolve_blocked(
 			assign = lethal
 		else:
 			assign = remaining
-		# if last blocker in order, dump remaining
-		if int(bid) == int(order[order.size() - 1]):
+		# if last valid blocker in order, dump remaining
+		if i == valid_order.size() - 1:
 			assign = remaining
 		if assign > 0:
 			blocker["damage"] = int(blocker.get("damage", 0)) + assign
