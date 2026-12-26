@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
 func _config() -> Dictionary:
@@ -524,3 +525,120 @@ func test_assign_blockers_cannot_block_attacker_targeting_another_seat() -> void
 	assert_true(bool(engine.state.card_instances["952"].get("ready", false)), "blocker must stay ready")
 	assert_false(bool(engine.state.card_instances["952"].get("committed", false)), "blocker must not be committed")
 	assert_eq(str(engine.state.pending_decision.get("step", "")), "blocks", "combat must remain in blocks step")
+
+
+func test_infrastructure_cannot_attack_or_block() -> void:
+	# Rules 6.1/6.3: only units and deployed Leaders may attack or block.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [960, 961]
+	p2["zones"]["battlefield"] = [962, 963]
+	var unit := {
+		"instance_id": 960,
+		"card_id": "u",
+		"name": "Unit",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"base_power": 1,
+		"base_toughness": 1,
+		"abilities": [],
+		"abilities_used": {},
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	var infra := unit.duplicate(true)
+	infra["instance_id"] = 961
+	infra["card_id"] = "infra"
+	infra["name"] = "Infra"
+	infra["kind"] = "infrastructure"
+	infra["power"] = 0
+	infra["toughness"] = 0
+	infra["base_power"] = 0
+	infra["base_toughness"] = 0
+	engine.state.card_instances["960"] = unit
+	engine.state.card_instances["961"] = infra
+	var p2_unit := unit.duplicate(true)
+	p2_unit["instance_id"] = 962
+	p2_unit["owner_seat"] = 1
+	p2_unit["controller_seat"] = 1
+	p2_unit["zone"] = "battlefield"
+	p2_unit["ready"] = true
+	p2_unit["committed"] = false
+	var p2_infra := p2_unit.duplicate(true)
+	p2_infra["instance_id"] = 963
+	p2_infra["kind"] = "infrastructure"
+	p2_infra["power"] = 0
+	p2_infra["toughness"] = 0
+	p2_infra["base_power"] = 0
+	p2_infra["base_toughness"] = 0
+	engine.state.card_instances["962"] = p2_unit
+	engine.state.card_instances["963"] = p2_infra
+	# Advance P1 to COMBAT.
+	for _i in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	for action in legal:
+		if str(action.get("type", "")) != "declare_attackers":
+			continue
+		for attacker in action.get("payload", {}).get("attackers", []):
+			assert_ne(int(attacker.get("instance_id", -1)), 961, "infrastructure must not be offered as attacker")
+	var infra_attack = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 961, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(infra_attack.get("ok", true), "infrastructure attack must be rejected")
+	assert_eq(str(infra_attack.get("error", "")), "INVALID_ATTACKER")
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 960, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(atk.get("ok", false), "unit attack should succeed: %s" % str(atk))
+	var infra_block = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 963, "attacker_instance_id": 960}]},
+			}
+		)
+	)
+	assert_false(infra_block.get("ok", true), "infrastructure block must be rejected")
+	assert_eq(str(infra_block.get("error", "")), "INVALID_BLOCKER")
