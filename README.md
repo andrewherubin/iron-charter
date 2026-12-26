@@ -35,6 +35,21 @@ python tools/ci.py
 
 `python tools/ci.py` is the one-command quality gate: content and schema-fixture validation, Python validator tests, GDScript formatting and lint, headless Godot import, the headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
 
+## Play the first version (headless)
+
+The current first playable version is headless (no GUI yet). It uses the deterministic rules engine, validated Gen-01 content, and starter decks.
+
+```powershell
+# AI vs AI full match (random-legal, no-concede heuristic)
+$env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
+& $env:GODOT_BIN --headless --path . --script res://tools/run_match.gd -- --seed 1 --p1 industry --p2 military --max_actions 5000
+
+# Human vs AI (interactive terminal; pick a legal action index)
+& $env:GODOT_BIN --headless --path . --script res://tools/play_vs_ai.gd -- --seed 1 --p1 industry --p2 military --human_seat 0
+```
+
+Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`).
+
 ## What the game is
 
 Players lead institutions — **Industry, Military, Commerce, Government, and Underworld** — in a world of arcane machinery, ancient magic, and ruthless politics. A deck is an organization, not a collection of creatures. Players choose a **Leader** and a **Doctrine**, build a mono-faction or ordered two-faction coalition, and compete for the capital through resource development, tactical combat, infrastructure, and pre-invested Operations.
