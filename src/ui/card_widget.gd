@@ -4,18 +4,21 @@ extends Control
 
 signal clicked(instance_id: int)
 signal hover_changed(instance_id: int, hovered: bool)
+signal dropped_on(instance_id: int, payload: Dictionary)
 
 enum Mode {
 	BATTLEFIELD,
 	HAND,
 	ZOOM,
 	MINI,
+	COMMAND,
 }
 
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCardPresentation = preload("res://src/ui/card_presentation.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
+const UiDragDropScript = preload("res://src/ui/drag_drop.gd")
 const ICON_PATH := "res://assets/icon.png"
 
 var instance_id: int = -1
@@ -27,9 +30,16 @@ var face_hidden: bool = false
 var clickable: bool = true
 var selected: bool = false
 var playable: bool = false
+var drop_enabled: bool = false
+var drop_validator: Callable = Callable()
+var drag_payload: Dictionary = {}
 var badge_context: Dictionary = {}
 var _hovered: bool = false
 var _icon: Texture2D = null
+var _pressing: bool = false
+var _press_position: Vector2 = Vector2.ZERO
+var _dragging: bool = false
+var _drop_hover_state: String = ""
 
 
 func _init() -> void:
@@ -57,33 +67,140 @@ func configure(
 	clickable = bool(options.get("clickable", true))
 	selected = bool(options.get("selected", false))
 	playable = bool(options.get("playable", false))
+	drop_enabled = bool(options.get("drop_enabled", false))
+	var raw_validator = options.get("drop_validator", Callable())
+	drop_validator = raw_validator if raw_validator is Callable else Callable()
+	var raw_drag = options.get("drag_payload", {})
+	drag_payload = raw_drag if raw_drag is Dictionary else {}
 	var raw_context = options.get("badge_context", {})
 	badge_context = raw_context if raw_context is Dictionary else {}
+	_pressing = false
+	_dragging = false
+	_drop_hover_state = ""
 	match mode:
 		Mode.HAND:
-			custom_minimum_size = Vector2(122, 176)
+			custom_minimum_size = Vector2(78, 92)
 		Mode.ZOOM:
-			custom_minimum_size = Vector2(252, 352)
+			custom_minimum_size = Vector2(300, 420)
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			clickable = false
 		Mode.MINI:
-			custom_minimum_size = Vector2(68, 96)
+			custom_minimum_size = Vector2(34, 46)
+		Mode.COMMAND:
+			custom_minimum_size = Vector2(66, 78)
+		Mode.BATTLEFIELD:
+			custom_minimum_size = Vector2(68, 82)
 		_:
-			custom_minimum_size = Vector2(108, 146)
-			if not clickable:
-				mouse_default_cursor_shape = Control.CURSOR_ARROW
+			custom_minimum_size = Vector2(74, 98)
+	if clickable:
+		mouse_default_cursor_shape = (
+			Control.CURSOR_DRAG if not drag_payload.is_empty() else Control.CURSOR_POINTING_HAND
+		)
+	elif mode != Mode.ZOOM:
+		mouse_default_cursor_shape = Control.CURSOR_ARROW
 	queue_redraw()
 
 
 func _gui_input(event: InputEvent) -> void:
-	if not clickable or mode == Mode.ZOOM:
+	if mode == Mode.ZOOM or face_hidden or face_down:
+		return
+	if not clickable and not drop_enabled:
 		return
 	if event is InputEventMouseButton:
 		var mouse_event: InputEventMouseButton = event
-		if mouse_event.button_index == MOUSE_BUTTON_LEFT and mouse_event.pressed:
+		if mouse_event.button_index != MOUSE_BUTTON_LEFT:
+			return
+		if mouse_event.pressed:
+			if clickable:
+				_pressing = true
+				_dragging = false
+				_press_position = mouse_event.position
+		elif _pressing and not _dragging:
+			_pressing = false
+			if clickable:
+				accept_event()
+				clicked.emit(instance_id)
+			_dragging = false
+		elif _dragging:
+			_pressing = false
+			_dragging = false
+	elif event is InputEventMouseMotion and _pressing and not _dragging and clickable:
+		var motion_event: InputEventMouseMotion = event
+		if motion_event.position.distance_to(_press_position) >= 6.0 and not drag_payload.is_empty():
+			_dragging = true
+			_pressing = false
+			var preview := _build_drag_preview()
+			if preview != null:
+				force_drag(drag_payload.duplicate(true), preview)
 			accept_event()
-			clicked.emit(instance_id)
+
+
+func _get_drag_data(_at_position: Vector2) -> Variant:
+	if drag_payload.is_empty() or not clickable or mode == Mode.ZOOM or face_hidden or face_down:
+		return null
+	var preview := _build_drag_preview()
+	if preview != null:
+		set_drag_preview(preview)
+	return drag_payload.duplicate(true)
+
+
+func _build_drag_preview() -> Control:
+	var wrapper := Control.new()
+	wrapper.custom_minimum_size = Vector2(92, 124)
+	wrapper.size = Vector2(92, 124)
+	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	wrapper.modulate = Color(1, 1, 1, 0.92)
+	var preview_widget = get_script().new()
+	preview_widget.configure(
+		card,
+		card_def,
+		instance_id,
+		Mode.BATTLEFIELD,
+		{"clickable": false, "playable": playable, "selected": selected, "badge_context": badge_context}
+	)
+	preview_widget.size = Vector2(92, 124)
+	preview_widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	preview_widget.position = Vector2.ZERO
+	wrapper.add_child(preview_widget)
+	return wrapper
+
+
+func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+	if not drop_enabled or not UiDragDropScript.is_drag_payload(data):
+		_set_drop_hover("")
+		return false
+	var valid := true
+	if drop_validator.is_valid():
+		valid = bool(drop_validator.call(instance_id, data))
+	_set_drop_hover("valid" if valid else "invalid")
+	return true
+
+
+func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if not drop_enabled or not UiDragDropScript.is_drag_payload(data):
+		return
+	_set_drop_hover("")
+	dropped_on.emit(instance_id, data as Dictionary)
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END:
+		_pressing = false
+		_dragging = false
+		_set_drop_hover("")
+	elif what == NOTIFICATION_DRAG_BEGIN:
+		_pressing = false
+		_dragging = true
+	elif what == NOTIFICATION_MOUSE_EXIT:
+		_set_drop_hover("")
+
+
+func _set_drop_hover(state: String) -> void:
+	if _drop_hover_state == state:
+		return
+	_drop_hover_state = state
+	queue_redraw()
 
 
 func _on_mouse_entered() -> void:
@@ -114,6 +231,8 @@ func _draw() -> void:
 		_draw_back(font, rect)
 		if selected:
 			_draw_outline(rect, UiTheme.GOLD, 2.2)
+		if _drop_hover_state != "":
+			_draw_drop_outline(rect)
 		return
 	_draw_shadow(rect)
 	_draw_face(font, rect)
@@ -121,31 +240,40 @@ func _draw() -> void:
 		_draw_playable_glow(rect)
 	if selected:
 		_draw_outline(rect, UiTheme.GOLD, maxf(2.0, 2.2 * _scale(rect)))
+	if _drop_hover_state != "":
+		_draw_drop_outline(rect)
+
+
+func _draw_drop_outline(rect: Rect2) -> void:
+	var drop_color := UiTheme.GREEN if _drop_hover_state == "valid" else UiTheme.RED
+	var drop_style := UiTheme.panel_style(Color(drop_color.r, drop_color.g, drop_color.b, 0.1), drop_color, 9, 2, 0)
+	drop_style.anti_aliasing = true
+	draw_style_box(drop_style, rect.grow(4.0))
 
 
 func _card_rect() -> Rect2:
 	match mode:
 		Mode.HAND:
-			var card_w := 110.0
-			var card_h := 154.0
-			var lift := 6.0 if playable else 0.0
+			var card_w := 70.0
+			var card_h := 82.0
+			var lift := 3.0 if playable else 0.0
 			if _hovered:
-				lift += 6.0
-				card_w += 6.0
-				card_h += 4.0
-			var bottom := size.y - 4.0
+				lift += 3.0
+				card_w += 4.0
+				card_h += 2.0
+			var bottom := size.y - 2.0
 			return Rect2((size.x - card_w) * 0.5, bottom - card_h - lift, card_w, card_h)
 		Mode.ZOOM:
 			return Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0)
 		Mode.MINI:
-			return Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0)
+			return Rect2(2.0, 2.0, size.x - 4.0, size.y - 4.0)
 		_:
-			var board_w := 102.0
-			var board_h := 138.0
+			var board_w := minf(94.0, size.x - 4.0)
+			var board_h := minf(128.0, size.y - 4.0)
 			if _hovered and clickable:
-				board_w += 4.0
-				board_h += 5.0
-			var bottom_board := size.y - 2.0
+				board_w = minf(board_w + 4.0, size.x - 2.0)
+				board_h = minf(board_h + 5.0, size.y - 2.0)
+			var bottom_board := size.y - 1.0
 			return Rect2((size.x - board_w) * 0.5, bottom_board - board_h, board_w, board_h)
 
 
@@ -233,11 +361,13 @@ func _draw_face(font: Font, rect: Rect2) -> void:
 	if unit_like:
 		bottom_reserved = h * 0.095 + gap * 0.5
 	var rules_rect := Rect2(x, cursor_y, w, maxf(6.0, y + h - bottom_reserved - cursor_y))
-	_draw_rules(font, rules_rect, scale)
+	if scale >= 0.7:
+		_draw_rules(font, rules_rect, scale)
 	var pt_width := 0.0
 	if unit_like:
 		pt_width = _draw_pt_badge(font, inner, pad, scale)
-	_draw_status_badges(font, inner, pad, scale, pt_width if unit_like else 0.0)
+	if mode != Mode.COMMAND:
+		_draw_status_badges(font, inner, pad, scale, pt_width if unit_like else 0.0)
 
 
 func _draw_cost_cluster(font: Font, art_rect: Rect2, cost: Dictionary, scale: float, show_badge: bool) -> void:

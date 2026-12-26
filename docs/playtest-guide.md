@@ -6,7 +6,7 @@ Status: **M3 playable alpha — ready for Core Loop Review (designer playtest).*
 
 - Deterministic headless rules engine with generic static/triggered/activated abilities, Doctrine persistent effects, APNAP trigger queue, automatic Operations, multi-defender blocking, simultaneous combat damage, Leaders (+2 generic redeployment tax), and victory/elimination.
 - Seeded Gen-1 alpha content: **75 cards** (15 per faction), **10 Leaders** (2 per faction), **15 Doctrines** (3 per faction), and **5 legal 40-card mono starter decks**.
-- Arena-style rules-free Godot GUI: dark-industrial theme, full-screen match setup, drawn card faces with cost/stat/status/ability presentation, opponent/player battlefield rows, hand, phase bar, contextual action panel with full legal-action fallback, combat builders, game-over overlay, and in-game version / Check for Updates / Update Game controls.
+- Arena-style rules-free Godot GUI: dark-industrial theme, full-screen match setup, custom-drawn card faces with cost/stat/status presentation, hover expansion showing full card text, two-column section layout per side (Leader/Doctrine, Resources/Operations, Units/Infrastructure, Zones) with no persistent sidebar, drag-and-drop plus click-to-act popup menus, center-bar prompt button, game-over overlay, and in-game version / Check for Updates / Update Game controls.
 - Balance simulation + scenario suite (`tools/balance_report.py`, `tools/scenario_probe.gd`) and release balance requirements gate (`tools/balance_gate.py`, `balance-gate` workflow).
 - Deterministic `HeuristicBot` + `RandomBot` over `PlayerView`/legal actions only.
 - Seeded simulation bridge: `python tools/sim.py` / `tools/run_sim.gd` with invariant checks each action.
@@ -25,8 +25,14 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 `install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured and creates a desktop shortcut. Python is not needed to play; `update.cmd` just pulls the latest code with git and refreshes Godot if missing. Python 3.13+ is optional and only used for developer tooling (`tools/ci.py`, `tools/sim.py`). In the GUI, the top-bar **Check for Updates** button compares your local commit with origin, and **Update Game** launches `update.cmd` / `update.ps1` in a new console window; restart the game when it finishes.
 
 1. On the full-screen setup panel, pick You/AI factions, Leaders, and Doctrines (rules text previews update with each choice), set a seed, and click **Start Match**. **Match Setup** in the top bar reopens it during a match.
-2. Click playable hand cards to play them directly when there is one clear action, or click any card / Leader / Doctrine / Operation to select it and see its rules, targets, and contextual actions in the right-hand action panel. Use **End Turn / Next Phase** for the primary phase action; expand **All Legal Actions** if you ever need the full technical action list.
-3. Hover cards for a zoomed preview. In Combat, use the styled declare-attackers / assign-blockers builders (multi-attacker supported), then choose Skip Blocks or Resolve Combat; pending triggered abilities/Operations show clear target prompts.
+2. Each side is split into dedicated sections: **Leader** and **Doctrine** (stacked left), **Resources** (drop a hand card here to process it; drop on a specific resource chip for colored processing) and **Operations** (drop an Operation to set it), **Units** and **Infrastructure** (drop cards here to deploy/build), and **Zones** (deck/discard/hand/process counts). The hand is a compact strip at the bottom.
+3. **Drag and drop** or **click**:
+   - Drag a hand card onto a valid section, target card, player bar, or the **DROP TO PLAY** zone; invalid drops show a message in the center bar/log.
+   - Click any card or Doctrine to open an action popup listing every legal play, process color, activated ability, leader deployment, attack/block, or target choice for that source; pick an action from the popup.
+   - Hover any card to expand it near the cursor with the full card text; the compact cards on the board omit long rules text until hovered.
+   - Use the center-bar primary button for **End Turn / End Phase**, **Skip Blocks**, **Resolve Combat**, etc. Pending triggered Operation/ability choices open a required decision popup.
+   - Combat: drag a ready unit onto the opponent to stage attackers (repeat for multiple attackers), then click **Declare Attack**; when defending, drag a unit onto an attacking enemy to stage blocks and click **Assign Blocks** (or **Clear** / **Skip Blocks**). Clicking a unit also offers single-attacker/blocker actions in its popup.
+   - Top-bar **Actions** opens the full fallback list of every legal action; **Log** opens the match log. Neither is a persistent sidebar.
 4. The CPU plays through the same validated action protocol using the heuristic bot with a short pacing delay. Top-bar **Check for Updates** compares with origin; **Update Game** launches `update.cmd` in a new window (restart after it finishes).
 
 ### Headless human vs CPU
