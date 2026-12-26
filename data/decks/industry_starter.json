@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "Forge Starter",
+  "generation": "gen-01",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_leader_1",
+  "doctrine": "ind_doctrine_1",
+  "cards": [
+    {
+      "card": "ind_card_01",
+      "count": 3
+    },
+    {
+      "card": "ind_card_02",
+      "count": 3
+    },
+    {
+      "card": "ind_card_03",
+      "count": 3
+    },
+    {
+      "card": "ind_card_04",
+      "count": 3
+    },
+    {
+      "card": "ind_card_05",
+      "count": 3
+    },
+    {
+      "card": "ind_card_06",
+      "count": 3
+    },
+    {
+      "card": "ind_card_07",
+      "count": 3
+    },
+    {
+      "card": "ind_card_08",
+      "count": 3
+    },
+    {
+      "card": "ind_card_09",
+      "count": 3
+    },
+    {
+      "card": "ind_card_10",
+      "count": 3
+    },
+    {
+      "card": "ind_card_11",
+      "count": 3
+    },
+    {
+      "card": "ind_card_12",
+      "count": 3
+    },
+    {
+      "card": "ind_card_13",
+      "count": 3
+    },
+    {
+      "card": "ind_card_14",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "starter",
+    "industry",
+    "gen01"
+  ]
+}

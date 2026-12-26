@@ -1,1 +1,267 @@
-[]
+[
+  {
+    "schema_version": 1,
+    "id": "ind_doctrine_1",
+    "name": "Forge Charter",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Development: pay 1 Industry to draw a card (once per turn).",
+    "flavor_text": "A mark of the charter.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Industry capacity.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "industry",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Directive Draw",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_doctrine_1",
+    "name": "Command Charter",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Development: pay 1 Military to draw a card (once per turn).",
+    "flavor_text": "A mark of the charter.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Military capacity.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "military",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Directive Draw",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "com_doctrine_1",
+    "name": "Exchange Charter",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Development: pay 1 Commerce to draw a card (once per turn).",
+    "flavor_text": "A mark of the charter.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Commerce capacity.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "commerce",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Directive Draw",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_doctrine_1",
+    "name": "Civic Charter",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Development: pay 1 Government to draw a card (once per turn).",
+    "flavor_text": "A mark of the charter.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Government capacity.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "government",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Directive Draw",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "und_doctrine_1",
+    "name": "Shadow Charter",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Development: pay 1 Underworld to draw a card (once per turn).",
+    "flavor_text": "A mark of the charter.",
+    "persistent_effect": {
+      "description": "Gain 1 additional Underworld capacity.",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "underworld",
+          "amount": 1,
+          "duration": "permanent"
+        }
+      ]
+    },
+    "activated_ability": {
+      "kind": "activated",
+      "name": "Directive Draw",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1,
+          "target": {
+            "scope": "self",
+            "min": 0,
+            "max": 0,
+            "optional": false,
+            "restrictions": []
+          }
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "doctrine",
+      "underworld",
+      "gen01"
+    ]
+  }
+]

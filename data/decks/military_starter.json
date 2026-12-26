@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "Command Starter",
+  "generation": "gen-01",
+  "primary_faction": "military",
+  "secondary_faction": null,
+  "leader": "mil_leader_1",
+  "doctrine": "mil_doctrine_1",
+  "cards": [
+    {
+      "card": "mil_card_01",
+      "count": 3
+    },
+    {
+      "card": "mil_card_02",
+      "count": 3
+    },
+    {
+      "card": "mil_card_03",
+      "count": 3
+    },
+    {
+      "card": "mil_card_04",
+      "count": 3
+    },
+    {
+      "card": "mil_card_05",
+      "count": 3
+    },
+    {
+      "card": "mil_card_06",
+      "count": 3
+    },
+    {
+      "card": "mil_card_07",
+      "count": 3
+    },
+    {
+      "card": "mil_card_08",
+      "count": 3
+    },
+    {
+      "card": "mil_card_09",
+      "count": 3
+    },
+    {
+      "card": "mil_card_10",
+      "count": 3
+    },
+    {
+      "card": "mil_card_11",
+      "count": 3
+    },
+    {
+      "card": "mil_card_12",
+      "count": 3
+    },
+    {
+      "card": "mil_card_13",
+      "count": 3
+    },
+    {
+      "card": "mil_card_14",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "starter",
+    "military",
+    "gen01"
+  ]
+}

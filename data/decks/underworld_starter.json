@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "name": "Shadow Starter",
+  "generation": "gen-01",
+  "primary_faction": "underworld",
+  "secondary_faction": null,
+  "leader": "und_leader_1",
+  "doctrine": "und_doctrine_1",
+  "cards": [
+    {
+      "card": "und_card_01",
+      "count": 3
+    },
+    {
+      "card": "und_card_02",
+      "count": 3
+    },
+    {
+      "card": "und_card_03",
+      "count": 3
+    },
+    {
+      "card": "und_card_04",
+      "count": 3
+    },
+    {
+      "card": "und_card_05",
+      "count": 3
+    },
+    {
+      "card": "und_card_06",
+      "count": 3
+    },
+    {
+      "card": "und_card_07",
+      "count": 3
+    },
+    {
+      "card": "und_card_08",
+      "count": 3
+    },
+    {
+      "card": "und_card_09",
+      "count": 3
+    },
+    {
+      "card": "und_card_10",
+      "count": 3
+    },
+    {
+      "card": "und_card_11",
+      "count": 3
+    },
+    {
+      "card": "und_card_12",
+      "count": 3
+    },
+    {
+      "card": "und_card_13",
+      "count": 3
+    },
+    {
+      "card": "und_card_14",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "starter",
+    "underworld",
+    "gen01"
+  ]
+}
