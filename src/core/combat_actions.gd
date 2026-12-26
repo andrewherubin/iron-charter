@@ -40,6 +40,9 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 				if str(card.get("zone", "")) != "battlefield":
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
+				if str(card.get("kind", "")) not in ["unit", "leader"]:
+					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
+					break
 				if not bool(card.get("ready", false)) or bool(card.get("committed", false)):
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
@@ -153,6 +156,9 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
 			if str(blocker.get("zone", "")) != "battlefield":
+				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
+				break
+			if str(blocker.get("kind", "")) not in ["unit", "leader"]:
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
 			if not bool(blocker.get("ready", false)) or bool(blocker.get("committed", false)):
