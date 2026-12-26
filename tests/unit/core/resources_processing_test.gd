@@ -401,3 +401,37 @@ func test_processing_capacity_has_no_default_max() -> void:
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 3, "capacity should keep increasing (no default max)")
 	assert_eq(int(p1["zones"]["processing_zone"].size()), 2)
+
+
+func test_processing_is_not_playing_card() -> void:
+	# Rule 3.4: processing is not destroyed/sacrificed/playable; no battlefield entry.
+	var config = _config()
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+
+	var p1 = engine.state.get_player(0)
+	var hand_id = int(p1["zones"]["hand"][0])
+	var before_battlefield = p1["zones"]["battlefield"].duplicate()
+	var res = engine.submit_action(
+		{"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": hand_id}}
+	)
+	assert_true(res.get("ok", false), "process should work: %s" % str(res))
+
+	p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["processing_zone"].has(hand_id))
+	assert_false(p1["zones"]["hand"].has(hand_id))
+	assert_false(p1["zones"]["battlefield"].has(hand_id))
+	assert_eq(p1["zones"]["battlefield"], before_battlefield, "processing must not add to battlefield")
+	var card: Dictionary = engine.state.card_instances[str(hand_id)]
+	assert_eq(str(card.get("zone", "")), "processing_zone")
+	assert_true(bool(card.get("face_up", false)))
+
+	# Processed card is no longer playable from hand.
+	var play = engine.submit_action(
+		{"action_id": 5, "actor": 0, "type": "deploy_unit", "payload": {"instance_id": hand_id, "payment": {}}}
+	)
+	assert_false(play.get("ok", true), "processed card must not be deployable")
