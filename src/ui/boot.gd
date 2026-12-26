@@ -28,6 +28,7 @@ var _selected_instance_id := -1
 var _filter_to_selected := true
 var _attack_selection := {}  # instance_id(str) -> target_seat(int)
 var _block_selection := {}  # blocker_instance_id(str) -> attacker_instance_id(int)
+var _card_defs_by_id := {}
 var _factions := ["industry", "military", "commerce", "government", "underworld"]
 
 
@@ -195,12 +196,21 @@ func _new_match() -> void:
 	var deck1 = _load_json("res://data/decks/%s_starter.json" % p1)
 	var deck2 = _load_json("res://data/decks/%s_starter.json" % p2)
 	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var leaders = _load_json("res://data/generations/gen-01/leaders.json")
+	var doctrines = _load_json("res://data/generations/gen-01/doctrines.json")
 	if not (deck1 is Dictionary) or not (deck2 is Dictionary) or not (defs is Array):
 		_status.text = "Failed to load content."
 		return
 	var by_id := {}
 	for d in defs:
 		by_id[str(d.get("id", ""))] = d
+	if leaders is Array:
+		for d in leaders:
+			by_id[str(d.get("id", ""))] = d
+	if doctrines is Array:
+		for d in doctrines:
+			by_id[str(d.get("id", ""))] = d
+	_card_defs_by_id = by_id
 	var rt1 = ContentRuntimeScript.deck_def_to_runtime_deck_config(deck1, by_id)
 	var rt2 = ContentRuntimeScript.deck_def_to_runtime_deck_config(deck2, by_id)
 	var config = {
@@ -473,18 +483,37 @@ func _update_detail() -> void:
 				% [str(card.get("power", "")), str(card.get("toughness", "")), int(card.get("damage", 0))]
 			)
 		)
-	lines.append(
-		(
-			"Zone: %s  Ready:%s  Committed:%s  SS:%s"
-			% [
-				str(card.get("zone", "")),
-				str(card.get("ready", false)),
-				str(card.get("committed", false)),
-				str(card.get("summoning_sick", false))
-			]
+	(
+		lines
+		. append(
+			(
+				"Zone: %s  Ready:%s  Committed:%s  SS:%s"
+				% [
+					str(card.get("zone", "")),
+					str(card.get("ready", false)),
+					str(card.get("committed", false)),
+					str(card.get("summoning_sick", false)),
+				]
+			)
 		)
 	)
 	lines.append("ID: %s  Card: %s" % [str(card.get("instance_id", "")), str(card.get("card_id", ""))])
+	var defn: Dictionary = _card_defs_by_id.get(str(card.get("card_id", "")), {})
+	if not defn.is_empty():
+		var rules := str(defn.get("rules_text", ""))
+		if rules != "":
+			lines.append("Text: %s" % rules)
+		var abilities = defn.get("abilities", [])
+		if abilities is Array and not abilities.is_empty():
+			var names: Array[String] = []
+			for ab in abilities:
+				if ab is Dictionary:
+					var n := str((ab as Dictionary).get("name", ""))
+					var k := str((ab as Dictionary).get("kind", ""))
+					if n != "":
+						names.append("%s (%s)" % [n, k] if k != "" else n)
+			if not names.is_empty():
+				lines.append("Abilities: %s" % ", ".join(names))
 	_detail_label.text = "\n".join(lines)
 
 
