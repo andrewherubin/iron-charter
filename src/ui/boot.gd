@@ -18,6 +18,7 @@ const UiArenaViewScript = preload("res://src/ui/arena_view.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
 
 const AI_STEP_DELAY := 0.38
+const AUTO_PHASE_DELAY := 0.16
 const MAX_LOG_LINES := 400
 
 var _engine
@@ -36,12 +37,14 @@ var _selected_doctrine_seat := -1
 var _attack_selection := {}
 var _block_selection := {}
 var _setup_open := true
+var _auto_phase_scheduled := false
 
 var _content_holder: Control
 var _arena
 var _setup_screen
 var _update_panel
 var _setup_button: Button
+var _quit_button: Button
 var _actions_button: Button
 var _log_button: Button
 var _modal_layer: Control
@@ -143,7 +146,15 @@ func _build_top_bar() -> PanelContainer:
 	_setup_button.tooltip_text = "Open Match Setup to change factions, Leader, Doctrine, or seed"
 	_setup_button.pressed.connect(func(): _open_setup())
 	row.add_child(_setup_button)
+	_quit_button = UiTheme.button("Quit", "GhostButton")
+	_quit_button.tooltip_text = "Quit Iron Charter"
+	_quit_button.pressed.connect(_on_quit_pressed)
+	row.add_child(_quit_button)
 	return bar
+
+
+func _on_quit_pressed() -> void:
+	get_tree().quit()
 
 
 func _build_modal_layer() -> void:
@@ -311,6 +322,32 @@ func _render_actions() -> void:
 		_block_selection
 	)
 	_sync_decision_modal(human_legal)
+	_schedule_auto_phase()
+
+
+func _can_auto_phase() -> bool:
+	if _engine == null or _busy or _setup_open:
+		return false
+	if _view.is_empty() or bool(_view.get("game_over", false)):
+		return false
+	if _modal_layer != null and _modal_layer.visible:
+		return false
+	return not UiActionContext.auto_end_phase_action(_human_legal_actions(), _view, _human_seat).is_empty()
+
+
+func _schedule_auto_phase() -> void:
+	if _auto_phase_scheduled or not _can_auto_phase():
+		return
+	_auto_phase_scheduled = true
+	var generation := _match_generation
+	var actions_before := _actions_taken
+	await get_tree().create_timer(AUTO_PHASE_DELAY).timeout
+	_auto_phase_scheduled = false
+	if generation != _match_generation or actions_before != _actions_taken or not _can_auto_phase():
+		return
+	var current := UiActionContext.auto_end_phase_action(_human_legal_actions(), _view, _human_seat)
+	if not current.is_empty():
+		_submit_action(current)
 
 
 func _append_log(text: String) -> void:
@@ -508,6 +545,7 @@ func _close_modal() -> void:
 func _on_modal_close_pressed() -> void:
 	if _modal_kind != "decision":
 		_close_modal()
+		_schedule_auto_phase()
 
 
 func _on_modal_action_pressed(action: Dictionary) -> void:

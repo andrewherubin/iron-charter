@@ -122,6 +122,8 @@ static func _append_process_actions(engine: GameEngine, actor: int, actions: Arr
 		return
 	for instance_id in player.get("zones", {}).get("hand", []):
 		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
+		if str(card.get("kind", "")) != "unit":
+			continue
 		var factions: Array = card.get("factions", [])
 		if factions.size() == 1:
 			(

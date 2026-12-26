@@ -124,6 +124,33 @@ func test_click_actions_for_battlefield_card_include_abilities_and_singles() -> 
 			assert_eq((attackers as Array).size(), 1, "multi-attacker combo should not flood click menu")
 
 
+func test_auto_end_phase_helper_only_triggers_when_no_meaningful_actions() -> void:
+	var view := {"active_seat": 0, "pending_decision": {}, "game_over": false}
+	var end_action := {"actor": 0, "type": "end_phase", "payload": {}}
+	var concede := {"actor": 0, "type": "concede", "payload": {}}
+	var only_end := UiActionContext.auto_end_phase_action([end_action, concede], view, 0)
+	assert_eq(str(only_end.get("type", "")), "end_phase", "only end_phase/concede should auto-advance")
+	var process_action := {"actor": 0, "type": "process_card", "payload": {"instance_id": 1}}
+	assert_true(
+		UiActionContext.auto_end_phase_action([end_action, process_action, concede], view, 0).is_empty(),
+		"real actions must stop auto-advance"
+	)
+	var deploy_action := {"actor": 0, "type": "deploy_unit", "payload": {"instance_id": 1}}
+	assert_true(UiActionContext.auto_end_phase_action([end_action, deploy_action], view, 0).is_empty())
+	var pending_view := {"active_seat": 0, "pending_decision": {"type": "ability_trigger"}, "game_over": false}
+	assert_true(
+		UiActionContext.auto_end_phase_action([end_action], pending_view, 0).is_empty(),
+		"pending decisions must not auto-end phase"
+	)
+	var opponent_view := {"active_seat": 1, "pending_decision": {}, "game_over": false}
+	assert_true(UiActionContext.auto_end_phase_action([end_action], opponent_view, 0).is_empty())
+	var over_view := {"active_seat": 0, "pending_decision": {}, "game_over": true}
+	assert_true(UiActionContext.auto_end_phase_action([end_action], over_view, 0).is_empty())
+	var start_action := {"actor": 0, "type": "start_match", "payload": {}}
+	assert_true(UiActionContext.auto_end_phase_action([start_action], view, 0).is_empty())
+	assert_true(UiActionContext.auto_end_phase_action([concede], view, 0).is_empty())
+
+
 func test_click_actions_exclude_actions_only_targeting_the_card() -> void:
 	var cards := _cards()
 	var enemy_actions := UiActionContext.source_actions_for_card(_legal(), _view(), cards, 21)

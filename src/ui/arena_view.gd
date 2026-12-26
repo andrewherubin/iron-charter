@@ -284,6 +284,8 @@ func _apply_section_text_scale(nodes: Dictionary) -> void:
 	var hint_size := maxi(7, int(round(7.0 * _ui_scale)))
 	for key in ["leader", "doctrine", "resources", "piles", "operations", "units", "infrastructure"]:
 		var section := _section_for(nodes, key)
+		if key == "resources":
+			(section["panel"] as Control).custom_minimum_size = Vector2(172.0 * _ui_scale, 54.0 * _ui_scale)
 		if section["title"] is Label:
 			(section["title"] as Label).add_theme_font_size_override("font_size", title_size)
 		if section["hint"] is Label:
@@ -324,10 +326,13 @@ func _update_leader_section(
 		section["content"].add_child(UiTheme.label("-", 12, UiTheme.TEXT_DIM))
 		return
 	var zone := str(leader_card.get("zone", ""))
-	if zone == "leader_zone":
-		section["hint"].text = "drag to deploy"
-	else:
-		section["hint"].text = "deployed"
+	if zone == "battlefield":
+		section["hint"].text = "deployed in Units"
+		var deployed_label := UiTheme.label("Deployed in\nUnits", 10, UiTheme.TEXT_MUTED)
+		deployed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		section["content"].add_child(deployed_label)
+		return
+	section["hint"].text = "drag to deploy"
 	var def := _card_def(leader_card, content)
 	var widget := _make_card_widget(leader_card, def, UiCardWidget.Mode.COMMAND, seat, is_human)
 	section["content"].add_child(widget)
@@ -405,7 +410,7 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		chip.tooltip_text = (
-			"Drop a card here to process it for %s" % faction.capitalize()
+			"Drop a Unit card here to process it for %s" % faction.capitalize()
 			if is_human
 			else "%s resources" % faction.capitalize()
 		)
@@ -499,8 +504,6 @@ func _update_battlefield_sections(nodes: Dictionary, zones: Dictionary, content:
 			continue
 		var card: Dictionary = raw_card
 		var kind := str(card.get("kind", ""))
-		if kind == "leader":
-			continue
 		var def := _card_def(card, content)
 		var seat := int(card.get("controller_seat", card.get("owner_seat", 0)))
 		var widget := _make_card_widget(card, def, UiCardWidget.Mode.BATTLEFIELD, seat, is_human)

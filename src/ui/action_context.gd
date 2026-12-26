@@ -143,6 +143,33 @@ static func signature_set(actions: Array) -> Dictionary:
 	return out
 
 
+## Returns the legal end_phase action to submit automatically when the human has
+## no other meaningful action left (ignoring concede and pending decisions).
+## Empty dictionary means do not auto-advance.
+static func auto_end_phase_action(legal: Array, view: Dictionary, human_seat: int) -> Dictionary:
+	if view.is_empty() or bool(view.get("game_over", false)):
+		return {}
+	var raw_pending = view.get("pending_decision", {})
+	if raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty():
+		return {}
+	if UiActionView.deciding_seat_for_view(view) != human_seat:
+		return {}
+	var end_action := {}
+	for action in legal:
+		if not (action is Dictionary):
+			continue
+		var a: Dictionary = action
+		var action_type := str(a.get("type", ""))
+		if action_type == "concede":
+			continue
+		if action_type == "end_phase":
+			if int(a.get("actor", -1)) == human_seat:
+				end_action = a
+			continue
+		return {}
+	return end_action
+
+
 ## Actions where the clicked card is the source (play/process/activate/attack/block),
 ## excluding actions that merely target that card. Used for click-to-act popups.
 static func source_actions_for_card(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Array:
