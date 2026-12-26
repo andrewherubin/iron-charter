@@ -23,6 +23,7 @@ var _p1_option: OptionButton
 var _p2_option: OptionButton
 var _seed_edit: LineEdit
 var _selected_instance_id := -1
+var _filter_to_selected := true
 var _factions := ["industry", "military", "commerce", "government", "underworld"]
 
 
@@ -120,6 +121,15 @@ func _build_ui() -> void:
 	_log.add_theme_color_override("default_color", Color(0.78, 0.8, 0.84, 1))
 	mid.add_child(_log)
 
+	var actions_col := VBoxContainer.new()
+	actions_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	actions_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	actions_col.add_theme_constant_override("separation", 4)
+	var filter_cb := CheckBox.new()
+	filter_cb.text = "Filter actions to selected card"
+	filter_cb.button_pressed = _filter_to_selected
+	filter_cb.toggled.connect(_on_filter_toggled)
+	actions_col.add_child(filter_cb)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -127,7 +137,8 @@ func _build_ui() -> void:
 	_actions_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_actions_box.add_theme_constant_override("separation", 4)
 	scroll.add_child(_actions_box)
-	var action_panel := _mk_panel("Legal Actions (You)", scroll)
+	actions_col.add_child(scroll)
+	var action_panel := _mk_panel("Legal Actions (You)", actions_col)
 	action_panel.size_flags_stretch_ratio = 1.0
 	body.add_child(action_panel)
 
@@ -344,9 +355,15 @@ func _mk_card_button(instance_id: int) -> Button:
 	return btn
 
 
+func _on_filter_toggled(pressed: bool) -> void:
+	_filter_to_selected = pressed
+	_render_actions()
+
+
 func _on_card_selected(instance_id: int) -> void:
 	_selected_instance_id = instance_id
 	_update_detail()
+	_render_actions()
 
 
 func _update_detail() -> void:
@@ -436,11 +453,32 @@ func _render_actions() -> void:
 		info.add_theme_color_override("font_color", Color(0.75, 0.75, 0.75, 1))
 		_actions_box.add_child(info)
 		return
+	var actions_to_show: Array = legal
+	if _filter_to_selected and _selected_instance_id >= 0:
+		var matching: Array = []
+		for action in legal:
+			if _action_matches_selected(action as Dictionary):
+				matching.append(action)
+		if not matching.is_empty():
+			actions_to_show = matching
+			var note := Label.new()
+			note.text = (
+				"Showing %d actions for selected card (toggle off for all %d)." % [matching.size(), legal.size()]
+			)
+			note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note.add_theme_color_override("font_color", Color(0.7, 0.85, 0.9, 1))
+			_actions_box.add_child(note)
+		else:
+			var note2 := Label.new()
+			note2.text = "No direct actions for selected card; showing all %d." % legal.size()
+			note2.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			note2.add_theme_color_override("font_color", Color(0.7, 0.75, 0.8, 1))
+			_actions_box.add_child(note2)
 	var groups := {}
 	var order := ["start", "combat", "play", "process", "doctrine", "operation", "end", "other"]
 	for k in order:
 		groups[k] = []
-	for action in legal:
+	for action in actions_to_show:
 		var a: Dictionary = action
 		var cat := _action_category(str(a.get("type", "")))
 		if not groups.has(cat):
@@ -458,7 +496,7 @@ func _render_actions() -> void:
 		for a in arr:
 			if shown >= 80:
 				var more := Label.new()
-				more.text = "... (%d more actions not shown)" % (legal.size() - shown)
+				more.text = "... (%d more actions not shown)" % (actions_to_show.size() - shown)
 				_actions_box.add_child(more)
 				return
 			var btn := Button.new()
@@ -490,6 +528,27 @@ func _action_category(t: String) -> String:
 		"concede": "end",
 	}
 	return str(m.get(t, "other"))
+
+
+func _action_matches_selected(action: Dictionary) -> bool:
+	var payload: Dictionary = action.get("payload", {})
+	if int(payload.get("instance_id", -999999)) == _selected_instance_id:
+		return true
+	if int(payload.get("operation_instance_id", -999999)) == _selected_instance_id:
+		return true
+	var targets = payload.get("targets", null)
+	if targets is Array:
+		for t in targets:
+			if t is Dictionary and int(t.get("instance_id", -999999)) == _selected_instance_id:
+				return true
+			if t is Dictionary and int(t.get("seat", -999999)) == _selected_instance_id:
+				return false
+	var attackers = payload.get("attackers", null)
+	if attackers is Array:
+		for a in attackers:
+			if a is Dictionary and int(a.get("instance_id", -999999)) == _selected_instance_id:
+				return true
+	return false
 
 
 func _on_action_pressed(action: Dictionary) -> void:
