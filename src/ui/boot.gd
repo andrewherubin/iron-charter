@@ -234,17 +234,44 @@ func _update_status() -> void:
 		if _engine.state.is_draw:
 			_status.text = "Game over: DRAW (turn %d)" % _engine.state.turn_number
 		else:
-			_status.text = ("Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number])
-	else:
-		_status.text = (
-			"Turn %d | Phase %s | Active seat %d | Actions %d"
-			% [
-				_engine.state.turn_number,
-				_phase_name(int(_engine.state.phase)),
-				_engine.state.active_seat,
-				_actions_taken
-			]
-		)
+			_status.text = "Game over: winner seat %s (turn %d)" % [winner, _engine.state.turn_number]
+		return
+	var prompt := _prompt_text()
+	_status.text = (
+		"Turn %d | Phase %s | Active seat %d | Actions %d%s"
+		% [
+			_engine.state.turn_number,
+			_phase_name(int(_engine.state.phase)),
+			_engine.state.active_seat,
+			_actions_taken,
+			(" | " + prompt) if prompt != "" else "",
+		]
+	)
+
+
+func _prompt_text() -> String:
+	var out := ""
+	if _engine == null:
+		return out
+	var pending: Dictionary = _engine.state.pending_decision
+	if not pending.is_empty():
+		var t := str(pending.get("type", ""))
+		var step := str(pending.get("step", ""))
+		var key := "%s:%s" % [t, step]
+		var prompts := {
+			"combat:declare_attackers": "Prompt: declare attackers",
+			"combat:blocks": "Prompt: assign blockers or skip",
+			"combat:damage": "Prompt: resolve combat",
+			"operation_trigger:": "Prompt: resolve/decline triggered operation",
+		}
+		out = str(prompts.get(key, "Prompt: %s %s" % [t, step]))
+		return out
+	var phase := int(_engine.state.phase)
+	if phase == 0:
+		out = "Prompt: start match"
+	elif phase == 4:
+		out = "Prompt: combat"
+	return out
 
 
 func _render_state() -> void:
@@ -500,7 +527,11 @@ func _render_actions() -> void:
 				_actions_box.add_child(more)
 				return
 			var btn := Button.new()
-			btn.text = _action_label(a)
+			var label := _action_label(a)
+			if _is_primary_action(str(a.get("type", ""))):
+				label = "★ " + label
+				btn.add_theme_color_override("font_color", Color(0.98, 0.9, 0.55, 1))
+			btn.text = label
 			btn.alignment = HORIZONTAL_ALIGNMENT_LEFT
 			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			btn.pressed.connect(_on_action_pressed.bind(a))
@@ -528,6 +559,10 @@ func _action_category(t: String) -> String:
 		"concede": "end",
 	}
 	return str(m.get(t, "other"))
+
+
+func _is_primary_action(t: String) -> bool:
+	return t in ["start_match", "end_phase", "resolve_combat", "skip_blocks", "resolve_operation", "decline_operation"]
 
 
 func _action_matches_selected(action: Dictionary) -> bool:
