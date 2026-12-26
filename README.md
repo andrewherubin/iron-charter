@@ -6,7 +6,7 @@
 
 ## Status
 
-**Milestone 1 complete; Milestone 2 in progress.** The repository contains the Godot 4.8 project skeleton, a headless GDScript test runner, deterministic RNG service, JSON Schema content draft, validator, schema fixtures, and CI quality gate. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the M2 baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice; decision text said "2 colorless", canonicalized to "generic"). `GAME_RULES.md` v0.1 is the accepted normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage. A provisional M2 skeleton commit exists but is not acceptance-tested engine implementation.
+**Milestone 1 complete; M2 core rules engine implemented; M3 playable alpha in progress.** The repository contains the Godot 4.8 project, headless deterministic rules engine, generic ability/trigger/effect runtime, JSON Schema content pipeline with deck validation and match setup, playtestable Gen-1 alpha content (75 cards, 10 Leaders, 15 Doctrines, five legal starter decks), deterministic heuristic/random CPU bots, seeded batch simulation runner, and a playable GUI. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice). `GAME_RULES.md` v0.1 is the normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage.
 
 - Working title: **Iron Charter** (selected by the agent under delegated naming authority; provisional until public branding).
 - Engine: **Godot 4.8 stable**, typed GDScript, headless-first rules engine.
@@ -37,30 +37,33 @@ python tools/ci.py
 
 ## Play the first version
 
-The first playable version is available as a minimal Godot GUI and as headless CLI tools. It uses the deterministic rules engine, validated Gen-01 content, and starter decks.
+The first playable alpha is available as a Godot GUI and as headless CLI tools. It uses the deterministic rules engine, validated Gen-01 alpha content, starter decks, and a deterministic heuristic CPU opponent.
 
 ### GUI (Godot)
 
 Open the project in Godot 4.8 and run the main scene (`src/ui/boot.tscn`), or run:
 
 ```powershell
-& $env:GODOT_BIN --path . 
+& $env:GODOT_BIN --path .
 ```
 
-The GUI lets you pick factions/seed, start a match, click legal actions for the human player, and watch the AI play.
+The GUI lets you pick each side's faction, Leader, and Doctrine (loaded from content), set the seed, start a match, read the board/card detail panel, and click legal actions for the human player (processing, deploy, directives, Operations, Doctrines, activated abilities, combat attack/block builders, and trigger target choices). The CPU plays through the same validated action protocol using `HeuristicBot` over its `PlayerView`.
 
 ### Headless CLI
 
 ```powershell
-# AI vs AI full match (random-legal, no-concede heuristic)
+# AI vs AI full match summary
 $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 & $env:GODOT_BIN --headless --path . --script res://tools/run_match.gd -- --seed 1 --p1 industry --p2 military --max_actions 5000
 
 # Human vs AI (interactive terminal; pick a legal action index)
 & $env:GODOT_BIN --headless --path . --script res://tools/play_vs_ai.gd -- --seed 1 --p1 industry --p2 military --human_seat 0
+
+# Seeded CPU-vs-CPU batch summary (heuristic or random bots)
+python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1600
 ```
 
-Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`).
+Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 15 mono-faction cards, 2 Leaders, and 3 Doctrines in the alpha set (`data/generations/gen-01/`).
 
 ## What the game is
 
