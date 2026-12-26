@@ -8,7 +8,7 @@ const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 static func legal_declare_attack_actions(legal: Array) -> Array:
 	var out: Array = []
 	for action in legal:
-		if str((action as Dictionary).get("type", "")) == "declare_attackers":
+		if action is Dictionary and str((action as Dictionary).get("type", "")) == "declare_attackers":
 			out.append(action)
 	return out
 
@@ -16,30 +16,87 @@ static func legal_declare_attack_actions(legal: Array) -> Array:
 static func legal_assign_block_actions(legal: Array) -> Array:
 	var out: Array = []
 	for action in legal:
-		if str((action as Dictionary).get("type", "")) == "assign_blockers":
+		if action is Dictionary and str((action as Dictionary).get("type", "")) == "assign_blockers":
 			out.append(action)
 	return out
 
 
-static func render_attack_builder(ui, declare_actions: Array) -> void:
+## Extracts every attacker -> possible target seats from all declare_attackers
+## legal actions, including combined multi-attacker declarations.
+static func attacker_targets(declare_actions: Array) -> Dictionary:
 	var targets_by_attacker := {}
 	for action in declare_actions:
-		var a: Dictionary = action
-		var attackers = a.get("payload", {}).get("attackers", [])
-		if not (attackers is Array) or attackers.is_empty():
+		if not (action is Dictionary):
 			continue
-		var entry = attackers[0]
-		if not (entry is Dictionary):
+		var payload = (action as Dictionary).get("payload", {})
+		if not (payload is Dictionary):
 			continue
-		var iid := int((entry as Dictionary).get("instance_id", -1))
-		var target := int((entry as Dictionary).get("target_seat", -1))
-		var key := str(iid)
-		if not targets_by_attacker.has(key):
-			targets_by_attacker[key] = []
-		var arr: Array = targets_by_attacker[key]
-		if not arr.has(target):
-			arr.append(target)
+		var attackers = (payload as Dictionary).get("attackers", [])
+		if not (attackers is Array):
+			continue
+		for entry in attackers:
+			if not (entry is Dictionary):
+				continue
+			var iid := int((entry as Dictionary).get("instance_id", -1))
+			var target := int((entry as Dictionary).get("target_seat", -1))
+			if iid < 0:
+				continue
+			var key := str(iid)
+			if not targets_by_attacker.has(key):
+				targets_by_attacker[key] = []
+			var arr: Array = targets_by_attacker[key]
+			if not arr.has(target):
+				arr.append(target)
+	return targets_by_attacker
 
+
+## Extracts every blocker -> possible attacker instance ids from all
+## assign_blockers legal actions, including multi-assignment payloads.
+static func blocker_options(block_actions: Array) -> Dictionary:
+	var attackers_by_blocker := {}
+	for action in block_actions:
+		if not (action is Dictionary):
+			continue
+		var payload = (action as Dictionary).get("payload", {})
+		if not (payload is Dictionary):
+			continue
+		var assignments = (payload as Dictionary).get("assignments", [])
+		if not (assignments is Array):
+			continue
+		for entry in assignments:
+			if not (entry is Dictionary):
+				continue
+			var bid := int((entry as Dictionary).get("blocker_instance_id", -1))
+			var aid := int((entry as Dictionary).get("attacker_instance_id", -1))
+			if bid < 0:
+				continue
+			var key := str(bid)
+			if not attackers_by_blocker.has(key):
+				attackers_by_blocker[key] = []
+			var arr: Array = attackers_by_blocker[key]
+			if not arr.has(aid):
+				arr.append(aid)
+	return attackers_by_blocker
+
+
+static func first_target_for_attacker(declare_actions: Array, instance_id: int) -> int:
+	var targets: Dictionary = attacker_targets(declare_actions)
+	var arr: Array = targets.get(str(instance_id), [])
+	if arr.is_empty():
+		return -1
+	return int(arr[0])
+
+
+static func first_attacker_for_blocker(block_actions: Array, blocker_id: int) -> int:
+	var attackers: Dictionary = blocker_options(block_actions)
+	var arr: Array = attackers.get(str(blocker_id), [])
+	if arr.is_empty():
+		return -1
+	return int(arr[0])
+
+
+static func render_attack_builder(ui, declare_actions: Array) -> void:
+	var targets_by_attacker := attacker_targets(declare_actions)
 	var hdr := Label.new()
 	hdr.text = "[COMBAT] Declare attackers (select attackers + targets)"
 	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))
@@ -84,24 +141,7 @@ static func render_attack_builder(ui, declare_actions: Array) -> void:
 
 
 static func render_block_builder(ui, block_actions: Array) -> void:
-	var attackers_by_blocker := {}
-	for action in block_actions:
-		var a: Dictionary = action
-		var assignments = a.get("payload", {}).get("assignments", [])
-		if not (assignments is Array) or assignments.is_empty():
-			continue
-		var entry = assignments[0]
-		if not (entry is Dictionary):
-			continue
-		var bid := int((entry as Dictionary).get("blocker_instance_id", -1))
-		var aid := int((entry as Dictionary).get("attacker_instance_id", -1))
-		var key := str(bid)
-		if not attackers_by_blocker.has(key):
-			attackers_by_blocker[key] = []
-		var arr: Array = attackers_by_blocker[key]
-		if not arr.has(aid):
-			arr.append(aid)
-
+	var attackers_by_blocker := blocker_options(block_actions)
 	var hdr := Label.new()
 	hdr.text = "[COMBAT] Assign blockers (select blocker + attacker to block)"
 	hdr.add_theme_color_override("font_color", Color(0.98, 0.75, 0.45, 1))

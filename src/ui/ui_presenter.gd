@@ -2,6 +2,19 @@ class_name UiPresenter
 extends RefCounted
 ## UI-only formatting/grouping helpers (no rules).
 
+const ACTION_CATEGORY_ORDER: Array[String] = [
+	"combat",
+	"play",
+	"ability",
+	"process",
+	"doctrine",
+	"operation",
+	"trigger",
+	"start",
+	"end",
+	"other",
+]
+
 
 static func phase_name(phase: int) -> String:
 	var names := {0: "SETUP", 1: "START", 2: "DRAW", 3: "DEVELOPMENT", 4: "COMBAT", 5: "END", 6: "GAME_OVER"}
@@ -13,22 +26,28 @@ static func prompt_text(engine) -> String:
 		return ""
 	var pending: Dictionary = engine.state.pending_decision
 	if not pending.is_empty():
-		var t := str(pending.get("type", ""))
-		var step := str(pending.get("step", ""))
-		var key := "%s:%s" % [t, step]
-		var prompts := {
-			"combat:declare_attackers": "Prompt: declare attackers",
-			"combat:blocks": "Prompt: assign blockers or skip",
-			"combat:damage": "Prompt: resolve combat",
-			"operation_trigger:": "Prompt: resolve/decline triggered operation",
-		}
-		return str(prompts.get(key, "Prompt: %s %s" % [t, step]))
+		return pending_prompt(pending)
 	var phase := int(engine.state.phase)
 	if phase == 0:
 		return "Prompt: start match"
 	if phase == 4:
 		return "Prompt: combat"
 	return ""
+
+
+static func pending_prompt(pending: Dictionary) -> String:
+	var t := str(pending.get("type", ""))
+	var step := str(pending.get("step", ""))
+	var key := "%s:%s" % [t, step]
+	var prompts := {
+		"combat:declare_attackers": "Prompt: declare attackers",
+		"combat:blocks": "Prompt: assign blockers or skip",
+		"combat:resolve": "Prompt: resolve combat",
+		"combat:damage": "Prompt: resolve combat",
+		"operation_trigger:": "Prompt: resolve triggered operation",
+		"ability_trigger:": "Prompt: resolve triggered ability",
+	}
+	return str(prompts.get(key, "Prompt: %s %s" % [t, step]))
 
 
 static func action_category(t: String) -> String:
@@ -44,9 +63,11 @@ static func action_category(t: String) -> String:
 		"deploy_infrastructure": "play",
 		"play_directive": "play",
 		"set_operation": "play",
+		"activate_ability": "ability",
 		"activate_doctrine": "doctrine",
 		"resolve_operation": "operation",
 		"decline_operation": "operation",
+		"resolve_trigger": "trigger",
 		"end_phase": "end",
 		"concede": "end",
 	}
@@ -54,7 +75,18 @@ static func action_category(t: String) -> String:
 
 
 static func is_primary_action(t: String) -> bool:
-	return t in ["start_match", "end_phase", "resolve_combat", "skip_blocks", "resolve_operation", "decline_operation"]
+	return (
+		t
+		in [
+			"start_match",
+			"end_phase",
+			"resolve_combat",
+			"skip_blocks",
+			"resolve_operation",
+			"decline_operation",
+			"resolve_trigger",
+		]
+	)
 
 
 static func cost_summary(cost) -> String:
