@@ -548,10 +548,11 @@
             <li>Generic static, triggered, and activated card abilities; Doctrine persistent effects.</li>
             <li>Simultaneous combat, multi-defender blocking in turn order, Leader redeployment tax.</li>
             <li>Automatic triggered Operations with targeted trigger decisions.</li>
-            <li>Single-player GUI: human vs deterministic heuristic CPU, 1v1.</li>
+            <li>Full-screen Arena-style GUI: human vs deterministic heuristic CPU, 1v1, with in-game updates.</li>
             <li>Content pipeline with deck validation, JSON Schema validation, and alpha vocabulary tests.</li>
             <li>Seeded CPU-vs-CPU batch simulation CLI (<span class="mono">tools/sim.py</span>) with invariant checks.</li>
-            <li>Headless CLI playtest tools and automated test suite (233+ tests at release).</li>
+            <li>Balance reports (factions, Leaders, Doctrines, cards, mechanics) and scenario probes for every card/ability/op/trigger.</li>
+            <li>Headless CLI playtest tools and automated test suite (266 tests).</li>
           </ul>
           <div class="download-panel">
             <h3>Current status</h3>
@@ -619,7 +620,8 @@ cd iron-charter
         <details>
           <summary>How do I update after the installer?</summary>
           <p>
-            Run <span class="mono">update.cmd</span> in your install folder (or use the installer exe
+            Use the in-game <strong>Check for Updates</strong> / <strong>Update Game</strong> buttons, or run
+            <span class="mono">update.cmd</span> in your install folder (or use the installer exe
             again). It does a fast forward-only git pull and downloads Godot 4.8 if it is missing;
             it does not run Python or the test suite.
           </p>

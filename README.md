@@ -56,7 +56,7 @@ Open the project in Godot 4.8 and run the main scene (`src/ui/boot.tscn`), or ru
 & $env:GODOT_BIN --path .
 ```
 
-The GUI lets you pick each side's faction, Leader, and Doctrine (loaded from content), set the seed, start a match, read the board/card detail panel, and click legal actions for the human player (processing, deploy, directives, Operations, Doctrines, activated abilities, combat attack/block builders, and trigger target choices). The CPU plays through the same validated action protocol using `HeuristicBot` over its `PlayerView`.
+The GUI opens on a styled match setup screen where you pick each side's faction, Leader, and Doctrine, set the seed, and start a match. In-match play uses an Arena-style dark-industrial board: opponent top / you bottom with life totals, resources, Leader/Doctrine cards, drawn card faces in hand and on the battlefield, a phase bar, hover zoom, a contextual action panel (with an expandable full legal-action fallback), combat builders, game-over overlay, and top-bar version / Check for Updates / Update Game controls. The CPU plays through the same validated action protocol using `HeuristicBot` over its `PlayerView`.
 
 ### Headless CLI
 
