@@ -106,3 +106,120 @@ func test_start_phase_refreshes_resources_and_readies_units() -> void:
 	assert_false(bool(p2["turn"]["has_processed"]), "Start resets has_processed")
 	assert_false(bool(p2["turn"]["doctrine_activated"]), "Start resets doctrine_activated")
 	assert_eq(int(p2["resources"]["military"]["available"]), int(p2["resources"]["military"]["capacity"]))
+
+
+func _ffa3_config(first_seat: int) -> Dictionary:
+	var factions := ["industry", "military", "commerce"]
+	var players: Array = []
+	for i in range(3):
+		var deck: Array = []
+		for j in range(8):
+			(
+				deck
+				. append(
+					{
+						"card_id": "%s_u%d" % [factions[i], j],
+						"name": "U%d" % j,
+						"kind": "unit",
+						"factions": [factions[i]],
+					}
+				)
+			)
+		players.append({"name": "P%d" % (i + 1), "primary_faction": factions[i], "deck_config": deck})
+	return {"match_id": "ffa3_first", "seed": 5, "first_player_seat": first_seat, "players": players}
+
+
+func test_configured_first_player_seat_and_draw_skip_three_player_ffa() -> void:
+	# Rule 2.4: configured first player starts; Rule 2.5: only that player skips first draw.
+	var engine = GameEngineScript.create_match(_ffa3_config(2))
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 2, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_eq(int(engine.state.first_player_seat), 2)
+	assert_eq(int(engine.state.active_seat), 2)
+	for seat in range(3):
+		var p = engine.state.get_player(seat)
+		assert_eq(bool(p["turn"]["skips_next_draw"]), seat == 2, "only configured first player skips draw")
+	# Seat 2: START -> DRAW should skip drawing (hand stays 5).
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 2, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(engine.state.phase, GameStateScript.Phase.DRAW)
+	assert_eq(engine.state.get_player(2)["zones"]["hand"].size(), 5, "first player skips first draw")
+	# Finish seat 2's turn: DRAW->DEV->COMBAT->END->seat 0 START.
+	for _i in range(4):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 2, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(int(engine.state.active_seat), 0, "turn should wrap to seat 0")
+	assert_eq(int(engine.state.turn_number), 2)
+	# Seat 0 draws on its first Draw Phase.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(engine.state.phase, GameStateScript.Phase.DRAW)
+	assert_eq(engine.state.get_player(0)["zones"]["hand"].size(), 6, "non-first player draws normally")
+
+
+func test_three_player_ffa_player_state_is_independent() -> void:
+	# Rule 1.1: each player has independent zones/components; no sharing by default.
+	var engine = GameEngineScript.create_match(_ffa3_config(0))
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var leaders := {}
+	for seat in range(3):
+		var p = engine.state.get_player(seat)
+		assert_eq(int(p["life"]), 30)
+		assert_eq(p["zones"]["hand"].size(), 5)
+		assert_eq(p["zones"]["deck"].size(), 3)
+		leaders[str(int(p["leader"]["instance_id"]))] = true
+	assert_eq(leaders.size(), 3, "each player has a distinct Leader")
+	# P1 advances to DEVELOPMENT and processes one card.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var hand_id = int(engine.state.get_player(0)["zones"]["hand"][0])
+	assert_true(
+		(
+			engine
+			. submit_action({"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": hand_id}})
+			. get("ok", false)
+		)
+	)
+	var p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2, "P1 capacity increased")
+	assert_true(p1["zones"]["processing_zone"].has(hand_id))
+	assert_eq(p1["zones"]["hand"].size(), 4)
+	# Other players are unaffected and do not share resources/zones.
+	var p2 = engine.state.get_player(1)
+	var p3 = engine.state.get_player(2)
+	assert_eq(int(p2["resources"]["military"]["capacity"]), 1, "P2 capacity unaffected")
+	assert_eq(int(p2["resources"]["industry"]["capacity"]), 0, "P2 did not gain P1 industry capacity")
+	assert_eq(int(p3["resources"]["commerce"]["capacity"]), 1, "P3 capacity unaffected")
+	assert_eq(int(p3["resources"]["industry"]["capacity"]), 0)
+	assert_eq(p2["zones"]["hand"].size(), 5, "P2 hand unaffected")
+	assert_eq(p3["zones"]["hand"].size(), 5, "P3 hand unaffected")
+	assert_eq(p2["zones"]["processing_zone"].size(), 0, "P2 processing zone unaffected")
+	assert_eq(p3["zones"]["processing_zone"].size(), 0, "P3 processing zone unaffected")
+	assert_eq(p2["zones"]["deck"].size(), 3, "P2 deck unaffected")
+	assert_eq(p3["zones"]["deck"].size(), 3, "P3 deck unaffected")
+	assert_false(p2["zones"]["processing_zone"].has(hand_id))
+	assert_false(p3["zones"]["processing_zone"].has(hand_id))
