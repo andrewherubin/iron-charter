@@ -487,3 +487,131 @@ func test_multi_blocker_lethal_assignment_destroys_all_involved() -> void:
 	assert_false(p1["zones"]["battlefield"].has(910))
 	assert_false(p2["zones"]["battlefield"].has(920))
 	assert_false(p2["zones"]["battlefield"].has(921))
+
+
+func test_summoning_sick_unit_cannot_attack_but_can_block() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p1["zones"]["battlefield"] = [930, 932]
+	p2["zones"]["battlefield"] = [931]
+	engine.state.card_instances["930"] = {
+		"instance_id": 930,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	engine.state.card_instances["931"] = {
+		"instance_id": 931,
+		"card_id": "b",
+		"name": "Sick Blocker",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 3,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": true,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	engine.state.card_instances["932"] = {
+		"instance_id": 932,
+		"card_id": "c",
+		"name": "Sick Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": true,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	# Move to COMBAT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+
+	# Summoning-sick attacker should be illegal.
+	var bad = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 932, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(bad.get("ok", true), "summoning-sick unit must not attack")
+
+	# Legal attack with ready attacker.
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 930, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(atk.get("ok", false), "ready attacker should attack: %s" % str(atk))
+
+	# Summoning-sick defender can block.
+	var blk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 931, "attacker_instance_id": 930}]},
+			}
+		)
+	)
+	assert_true(blk.get("ok", false), "summoning-sick unit should be able to block: %s" % str(blk))
+	var res = engine.submit_action(
+		{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "resolve_combat", "payload": {}}
+	)
+	assert_true(res.get("ok", false), "combat should resolve: %s" % str(res))
+	# Attacker (2 power) into 3-toughness blocker: attacker lives, blocker takes 2.
+	assert_true(p1["zones"]["battlefield"].has(930))
+	assert_true(p2["zones"]["battlefield"].has(931))
+	assert_eq(int(engine.state.card_instances["931"].get("damage", 0)), 2)
