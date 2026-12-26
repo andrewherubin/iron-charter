@@ -61,3 +61,52 @@ func test_activate_doctrine_once_per_turn() -> void:
 	var r2 = engine.submit_action({"action_id": 5, "actor": 0, "type": "activate_doctrine", "payload": {"payment": {}}})
 	assert_false(r2.get("ok", true))
 	assert_eq(str(r2.get("error", "")), "DOCTRINE_ALREADY_USED")
+
+
+func test_doctrine_and_processing_allowances_are_independent() -> void:
+	# Rule 8.3: Doctrine activation and Processing do not share a once-per-turn allowance.
+	var engine = _start_to_dev()
+	var p1 = engine.state.get_player(0)
+	var hand_id = int(p1["zones"]["hand"][0])
+	var life_before = int(p1["life"])
+	var cap_before = int(p1["resources"]["industry"]["capacity"])
+	var proc = engine.submit_action(
+		{"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": hand_id}}
+	)
+	assert_true(proc.get("ok", false), "process should succeed: %s" % str(proc))
+	var doc = engine.submit_action(
+		{"action_id": 5, "actor": 0, "type": "activate_doctrine", "payload": {"payment": {}}}
+	)
+	assert_true(doc.get("ok", false), "doctrine should still activate after processing: %s" % str(doc))
+	p1 = engine.state.get_player(0)
+	assert_true(bool(p1["turn"]["has_processed"]))
+	assert_true(bool(p1["turn"]["doctrine_activated"]))
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), cap_before + 1)
+	assert_eq(int(p1["life"]), life_before + 1)
+	# Each individual allowance is still once per turn.
+	var proc2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": hand_id},
+			}
+		)
+	)
+	assert_false(proc2.get("ok", true), "second process must be rejected")
+	assert_eq(str(proc2.get("error", "")), "PROCESS_ALREADY_USED")
+	var doc2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "activate_doctrine",
+				"payload": {"payment": {}},
+			}
+		)
+	)
+	assert_false(doc2.get("ok", true), "second doctrine must be rejected")
+	assert_eq(str(doc2.get("error", "")), "DOCTRINE_ALREADY_USED")
