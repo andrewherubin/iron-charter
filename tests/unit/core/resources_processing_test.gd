@@ -675,3 +675,124 @@ func test_resources_and_processing_zone_are_public_to_opponent_view() -> void:
 	var own_proc: Dictionary = own_view["you"]["zones"]["processing_zone"]
 	assert_eq(int(own_proc.get("count", 0)), 1)
 	assert_eq(str(own_proc["cards"][0].get("card_id", "")), str(proc_card.get("card_id", "")))
+
+
+func test_processed_dual_faction_choice_persists_across_turns() -> void:
+	# Rule 3.4: dual-faction processing choice is permanent; processed card stays in
+	# the Processing Zone and is no longer playable/reprocessable from hand.
+	var config = _config()
+	config["players"][0]["deck_config"][0] = {
+		"card_id": "dual_a",
+		"name": "Dual A",
+		"kind": "unit",
+		"factions": ["industry", "military"],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var dual_id := -1
+	for idv in p1["zones"]["hand"]:
+		var c = engine.state.card_instances[str(int(idv))]
+		if str(c.get("card_id", "")) == "dual_a":
+			dual_id = int(idv)
+			break
+	assert_true(dual_id != -1, "dual card should be in hand")
+	var proc = (
+		engine
+		. submit_action(
+			{
+				"action_id": 4,
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": dual_id, "resource_faction": "military"},
+			}
+		)
+	)
+	assert_true(proc.get("ok", false), "dual process should succeed: %s" % str(proc))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["military"]["capacity"]), 1)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1)
+	# Finish P1 turn and pass P2's full turn: DEV->COMBAT->END->P2 START (3), then P2 full turn (5).
+	for _i in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(int(engine.state.active_seat), 1)
+	for _i in range(5):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 1, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(int(engine.state.active_seat), 0, "turn should return to P1")
+	# P1 turn 2: START -> DRAW -> DEV.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(engine.state.phase, GameStateScript.Phase.DEVELOPMENT)
+	p1 = engine.state.get_player(0)
+	var card: Dictionary = engine.state.card_instances[str(dual_id)]
+	assert_true(p1["zones"]["processing_zone"].has(dual_id), "processed dual card stays in Processing Zone")
+	assert_false(p1["zones"]["hand"].has(dual_id), "processed card must not return to hand")
+	assert_eq(str(card.get("processed_faction", "")), "military", "dual-faction choice is permanent")
+	assert_true(bool(card.get("face_up", false)))
+	assert_eq(int(p1["resources"]["military"]["capacity"]), 1, "military capacity persists")
+	assert_eq(int(p1["resources"]["military"]["available"]), 1, "military refreshes at Start")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "industry capacity unchanged")
+	assert_false(bool(p1["turn"]["has_processed"]), "processing allowance resets")
+	# The processed instance cannot be reprocessed or deployed.
+	var reproc = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": dual_id, "resource_faction": "military"},
+			}
+		)
+	)
+	assert_false(reproc.get("ok", true), "processed instance must not be reprocessable")
+	assert_eq(str(reproc.get("error", "")), "CARD_NOT_IN_HAND")
+	var dep = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": dual_id, "payment": {}},
+			}
+		)
+	)
+	assert_false(dep.get("ok", true), "processed instance must not be deployable")
+	assert_eq(str(dep.get("error", "")), "CARD_NOT_IN_HAND")
