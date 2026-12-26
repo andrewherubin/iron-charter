@@ -551,3 +551,92 @@ func test_resource_refresh_at_start_and_no_carry_over() -> void:
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "unspent resources must not carry over")
 	assert_eq(int(p1["resources"]["industry"]["available"]), 1, "available stays equal to capacity")
+
+
+func test_processing_persists_beyond_once_per_turn() -> void:
+	# Rule 3.4: processing is once per turn, but the processed card remains in the
+	# Processing Zone permanently and its capacity bonus persists across turns.
+	var engine = _start()
+	# P1 turn 1: START -> DRAW (skip) -> DEV
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var first_id = int(p1["zones"]["hand"][0])
+	var proc1 = engine.submit_action(
+		{"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": first_id}}
+	)
+	assert_true(proc1.get("ok", false), "first process should succeed: %s" % str(proc1))
+	p1 = engine.state.get_player(0)
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2)
+	var second_id = int(p1["zones"]["hand"][0])
+	# Same turn second processing is rejected.
+	var proc_same_turn = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": second_id},
+			}
+		)
+	)
+	assert_false(proc_same_turn.get("ok", true), "second process same turn must be rejected")
+	assert_eq(str(proc_same_turn.get("error", "")), "PROCESS_ALREADY_USED")
+	# Finish P1 turn (DEV -> COMBAT -> END -> P2 START) and P2's full turn.
+	for _i in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(int(engine.state.active_seat), 1)
+	_pass_full_turn(engine, 1)
+	assert_eq(int(engine.state.active_seat), 0, "turn should return to P1")
+	# P1 turn 2: the processed card is still in the Processing Zone; capacity persists.
+	p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["processing_zone"].has(first_id), "processed card must remain in Processing Zone")
+	assert_false(p1["zones"]["hand"].has(first_id), "processed card must not return to hand")
+	assert_false(p1["zones"]["battlefield"].has(first_id), "processed card must not enter battlefield")
+	assert_false(p1["zones"]["discard_pile"].has(first_id), "processed card must not go to discard")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2, "capacity bonus should persist across turns")
+	assert_false(bool(p1["turn"]["has_processed"]), "processing allowance resets each turn")
+	# P1 turn 2: START -> DRAW -> DEV, then process a second card.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	var proc2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "process_card",
+				"payload": {"instance_id": second_id},
+			}
+		)
+	)
+	assert_true(proc2.get("ok", false), "processing on a later turn should succeed: %s" % str(proc2))
+	p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["processing_zone"].has(first_id), "first processed card still remains")
+	assert_true(p1["zones"]["processing_zone"].has(second_id), "second processed card added")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 3, "capacity bonus stacks from both processed cards")
