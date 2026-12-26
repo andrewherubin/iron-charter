@@ -230,29 +230,35 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 				ACTION_TYPES.PROCESS_CARD:
 					result = _validate_process_card(actor, action)
 				ACTION_TYPES.DEPLOY_UNIT:
-					result = _validate_deploy_unit(actor, action)
+					result = CardPlayActions.validate_hand_card_play(
+						self, actor, action, "unit", ERROR_CODES.CARD_NOT_DEPLOYABLE
+					)
 				ACTION_TYPES.DEPLOY_LEADER:
 					result = _validate_deploy_leader(actor, action)
 				ACTION_TYPES.DEPLOY_INFRASTRUCTURE:
-					result = _validate_deploy_infrastructure(actor, action)
+					result = CardPlayActions.validate_hand_card_play(
+						self, actor, action, "infrastructure", ERROR_CODES.CARD_NOT_INFRASTRUCTURE
+					)
 				ACTION_TYPES.PLAY_DIRECTIVE:
 					result = _validate_play_directive(actor, action)
 				ACTION_TYPES.SET_OPERATION:
-					result = _validate_set_operation(actor, action)
+					result = CardPlayActions.validate_hand_card_play(
+						self, actor, action, "operation", ERROR_CODES.CARD_NOT_OPERATION
+					)
 				ACTION_TYPES.ACTIVATE_DOCTRINE:
-					result = _validate_activate_doctrine(actor, action)
+					result = CardPlayActions.validate_activate_doctrine(self, actor, action)
 				ACTION_TYPES.RESOLVE_OPERATION:
 					result = CardPlayActions.validate_resolve_operation(self, actor, action)
 				ACTION_TYPES.DECLINE_OPERATION:
 					result = CardPlayActions.validate_decline_operation(self, actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
-					result = _validate_declare_attackers(actor, action)
+					result = CombatActions.validate_declare_attackers(self, actor, action)
 				ACTION_TYPES.ASSIGN_BLOCKERS:
-					result = _validate_assign_blockers(actor, action)
+					result = CombatActions.validate_assign_blockers(self, actor, action)
 				ACTION_TYPES.SKIP_BLOCKS:
-					result = _validate_skip_blocks(actor)
+					result = CombatActions.validate_skip_blocks(self, actor)
 				ACTION_TYPES.RESOLVE_COMBAT:
-					result = _validate_resolve_combat(actor, action)
+					result = CombatActions.validate_resolve_combat(self, actor, action)
 				_:
 					result = {"ok": false, "error": ERROR_CODES.UNKNOWN_ACTION}
 	return result
@@ -280,25 +286,29 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 		ACTION_TYPES.DEPLOY_LEADER:
 			_apply_deploy_leader(actor, action, events)
 		ACTION_TYPES.DEPLOY_INFRASTRUCTURE:
-			_apply_deploy_infrastructure(actor, action, events)
+			CardPlayActions.apply_play_from_hand(
+				self, actor, action, "battlefield", true, "infrastructure_deployed", events, false
+			)
 		ACTION_TYPES.PLAY_DIRECTIVE:
-			_apply_play_directive(actor, action, events)
+			CardPlayActions.apply_directive(self, actor, action, events)
 		ACTION_TYPES.SET_OPERATION:
-			_apply_set_operation(actor, action, events)
+			CardPlayActions.apply_play_from_hand(
+				self, actor, action, "operation_zone", false, "operation_set", events, false
+			)
 		ACTION_TYPES.ACTIVATE_DOCTRINE:
-			_apply_activate_doctrine(actor, action, events)
+			CardPlayActions.apply_activate_doctrine(self, actor, action, events)
 		ACTION_TYPES.RESOLVE_OPERATION:
 			CardPlayActions.apply_resolve_operation(self, actor, action, events)
 		ACTION_TYPES.DECLINE_OPERATION:
 			CardPlayActions.apply_decline_operation(self, actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
-			_apply_declare_attackers(actor, action, events)
+			CombatActions.apply_declare_attackers(self, actor, action, events)
 		ACTION_TYPES.ASSIGN_BLOCKERS:
-			_apply_assign_blockers(actor, action, events)
+			CombatActions.apply_assign_blockers(self, actor, action, events)
 		ACTION_TYPES.SKIP_BLOCKS:
-			_apply_skip_blocks(actor, events)
+			CombatActions.apply_skip_blocks(self, actor, events)
 		ACTION_TYPES.RESOLVE_COMBAT:
-			_apply_resolve_combat(actor, action, events)
+			CombatActions.apply_resolve_combat(self, actor, action, events)
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
@@ -822,10 +832,6 @@ func _apply_payment(player: Dictionary, payment: Dictionary) -> void:
 			resources[str(faction_id)]["available"] = (int(resources[str(faction_id)].get("available", 0)) - amount)
 
 
-func _validate_deploy_unit(actor: int, action: Dictionary) -> Dictionary:
-	return _validate_hand_card_play(actor, action, "unit", ERROR_CODES.CARD_NOT_DEPLOYABLE)
-
-
 func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 	var player := state.get_player(actor)
 	var payload: Dictionary = action.get("payload", {})
@@ -850,10 +856,6 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 			"payment": GameState.canonicalize(payment),
 		}
 	)
-
-
-func _validate_hand_card_play(actor: int, action: Dictionary, kind: String, kind_error: String) -> Dictionary:
-	return CardPlayActions.validate_hand_card_play(self, actor, action, kind, kind_error)
 
 
 func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
@@ -905,18 +907,10 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 	)
 
 
-func _validate_deploy_infrastructure(actor: int, action: Dictionary) -> Dictionary:
-	return _validate_hand_card_play(actor, action, "infrastructure", ERROR_CODES.CARD_NOT_INFRASTRUCTURE)
-
-
-func _apply_deploy_infrastructure(actor: int, action: Dictionary, events: Array) -> void:
-	CardPlayActions.apply_play_from_hand(
-		self, actor, action, "battlefield", true, "infrastructure_deployed", events, false
-	)
-
-
 func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
-	var result := _validate_hand_card_play(actor, action, "directive", ERROR_CODES.CARD_NOT_DIRECTIVE)
+	var result := CardPlayActions.validate_hand_card_play(
+		self, actor, action, "directive", ERROR_CODES.CARD_NOT_DIRECTIVE
+	)
 	if not result.get("ok", false):
 		return result
 	var payload: Dictionary = action.get("payload", {})
@@ -926,58 +920,6 @@ func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
 	if fx.is_empty():
 		return result
 	return EffectExecutor.validate_effect_targets(self, actor, fx, payload.get("targets", []))
-
-
-func _apply_play_directive(actor: int, action: Dictionary, events: Array) -> void:
-	CardPlayActions.apply_directive(self, actor, action, events)
-
-
-func _validate_set_operation(actor: int, action: Dictionary) -> Dictionary:
-	return _validate_hand_card_play(actor, action, "operation", ERROR_CODES.CARD_NOT_OPERATION)
-
-
-func _apply_set_operation(actor: int, action: Dictionary, events: Array) -> void:
-	CardPlayActions.apply_play_from_hand(self, actor, action, "operation_zone", false, "operation_set", events, false)
-
-
-func _validate_activate_doctrine(actor: int, action: Dictionary) -> Dictionary:
-	return CardPlayActions.validate_activate_doctrine(self, actor, action)
-
-
-func _apply_activate_doctrine(actor: int, action: Dictionary, events: Array) -> void:
-	CardPlayActions.apply_activate_doctrine(self, actor, action, events)
-
-
-func _validate_declare_attackers(actor: int, action: Dictionary) -> Dictionary:
-	return CombatActions.validate_declare_attackers(self, actor, action)
-
-
-func _apply_declare_attackers(actor: int, action: Dictionary, events: Array) -> void:
-	CombatActions.apply_declare_attackers(self, actor, action, events)
-
-
-func _validate_assign_blockers(actor: int, action: Dictionary) -> Dictionary:
-	return CombatActions.validate_assign_blockers(self, actor, action)
-
-
-func _apply_assign_blockers(actor: int, action: Dictionary, events: Array) -> void:
-	CombatActions.apply_assign_blockers(self, actor, action, events)
-
-
-func _validate_skip_blocks(actor: int) -> Dictionary:
-	return CombatActions.validate_skip_blocks(self, actor)
-
-
-func _apply_skip_blocks(actor: int, events: Array) -> void:
-	CombatActions.apply_skip_blocks(self, actor, events)
-
-
-func _validate_resolve_combat(actor: int, action: Dictionary) -> Dictionary:
-	return CombatActions.validate_resolve_combat(self, actor, action)
-
-
-func _apply_resolve_combat(actor: int, action: Dictionary, events: Array) -> void:
-	CombatActions.apply_resolve_combat(self, actor, action, events)
 
 
 func serialize() -> Dictionary:
