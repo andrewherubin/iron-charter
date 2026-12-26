@@ -698,3 +698,49 @@ func test_committed_unit_cannot_block() -> void:
 		)
 	)
 	assert_false(blk.get("ok", true), "committed unit must not block")
+
+
+func test_committed_unit_cannot_attack() -> void:
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	p1["zones"]["battlefield"] = [950]
+	engine.state.card_instances["950"] = {
+		"instance_id": 950,
+		"card_id": "a",
+		"name": "Committed Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": true,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+
+	# Move to COMBAT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 950, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(atk.get("ok", true), "committed unit must not attack")
