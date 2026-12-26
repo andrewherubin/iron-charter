@@ -1,5 +1,6 @@
 extends "res://tests/framework/test_case.gd"
 
+const GameStateScript = preload("res://src/core/state/game_state.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
 
 
@@ -277,3 +278,175 @@ func test_unit_damage_marks_damage_and_not_player_life() -> void:
 	assert_true(r.get("ok", false), "directive should succeed: %s" % str(r))
 	assert_eq(int(engine.state.card_instances["900"].get("damage", -1)), 1, "unit should have 1 damage marked")
 	assert_eq(int(engine.state.get_player(1)["life"]), 30, "unit damage must not reduce player life")
+
+
+func _team_config_with_directive(effects: Array) -> Dictionary:
+	var players: Array = [
+		{"name": "A1", "primary_faction": "industry", "team": "red"},
+		{"name": "B1", "primary_faction": "military", "team": "blue"},
+		{"name": "A2", "primary_faction": "commerce", "team": "red"},
+		{"name": "B2", "primary_faction": "government", "team": "blue"},
+	]
+	for i in range(players.size()):
+		var deck: Array = []
+		for j in range(8):
+			(
+				deck
+				. append(
+					{
+						"card_id": "dir_t%d_%d" % [i, j],
+						"name": "DirT",
+						"kind": "directive",
+						"factions": [str(players[i]["primary_faction"])],
+						"cost": {"generic": 0, "pips": {}},
+						"effects": effects,
+					}
+				)
+			)
+		players[i]["deck_config"] = deck
+	return {"match_id": "team_scope", "seed": 3, "players": players}
+
+
+func _start_team_to_dev(config: Dictionary) -> GameEngineScript:
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(engine.state.phase, GameStateScript.Phase.DEVELOPMENT)
+	return engine
+
+
+func _team_unit(instance_id: int, seat: int, faction: String, toughness: int) -> Dictionary:
+	return {
+		"instance_id": instance_id,
+		"card_id": "unit_%d" % instance_id,
+		"name": "Unit",
+		"kind": "unit",
+		"factions": [faction],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": toughness,
+		"owner_seat": seat,
+		"controller_seat": seat,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+
+
+func test_any_player_scope_allows_self_teammate_and_opponent() -> void:
+	# Rule 10.2: any_player scope permits self, teammate, and opponent targets.
+	var config = _team_config_with_directive(
+		[{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_player"}}]
+	)
+	var engine = _start_team_to_dev(config)
+	var hand: Array = engine.state.get_player(0)["zones"]["hand"]
+	assert_true(hand.size() >= 4, "should have directives in hand")
+	# Target self (seat 0), teammate (seat 2), opponent (seat 1).
+	var targets := [0, 2, 1]
+	for i in range(targets.size()):
+		var seat := int(targets[i])
+		var iid := int(hand[i])
+		var life_before = int(engine.state.get_player(seat)["life"])
+		var r = (
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "play_directive",
+					"payload": {"instance_id": iid, "payment": {}, "targets": [{"seat": seat}]},
+				}
+			)
+		)
+		assert_true(r.get("ok", false), "any_player target seat %d should succeed: %s" % [seat, str(r)])
+		assert_eq(int(engine.state.get_player(seat)["life"]), life_before - 2)
+
+
+func test_any_opponent_scope_excludes_teammate() -> void:
+	# Rule 10.2: any_opponent scope must reject teammates.
+	var config = _team_config_with_directive(
+		[{"op": "deal_damage_to_player", "amount": 2, "target": {"scope": "any_opponent"}}]
+	)
+	var engine = _start_team_to_dev(config)
+	var hand: Array = engine.state.get_player(0)["zones"]["hand"]
+	var hash_before = engine.state.state_hash()
+	var teammate_play = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": int(hand[0]), "payment": {}, "targets": [{"seat": 2}]},
+			}
+		)
+	)
+	assert_false(teammate_play.get("ok", true), "teammate target must be rejected: %s" % str(teammate_play))
+	assert_eq(str(teammate_play.get("error", "")), "INVALID_TARGET")
+	assert_eq(engine.state.state_hash(), hash_before, "rejected teammate target must not mutate state")
+	# Opponent target succeeds.
+	var opp_play = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": int(hand[0]), "payment": {}, "targets": [{"seat": 1}]},
+			}
+		)
+	)
+	assert_true(opp_play.get("ok", false), "opponent target should succeed: %s" % str(opp_play))
+	assert_eq(int(engine.state.get_player(1)["life"]), 28)
+
+
+func test_opposing_unit_scope_excludes_teammate_unit() -> void:
+	# Rule 10.2: opposing_unit scope rejects teammate's units and accepts opposing units.
+	var config = _team_config_with_directive([{"op": "deal_damage", "amount": 1, "target": {"scope": "opposing_unit"}}])
+	var engine = _start_team_to_dev(config)
+	var p2 = engine.state.get_player(1)
+	var p3 = engine.state.get_player(2)
+	p2["zones"]["battlefield"] = [952]
+	p3["zones"]["battlefield"] = [953]
+	engine.state.card_instances["952"] = _team_unit(952, 1, "military", 2)
+	engine.state.card_instances["953"] = _team_unit(953, 2, "commerce", 2)
+	var hand: Array = engine.state.get_player(0)["zones"]["hand"]
+	var hash_before = engine.state.state_hash()
+	var teammate_unit_play = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": int(hand[0]), "payment": {}, "targets": [{"instance_id": 953}]},
+			}
+		)
+	)
+	assert_false(teammate_unit_play.get("ok", true), "teammate unit must be rejected: %s" % str(teammate_unit_play))
+	assert_eq(str(teammate_unit_play.get("error", "")), "INVALID_TARGET")
+	assert_eq(engine.state.state_hash(), hash_before, "rejected teammate unit target must not mutate state")
+	var opposing_play = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "play_directive",
+				"payload": {"instance_id": int(hand[0]), "payment": {}, "targets": [{"instance_id": 952}]},
+			}
+		)
+	)
+	assert_true(opposing_play.get("ok", false), "opposing unit target should succeed: %s" % str(opposing_play))
+	assert_eq(int(engine.state.card_instances["952"].get("damage", -1)), 1)
+	assert_eq(int(engine.state.card_instances["953"].get("damage", -1)), 0)
