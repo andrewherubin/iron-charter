@@ -14,10 +14,14 @@ Status: **M3 playable alpha — ready for Core Loop Review (designer playtest).*
 
 ### GUI (human vs CPU)
 
+Install with the Windows bootstrap from [the game page](https://andrewherubin.github.io/iron-charter/) (`IronCharter-Setup.exe`), then run the desktop shortcut or `launch.cmd`. Or run directly from a checkout:
+
 ```powershell
 $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 & $env:GODOT_BIN --path .
 ```
+
+`install.cmd` downloads Godot 4.8 stable into `.tools/godot` automatically when Godot is not already configured; Python 3.13+ is optional for the game and used only for dev tooling/verification.
 
 1. Pick P1 (you) and P2 (AI) factions, Leaders, and Doctrines; set a seed; click **New Match**.
 2. Click cards to inspect their rules text/abilities; use the **Legal Actions** panel for processing, deployment, Directives, infrastructure, setting Operations, Doctrine/ability activation, ending phases, and combat.

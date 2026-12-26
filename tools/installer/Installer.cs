@@ -5,11 +5,23 @@ using System.IO.Compression;
 using System.Net;
 
 class Installer {
+    static bool noPause = false;
+
     static int Main(string[] args) {
         string exeName = Path.GetFileNameWithoutExtension(Environment.GetCommandLineArgs()[0]).ToLower();
         string repoName;
         string displayName;
         string folderName;
+        string forcedDir = null;
+
+        for (int i = 0; i < args.Length; i++) {
+            if (args[i] == "--no-pause") {
+                noPause = true;
+            } else if (args[i] == "--dir" && i + 1 < args.Length) {
+                forcedDir = args[i + 1];
+                i++;
+            }
+        }
 
         if (exeName.Contains("iron") && exeName.Contains("charter")) {
             repoName = "iron-charter";
@@ -24,7 +36,6 @@ class Installer {
             displayName = args.Length > 2 ? args[2] : args[0];
             folderName = repoName.Replace("-", "");
         } else {
-            // Default: Janus
             repoName = "Janus";
             displayName = "Janus";
             folderName = "Janus";
@@ -39,11 +50,18 @@ class Installer {
         Console.WriteLine();
         Console.WriteLine("  This will download and install " + displayName + " from");
         Console.WriteLine("  https://github.com/" + repoOwner + "/" + repoName);
-        Console.WriteLine();
-        Console.Write("  Install location [" + defaultDir + "]: ");
-        string input = null;
-        try { input = Console.ReadLine(); } catch { }
-        string target = string.IsNullOrWhiteSpace(input) ? defaultDir : input.Trim().Trim('"');
+
+        string target = forcedDir;
+        if (string.IsNullOrWhiteSpace(target)) {
+            Console.WriteLine();
+            Console.Write("  Install location [" + defaultDir + "]: ");
+            string input = null;
+            try { input = Console.ReadLine(); } catch { }
+            target = string.IsNullOrWhiteSpace(input) ? defaultDir : input.Trim().Trim('"');
+        } else {
+            target = target.Trim().Trim('"');
+            Console.WriteLine("  Install location: " + target);
+        }
 
         try {
             bool hasGit = HasCommand("git");
@@ -51,13 +69,17 @@ class Installer {
                 if (hasGit) {
                     Console.WriteLine();
                     Console.WriteLine("  Existing install found. Updating via git pull...");
-                    Run("git", "-C \"" + target + "\" pull --ff-only", false);
+                    Run("git", "-C \"" + target + "\" pull --ff-only", true);
                 } else {
                     Console.WriteLine();
                     Console.WriteLine("  Existing install found. Downloading latest version...");
                     DownloadAndExtract(repoOwner, repoName, target);
                 }
             } else if (hasGit && !Directory.Exists(target)) {
+                Console.WriteLine();
+                Console.WriteLine("  Cloning " + displayName + " (git)...");
+                Run("git", "clone https://github.com/" + repoOwner + "/" + repoName + ".git \"" + target + "\"", true);
+            } else if (hasGit && Directory.Exists(target) && !DirectoryHasFiles(target)) {
                 Console.WriteLine();
                 Console.WriteLine("  Cloning " + displayName + " (git)...");
                 Run("git", "clone https://github.com/" + repoOwner + "/" + repoName + ".git \"" + target + "\"", true);
@@ -79,16 +101,27 @@ class Installer {
             Console.WriteLine();
             Console.WriteLine("  Running installer...");
             Console.WriteLine();
-            Process p = Process.Start(new ProcessStartInfo {
+            ProcessStartInfo psi = new ProcessStartInfo {
                 FileName = "cmd.exe",
                 Arguments = "/c \"" + installCmd + "\"",
                 WorkingDirectory = target,
                 UseShellExecute = false
-            });
+            };
+            if (noPause) {
+                psi.EnvironmentVariables["IRON_CHARTER_NO_PAUSE"] = "1";
+            }
+            Process p = Process.Start(psi);
             if (p != null) { p.WaitForExit(); }
+            int exitCode = p == null ? 1 : p.ExitCode;
+            if (exitCode != 0) {
+                Console.WriteLine();
+                Console.WriteLine("  ERROR: installer exited with code " + exitCode + ".");
+                Pause();
+                return exitCode;
+            }
 
             Console.WriteLine();
-            Console.WriteLine("  Setup complete.");
+            Console.WriteLine("  Setup complete. Launch Iron Charter with " + Path.Combine(target, "launch.cmd"));
             Pause();
             return 0;
         } catch (Exception ex) {
@@ -100,6 +133,14 @@ class Installer {
             Console.WriteLine("  2. Run install.cmd from the repo folder.");
             Pause();
             return 1;
+        }
+    }
+
+    static bool DirectoryHasFiles(string path) {
+        try {
+            return Directory.GetFileSystemEntries(path).Length > 0;
+        } catch {
+            return false;
         }
     }
 
@@ -165,6 +206,8 @@ class Installer {
             string name = Path.GetFileName(dir);
             if (name.Equals(".venv", StringComparison.OrdinalIgnoreCase)) continue;
             if (name.Equals(".git", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.Equals(".tools", StringComparison.OrdinalIgnoreCase)) continue;
+            if (name.Equals(".godot", StringComparison.OrdinalIgnoreCase)) continue;
             CopyDirectory(dir, Path.Combine(dest, name));
         }
     }
@@ -182,6 +225,7 @@ class Installer {
     }
 
     static void Pause() {
+        if (noPause) return;
         Console.WriteLine();
         Console.Write("  Press Enter to close...");
         try { Console.ReadLine(); } catch { }

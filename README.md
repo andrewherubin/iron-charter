@@ -35,6 +35,13 @@ python tools/ci.py
 
 `python tools/ci.py` is the one-command quality gate: content and schema-fixture validation, Python validator tests, GDScript formatting and lint, headless Godot import, the headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
 
+## Website and Windows installer
+
+- Game page: [andrewherubin.github.io/iron-charter](https://andrewherubin.github.io/iron-charter/)
+- Direct Windows bootstrap installer: [IronCharter-Setup.exe](https://andrewherubin.github.io/iron-charter/IronCharter-Setup.exe)
+
+The setup exe downloads the latest repository source, installs Godot 4.8 stable into `.tools/godot` if Godot is not already configured, sets up the optional Python dev environment when Python 3.13+ is available, verifies the install, and creates a desktop shortcut. `install.cmd` and `update.cmd` perform the same local setup/update steps; `tools/build_installer.ps1` rebuilds the tracked installer exe with the game icon.
+
 ## Play the first version
 
 The first playable alpha is available as a Godot GUI and as headless CLI tools. It uses the deterministic rules engine, validated Gen-01 alpha content, starter decks, and a deterministic heuristic CPU opponent.

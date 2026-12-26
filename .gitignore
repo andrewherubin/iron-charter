@@ -5,6 +5,7 @@
 # Builds and exports
 build/
 export/
+.tools/
 *.exe
 !site/IronCharter-Setup.exe
 *.pck

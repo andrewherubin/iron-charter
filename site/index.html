@@ -3,99 +3,672 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Iron Charter</title>
+    <title>Iron Charter — Dark-Industrial Strategy Card Game</title>
+    <meta
+      name="description"
+      content="Iron Charter is a dark-industrial strategy card game about competing organizations contesting a capital city. Play the M3 alpha: 75 cards, 5 factions, 10 Leaders, 15 Doctrines, heuristic CPU."
+    />
+    <meta property="og:title" content="Iron Charter — Dark-Industrial Strategy Card Game" />
+    <meta
+      property="og:description"
+      content="Lead Industry, Military, Commerce, Government, or Underworld in a contest for the capital. Play the M3 alpha on Windows."
+    />
+    <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/icon.png" />
+    <meta property="og:type" content="website" />
+    <meta name="theme-color" content="#0d1015" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
     <style>
+      :root {
+        --bg: #0b0e13;
+        --panel: #141a22;
+        --panel-2: #1a222c;
+        --line: #2b3643;
+        --text: #e6ebf2;
+        --muted: #94a1b2;
+        --gold: #edc46d;
+        --ember: #ff9a3c;
+        --ember-deep: #c94316;
+        --teal: #5fd6d0;
+        --industry: #f59e5b;
+        --military: #e07070;
+        --commerce: #f2d975;
+        --government: #8cc7ef;
+        --underworld: #b49bf2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
       body {
-        font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
-        max-width: 44rem;
-        margin: 0 auto;
-        padding: 2rem 1rem;
-        color: #1f2430;
-        background: #f7f7f9;
+        margin: 0;
+        background:
+          radial-gradient(900px 500px at 50% -120px, rgba(255, 154, 60, 0.14), transparent 70%),
+          radial-gradient(700px 400px at 100% 10%, rgba(95, 214, 208, 0.07), transparent 70%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
         line-height: 1.6;
       }
-      header h1 {
+      a {
+        color: var(--gold);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .wrap {
+        max-width: 1120px;
+        margin: 0 auto;
+        padding: 0 22px;
+      }
+      header.top {
+        border-bottom: 1px solid rgba(43, 54, 67, 0.8);
+        background: rgba(11, 14, 19, 0.82);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 10;
+      }
+      .nav {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        padding: 12px 0;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--text);
+        font-size: 0.95rem;
+        margin-right: auto;
+      }
+      .brand img {
+        width: 34px;
+        height: 34px;
+        border-radius: 8px;
+        box-shadow: 0 0 0 1px rgba(237, 196, 109, 0.35);
+      }
+      .nav a.navlink {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      .nav a.navlink:hover {
+        color: var(--gold);
+      }
+      .hero {
+        display: grid;
+        grid-template-columns: 1.25fr 0.75fr;
+        gap: 34px;
+        align-items: center;
+        padding: 56px 0 28px;
+      }
+      .eyebrow {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid rgba(237, 196, 109, 0.4);
+        background: rgba(237, 196, 109, 0.08);
+        color: var(--gold);
+        border-radius: 999px;
+        padding: 4px 12px;
+        font-size: 0.78rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--ember);
+        box-shadow: 0 0 10px var(--ember);
+      }
+      h1 {
+        font-size: clamp(2.6rem, 6vw, 4.6rem);
+        line-height: 0.98;
+        letter-spacing: 0.06em;
+        margin: 16px 0 12px;
+        text-transform: uppercase;
+        color: #f6f1e7;
+        text-shadow: 0 2px 30px rgba(255, 154, 60, 0.18);
+      }
+      .tagline {
+        color: var(--muted);
+        font-size: 1.1rem;
+        max-width: 44rem;
+        margin: 0 0 22px;
+      }
+      .cta-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin: 22px 0 14px;
+      }
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        border-radius: 9px;
+        padding: 12px 18px;
+        font-weight: 700;
+        font-size: 0.95rem;
+        text-decoration: none;
+        border: 1px solid transparent;
+        transition: transform 0.08s ease, background 0.15s ease;
+      }
+      .btn:hover {
+        text-decoration: none;
+        transform: translateY(-1px);
+      }
+      .btn-primary {
+        color: #1b1206;
+        background: linear-gradient(180deg, #ffd77a, #f0a33c);
+        box-shadow: 0 10px 28px rgba(255, 154, 60, 0.25);
+      }
+      .btn-secondary {
+        color: var(--text);
+        border-color: var(--line);
+        background: var(--panel);
+      }
+      .btn-secondary:hover {
+        border-color: rgba(237, 196, 109, 0.5);
+      }
+      .fine {
+        color: var(--muted);
+        font-size: 0.84rem;
         margin: 0;
-        font-size: 2rem;
       }
-      header .tagline {
-        margin: 0.25rem 0 0;
-        color: #5a6270;
+      .mono {
+        font-family: Consolas, "Cascadia Mono", monospace;
+        color: #d7e2ec;
+        font-size: 0.88em;
       }
-      main section {
-        background: #ffffff;
-        border: 1px solid #e2e4ea;
+      .crest {
+        display: flex;
+        justify-content: center;
+      }
+      .crest img {
+        width: min(320px, 100%);
+        border-radius: 28px;
+        box-shadow:
+          0 24px 60px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(237, 196, 109, 0.25);
+      }
+      .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 10px;
+        margin: 10px 0 42px;
+      }
+      .stat {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
         border-radius: 10px;
-        padding: 1.25rem 1.5rem;
-        margin-top: 1.5rem;
+        padding: 12px 10px;
+        text-align: center;
+      }
+      .stat strong {
+        display: block;
+        font-size: 1.25rem;
+        color: var(--gold);
+        line-height: 1.1;
+      }
+      .stat span {
+        color: var(--muted);
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+      }
+      section {
+        padding: 34px 0;
+        border-top: 1px solid rgba(43, 54, 67, 0.65);
       }
       h2 {
-        margin-top: 0;
-        font-size: 1.25rem;
+        font-size: 1.55rem;
+        letter-spacing: 0.03em;
+        margin: 0 0 8px;
+        color: #f2e8d5;
       }
-      a.repo-link {
-        color: #0969da;
+      .lead {
+        color: var(--muted);
+        max-width: 50rem;
+        margin: 0 0 22px;
       }
-      .download-link {
-        display: inline-block;
-        margin-top: 0.75rem;
-        padding: 0.5rem 1rem;
-        background: #1f6feb;
-        color: #ffffff;
-        text-decoration: none;
-        border-radius: 6px;
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 16px;
       }
-      .note {
-        color: #6b7280;
-        font-size: 0.875rem;
-        margin-bottom: 0;
+      .card {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 18px;
+      }
+      .card h3 {
+        margin: 0 0 6px;
+        font-size: 1.02rem;
+        color: var(--gold);
+      }
+      .card p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .factions {
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        gap: 12px;
+        margin-top: 18px;
+      }
+      .faction {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-top: 3px solid var(--fc);
+        border-radius: 12px;
+        padding: 14px;
+      }
+      .faction h3 {
+        margin: 0 0 4px;
+        color: var(--fc);
+        font-size: 0.98rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+      }
+      .faction p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+      .f-industry { --fc: var(--industry); }
+      .f-military { --fc: var(--military); }
+      .f-commerce { --fc: var(--commerce); }
+      .f-government { --fc: var(--government); }
+      .f-underworld { --fc: var(--underworld); }
+      .split {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+        align-items: start;
+      }
+      .checklist {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+      .checklist li {
+        position: relative;
+        padding-left: 22px;
+        margin: 8px 0;
+        color: #cbd4df;
+        font-size: 0.93rem;
+      }
+      .checklist li::before {
+        content: "◆";
+        position: absolute;
+        left: 0;
+        color: var(--ember);
+        font-size: 0.7rem;
+        top: 4px;
+      }
+      .download-panel {
+        background:
+          linear-gradient(135deg, rgba(255, 154, 60, 0.12), transparent 55%),
+          linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid rgba(237, 196, 109, 0.35);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .download-panel h3 {
+        margin: 0 0 6px;
+        font-size: 1.15rem;
+        color: #f6ecd6;
+      }
+      .download-panel p {
+        color: var(--muted);
+        font-size: 0.9rem;
+        margin: 0 0 14px;
+      }
+      .code {
+        background: #080a0e;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 12px 14px;
+        color: #cfd8e3;
+        font-family: Consolas, "Cascadia Mono", monospace;
+        font-size: 0.82rem;
+        overflow-x: auto;
+        white-space: pre;
+      }
+      details {
+        background: var(--panel);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px 16px;
+        margin: 10px 0;
+      }
+      summary {
+        cursor: pointer;
+        color: #e9dfcb;
+        font-weight: 600;
+      }
+      details p {
+        color: var(--muted);
+        margin: 8px 0 0;
+        font-size: 0.9rem;
+      }
+      .notice {
+        border-left: 3px solid var(--ember);
+        background: rgba(255, 154, 60, 0.08);
+        padding: 12px 16px;
+        border-radius: 0 8px 8px 0;
+        color: #d7cbbb;
+        font-size: 0.88rem;
+        margin: 16px 0 0;
+      }
+      footer {
+        border-top: 1px solid var(--line);
+        color: var(--muted);
+        font-size: 0.85rem;
+        padding: 24px 0 40px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        justify-content: space-between;
+      }
+      footer .links {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 14px;
+      }
+      @media (max-width: 900px) {
+        .hero {
+          grid-template-columns: 1fr;
+        }
+        .crest {
+          order: -1;
+        }
+        .crest img {
+          width: 210px;
+        }
+        .stat-strip {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .factions {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .grid-3,
+        .split {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media (max-width: 560px) {
+        .nav a.navlink {
+          display: none;
+        }
+        .stat-strip {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .factions {
+          grid-template-columns: 1fr;
+        }
       }
     </style>
   </head>
   <body>
-    <header>
-      <h1>Iron Charter</h1>
-      <p class="tagline">
-        A dark-industrial strategy card game about competing organizations
-        fighting to control a capital city.
-      </p>
+    <header class="top">
+      <div class="wrap nav">
+        <a class="brand" href="#top">
+          <img src="icon.png" alt="Iron Charter crest" />
+          <span>Iron Charter</span>
+        </a>
+        <a class="navlink" href="#about">About</a>
+        <a class="navlink" href="#factions">Factions</a>
+        <a class="navlink" href="#alpha">Alpha</a>
+        <a class="navlink" href="#download">Download</a>
+        <a class="navlink" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">Playtest Guide</a>
+        <a class="navlink" href="https://github.com/andrewherubin/iron-charter">GitHub</a>
+      </div>
     </header>
-    <main>
+
+    <main class="wrap" id="top">
+      <section class="hero" style="border-top: 0">
+        <div>
+          <span class="eyebrow"><span class="dot"></span> M3 Playable Alpha · First Playtest</span>
+          <h1>Iron Charter</h1>
+          <p class="tagline">
+            A dark-industrial strategy card game about competing organizations fighting to write the
+            charter of a capital city. Command an institution, not a menagerie — develop capacity,
+            deploy personnel and infrastructure, set hidden Operations, and outmaneuver rival powers.
+          </p>
+          <div class="cta-row">
+            <a class="btn btn-primary" href="IronCharter-Setup.exe" download>
+              ⬇ Download Windows Installer
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">
+              Read the Playtest Guide
+            </a>
+            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter">
+              View Source
+            </a>
+          </div>
+          <p class="fine">
+            Small bootstrap installer (.exe): downloads the latest source from GitHub, installs Godot
+            4.8 stable automatically if needed, sets up the optional Python dev environment, and
+            creates a desktop shortcut. No account or store required.
+          </p>
+        </div>
+        <div class="crest">
+          <img src="icon.png" alt="Iron Charter forged-iron charter seal" />
+        </div>
+      </section>
+
+      <div class="stat-strip" aria-label="Alpha content summary">
+        <div class="stat"><strong>5</strong><span>Factions</span></div>
+        <div class="stat"><strong>75</strong><span>Alpha Cards</span></div>
+        <div class="stat"><strong>10</strong><span>Leaders</span></div>
+        <div class="stat"><strong>15</strong><span>Doctrines</span></div>
+        <div class="stat"><strong>40</strong><span>Card Decks</span></div>
+        <div class="stat"><strong>0</strong><span>Server Needed</span></div>
+      </div>
+
       <section id="about">
-        <h2>About</h2>
-        <p>
-          Players lead institutions — Industry, Military, Commerce, Government,
-          and Underworld — in a world of arcane machinery, ancient magic, and
-          ruthless politics. A deck is an organization, not a collection of
-          creatures.
+        <h2>Organizations, not creature battles</h2>
+        <p class="lead">
+          Five institutional factions share one deterministic rules engine. Each organization plays
+          differently through its own cards, Leaders, and Doctrines — while every faction can develop
+          resources, field units and infrastructure, prepare Operations, and contest the capital.
         </p>
-        <p>
-          Players choose a Leader and a Doctrine, build a mono-faction or
-          ordered two-faction coalition, and compete for the capital through
-          resource development, tactical combat, infrastructure, and
-          pre-invested Operations.
-        </p>
-        <p>
-          Status: Milestone 1 — Project foundation complete. Engine: Godot
-          4.8 stable, typed GDScript, headless-first rules engine.
-        </p>
+        <div class="grid-3">
+          <div class="card">
+            <h3>Develop &amp; Process</h3>
+            <p>
+              Build colored resource capacity, process cards for permanent economic growth, and convert
+              capacity into personnel, infrastructure, and directives.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Leaders &amp; Doctrines</h3>
+            <p>
+              Pick a primary-faction Leader and Doctrine before the match. Deploy your Leader as a
+              combat-capable unit — losing them raises the redeployment tax by +2 generic.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Operations &amp; Combat</h3>
+            <p>
+              Set Operations face-down as automatic traps with trigger conditions. Declare attackers
+              against living opponents, assign blockers, order damage, and resolve combat simultaneously.
+            </p>
+          </div>
+        </div>
       </section>
+
+      <section id="factions">
+        <h2>Five Factions</h2>
+        <p class="lead">
+          Each faction has 15 alpha cards, 2 Leaders, and 3 Doctrines, plus a ready-to-play 40-card
+          mono starter deck. Faction identities are provisional and tuned through playtesting.
+        </p>
+        <div class="factions">
+          <div class="faction f-industry">
+            <h3>Industry</h3>
+            <p>Capacity ramps, wide-unit anthems, permanent upgrades, and salvage attrition.</p>
+          </div>
+          <div class="faction f-military">
+            <h3>Military</h3>
+            <p>Formation auras, attack-triggered pressure, hard removal, and defensive Operations.</p>
+          </div>
+          <div class="faction f-commerce">
+            <h3>Commerce</h3>
+            <p>Repeatable draw and capacity engines, life-for-cards leverage, bounce, and contracts.</p>
+          </div>
+          <div class="faction f-government">
+            <h3>Government</h3>
+            <p>Life-gain institutions, regulation debuffs, sweep/upkeep engines, and broad removal.</p>
+          </div>
+          <div class="faction f-underworld">
+            <h3>Underworld</h3>
+            <p>Fragile aggression, discard/bounce disruption, self-damage draw, and sabotage.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="alpha">
+        <h2>What is in the M3 alpha</h2>
+        <div class="split">
+          <ul class="checklist">
+            <li>Godot 4.8 deterministic headless rules engine with canonical state hash and replay.</li>
+            <li>Generic static, triggered, and activated card abilities; Doctrine persistent effects.</li>
+            <li>Simultaneous combat, multi-defender blocking in turn order, Leader redeployment tax.</li>
+            <li>Automatic triggered Operations with targeted trigger decisions.</li>
+            <li>Single-player GUI: human vs deterministic heuristic CPU, 1v1.</li>
+            <li>Content pipeline with deck validation, JSON Schema validation, and alpha vocabulary tests.</li>
+            <li>Seeded CPU-vs-CPU batch simulation CLI (<span class="mono">tools/sim.py</span>) with invariant checks.</li>
+            <li>Headless CLI playtest tools and automated test suite (233+ tests at release).</li>
+          </ul>
+          <div class="download-panel">
+            <h3>Current status</h3>
+            <p>
+              <strong>M3 Playable Alpha — Core Loop Review ready.</strong> Alpha content, bot quality,
+              and first-player balance are provisional. See the playtest guide for known limitations
+              and the initial simulation observations.
+            </p>
+            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">
+              Playtest Guide &amp; Known Limitations
+            </a>
+            <p class="notice">
+              Early alpha: the GUI is 1v1 human vs CPU, starter decks are mono-faction, and multiplayer
+              / deckbuilding UI arrive later. Expect balance changes as playtest data comes in.
+            </p>
+          </div>
+        </div>
+      </section>
+
       <section id="download">
-        <h2>Download</h2>
-        <p>Download the Windows installer (.exe). It will download the latest version and run setup.</p>
-        <a class="download-link" href="IronCharter-Setup.exe" download
-          >Download installer (Windows .exe)</a
-        >
-        <p class="note">Downloads the latest Iron Charter source from GitHub and runs setup on your PC.</p>
-      </section>
-      <section id="repository">
-        <h2>Repository</h2>
-        <p>
-          <a class="repo-link" href="https://github.com/andrewherubin/iron-charter"
-            >github.com/andrewherubin/iron-charter</a
-          >
+        <h2>Download &amp; Install</h2>
+        <p class="lead">
+          Windows 10/11. The bootstrap installer downloads the latest repository, installs Godot 4.8
+          stable into the game folder if needed, prepares optional Python dev tools, runs the quality
+          gate when possible, and creates a desktop shortcut.
         </p>
+        <div class="split">
+          <div class="download-panel">
+            <h3>Recommended — Windows installer</h3>
+            <p>
+              <a class="btn btn-primary" href="IronCharter-Setup.exe" download>
+                ⬇ Download IronCharter-Setup.exe
+              </a>
+            </p>
+            <p>
+              Run the exe, choose an install folder (default <span class="mono">%USERPROFILE%\IronCharter</span>),
+              and let setup finish. Launch later from the desktop shortcut or
+              <span class="mono">launch.cmd</span>.
+            </p>
+            <p class="fine">
+              If Windows SmartScreen warns about an unsigned installer, choose
+              <strong>More info → Run anyway</strong>. The installer downloads source from this public
+              repository and Godot 4.8 from the official Godot GitHub release.
+            </p>
+          </div>
+          <div class="download-panel">
+            <h3>Manual install / command line</h3>
+            <p>Already have Git and Godot 4.8? Clone and run the same install script:</p>
+            <div class="code">git clone https://github.com/andrewherubin/iron-charter.git
+cd iron-charter
+.\install.cmd        # reuses GODOT_BIN / PATH Godot, else downloads 4.8
+.\launch.cmd         # starts the playable GUI
+.\update.cmd         # pull latest changes and verify</div>
+            <p style="margin-top: 12px">
+              <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/install.ps1">
+                View install.ps1
+              </a>
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="faq">
+        <h2>Notes &amp; FAQ</h2>
+        <details>
+          <summary>How do I update after the installer?</summary>
+          <p>
+            Run <span class="mono">update.cmd</span> in your install folder (or use the installer exe
+            again). It does a fast-forward git pull, refreshes optional Python dev dependencies, and
+            runs the quality gate when Godot and Python are available.
+          </p>
+        </details>
+        <details>
+          <summary>Do I need Python or Godot pre-installed?</summary>
+          <p>
+            No for the game: the installer can download Godot 4.8 stable automatically. Python 3.13+
+            is optional and only used for development/verification tooling and simulation scripts;
+            without it the installer still sets up Godot and the game launcher.
+          </p>
+        </details>
+        <details>
+          <summary>Is this an online multiplayer game yet?</summary>
+          <p>
+            Not yet. The alpha is a local 1v1 human-vs-CPU playtest client. Host-authoritative
+            multiplayer over Tailscale/LAN is planned for M6 and will reuse the same validated action
+            protocol and hidden-information projection.
+          </p>
+        </details>
+        <details>
+          <summary>Can I build a coalition deck or pick any Leader/Doctrine?</summary>
+          <p>
+            In the alpha GUI you can choose each side's faction, Leader, and Doctrine from content
+            definitions, while the deck is the faction's starter deck. Deckbuilding, ordered coalition
+            starter decks, and the 150-card M4 content target come later.
+          </p>
+        </details>
+        <details>
+          <summary>Where can I report bugs or balance feedback?</summary>
+          <p>
+            Open an issue at
+            <a href="https://github.com/andrewherubin/iron-charter/issues">github.com/andrewherubin/iron-charter/issues</a>
+            with the seed, factions/Leaders/Doctrines, and what happened. The playtest guide lists the
+            specific questions the Core Loop Review is trying to answer.
+          </p>
+        </details>
       </section>
     </main>
+
+    <footer class="wrap">
+      <span>Iron Charter — the capital is never canonically owned.</span>
+      <span class="links">
+        <a href="https://github.com/andrewherubin/iron-charter">GitHub</a>
+        <a href="https://github.com/andrewherubin/iron-charter/blob/main/README.md">README</a>
+        <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">Playtest Guide</a>
+        <a href="https://github.com/andrewherubin/iron-charter/blob/main/GAME_RULES.md">Rules Baseline</a>
+        <a href="https://github.com/andrewherubin/iron-charter/issues">Issues</a>
+      </span>
+    </footer>
   </body>
 </html>
