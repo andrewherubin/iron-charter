@@ -260,3 +260,66 @@ func test_declare_attackers_rejects_eliminated_target() -> void:
 	assert_eq(str(r.get("error", "")), "INVALID_TARGET", "expected INVALID_TARGET: %s" % str(r))
 	# The attacker must not be committed by a rejected declaration.
 	assert_false(bool(engine.state.card_instances["951"].get("committed", false)), "attacker must not be committed")
+
+
+func test_declare_attackers_cannot_be_withdrawn() -> void:
+	# Rule 6.1: declared attackers are committed and cannot be withdrawn.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	# 951 is a valid ready attacker.
+	p1["zones"]["battlefield"] = [951]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "ok",
+		"name": "Ok",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	# Advance to COMBAT.
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	# First declaration succeeds and commits the attacker.
+	var first = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(first.get("ok", false), "first declaration should succeed: %s" % str(first))
+	assert_false(bool(engine.state.card_instances["951"].get("ready", false)), "attacker must be committed")
+	assert_true(bool(engine.state.card_instances["951"].get("committed", false)), "attacker must stay committed")
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "combat", "combat decision must be pending")
+	# A second declaration while combat is pending is rejected.
+	var second = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(second.get("ok", true), "duplicate declaration must be rejected: %s" % str(second))
+	assert_eq(
+		str(second.get("error", "")), "COMBAT_ALREADY_DECLARED", "expected COMBAT_ALREADY_DECLARED: %s" % str(second)
+	)
