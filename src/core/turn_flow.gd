@@ -1,0 +1,211 @@
+class_name TurnFlow
+extends RefCounted
+## Turn/phase flow helpers for Iron Charter (M2).
+
+const GameStateScript = preload("res://src/core/state/game_state.gd")
+
+
+static func begin_start_phase(engine, seat: int, events: Array) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	refresh_resources(player)
+	player["turn"]["has_processed"] = false
+	player["turn"]["doctrine_activated"] = false
+	ready_battlefield_cards(engine, player)
+	(
+		engine
+		. _append_event(
+			events,
+			"start_phase_began",
+			seat,
+			{"turn_number": engine.state.turn_number, "active_seat": seat},
+		)
+	)
+	engine._resolve_triggered_operations(seat, "turn_started", events)
+
+
+static func refresh_resources(player: Dictionary) -> void:
+	var resources: Dictionary = player.get("resources", {})
+	for faction_id in GameStateScript.FACTION_IDS:
+		if not resources.has(faction_id):
+			resources[faction_id] = {"capacity": 0, "available": 0}
+		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+
+
+static func ready_battlefield_cards(engine, player: Dictionary) -> void:
+	var zones: Dictionary = player.get("zones", {})
+	for instance_id in zones.get("battlefield", []):
+		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
+		if card.is_empty():
+			continue
+		card["ready"] = true
+		card["committed"] = false
+		card["summoning_sick"] = false
+
+
+static func clear_end_of_turn_damage(engine) -> void:
+	for key in engine.state.card_instances.keys():
+		var card: Dictionary = engine.state.card_instances[key]
+		card["damage"] = 0
+	var remaining: Array = []
+	for e in engine.state.temporary_effects:
+		if e is Dictionary and str(e.get("duration", "")) != "end_of_turn":
+			remaining.append(e)
+	engine.state.temporary_effects = remaining
+
+
+static func clear_while_source_temporary_effects(engine, source_instance_id: int) -> void:
+	var remaining: Array = []
+	for e in engine.state.temporary_effects:
+		var same := e is Dictionary and int(e.get("source_instance_id", -1)) == source_instance_id
+		if not (e is Dictionary and str(e.get("duration", "")) == "while_source" and same):
+			remaining.append(e)
+	engine.state.temporary_effects = remaining
+
+
+static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, events: Array, reason: String) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty():
+		return
+	engine._remove_from_zone(player, "battlefield", instance_id)
+	engine._add_to_zone(player, "leader_zone", instance_id)
+	card["ready"] = false
+	card["committed"] = false
+	card["summoning_sick"] = false
+	card["damage"] = 0
+	var leader: Dictionary = player.get("leader", {})
+	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
+	(
+		engine
+		. _append_event(
+			events,
+			"leader_left_battlefield",
+			seat,
+			{
+				"instance_id": instance_id,
+				"reason": reason,
+				"new_tax_generic": int(leader.get("tax_generic", 0)),
+			},
+		)
+	)
+
+
+static func begin_draw_phase(engine, seat: int, events: Array) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var turn: Dictionary = player.get("turn", {})
+	if bool(turn.get("skips_next_draw", false)):
+		turn["skips_next_draw"] = false
+		(
+			engine
+			. _append_event(
+				events,
+				"draw_skipped",
+				seat,
+				{"turn_number": engine.state.turn_number, "reason": "first_player_first_turn"},
+			)
+		)
+		return
+	draw_card_for_turn(engine, player, events)
+
+
+static func draw_card_for_turn(engine, player: Dictionary, events: Array) -> void:
+	var result: Dictionary = engine._draw_one_card(player)
+	if not result.get("ok", false):
+		var pseat := int(player.get("seat", -1))
+		engine._eliminate_player(pseat, "empty_deck_draw", events)
+		if not engine.state.game_over and pseat == engine.state.active_seat:
+			advance_to_next_turn(engine, events)
+		return
+	var instance_id := int(result.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	(
+		engine
+		. _append_event(
+			events,
+			"card_drawn",
+			int(player.get("seat", -1)),
+			{"instance_id": instance_id, "card_id": str(card.get("card_id", ""))},
+		)
+	)
+
+
+static func advance_to_next_turn(engine, events: Array) -> void:
+	var previous_seat: int = int(engine.state.active_seat)
+	var next_seat: int = int(engine.state.get_next_living_seat(previous_seat))
+	if next_seat == -1:
+		engine.state.game_over = true
+		engine.state.is_draw = true
+		engine.state.phase = GameStateScript.Phase.GAME_OVER
+		engine._append_event(events, "game_drawn", previous_seat, {"reason": "no_living_players"})
+		return
+	engine.state.active_seat = next_seat
+	engine.state.priority_seat = next_seat
+	engine.state.turn_number += 1
+	engine.state.phase = GameStateScript.Phase.START
+	engine.state.step = GameStateScript.Step.NONE
+	var player: Dictionary = engine.state.get_player(next_seat)
+	if not player.is_empty():
+		player["turn"] = {
+			"has_processed": false,
+			"doctrine_activated": false,
+			"skips_next_draw": bool(player.get("turn", {}).get("skips_next_draw", false)),
+		}
+	(
+		engine
+		. _append_event(
+			events,
+			"turn_started",
+			next_seat,
+			{"turn_number": engine.state.turn_number, "active_seat": next_seat},
+		)
+	)
+	begin_start_phase(engine, next_seat, events)
+
+
+static func check_victory(engine, events: Array) -> void:
+	var living: Array = engine.state.get_living_seats_in_turn_order()
+	if living.is_empty():
+		engine.state.game_over = true
+		engine.state.phase = GameStateScript.Phase.GAME_OVER
+		engine.state.is_draw = true
+		engine.state.winner_seat = -1
+		engine._append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+		return
+	var teams_alive: Array[String] = []
+	for seat in living:
+		var p: Dictionary = engine.state.get_player(seat)
+		var team := str(p.get("team", ""))
+		if team != "" and not teams_alive.has(team):
+			teams_alive.append(team)
+	var is_team_game := false
+	for p2 in engine.state.players:
+		var p: Dictionary = p2
+		if str(p.get("team", "")) != "":
+			is_team_game = true
+			break
+	if not is_team_game:
+		if living.size() == 1:
+			engine.state.game_over = true
+			engine.state.phase = GameStateScript.Phase.GAME_OVER
+			engine.state.winner_seat = living[0]
+			engine.state.is_draw = false
+			engine._append_event(events, "game_won", living[0], {"winner_seat": living[0]})
+		return
+	if teams_alive.size() == 1:
+		engine.state.game_over = true
+		engine.state.phase = GameStateScript.Phase.GAME_OVER
+		engine.state.winner_seat = -1
+		engine.state.is_draw = false
+		engine._append_event(events, "game_won", -1, {"winner_team": teams_alive[0]})
+	elif teams_alive.is_empty():
+		engine.state.game_over = true
+		engine.state.phase = GameStateScript.Phase.GAME_OVER
+		engine.state.is_draw = true
+		engine.state.winner_seat = -1
+		engine._append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
