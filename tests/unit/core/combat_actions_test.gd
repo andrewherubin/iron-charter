@@ -800,3 +800,142 @@ func test_illegal_attack_declaration_does_not_mutate_state() -> void:
 	assert_eq(int(engine.state.next_action_id), next_before, "action id must not advance on illegal action")
 	assert_false(bool(engine.state.card_instances["960"].get("committed", true)))
 	assert_true(bool(engine.state.card_instances["960"].get("ready", false)))
+
+
+func test_combat_elimination_of_one_opponent_does_not_end_ffa_game() -> void:
+	# Rule 1.5/7.2: eliminating one opponent in multiplayer FFA continues game.
+	var config = {
+		"match_id": "ffa_combat",
+		"seed": 1,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config":
+				[
+					{"card_id": "i1", "name": "I1", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i2", "name": "I2", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i3", "name": "I3", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i4", "name": "I4", "kind": "unit", "factions": ["industry"]},
+					{"card_id": "i5", "name": "I5", "kind": "unit", "factions": ["industry"]},
+				],
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config":
+				[
+					{"card_id": "m1", "name": "M1", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m2", "name": "M2", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m3", "name": "M3", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m4", "name": "M4", "kind": "unit", "factions": ["military"]},
+					{"card_id": "m5", "name": "M5", "kind": "unit", "factions": ["military"]},
+				],
+			},
+			{
+				"name": "P3",
+				"primary_faction": "commerce",
+				"deck_config":
+				[
+					{"card_id": "c1", "name": "C1", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c2", "name": "C2", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c3", "name": "C3", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c4", "name": "C4", "kind": "unit", "factions": ["commerce"]},
+					{"card_id": "c5", "name": "C5", "kind": "unit", "factions": ["commerce"]},
+				],
+			},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	p2["life"] = 1
+	p1["zones"]["battlefield"] = [970]
+	engine.state.card_instances["970"] = {
+		"instance_id": 970,
+		"card_id": "a",
+		"name": "Attacker",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+
+	# Move to COMBAT.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var atk = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 970, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(atk.get("ok", false), "attack should be declared: %s" % str(atk))
+	# No blockers: skip and resolve.
+	var skip = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "skip_blocks",
+				"payload": {},
+			}
+		)
+	)
+	assert_true(skip.get("ok", false), "skip blocks should work: %s" % str(skip))
+	var res = (
+		engine
+		. submit_action(
+			{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "resolve_combat", "payload": {}},
+		)
+	)
+	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
+
+	# End the combat phase, then advance to the next living player's turn.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+
+	p2 = engine.state.get_player(1)
+	assert_eq(int(p2.get("status", 0)), 1)  # ELIMINATED
+	assert_false(engine.state.game_over, "game should continue with P3 alive")
+	assert_eq(int(engine.state.active_seat), 2, "turn should advance to P3")
