@@ -9,5 +9,6 @@ if not "%EXIT_CODE%"=="0" (
 ) else (
   echo Update finished.
 )
+if /I "%IRON_CHARTER_NO_PAUSE%"=="1" exit /b %EXIT_CODE%
 pause
 exit /b %EXIT_CODE%
