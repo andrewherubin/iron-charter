@@ -182,6 +182,9 @@ static func _append_directive_actions(
 	var context := {"source_instance_id": instance_id}
 	var options := EffectExecutor.target_options_for_effects(engine, actor, fx, card, context)
 	for targets in options:
+		var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
+		if not valid.get("ok", false):
+			continue
 		var payload := {"instance_id": instance_id, "payment": payment}
 		if not (targets as Array).is_empty():
 			payload["targets"] = targets
@@ -215,6 +218,9 @@ static func _append_activated_ability_actions(engine: GameEngine, actor: int, ac
 			var context := {"source_instance_id": iid}
 			var options := EffectExecutor.target_options_for_effects(engine, actor, fx, card, context)
 			for targets in options:
+				var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
+				if not valid.get("ok", false):
+					continue
 				var payload := {"instance_id": iid, "ability_index": idx, "payment": payment}
 				if not (targets as Array).is_empty():
 					payload["targets"] = targets
@@ -245,8 +251,12 @@ static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Ar
 	if payment.is_empty() and not _cost_is_zero(cost):
 		return
 	var fx: Array = config.get("effects", [])
-	var options := EffectExecutor.target_options_for_effects(engine, actor, fx, config, {"source_instance_id": -1})
+	var context := {"source_instance_id": -1}
+	var options := EffectExecutor.target_options_for_effects(engine, actor, fx, config, context)
 	for targets in options:
+		var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
+		if not valid.get("ok", false):
+			continue
 		var payload := {"payment": payment}
 		if not (targets as Array).is_empty():
 			payload["targets"] = targets
