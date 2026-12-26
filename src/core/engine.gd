@@ -483,13 +483,44 @@ func _eliminate_player(seat: int, reason: String = "", events: Array = []) -> vo
 
 func _check_victory(events: Array) -> void:
 	var living := state.get_living_seats_in_turn_order()
-	if living.size() == 1:
+	if living.is_empty():
 		state.game_over = true
 		state.phase = GameState.Phase.GAME_OVER
-		state.winner_seat = living[0]
+		state.is_draw = true
+		state.winner_seat = -1
+		_append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+		return
+
+	var teams_alive: Array[String] = []
+	for seat in living:
+		var p := state.get_player(seat)
+		var team := str(p.get("team", ""))
+		if team != "" and not teams_alive.has(team):
+			teams_alive.append(team)
+	# Determine if this is a team game (any player has team).
+	var is_team_game := false
+	for p in state.players:
+		if str(p.get("team", "")) != "":
+			is_team_game = true
+			break
+
+	if not is_team_game:
+		if living.size() == 1:
+			state.game_over = true
+			state.phase = GameState.Phase.GAME_OVER
+			state.winner_seat = living[0]
+			state.is_draw = false
+			_append_event(events, "game_won", living[0], {"winner_seat": living[0]})
+		return
+
+	# Team game: win when exactly one team remains.
+	if teams_alive.size() == 1:
+		state.game_over = true
+		state.phase = GameState.Phase.GAME_OVER
+		state.winner_seat = -1
 		state.is_draw = false
-		_append_event(events, "game_won", living[0], {"winner_seat": living[0]})
-	elif living.is_empty():
+		_append_event(events, "game_won", -1, {"winner_team": teams_alive[0]})
+	elif teams_alive.is_empty():
 		state.game_over = true
 		state.phase = GameState.Phase.GAME_OVER
 		state.is_draw = true
