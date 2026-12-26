@@ -55,6 +55,17 @@ function Expand-ZipArchive([string]$ZipPath, [string]$DestinationPath) {
     [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $DestinationPath)
 }
 
+function Resolve-GuiGodot([string]$ResolvedGodot) {
+    $localGui = Join-Path $repoRoot ".tools\godot\Godot_v4.8-stable_win64.exe"
+    if (Test-Path $localGui) { return $localGui }
+    if ($ResolvedGodot -and $ResolvedGodot -match "(?i)console\.exe$") {
+        $guiSibling = $ResolvedGodot -replace "(?i)console\.exe$", ".exe"
+        if (Test-Path $guiSibling) { return $guiSibling }
+    }
+    if ($ResolvedGodot -and $ResolvedGodot -match "(?i)\.exe$") { return $ResolvedGodot }
+    return $null
+}
+
 function Install-Godot {
     $destination = Join-Path $repoRoot ".tools\godot"
     $archiveUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
@@ -181,7 +192,13 @@ if ($SkipShortcut) {
     $shortcutPath = Join-Path $desktop "Iron Charter.lnk"
     $shell = New-Object -ComObject WScript.Shell
     $shortcut = $shell.CreateShortcut($shortcutPath)
-    $shortcut.TargetPath = Join-Path $repoRoot "launch.cmd"
+    $shortcutGui = Resolve-GuiGodot $godot
+    if ($shortcutGui) {
+        $shortcut.TargetPath = $shortcutGui
+        $shortcut.Arguments = "--path `"$repoRoot`""
+    } else {
+        $shortcut.TargetPath = Join-Path $repoRoot "launch.cmd"
+    }
     $shortcut.WorkingDirectory = $repoRoot
     $shortcut.Description = "Launch Iron Charter"
     $iconPath = Join-Path $repoRoot "assets\icon.ico"

@@ -22,6 +22,28 @@ if (-not (Test-Path (Join-Path $repoRoot "project.godot"))) {
     Fail "Could not locate the Iron Charter project root (project.godot not found)."
 }
 
+function Resolve-GuiGodot {
+    $localGui = Join-Path $repoRoot ".tools\godot\Godot_v4.8-stable_win64.exe"
+    if (Test-Path $localGui) { return $localGui }
+    $configured = $env:GODOT_BIN
+    if ($configured) {
+        $configuredPath = $configured
+        if (-not (Test-Path $configuredPath)) {
+            $found = Get-Command $configured -ErrorAction SilentlyContinue
+            if ($found) { $configuredPath = $found.Source }
+        }
+        if (Test-Path $configuredPath) {
+            if ($configuredPath -match "(?i)console\.exe$") {
+                $guiSibling = $configuredPath -replace "(?i)console\.exe$", ".exe"
+                if (Test-Path $guiSibling) { return $guiSibling }
+            } elseif ($configuredPath -match "(?i)\.exe$") {
+                return $configuredPath
+            }
+        }
+    }
+    return $null
+}
+
 function Resolve-Godot {
     $configured = $env:GODOT_BIN
     if ($configured) {
@@ -41,6 +63,14 @@ function Resolve-Godot {
         if ($found) { return $found.Source }
     }
     return $null
+}
+
+if ($GodotArgs.Count -eq 0) {
+    $guiGodot = Resolve-GuiGodot
+    if ($guiGodot) {
+        Start-Process -FilePath $guiGodot -ArgumentList @("--path", $repoRoot) -WorkingDirectory $repoRoot | Out-Null
+        exit 0
+    }
 }
 
 $godot = Resolve-Godot

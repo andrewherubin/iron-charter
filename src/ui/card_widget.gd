@@ -33,6 +33,7 @@ var playable: bool = false
 var drop_enabled: bool = false
 var drop_validator: Callable = Callable()
 var drag_payload: Dictionary = {}
+var ui_scale: float = 1.0
 var badge_context: Dictionary = {}
 var _hovered: bool = false
 var _icon: Texture2D = null
@@ -74,25 +75,28 @@ func configure(
 	drag_payload = raw_drag if raw_drag is Dictionary else {}
 	var raw_context = options.get("badge_context", {})
 	badge_context = raw_context if raw_context is Dictionary else {}
+	ui_scale = clampf(float(options.get("scale", 1.0)), 0.6, 2.5)
 	_pressing = false
 	_dragging = false
 	_drop_hover_state = ""
+	var base_size := Vector2(74, 98)
 	match mode:
 		Mode.HAND:
-			custom_minimum_size = Vector2(78, 92)
+			base_size = Vector2(78, 92)
 		Mode.ZOOM:
-			custom_minimum_size = Vector2(300, 420)
+			base_size = Vector2(300, 420)
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			clickable = false
 		Mode.MINI:
-			custom_minimum_size = Vector2(34, 46)
+			base_size = Vector2(34, 46)
 		Mode.COMMAND:
-			custom_minimum_size = Vector2(66, 78)
+			base_size = Vector2(66, 78)
 		Mode.BATTLEFIELD:
-			custom_minimum_size = Vector2(68, 82)
+			base_size = Vector2(68, 82)
 		_:
-			custom_minimum_size = Vector2(74, 98)
+			pass
+	custom_minimum_size = base_size * ui_scale
 	if clickable:
 		mouse_default_cursor_shape = (
 			Control.CURSOR_DRAG if not drag_payload.is_empty() else Control.CURSOR_POINTING_HAND
@@ -146,20 +150,30 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 
 func _build_drag_preview() -> Control:
+	var u := ui_scale
 	var wrapper := Control.new()
-	wrapper.custom_minimum_size = Vector2(92, 124)
-	wrapper.size = Vector2(92, 124)
+	wrapper.custom_minimum_size = Vector2(92, 124) * u
+	wrapper.size = Vector2(92, 124) * u
 	wrapper.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	wrapper.modulate = Color(1, 1, 1, 0.92)
 	var preview_widget = get_script().new()
-	preview_widget.configure(
-		card,
-		card_def,
-		instance_id,
-		Mode.BATTLEFIELD,
-		{"clickable": false, "playable": playable, "selected": selected, "badge_context": badge_context}
+	(
+		preview_widget
+		. configure(
+			card,
+			card_def,
+			instance_id,
+			Mode.BATTLEFIELD,
+			{
+				"clickable": false,
+				"playable": playable,
+				"selected": selected,
+				"badge_context": badge_context,
+				"scale": u,
+			}
+		)
 	)
-	preview_widget.size = Vector2(92, 124)
+	preview_widget.size = Vector2(92, 124) * u
 	preview_widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	preview_widget.position = Vector2.ZERO
 	wrapper.add_child(preview_widget)
@@ -252,28 +266,31 @@ func _draw_drop_outline(rect: Rect2) -> void:
 
 
 func _card_rect() -> Rect2:
+	var u := ui_scale
 	match mode:
 		Mode.HAND:
-			var card_w := 70.0
-			var card_h := 82.0
-			var lift := 3.0 if playable else 0.0
+			var card_w := 70.0 * u
+			var card_h := 82.0 * u
+			var lift := (3.0 if playable else 0.0) * u
 			if _hovered:
-				lift += 3.0
-				card_w += 4.0
-				card_h += 2.0
-			var bottom := size.y - 2.0
+				lift += 3.0 * u
+				card_w += 4.0 * u
+				card_h += 2.0 * u
+			var bottom := size.y - 2.0 * u
 			return Rect2((size.x - card_w) * 0.5, bottom - card_h - lift, card_w, card_h)
 		Mode.ZOOM:
-			return Rect2(4.0, 4.0, size.x - 8.0, size.y - 8.0)
+			var zoom_pad := 4.0 * u
+			return Rect2(zoom_pad, zoom_pad, size.x - zoom_pad * 2.0, size.y - zoom_pad * 2.0)
 		Mode.MINI:
-			return Rect2(2.0, 2.0, size.x - 4.0, size.y - 4.0)
+			var mini_pad := 2.0 * u
+			return Rect2(mini_pad, mini_pad, size.x - mini_pad * 2.0, size.y - mini_pad * 2.0)
 		_:
-			var board_w := minf(94.0, size.x - 4.0)
-			var board_h := minf(128.0, size.y - 4.0)
+			var board_w := minf(94.0 * u, size.x - 4.0 * u)
+			var board_h := minf(128.0 * u, size.y - 4.0 * u)
 			if _hovered and clickable:
-				board_w = minf(board_w + 4.0, size.x - 2.0)
-				board_h = minf(board_h + 5.0, size.y - 2.0)
-			var bottom_board := size.y - 1.0
+				board_w = minf(board_w + 4.0 * u, size.x - 2.0 * u)
+				board_h = minf(board_h + 5.0 * u, size.y - 2.0 * u)
+			var bottom_board := size.y - 1.0 * u
 			return Rect2((size.x - board_w) * 0.5, bottom_board - board_h, board_w, board_h)
 
 

@@ -107,7 +107,8 @@ func test_updater_command_windows_preference_order() -> void:
 	assert_eq(str(cmd_args[1]), "start")
 	assert_eq(str(cmd_args[2]), "Iron Charter Update")
 	assert_eq(str(cmd_args[3]), "/D")
-	assert_eq(str(cmd_args[4]), root)
+	assert_eq(str(cmd_args[4]), "C:\\Games\\Iron Charter")
+	assert_true(str(cmd_args[5]).contains("\\"))
 	assert_true(str(cmd_args[5]).ends_with("update.cmd"))
 	assert_eq(str(cmd.get("text", "")), UiUpdateHelper.LAUNCHED_TEXT)
 	var ps1 := UiUpdateHelper.updater_command(root, false, true, true, "Windows")
@@ -139,7 +140,8 @@ func test_updater_command_windows_preference_order() -> void:
 func test_updater_command_root_normalization_and_non_windows() -> void:
 	var forward := UiUpdateHelper.updater_command("C:/Games/Iron Charter/", true, false, false, "Windows")
 	var forward_args: Array = forward.get("args", [])
-	assert_eq(str(forward_args[4]), "C:/Games/Iron Charter")
+	assert_eq(str(forward_args[4]), "C:\\Games\\Iron Charter")
+	assert_true(str(forward_args[5]).contains("\\"))
 	assert_true(str(forward_args[5]).ends_with("update.cmd"))
 	var backslash_root := "C:\\Games\\Iron Charter\\"
 	var backslash := UiUpdateHelper.updater_command(backslash_root, true, false, false, "Windows")

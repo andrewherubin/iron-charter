@@ -47,6 +47,9 @@ var _attack_selection: Dictionary = {}
 var _block_selection: Dictionary = {}
 var _interactive: bool = false
 var _drop_feedback: String = ""
+var _ui_scale: float = 1.0
+var _last_update_args: Array = []
+var _resize_queued: bool = false
 
 var _root_box: VBoxContainer
 var _opponent: Dictionary = {}
@@ -71,8 +74,48 @@ func _init() -> void:
 	size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	size_flags_vertical = Control.SIZE_EXPAND_FILL
 	clip_contents = false
-	resized.connect(_place_zoom)
+	resized.connect(_on_resized)
 	_build_layout()
+
+
+func _compute_ui_scale() -> float:
+	if size.y <= 0.0:
+		return 1.0
+	# Base logical arena height is 648 (720 minus top bar/margins). Scale with taller
+	# viewports/aspect expansion; engine canvas_items stretch handles physical resolution.
+	return clampf(size.y / 648.0, 0.85, 1.8)
+
+
+func _on_resized() -> void:
+	if _resize_queued:
+		return
+	_resize_queued = true
+	call_deferred("_apply_resize")
+
+
+func _apply_resize() -> void:
+	_resize_queued = false
+	var new_scale := _compute_ui_scale()
+	if absf(new_scale - _ui_scale) > 0.005:
+		_ui_scale = new_scale
+		if _last_update_args.size() == 9:
+			update_view(
+				_last_update_args[0],
+				_last_update_args[1],
+				_last_update_args[2],
+				int(_last_update_args[3]),
+				int(_last_update_args[4]),
+				int(_last_update_args[5]),
+				_last_update_args[6],
+				_last_update_args[7],
+				_last_update_args[8]
+			)
+			return
+	_place_zoom()
+
+
+func _zoom_size() -> Vector2:
+	return ZOOM_SIZE * _ui_scale
 
 
 func update_view(
@@ -88,6 +131,18 @@ func update_view(
 ) -> void:
 	_zoom_widget.visible = false
 	_drop_feedback = ""
+	_last_update_args = [
+		view,
+		cards,
+		content,
+		human_seat,
+		selected_instance,
+		selected_doctrine,
+		legal_actions,
+		attack_selection,
+		block_selection,
+	]
+	_ui_scale = _compute_ui_scale()
 	_view = view if view is Dictionary else {}
 	_cards = cards if cards is Dictionary else {}
 	_content = content if content is Dictionary else {}
@@ -141,18 +196,20 @@ func _build_layout() -> void:
 func _place_zoom() -> void:
 	if _zoom_widget == null:
 		return
+	var zoom_size := _zoom_size()
 	if not is_inside_tree():
 		_zoom_widget.position = Vector2(4, 4)
-		_zoom_widget.size = ZOOM_SIZE
+		_zoom_widget.size = zoom_size
 		return
 	var mouse := get_local_mouse_position()
-	var x := mouse.x + 18.0
-	if x + ZOOM_SIZE.x > size.x - 4.0:
-		x = mouse.x - ZOOM_SIZE.x - 18.0
-	x = clampf(x, 4.0, maxf(4.0, size.x - ZOOM_SIZE.x - 4.0))
-	var y := clampf(mouse.y - ZOOM_SIZE.y * 0.5, 4.0, maxf(4.0, size.y - ZOOM_SIZE.y - 4.0))
+	var margin := 4.0 * _ui_scale
+	var x := mouse.x + 18.0 * _ui_scale
+	if x + zoom_size.x > size.x - margin:
+		x = mouse.x - zoom_size.x - 18.0 * _ui_scale
+	x = clampf(x, margin, maxf(margin, size.x - zoom_size.x - margin))
+	var y := clampf(mouse.y - zoom_size.y * 0.5, margin, maxf(margin, size.y - zoom_size.y - margin))
 	_zoom_widget.position = Vector2(x, y)
-	_zoom_widget.size = ZOOM_SIZE
+	_zoom_widget.size = zoom_size
 
 
 func _render_empty() -> void:
@@ -219,6 +276,18 @@ func _update_side(
 	_update_piles_section(nodes, zones)
 	_update_operations_section(nodes, zones, content, is_human)
 	_update_battlefield_sections(nodes, zones, content, is_human)
+	_apply_section_text_scale(nodes)
+
+
+func _apply_section_text_scale(nodes: Dictionary) -> void:
+	var title_size := maxi(8, int(round(8.0 * _ui_scale)))
+	var hint_size := maxi(7, int(round(7.0 * _ui_scale)))
+	for key in ["leader", "doctrine", "resources", "piles", "operations", "units", "infrastructure"]:
+		var section := _section_for(nodes, key)
+		if section["title"] is Label:
+			(section["title"] as Label).add_theme_font_size_override("font_size", title_size)
+		if section["hint"] is Label:
+			(section["hint"] as Label).add_theme_font_size_override("font_size", hint_size)
 
 
 func _section_for(side: Dictionary, key: String) -> Dictionary:
@@ -298,6 +367,7 @@ func _update_doctrine_section(
 				"drag_payload": payload,
 				"drop_enabled": true,
 				"drop_validator": Callable(self, "_validate_card_drop"),
+				"scale": _ui_scale,
 			}
 		)
 	)
@@ -341,7 +411,9 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		)
 		chip.payload_dropped.connect(_on_zone_dropped)
 		var label_node := UiTheme.label(
-			"%s  %d/%d" % [faction.substr(0, 3).to_upper(), available, capacity], 10, color.lightened(0.28)
+			"%s  %d/%d" % [faction.substr(0, 3).to_upper(), available, capacity],
+			maxi(10, int(round(10.0 * _ui_scale))),
+			color.lightened(0.28)
 		)
 		label_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		label_node.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -365,10 +437,10 @@ func _update_piles_section(nodes: Dictionary, zones: Dictionary) -> void:
 	for row in rows:
 		var line := HBoxContainer.new()
 		line.add_theme_constant_override("separation", 4)
-		var name_label := UiTheme.label(str(row[0]), 9, UiTheme.TEXT_DIM)
+		var name_label := UiTheme.label(str(row[0]), maxi(9, int(round(9.0 * _ui_scale))), UiTheme.TEXT_DIM)
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		line.add_child(name_label)
-		var value_label := UiTheme.label(str(row[1]), 12, UiTheme.TEXT)
+		var value_label := UiTheme.label(str(row[1]), maxi(12, int(round(12.0 * _ui_scale))), UiTheme.TEXT)
 		line.add_child(value_label)
 		box.add_child(line)
 
@@ -400,7 +472,7 @@ func _update_operations_section(nodes: Dictionary, zones: Dictionary, content: D
 			def,
 			iid if known else -100 - shown,
 			UiCardWidget.Mode.MINI,
-			{"face_down": true, "hidden": not known, "clickable": false}
+			{"face_down": true, "hidden": not known, "clickable": false, "scale": _ui_scale}
 		)
 		widget.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		widget.hover_changed.connect(_on_widget_hover.bind(synth, def, not known))
@@ -479,6 +551,7 @@ func _make_card_widget(card: Dictionary, card_def: Dictionary, mode: int, seat: 
 				"drag_payload": payload,
 				"drop_enabled": true,
 				"drop_validator": Callable(self, "_validate_card_drop"),
+				"scale": _ui_scale,
 			}
 		)
 	)
@@ -708,7 +781,7 @@ func _show_zoom(card: Dictionary, card_def: Dictionary, hidden: bool) -> void:
 		card_def if not hidden else {},
 		-1,
 		UiCardWidget.Mode.ZOOM,
-		{"face_down": hidden, "hidden": hidden}
+		{"face_down": hidden, "hidden": hidden, "scale": _ui_scale}
 	)
 	_place_zoom()
 	_zoom_widget.visible = true
