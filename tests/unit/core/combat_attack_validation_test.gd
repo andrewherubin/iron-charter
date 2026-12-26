@@ -128,3 +128,87 @@ func test_declare_attackers_rejects_summoning_sick_and_invalid_target() -> void:
 		)
 	)
 	assert_true(r3.get("ok", false), "valid declaration should succeed: %s" % str(r3))
+
+
+func test_declare_attackers_rejects_foreign_controller_and_bad_target_seat() -> void:
+	# Rule 6.1: attacker must belong to the acting (active) player; target must be a
+	# valid living opponent seat.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	# 951 belongs to seat 0 (valid); 952 belongs to seat 1 (foreign to actor 0).
+	p1["zones"]["battlefield"] = [951, 952]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "ok",
+		"name": "Ok",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.card_instances["952"] = {
+		"instance_id": 952,
+		"card_id": "foreign",
+		"name": "Foreign",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	# Advance to COMBAT.
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	# Foreign-controller attacker is rejected.
+	var r1 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 952, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_false(r1.get("ok", true), "foreign-controller attacker must be rejected: %s" % str(r1))
+	assert_eq(str(r1.get("error", "")), "INVALID_ATTACKER", "expected INVALID_ATTACKER: %s" % str(r1))
+	# Out-of-range target seat is rejected.
+	var r2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 5}]},
+			}
+		)
+	)
+	assert_false(r2.get("ok", true), "out-of-range target must be rejected: %s" % str(r2))
+	assert_eq(str(r2.get("error", "")), "INVALID_TARGET", "expected INVALID_TARGET: %s" % str(r2))
+	# Rejected declarations must not commit the valid attacker.
+	assert_true(bool(engine.state.card_instances["951"].get("ready", false)), "valid attacker must stay ready")
+	assert_false(
+		bool(engine.state.card_instances["951"].get("committed", false)), "valid attacker must not be committed"
+	)
