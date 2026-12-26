@@ -246,3 +246,79 @@ func test_deploy_rejects_insufficient_payment() -> void:
 	)
 	assert_false(result.get("ok", true))
 	assert_eq(str(result.get("error", "")), "INSUFFICIENT_RESOURCES")
+
+
+func test_deploy_rejects_overpay_unknown_faction_and_negative_payment() -> void:
+	# Rule 3.3: payment must be exact; unknown faction entries and negative
+	# amounts are invalid; rejections must not mutate state.
+	var engine = _start_to_development()
+	var p1 = engine.state.get_player(0)
+	var deploy_id = int(p1["zones"]["hand"][0])
+	# Make this card free so any non-zero payment is an overpay.
+	engine.state.card_instances[str(deploy_id)]["cost"] = {"generic": 0, "pips": {}}
+	var avail_before = int(p1["resources"]["industry"]["available"])
+	var hash_before = engine.state.state_hash()
+	# Overpay.
+	var overpay = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": deploy_id, "payment": {"industry": 1}},
+			}
+		)
+	)
+	assert_false(overpay.get("ok", true), "overpay must be rejected: %s" % str(overpay))
+	assert_eq(str(overpay.get("error", "")), "INVALID_PAYMENT")
+	assert_eq(engine.state.state_hash(), hash_before, "overpay must not mutate state")
+	# Unknown faction key.
+	var unknown = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": deploy_id, "payment": {"bogus": 1}},
+			}
+		)
+	)
+	assert_false(unknown.get("ok", true), "unknown faction payment must be rejected: %s" % str(unknown))
+	assert_eq(str(unknown.get("error", "")), "INVALID_PAYMENT")
+	assert_eq(engine.state.state_hash(), hash_before, "unknown faction must not mutate state")
+	# Negative amount.
+	var negative = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": deploy_id, "payment": {"industry": -1}},
+			}
+		)
+	)
+	assert_false(negative.get("ok", true), "negative payment must be rejected: %s" % str(negative))
+	assert_eq(str(negative.get("error", "")), "INVALID_PAYMENT")
+	assert_eq(engine.state.state_hash(), hash_before, "negative payment must not mutate state")
+	# Card stays in hand and resources are untouched.
+	p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["hand"].has(deploy_id), "card must stay in hand after rejected payments")
+	assert_false(p1["zones"]["battlefield"].has(deploy_id))
+	assert_eq(int(p1["resources"]["industry"]["available"]), avail_before)
+	# Exact free payment still succeeds.
+	var ok = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "deploy_unit",
+				"payload": {"instance_id": deploy_id, "payment": {}},
+			}
+		)
+	)
+	assert_true(ok.get("ok", false), "exact free payment should succeed: %s" % str(ok))
+	assert_true(engine.state.get_player(0)["zones"]["battlefield"].has(deploy_id))
