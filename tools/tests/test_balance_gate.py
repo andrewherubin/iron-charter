@@ -256,7 +256,7 @@ class BalanceGateEvaluatorTests(unittest.TestCase):
         report2 = copy.deepcopy(self.report)
         for i in range(9, 75):
             report2["faction_matrix"]["cards"][f"card_{i:02d}"].update(
-                {"games_played": 19, "wins_when_played": 9, "losses_when_played": 10}
+                {"games_played": 11, "wins_when_played": 5, "losses_when_played": 6}
             )
         gate2 = self._evaluate(report2)
         self.assertFalse(self._by_id(gate2, "card_win_rate")["passed"])
