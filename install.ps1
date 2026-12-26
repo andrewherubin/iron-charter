@@ -50,13 +50,17 @@ function Resolve-Godot {
     return $null
 }
 
+function Expand-ZipArchive([string]$ZipPath, [string]$DestinationPath) {
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($ZipPath, $DestinationPath)
+}
+
 function Install-Godot {
     $destination = Join-Path $repoRoot ".tools\godot"
     $archiveUrl = "https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_win64.exe.zip"
     $archive = Join-Path $env:TEMP "Godot_v4.8-stable_win64.exe.zip"
     $staging = Join-Path $env:TEMP ("godot-extract-" + [Guid]::NewGuid().ToString("N"))
     if (Test-Path $staging) { Remove-Item -Recurse -Force $staging }
-    New-Item -ItemType Directory -Force -Path $staging | Out-Null
     Write-Host "Downloading Godot 4.8 stable from the official Godot release..."
     $previousProgress = $ProgressPreference
     $ProgressPreference = "SilentlyContinue"
@@ -66,7 +70,7 @@ function Install-Godot {
         $ProgressPreference = $previousProgress
     }
     try {
-        Expand-Archive -Path $archive -DestinationPath $staging
+        Expand-ZipArchive $archive $staging
         if (Test-Path $destination) { Remove-Item -Recurse -Force $destination }
         New-Item -ItemType Directory -Force -Path $destination | Out-Null
         Get-ChildItem -Path $staging | Copy-Item -Destination $destination -Recurse -Force
