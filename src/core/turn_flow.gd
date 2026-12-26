@@ -94,6 +94,7 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 			seat,
 			{
 				"instance_id": instance_id,
+				"card_id": str(card.get("card_id", "")),
 				"reason": reason,
 				"new_tax_generic": int(leader.get("tax_generic", 0)),
 			},

@@ -295,7 +295,15 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 			source_card["face_up"] = true
 			source_card["ready"] = false
 			source_card["committed"] = false
-			engine._append_event(events, "operation_resolved", seat, {"instance_id": iid, "trigger": trigger})
+			(
+				engine
+				. _append_event(
+					events,
+					"operation_resolved",
+					seat,
+					{"instance_id": iid, "card_id": str(source_card.get("card_id", "")), "trigger": trigger},
+				)
+			)
 	else:
 		(
 			engine
@@ -305,6 +313,7 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 				seat,
 				{
 					"source_instance_id": iid,
+					"card_id": str(source_card.get("card_id", "")),
 					"ability_index": int(entry.get("ability_index", -1)),
 					"trigger": trigger,
 				},

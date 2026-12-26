@@ -68,7 +68,15 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 
 # Seeded CPU-vs-CPU batch summary (heuristic or random bots)
 python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1600
+
+# Full balance report (JSON + Markdown) with scenario probes for every card/Leader/Doctrine
+python tools/balance_report.py --profile quick --seed 1 --out-dir reports/balance
+
+# Release balance requirements gate (run before every release)
+python tools/balance_gate.py --profile release --out-dir reports/balance-release
 ```
+
+Balance requirements for releases live in `data/sim/release-requirements.json` and are enforced by the `balance-gate` workflow (see `TESTING.md` §7.5).
 
 Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 15 mono-faction cards, 2 Leaders, and 3 Doctrines in the alpha set (`data/generations/gen-01/`).
 

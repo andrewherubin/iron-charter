@@ -434,6 +434,8 @@ static func cleanup_lethal(engine: GameEngine, events: Array) -> void:
 				var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 				if card.is_empty() or str(card.get("zone", "")) != "battlefield":
 					continue
+				if str(card.get("kind", "")) not in ["unit", "leader"]:
+					continue
 				var toughness := int(card.get("toughness", 0))
 				var damage := int(card.get("damage", 0))
 				if damage >= toughness:
