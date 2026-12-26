@@ -108,3 +108,86 @@ func test_self_life_loss_elimination_advances_turn() -> void:
 	assert_eq(int(e.state.get_player(0)["status"]), 1)
 	assert_false(e.state.game_over)
 	assert_eq(e.state.active_seat, 1)
+
+
+func test_turn_started_trigger_elimination_advances_turn() -> void:
+	var config = _team_config()
+	config["players"] = [
+		{"name": "P1", "primary_faction": "industry", "team": "", "deck_config": _deck("industry")},
+		{"name": "P2", "primary_faction": "military", "team": "", "deck_config": _deck("military")},
+		{"name": "P3", "primary_faction": "commerce", "team": "", "deck_config": _deck("commerce")},
+	]
+	var e = GameEngineScript.create_match(config)
+	# Give P1 a set operation that kills them on turn_started.
+	var op_id = 901
+	e.state.card_instances[str(op_id)] = {
+		"instance_id": op_id,
+		"card_id": "self_destruct",
+		"name": "Self Destruct",
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "operation_zone",
+		"face_up": false,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [{"op": "lose_life", "amount": 99}],
+		"trigger": "turn_started",
+		"may": false,
+	}
+	e.state.get_player(0)["zones"]["operation_zone"].append(op_id)
+	var r = e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	assert_true(r.get("ok", false), "start should work: %s" % str(r))
+	assert_eq(int(e.state.get_player(0)["status"]), 1)
+	assert_false(e.state.game_over)
+	assert_eq(e.state.active_seat, 1)
+
+
+func test_turn_started_trigger_elimination_during_turn_advance() -> void:
+	var config = _team_config()
+	config["players"] = [
+		{"name": "P1", "primary_faction": "industry", "team": "", "deck_config": _deck("industry")},
+		{"name": "P2", "primary_faction": "military", "team": "", "deck_config": _deck("military")},
+		{"name": "P3", "primary_faction": "commerce", "team": "", "deck_config": _deck("commerce")},
+	]
+	var e = GameEngineScript.create_match(config)
+	# Give P2 a set operation that kills them on turn_started.
+	var op_id = 902
+	e.state.card_instances[str(op_id)] = {
+		"instance_id": op_id,
+		"card_id": "p2_boom",
+		"name": "P2 Boom",
+		"kind": "operation",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "operation_zone",
+		"face_up": false,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [{"op": "lose_life", "amount": 99}],
+		"trigger": "turn_started",
+		"may": false,
+	}
+	e.state.get_player(1)["zones"]["operation_zone"].append(op_id)
+	assert_true(e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
+	assert_eq(e.state.active_seat, 0)
+	# End P1 turn: START->DRAW->DEVELOPMENT->COMBAT->END then end END to advance.
+	assert_true(e.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var r = e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r.get("ok", false), "end phase should work: %s" % str(r))
+	assert_eq(int(e.state.get_player(1)["status"]), 1)
+	assert_false(e.state.game_over)
+	assert_eq(e.state.active_seat, 2)
