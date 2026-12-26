@@ -323,3 +323,102 @@ func test_declare_attackers_cannot_be_withdrawn() -> void:
 	assert_eq(
 		str(second.get("error", "")), "COMBAT_ALREADY_DECLARED", "expected COMBAT_ALREADY_DECLARED: %s" % str(second)
 	)
+
+
+func test_assign_blockers_rejects_foreign_blocker_and_unknown_attacker() -> void:
+	# Rule 6.3: blocker must belong to the defending (assigning) player and must
+	# match a declared attacker.
+	var engine = _start()
+	var p1 = engine.state.get_player(0)
+	var p2 = engine.state.get_player(1)
+	# 951 is an attacker of seat 0; 952 is a unit of seat 1 (potential blocker).
+	p1["zones"]["battlefield"] = [951]
+	p2["zones"]["battlefield"] = [952]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "att",
+		"name": "Att",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	engine.state.card_instances["952"] = {
+		"instance_id": 952,
+		"card_id": "blk",
+		"name": "Blocker",
+		"kind": "unit",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+	}
+	# Advance to COMBAT.
+	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
+	# Declare the attacker (targeting seat 1).
+	var decl = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 951, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(decl.get("ok", false), "declaration should succeed: %s" % str(decl))
+	# A blocker owned by another seat is rejected.
+	var r1 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 951, "attacker_instance_id": 951}]},
+			}
+		)
+	)
+	assert_false(r1.get("ok", true), "foreign blocker must be rejected: %s" % str(r1))
+	assert_eq(str(r1.get("error", "")), "INVALID_BLOCKER", "expected INVALID_BLOCKER: %s" % str(r1))
+	# A blocker that does not match any declared attacker is rejected.
+	var r2 = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 952, "attacker_instance_id": 999}]},
+			}
+		)
+	)
+	assert_false(r2.get("ok", true), "unknown attacker must be rejected: %s" % str(r2))
+	assert_eq(str(r2.get("error", "")), "INVALID_ATTACKER", "expected INVALID_ATTACKER: %s" % str(r2))
+	# The rejected assignments must not commit the blocker; the declared attacker
+	# stays committed from its declaration.
+	assert_true(bool(engine.state.card_instances["951"].get("committed", false)), "attacker stays committed")
+	assert_true(bool(engine.state.card_instances["952"].get("ready", false)), "blocker must stay ready")
+	assert_false(bool(engine.state.card_instances["952"].get("committed", false)), "blocker must not be committed")
