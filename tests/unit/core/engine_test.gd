@@ -197,3 +197,43 @@ func test_concede_ends_two_player_game() -> void:
 	assert_false(engine.state.is_draw)
 	var last = engine.event_log[engine.event_log.size() - 1]
 	assert_eq(last["type"], "game_won")
+
+
+func test_zone_uniqueness_invariant_holds_after_basic_actions() -> void:
+	var config := _make_config()
+	for i in range(config["players"].size()):
+		var faction := str(config["players"][i]["primary_faction"])
+		config["players"][i]["deck_config"] = []
+		for n in range(6):
+			config["players"][i]["deck_config"].append(
+				{"card_id": "%s_%d" % [faction, n], "name": "C%d" % n, "kind": "unit", "factions": [faction]}
+			)
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	# Advance to development and process one card.
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1 = engine.state.get_player(0)
+	var hand_id := int(p1["zones"]["hand"][0])
+	assert_true(
+		(
+			engine
+			. submit_action({"action_id": 4, "actor": 0, "type": "process_card", "payload": {"instance_id": hand_id}})
+			. get("ok", false)
+		)
+	)
+
+	for p in engine.state.players:
+		var seen := {}
+		var zones: Dictionary = p.get("zones", {})
+		for zone_name in zones.keys():
+			for raw_id in zones.get(zone_name, []):
+				var key := str(int(raw_id))
+				assert_false(seen.has(key), "instance %s duplicated across zones" % key)
+				seen[key] = str(zone_name)
+	for key in engine.state.card_instances.keys():
+		var card: Dictionary = engine.state.card_instances[key]
+		var zone := str(card.get("zone", ""))
+		assert_true(zone != "", "card must have a zone")
