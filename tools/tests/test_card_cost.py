@@ -124,6 +124,42 @@ class CardCostModelTests(unittest.TestCase):
         )
         self.assertAlmostEqual(card_cost.ability_points(entry, model), expected_entry)
 
+    def test_sacrifice_pricing_is_scope_signed(self) -> None:
+        model = card_cost.load_model()
+        weights = model["effect_points"]
+        scopes = model["scope_multipliers"]
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "friendly_unit"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "self"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["self"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "friendly_permanent"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["friendly_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "opposing_unit"}}, model),
+            float(weights["sacrifice"]) * float(scopes["opposing_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "any_permanent"}}, model),
+            float(weights["sacrifice"]) * float(scopes["any_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "sacrifice", "target": {"scope": "opposing_unit"}, "each": True}, model
+            ),
+            float(weights["sacrifice"])
+            * float(scopes["opposing_unit"])
+            * float(model["each_multiplier"]),
+        )
+        self.assertIn("unit_sacrificed", model["trigger_multipliers"])
+        self.assertIn("permanent_sacrificed", model["trigger_multipliers"])
+        self.assertIn("leader_sacrificed", model["trigger_multipliers"])
+
 
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}

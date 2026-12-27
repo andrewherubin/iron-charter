@@ -294,6 +294,9 @@ class ContentValidator:
             self._validate_token_references(
                 generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
             )
+            self._validate_effect_vocabulary(
+                generation_dir, [*tokens, *keywords, *leaders, *doctrines, *cards], errors
+            )
             self._validate_faction_references(generation_dir, manifest, gen_factions, factions, errors)
             self._generation_content[generation_id] = {
                 "factions": gen_factions,
@@ -598,6 +601,24 @@ class ContentValidator:
                         f"unknown token '{token_id}' in {generation_id}"
                     )
 
+    def _validate_effect_vocabulary(
+        self,
+        generation_dir: Path,
+        definitions: list[dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        for definition in definitions:
+            definition_id = str(definition.get("id", "?"))
+            for effect in _sacrifice_effects(definition):
+                target = effect.get("target")
+                scope = str(target.get("scope", "")) if isinstance(target, dict) else ""
+                if scope not in PERMANENT_TARGET_SCOPES:
+                    errors.append(
+                        f"{rel}/{definition_id}: sacrifice requires a permanent card target scope, "
+                        f"got '{scope}'"
+                    )
+
     def _validate_faction_references(
         self,
         generation_dir: Path,
@@ -841,6 +862,34 @@ def _validate_deck_semantics(
 def _source_zone(ability: dict[str, Any]) -> str:
     raw = ability.get("source_zone", None)
     return "battlefield" if raw is None else str(raw)
+
+
+PERMANENT_TARGET_SCOPES = frozenset(
+    {
+        "self",
+        "friendly_unit",
+        "friendly_leader",
+        "friendly_permanent",
+        "friendly_infrastructure",
+        "opposing_unit",
+        "opposing_infrastructure",
+        "any_unit",
+        "any_infrastructure",
+        "any_permanent",
+    }
+)
+
+
+def _sacrifice_effects(value: Any) -> Iterable[dict[str, Any]]:
+    """Yield every sacrifice effect dictionary nested anywhere in a definition."""
+    if isinstance(value, dict):
+        if value.get("op") == "sacrifice":
+            yield value
+        for child in value.values():
+            yield from _sacrifice_effects(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _sacrifice_effects(child)
 
 
 def _token_references(value: Any) -> Iterable[str]:

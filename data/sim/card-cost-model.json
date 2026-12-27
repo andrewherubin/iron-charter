@@ -29,7 +29,8 @@
     "pin_unit": 2.0,
     "recover_unit": 1.4,
     "reclaim_processed": 1.4,
-    "move_from_processing": 1.4
+    "move_from_processing": 1.4,
+    "sacrifice": 1.5
   },
   "destination_multipliers": {
     "hand": 1.0,
@@ -46,6 +47,7 @@
     "self": 0.8,
     "friendly_unit": 1.0,
     "friendly_leader": 0.9,
+    "friendly_permanent": 1.0,
     "opposing_unit": 1.0,
     "any_unit": 1.1,
     "friendly_infrastructure": 1.0,
@@ -76,7 +78,10 @@
     "unit_destroyed": 0.55,
     "infrastructure_deployed": 0.8,
     "card_entered_graveyard": 0.7,
-    "processing_left": 0.7
+    "processing_left": 0.7,
+    "unit_sacrificed": 0.55,
+    "permanent_sacrificed": 0.55,
+    "leader_sacrificed": 0.5
   },
   "source_zone_multipliers": {
     "battlefield": 1.0,

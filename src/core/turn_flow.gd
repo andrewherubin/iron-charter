@@ -99,7 +99,9 @@ static func clear_while_source_temporary_effects(engine, source_instance_id: int
 	StatEffects.recompute(engine)
 
 
-static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, events: Array, reason: String) -> void:
+static func destroy_or_sacrifice_leader(
+	engine, seat: int, instance_id: int, events: Array, reason: String, source: String = "effect"
+) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
 		return
@@ -114,6 +116,8 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 	card["damage"] = 0
 	var leader: Dictionary = player.get("leader", {})
 	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
+	var card_id := str(card.get("card_id", ""))
+	var owner_seat := int(card.get("owner_seat", seat))
 	(
 		engine
 		. _append_event(
@@ -122,13 +126,13 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 			seat,
 			{
 				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
+				"card_id": card_id,
 				"reason": reason,
 				"new_tax_generic": int(leader.get("tax_generic", 0)),
 			},
 		)
 	)
-	if reason == "destroyed" or reason == "sacrificed":
+	if reason == "destroyed":
 		(
 			engine
 			. _queue_trigger_events(
@@ -138,6 +142,25 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 						"seat": seat,
 						"context": {"destroyed_instance_id": instance_id, "reason": reason},
 					}
+				]
+			)
+		)
+	elif reason == "sacrificed":
+		var context := {
+			"sacrificed_instance_id": instance_id,
+			"card_id": card_id,
+			"kind": "leader",
+			"source": source,
+			"sacrificed_token": false,
+			"controller_seat": seat,
+			"owner_seat": owner_seat,
+		}
+		(
+			engine
+			. _queue_trigger_events(
+				[
+					{"trigger": "leader_sacrificed", "seat": seat, "context": context.duplicate(true)},
+					{"trigger": "permanent_sacrificed", "seat": seat, "context": context.duplicate(true)},
 				]
 			)
 		)

@@ -4,10 +4,17 @@ extends RefCounted
 ## Supports deterministic, target-scoped, and `each` (global) effects.
 
 const TARGET_CARD_OPS := [
-	"deal_damage", "destroy_permanent", "return_to_hand", "modify_stats", "pin_unit", "move_from_processing"
+	"deal_damage",
+	"destroy_permanent",
+	"sacrifice",
+	"return_to_hand",
+	"modify_stats",
+	"pin_unit",
+	"move_from_processing",
 ]
 const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
+const SACRIFICABLE_KINDS := ["unit", "leader", "infrastructure"]
 
 
 static func normalize_duration(raw: Variant) -> String:
@@ -75,12 +82,13 @@ static func _validate_single_effect(
 				result = {"ok": false, "error": "INVALID_TARGET"}
 	elif op in TARGET_CARD_OPS:
 		result = {"ok": true}
+		var is_sacrifice := op == "sacrifice"
 		if is_each:
-			if not _has_any_card_target(engine, actor, scope, restrictions, context):
+			if not _has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 		else:
 			var iid := int(target.get("instance_id", -1))
-			if not _is_valid_card_target(engine, actor, iid, scope, restrictions, context):
+			if not _is_valid_card_target(engine, actor, iid, scope, restrictions, context, is_sacrifice):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 	elif (
 		op
@@ -111,6 +119,8 @@ static func _default_scope(_engine: GameEngine, op: String) -> String:
 		return "opposing_unit"
 	if op == "move_from_processing":
 		return "own_processed"
+	if op == "sacrifice":
+		return "friendly_unit"
 	return "any_unit"
 
 
@@ -172,6 +182,8 @@ static func apply_effect(
 			result = _deal_damage_to_unit(engine, actor, effect, events, target, source, context)
 		"destroy_permanent":
 			result = _destroy_permanent(engine, actor, effect, events, target, source, context)
+		"sacrifice":
+			result = _sacrifice(engine, actor, effect, events, target, source, context)
 		"return_to_hand":
 			result = _return_to_hand(engine, actor, effect, events, target, source, context)
 		"modify_stats":
@@ -237,9 +249,10 @@ static func _apply_each(
 		if not ids.is_empty():
 			engine._run_checkpoint(events)
 		return {"ok": true}
-	var ids2 := get_legal_card_targets(engine, actor, scope, restrictions, card_ctx)
+	var is_sacrifice := op == "sacrifice"
+	var ids2 := get_legal_card_targets(engine, actor, scope, restrictions, card_ctx, is_sacrifice)
 	for iid in ids2:
-		if not _is_valid_card_target(engine, actor, int(iid), scope, restrictions, card_ctx):
+		if not _is_valid_card_target(engine, actor, int(iid), scope, restrictions, card_ctx, is_sacrifice):
 			continue
 		var result2 := apply_effect(engine, actor, each_effect, source, events, {"instance_id": int(iid)}, context)
 		if not result2.get("ok", false) and str(result2.get("error", "")) != "INVALID_TARGET":
@@ -631,6 +644,29 @@ static func _deal_damage_to_unit(
 	return {"ok": true}
 
 
+static func _sacrifice(
+	engine: GameEngine,
+	actor: int,
+	effect: Dictionary,
+	events: Array,
+	target: Dictionary,
+	source: Dictionary,
+	context: Dictionary
+) -> Dictionary:
+	var iid := int(target.get("instance_id", -1))
+	var spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(spec.get("scope", "friendly_unit"))
+	var ctx := _with_source(context, source)
+	if not _is_valid_card_target(engine, actor, iid, scope, spec.get("restrictions", []), ctx, true):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var player := engine.state.get_player(int(card.get("controller_seat", -1)))
+	if player.is_empty() or not Checkpoint.sacrifice_permanent(engine, player, iid, events, "sacrifice"):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	engine._run_checkpoint(events)
+	return {"ok": true}
+
+
 static func _destroy_permanent(
 	engine: GameEngine,
 	actor: int,
@@ -863,6 +899,8 @@ static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, s
 			matched = zone == "battlefield" and controller == actor and is_unit_like
 		"friendly_leader":
 			matched = zone == "battlefield" and controller == actor and kind == "leader"
+		"friendly_permanent":
+			matched = zone == "battlefield" and controller == actor and (is_unit_like or is_infrastructure)
 		"opposing_unit":
 			matched = zone == "battlefield" and is_opponent and is_unit_like
 		"any_unit":
@@ -887,20 +925,23 @@ static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, s
 
 
 static func _is_valid_card_target(
-	engine: GameEngine, actor: int, iid: int, scope: String, restrictions: Array, context: Dictionary
+	engine: GameEngine,
+	actor: int,
+	iid: int,
+	scope: String,
+	restrictions: Array,
+	context: Dictionary,
+	sacrifice_only: bool = false
 ) -> bool:
 	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 	if card.is_empty():
 		return false
-	if not _can_target_card(engine, actor, card, scope):
-		return false
-	if scope == "self":
-		var source_id := int(context.get("source_instance_id", -1))
-		if iid != source_id:
-			return false
-	if restrictions.has("other") and iid == int(context.get("source_instance_id", -1)):
-		return false
-	return true
+	var source_id := int(context.get("source_instance_id", -1))
+	var bad := scope == "self" and iid != source_id
+	bad = bad or (restrictions.has("other") and iid == source_id)
+	bad = bad or (sacrifice_only and str(card.get("zone", "")) != "battlefield")
+	bad = bad or (sacrifice_only and str(card.get("kind", "")) not in SACRIFICABLE_KINDS)
+	return not bad and _can_target_card(engine, actor, card, scope)
 
 
 static func get_legal_player_targets(state: GameState, actor: int, scope: String, context: Dictionary = {}) -> Array:
@@ -912,7 +953,12 @@ static func get_legal_player_targets(state: GameState, actor: int, scope: String
 
 
 static func get_legal_card_targets(
-	engine: GameEngine, actor: int, scope: String, restrictions: Array = [], context: Dictionary = {}
+	engine: GameEngine,
+	actor: int,
+	scope: String,
+	restrictions: Array = [],
+	context: Dictionary = {},
+	sacrifice_only: bool = false
 ) -> Array:
 	var ids: Array = []
 	for key in engine.state.card_instances.keys():
@@ -920,7 +966,7 @@ static func get_legal_card_targets(
 	ids.sort()
 	var out: Array = []
 	for iid in ids:
-		if _is_valid_card_target(engine, actor, iid, scope, restrictions, context):
+		if _is_valid_card_target(engine, actor, iid, scope, restrictions, context, sacrifice_only):
 			out.append(iid)
 	return out
 
@@ -933,9 +979,14 @@ static func _has_any_player_target(state: GameState, actor: int, scope: String, 
 
 
 static func _has_any_card_target(
-	engine: GameEngine, actor: int, scope: String, restrictions: Array, context: Dictionary
+	engine: GameEngine,
+	actor: int,
+	scope: String,
+	restrictions: Array,
+	context: Dictionary,
+	sacrifice_only: bool = false
 ) -> bool:
-	return not get_legal_card_targets(engine, actor, scope, restrictions, context).is_empty()
+	return not get_legal_card_targets(engine, actor, scope, restrictions, context, sacrifice_only).is_empty()
 
 
 static func target_options_for_effects(
@@ -962,7 +1013,8 @@ static func target_options_for_effects(
 		for seat in get_legal_player_targets(engine.state, actor, scope, ctx):
 			candidates.append({"seat": int(seat)})
 	elif op in TARGET_CARD_OPS:
-		for tid in get_legal_card_targets(engine, actor, scope, restrictions, ctx):
+		var legal_ids := get_legal_card_targets(engine, actor, scope, restrictions, ctx, op == "sacrifice")
+		for tid in legal_ids:
 			candidates.append({"instance_id": int(tid)})
 	else:
 		return []
@@ -994,6 +1046,6 @@ static func has_any_legal_target(
 			if _has_any_player_target(engine.state, actor, scope, ctx):
 				return true
 		elif op in TARGET_CARD_OPS:
-			if _has_any_card_target(engine, actor, scope, restrictions, ctx):
+			if _has_any_card_target(engine, actor, scope, restrictions, ctx, op == "sacrifice"):
 				return true
 	return false

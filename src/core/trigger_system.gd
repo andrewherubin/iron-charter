@@ -182,6 +182,12 @@ static func _condition_passes(
 			elif context.has("destroyed_instance_id"):
 				subject = int(context.get("destroyed_instance_id", -1))
 			return source_instance_id >= 0 and subject >= 0 and subject != source_instance_id
+		"sacrificed_nontoken":
+			# Sacrifice triggers record sacrificed_token via Checkpoint/TurnFlow helpers.
+			return (
+				trigger_name in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]
+				and not bool(context.get("sacrificed_token", false))
+			)
 		_:
 			# Unknown conditions fail closed so an unrecognized filter cannot over-trigger.
 			return false

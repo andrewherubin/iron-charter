@@ -239,6 +239,63 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
+    def test_sacrifice_effect_and_trigger_vocabulary_is_accepted(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_sacrifice_unit")
+            card["rules_text"] = "Whenever you sacrifice a non-token unit, sacrifice a unit."
+            card["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Sacrifice Engine",
+                    "trigger": "unit_sacrificed",
+                    "condition": "sacrificed_nontoken",
+                    "effects": [
+                        {
+                            "op": "sacrifice",
+                            "target": {"scope": "friendly_permanent"},
+                        }
+                    ],
+                }
+            ]
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertEqual(errors, [])
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
+    def test_sacrifice_effect_rejects_non_permanent_scope(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_bad_sacrifice")
+            card["rules_text"] = "Development: Sacrifice an opponent? No."
+            card["abilities"] = [
+                {
+                    "kind": "activated",
+                    "name": "Bad Sacrifice",
+                    "timing": "development",
+                    "cost": {"generic": 0, "pips": {}},
+                    "effects": [
+                        {
+                            "op": "sacrifice",
+                            "target": {"scope": "any_opponent"},
+                        }
+                    ],
+                }
+            ]
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("sacrifice requires a permanent card target scope" in error for error in errors),
+                errors,
+            )
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
     def test_unknown_tier_reference_is_rejected(self) -> None:
         temp_dir, root = self._make_temp_root()
         try:

@@ -7,10 +7,12 @@ extends RefCounted
 ## mutates external state. All tie-breaking is deterministic (no RNG, no clock).
 
 const GameStateScript = preload("res://src/core/state/game_state.gd")
+const SacrificeScoring = preload("res://src/ai/heuristic_sacrifice.gd")
 
 const TARGET_OPS := [
 	"deal_damage",
 	"destroy_permanent",
+	"sacrifice",
 	"return_to_hand",
 	"modify_stats",
 	"deal_damage_to_player",
@@ -335,8 +337,8 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 			score = _score_discard_random(view, seat, target)
 		"deal_damage":
 			score = _score_damage_unit(view, seat, effect, target)
-		"destroy_permanent":
-			score = _score_destroy_permanent(view, seat, target)
+		"destroy_permanent", "sacrifice":
+			score = SacrificeScoring.score_destroy_or_sacrifice(view, seat, op, target)
 		"return_to_hand":
 			score = _score_return_to_hand(view, seat, target)
 		"modify_stats":
@@ -402,14 +404,6 @@ static func _score_damage_unit(view: Dictionary, seat: int, effect: Dictionary, 
 	return value if _is_opponent(view, seat, int(card.get("controller_seat", -1))) else -value
 
 
-static func _score_destroy_permanent(view: Dictionary, seat: int, target: Dictionary) -> int:
-	var card := _find_card_anywhere(view, int(target.get("instance_id", -1)))
-	if card.is_empty():
-		return 0
-	var value := 20 + _card_value(card) * 5 + (10 if str(card.get("kind", "")) == "leader" else 0)
-	return value if _is_opponent(view, seat, int(card.get("controller_seat", -1))) else -value
-
-
 static func _score_return_to_hand(view: Dictionary, seat: int, target: Dictionary) -> int:
 	var card := _find_card_anywhere(view, int(target.get("instance_id", -1)))
 	if card.is_empty():
@@ -450,6 +444,8 @@ static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) 
 		score = _score_each_pin(view, seat, str(target_spec.get("scope", "opposing_unit")))
 	elif op == "move_from_processing":
 		score = MechanicsScoring.each_move_from_processing(view, seat, effect)
+	elif op == "sacrifice":
+		score = SacrificeScoring.score_each_sacrifice(view, seat, effect)
 	elif amount > 0 and op == "deal_damage_to_player":
 		score = _score_each_player_damage(view, seat, scope, amount)
 	elif amount > 0 and op == "deal_damage":
@@ -705,6 +701,9 @@ static func _score_targeted_effect_potential(effect: Dictionary) -> int:
 		score = -8 if scope in ["self", "teammate"] else 14
 	elif op == "pin_unit":
 		score = -8 if scope in ["friendly_unit", "friendly_leader", "self"] else 22
+	elif op == "sacrifice":
+		var bad_scopes := ["friendly_unit", "friendly_leader", "self", "friendly_permanent", "friendly_infrastructure"]
+		score = -8 if scope in bad_scopes else 22
 	elif op == "move_from_processing":
 		var destination := str(effect.get("destination", "hand"))
 		if scope in ["own_processed", "self"]:

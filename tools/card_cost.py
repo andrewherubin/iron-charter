@@ -85,6 +85,17 @@ def keyword_points(keyword_ref: dict[str, Any], keywords_by_id: dict[str, dict[s
     return float(keyword_def.get("cost_points_per_amount", 0.0)) * amount
 
 
+FRIENDLY_SACRIFICE_SCOPES = frozenset(
+    {
+        "self",
+        "friendly_unit",
+        "friendly_leader",
+        "friendly_infrastructure",
+        "friendly_permanent",
+    }
+)
+
+
 def _effect_scope(effect: dict[str, Any]) -> str:
     target = effect.get("target", {})
     if isinstance(target, dict) and target.get("scope"):
@@ -98,6 +109,8 @@ def _effect_scope(effect: dict[str, Any]) -> str:
         return "opposing_unit"
     if op == "move_from_processing":
         return "own_processed"
+    if op == "sacrifice":
+        return "friendly_unit"
     return "any_unit"
 
 
@@ -145,6 +158,11 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         )
     elif op == "move_from_processing":
         points = float(weights["move_from_processing"]) * _destination_multiplier(effect, model)
+    elif op == "sacrifice":
+        # Sacrificing your own permanent is a cost (negative value); forcing an
+        # opponent to sacrifice is removal (positive value). Scope selects side.
+        base = float(effect.get("count", 1)) * float(weights["sacrifice"])
+        points = -base if _effect_scope(effect) in FRIENDLY_SACRIFICE_SCOPES else base
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)

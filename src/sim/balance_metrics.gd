@@ -8,6 +8,7 @@ const CARD_FIELDS: Array[String] = [
 	"played",
 	"processed",
 	"destroyed",
+	"sacrificed",
 	"abilities_activated",
 	"triggers_resolved",
 	"operations_resolved",
@@ -24,6 +25,9 @@ const COUNTER_KEYS: Array[String] = [
 	"units_destroyed",
 	"permanents_destroyed",
 	"leaders_left_battlefield",
+	"units_sacrificed",
+	"permanents_sacrificed",
+	"leaders_sacrificed",
 	"life_gained",
 	"life_lost",
 	"capacity_gained",
@@ -81,11 +85,21 @@ static func summarize(engine) -> Dictionary:
 			"permanent_destroyed":
 				_count(counters, counters_by_seat, actor, "permanents_destroyed")
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "destroyed")
+			"unit_sacrificed":
+				_count(counters, counters_by_seat, actor, "units_sacrificed")
+				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "sacrificed")
+			"permanent_sacrificed":
+				_count(counters, counters_by_seat, actor, "permanents_sacrificed")
+				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "sacrificed")
 			"leader_left_battlefield":
 				var reason := str(payload.get("reason", ""))
 				if reason == "destroyed" or reason == "sacrificed":
 					_count(counters, counters_by_seat, actor, "leaders_left_battlefield")
-					_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "destroyed")
+					if reason == "sacrificed":
+						_count(counters, counters_by_seat, actor, "leaders_sacrificed")
+						_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "sacrificed")
+					else:
+						_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "destroyed")
 			"attackers_declared":
 				_count(counters, counters_by_seat, actor, "attackers_declared")
 				var declarations = payload.get("declarations", [])

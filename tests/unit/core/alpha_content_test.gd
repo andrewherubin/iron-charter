@@ -35,9 +35,12 @@ const TRIGGERS := [
 	"infrastructure_deployed",
 	"leader_deployed",
 	"leader_destroyed",
+	"leader_sacrificed",
 	"unit_destroyed",
 	"card_entered_graveyard",
 	"processing_left",
+	"unit_sacrificed",
+	"permanent_sacrificed",
 ]
 const SOURCE_ZONES := ["battlefield", "graveyard"]
 const CONDITIONS := ["destroyed_nontoken", "another_card"]
@@ -51,6 +54,7 @@ const OPS := [
 	"spend_resource",
 	"modify_stats",
 	"destroy_permanent",
+	"sacrifice",
 	"return_to_hand",
 	"discard_random",
 	"extra_processing",
@@ -68,6 +72,7 @@ const TARGETED_OPS := [
 	"deal_damage_to_player",
 	"modify_stats",
 	"destroy_permanent",
+	"sacrifice",
 	"return_to_hand",
 	"discard_random",
 	"add_debt",
@@ -78,6 +83,7 @@ const CARD_SCOPES := [
 	"self",
 	"friendly_unit",
 	"friendly_leader",
+	"friendly_permanent",
 	"opposing_unit",
 	"any_unit",
 	"friendly_infrastructure",
@@ -102,6 +108,7 @@ const SCOPES := [
 	"self",
 	"friendly_unit",
 	"friendly_leader",
+	"friendly_permanent",
 	"opposing_unit",
 	"any_unit",
 	"friendly_infrastructure",
@@ -221,6 +228,9 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	):
 		if not CARD_SCOPES.has(scope):
 			errors.append("%s: %s needs a card scope" % [where, op])
+	elif op == "sacrifice":
+		if not CARD_SCOPES.has(scope) or scope in ["own_operation", "opponent_operation"]:
+			errors.append("%s: sacrifice needs a permanent target scope" % where)
 
 
 func _validate_ability(errors: Array, where: String, ability: Dictionary, owner_kind: String) -> void:

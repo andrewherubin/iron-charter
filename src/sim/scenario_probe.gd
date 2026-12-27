@@ -108,6 +108,8 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 	var target_id := _find_hand_card(engine, PLAYER_SEAT, card_id)
 	if target_id < 0:
 		return _probe_failure(card_id, "card", "CARD_NOT_IN_HAND")
+	if _runtime_uses_scope(runtime, "friendly_leader"):
+		_deploy_probe_leader(engine)
 	_setup_targets(engine)
 	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
@@ -270,6 +272,8 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 		"units": ScenarioMetricsScript.units_count(engine, player),
 	}
 	_bump_resources(engine)
+	if _runtime_uses_scope(runtime, "friendly_leader"):
+		_deploy_probe_leader(engine)
 	_setup_targets(engine)
 	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
@@ -587,6 +591,44 @@ static func own_faction_of_player(engine) -> String:
 	return str(engine.state.get_player(PLAYER_SEAT).get("primary_faction", "industry"))
 
 
+static func _runtime_uses_scope(value: Variant, scope: String) -> bool:
+	if value is Dictionary:
+		var target = (value as Dictionary).get("target", null)
+		if target is Dictionary and str((target as Dictionary).get("scope", "")) == scope:
+			return true
+		for key in (value as Dictionary).keys():
+			if _runtime_uses_scope((value as Dictionary)[key], scope):
+				return true
+	elif value is Array:
+		for item in value:
+			if _runtime_uses_scope(item, scope):
+				return true
+	return false
+
+
+static func _deploy_probe_leader(engine) -> void:
+	var player: Dictionary = engine.state.get_player(PLAYER_SEAT)
+	var leader_id := int(player.get("leader", {}).get("instance_id", -1))
+	if leader_id < 0 or not player.get("zones", {}).get("leader_zone", []).has(leader_id):
+		return
+	var card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
+	if card.is_empty():
+		return
+	engine._remove_from_zone(player, "leader_zone", leader_id)
+	engine._add_to_zone(player, "battlefield", leader_id)
+	card["zone"] = "battlefield"
+	card["face_up"] = true
+	card["ready"] = true
+	card["committed"] = false
+	card["summoning_sick"] = false
+	card["damage"] = 0
+	if int(card.get("toughness", 0)) < 1:
+		card["power"] = 2
+		card["toughness"] = 2
+		card["base_power"] = 2
+		card["base_toughness"] = 2
+
+
 static func _spawn_battlefield(engine, seat: int, runtime: Dictionary, ready: bool) -> int:
 	var iid: int = engine._create_card_instance(seat, runtime, "battlefield")
 	engine.state.get_player(seat)["zones"]["battlefield"].append(iid)
@@ -684,7 +726,10 @@ static func _preferred_side(def: Dictionary) -> String:
 		var scope := str((target as Dictionary).get("scope", ""))
 		if scope in ["opposing_unit", "opposing_infrastructure", "any_opponent", "any_permanent"]:
 			return "opposing"
-		if scope in ["friendly_unit", "friendly_infrastructure", "friendly_leader", "own_processed"]:
+		if (
+			scope
+			in ["friendly_unit", "friendly_infrastructure", "friendly_leader", "friendly_permanent", "own_processed"]
+		):
 			return "friendly"
 		if scope in ["opposing_processed"]:
 			return "opposing"

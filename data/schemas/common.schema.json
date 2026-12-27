@@ -95,6 +95,7 @@
         "self",
         "friendly_unit",
         "friendly_leader",
+        "friendly_permanent",
         "opposing_unit",
         "any_unit",
         "friendly_infrastructure",
@@ -162,8 +163,11 @@
         "infrastructure_deployed",
         "unit_destroyed",
         "card_entered_graveyard",
+        "unit_sacrificed",
+        "permanent_sacrificed",
         "leader_deployed",
         "leader_destroyed",
+        "leader_sacrificed",
         "attack_declared",
         "attacked",
         "block_declared",
@@ -186,6 +190,7 @@
         "modify_stats",
         "create_token",
         "destroy_permanent",
+        "sacrifice",
         "return_to_hand",
         "discard_random",
         "search_deck",
@@ -340,6 +345,7 @@
           "enum": [
             "destroyed_nontoken",
             "another_card",
+            "sacrificed_nontoken",
             null
           ],
           "minLength": 1,
@@ -617,6 +623,7 @@
           "enum": [
             "destroyed_nontoken",
             "another_card",
+            "sacrificed_nontoken",
             null
           ],
           "minLength": 1,
