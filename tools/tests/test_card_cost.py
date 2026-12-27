@@ -33,15 +33,34 @@ class CardCostModelTests(unittest.TestCase):
     def test_breakdown_includes_stats_keywords_and_abilities(self) -> None:
         model = card_cost.load_model()
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
         cards = card_cost.load_json(card_cost.CARDS_PATH)
         card = _find(cards, "ind_card_01")
-        breakdown = card_cost.card_breakdown(card, model, keywords)
+        breakdown = card_cost.card_breakdown(card, model, keywords, tiers)
+        self.assertEqual(breakdown["tier"], "tier_1")
+        self.assertEqual(breakdown["tier_ratio"], 1.0)
         self.assertEqual(breakdown["base"], 1.0)
         self.assertEqual(breakdown["stats"], 3.0)
         self.assertEqual(breakdown["keywords"], 3.0)
         self.assertEqual(breakdown["abilities"], 0.0)
         self.assertEqual(breakdown["total"], 7.0)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
+
+    def test_higher_tiers_get_more_mana_worth(self) -> None:
+        model = card_cost.load_model()
+        tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
+        self.assertEqual(card_cost.suggested_mana(7.0, model), 3)
+        self.assertEqual(card_cost.suggested_mana(7.0, model, tier_ratio=1.2), 3)
+        self.assertEqual(card_cost.suggested_mana(10.0, model), 4)
+        self.assertEqual(card_cost.suggested_mana(10.0, model, tier_ratio=1.2), 4)
+        self.assertEqual(tiers["tier_1"]["shared_copy_limit"], 20)
+        self.assertEqual(tiers["tier_2"]["shared_copy_limit"], 12)
+        self.assertEqual(tiers["tier_3"]["shared_copy_limit"], 8)
+        self.assertLess(
+            card_cost.suggested_mana(12.0, model, tier_ratio=tiers["tier_3"]["mana_worth_ratio"]),
+            card_cost.suggested_mana(12.0, model, tier_ratio=tiers["tier_1"]["mana_worth_ratio"]),
+            "elite tier turns each mana into more worth than line tier",
+        )
 
     def test_suggests_mana_values_and_activated_costs(self) -> None:
         model = card_cost.load_model()
@@ -91,13 +110,13 @@ class CardCostModelTests(unittest.TestCase):
         try:
             cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
             cards = json.loads(cards_path.read_text(encoding="utf-8"))
-            card = _find(cards, "ind_card_12")
+            card = _find(cards, "ind_card_03")
             activated = next(a for a in card["abilities"] if a["kind"] == "activated")
             activated["cost"] = {"generic": 9, "pips": {"industry": 1}}
             cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
             self.assertTrue(
-                any("ind_card_12" in error and "activated ability cost" in error for error in errors),
+                any("ind_card_03" in error and "activated ability cost" in error for error in errors),
                 errors,
             )
         finally:

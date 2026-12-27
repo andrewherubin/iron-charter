@@ -1,0 +1,58 @@
+[
+  {
+    "schema_version": 1,
+    "generation": "gen-01",
+    "id": "tier_1",
+    "name": "Line",
+    "rank": 1,
+    "shared_copy_limit": 20,
+    "mana_worth_ratio": 1.0,
+    "tags": [
+      "tier",
+      "gen01",
+      "common"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "generation": "gen-01",
+    "id": "tier_2",
+    "name": "Specialist",
+    "rank": 2,
+    "shared_copy_limit": 12,
+    "mana_worth_ratio": 1.1,
+    "tags": [
+      "tier",
+      "gen01",
+      "specialist"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "generation": "gen-01",
+    "id": "tier_3",
+    "name": "Elite",
+    "rank": 3,
+    "shared_copy_limit": 8,
+    "mana_worth_ratio": 1.2,
+    "tags": [
+      "tier",
+      "gen01",
+      "elite"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "generation": "gen-01",
+    "id": "leader",
+    "name": "Leader",
+    "rank": 4,
+    "shared_copy_limit": 1,
+    "mana_worth_ratio": 1.3,
+    "tags": [
+      "tier",
+      "gen01",
+      "leader"
+    ]
+  }
+]

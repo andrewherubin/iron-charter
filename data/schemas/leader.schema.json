@@ -14,7 +14,8 @@
     "stats",
     "rules_text",
     "abilities",
-    "tags"
+    "tags",
+    "tier"
   ],
   "properties": {
     "schema_version": {
@@ -73,6 +74,11 @@
       "minimum": 0,
       "maximum": 30,
       "description": "Total mana value (generic + pips), validated against tools/card_cost.py."
+    },
+    "tier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Tier id from tiers.json; must be the leader tier for Leaders and a non-leader tier for cards."
     }
   },
   "allOf": [

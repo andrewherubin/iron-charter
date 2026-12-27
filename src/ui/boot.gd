@@ -414,6 +414,8 @@ func _on_card_clicked(instance_id: int) -> void:
 		and not bool(_view.get("game_over", false))
 		and UiActionView.deciding_seat_for_view(_view) == _human_seat
 	)
+	if can_act and _remove_staged_combat_card(instance_id):
+		return
 	if can_act:
 		actions = UiActionContext.source_actions_for_card(_human_legal_actions(), _view, _view_cards, instance_id)
 	if actions.size() == 1:
@@ -809,9 +811,42 @@ func _on_dropped_action(action: Dictionary) -> void:
 func _submit_human_action(action: Dictionary) -> void:
 	if _engine == null or bool(_view.get("game_over", false)):
 		return
+	if _stage_combat_action(action):
+		return
 	if UiChoiceModals.route_human_action(self, action):
 		return
 	_submit_action(action)
+
+
+## Combat choices from clicks, drags, and menus always stage first; only the
+## center-bar Confirm Attack / Confirm Blocks buttons submit them.
+func _stage_combat_action(action: Dictionary) -> bool:
+	var kind := UiCombatUI.combat_action_kind(action)
+	if kind == "attack":
+		_attack_selection = UiCombatUI.merge_attack_selection(_attack_selection, action)
+		_selected_instance_id = -1
+		_selected_doctrine_seat = -1
+		_render_actions()
+		return true
+	if kind == "block":
+		_block_selection = UiCombatUI.merge_block_selection(_block_selection, action)
+		_selected_instance_id = -1
+		_selected_doctrine_seat = -1
+		_render_actions()
+		return true
+	return false
+
+
+func _remove_staged_combat_card(instance_id: int) -> bool:
+	var key := str(instance_id)
+	var attack_staged := _attack_selection.has(key)
+	var block_staged := _block_selection.has(key)
+	if not attack_staged and not block_staged:
+		return false
+	_attack_selection = UiCombatUI.remove_staged_instance(_attack_selection, instance_id)
+	_block_selection = UiCombatUI.remove_staged_instance(_block_selection, instance_id)
+	_render_actions()
+	return true
 
 
 func _on_drop_message(text: String) -> void:
@@ -848,7 +883,7 @@ func _submit_declared_attackers() -> void:
 		return
 	var attackers: Array = []
 	var keys: Array = _attack_selection.keys()
-	keys.sort()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
 	for key in keys:
 		attackers.append({"instance_id": int(str(key)), "target_seat": int(_attack_selection[key])})
 	_submit_action({"actor": _human_seat, "type": "declare_attackers", "payload": {"attackers": attackers}})
@@ -859,7 +894,7 @@ func _submit_declared_blocks() -> void:
 		return
 	var assignments: Array = []
 	var keys: Array = _block_selection.keys()
-	keys.sort()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
 	for key in keys:
 		assignments.append({"blocker_instance_id": int(str(key)), "attacker_instance_id": int(_block_selection[key])})
 	_submit_action({"actor": _human_seat, "type": "assign_blockers", "payload": {"assignments": assignments}})

@@ -34,6 +34,7 @@ def _unit_card(card_id: str, *, name: str = "Test Unit") -> dict[str, object]:
         "name": name,
         "generation": "gen-01",
         "factions": ["industry"],
+        "tier": "tier_1",
         "type": "unit",
         "cost": {"generic": 1, "pips": {"industry": 1}},
         "stats": {"power": 1, "toughness": 1},
@@ -50,6 +51,7 @@ def _token_maker_card(token_id: str) -> dict[str, object]:
         "name": "Token Maker",
         "generation": "gen-01",
         "factions": ["industry"],
+        "tier": "tier_1",
         "type": "directive",
         "cost": {"generic": 0, "pips": {}},
         "stats": None,
@@ -115,8 +117,8 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0, stderr.getvalue())
         self.assertIn("Content validation passed", stdout.getvalue())
-        self.assertIn("9 valid fixture(s)", stdout.getvalue())
-        self.assertIn("9 expected-invalid fixture(s)", stdout.getvalue())
+        self.assertIn(f"{len(SCHEMA_NAMES)} valid fixture(s)", stdout.getvalue())
+        self.assertIn(f"{len(SCHEMA_NAMES)} expected-invalid fixture(s)", stdout.getvalue())
 
 
 class ContentValidatorRejectionTests(unittest.TestCase):
@@ -221,6 +223,37 @@ class ContentValidatorRejectionTests(unittest.TestCase):
             self.assertEqual(exit_code, 1)
             self.assertIn("Content validation failed", stderr.getvalue())
             self.assertIn("tok_missing", stderr.getvalue())
+        finally:
+            temp_dir.cleanup()
+
+    def test_unknown_tier_reference_is_rejected(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_unknown_tier")
+            card["tier"] = "tier_99"
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("unknown tier 'tier_99'" in error for error in errors),
+                errors,
+            )
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
+    def test_card_cannot_use_leader_tier(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_fake_leader_tier")
+            card["tier"] = "leader"
+            self._write_cards(root, [card])
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("only Leaders may use the 'leader' tier" in error for error in errors),
+                errors,
+            )
         finally:
             temp_dir.cleanup()
 

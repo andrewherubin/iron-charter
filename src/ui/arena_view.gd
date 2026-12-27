@@ -685,7 +685,7 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 			_primary_box.add_child(reopen_button)
 		return
 	if not _attack_selection.is_empty():
-		var declare_button := UiTheme.button("Declare Attack (%d)" % _attack_selection.size(), "PrimaryButton")
+		var declare_button := UiTheme.button("Confirm Attack (%d)" % _attack_selection.size(), "PrimaryButton")
 		declare_button.add_theme_font_size_override("font_size", 13)
 		declare_button.pressed.connect(func(): submit_attacks_requested.emit())
 		_primary_box.add_child(declare_button)
@@ -694,7 +694,7 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 		_primary_box.add_child(clear_attack)
 		return
 	if not _block_selection.is_empty():
-		var block_button := UiTheme.button("Assign Blocks (%d)" % _block_selection.size(), "PrimaryButton")
+		var block_button := UiTheme.button("Confirm Blocks (%d)" % _block_selection.size(), "PrimaryButton")
 		block_button.add_theme_font_size_override("font_size", 13)
 		block_button.pressed.connect(func(): submit_blocks_requested.emit())
 		_primary_box.add_child(block_button)

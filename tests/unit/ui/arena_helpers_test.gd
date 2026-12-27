@@ -464,6 +464,97 @@ func test_arena_minimized_decision_shows_reopen_button_and_prompt() -> void:
 	arena.free()
 
 
+func test_arena_center_bar_stages_blocks_until_confirm_pressed() -> void:
+	var arena = UiArenaView.new()
+	var cards := {
+		"1": {"instance_id": 1, "name": "Guard"},
+		"2": {"instance_id": 2, "name": "Shield"},
+		"20": {"instance_id": 20, "name": "Raider"},
+	}
+	var view := {
+		"active_seat": 1,
+		"phase": 4,
+		"turn_number": 2,
+		"game_over": false,
+		"players": [],
+		"pending_decision":
+		{
+			"type": "combat",
+			"step": "blocks",
+			"attacker_seat": 1,
+			"pending_defenders": [0],
+			"declarations": [{"instance_id": 20, "target_seat": 0}],
+			"blockers": [],
+		},
+	}
+	var legal := [
+		{"actor": 0, "type": "skip_blocks", "payload": {}},
+		{
+			"actor": 0,
+			"type": "assign_blockers",
+			"payload": {"assignments": [{"blocker_instance_id": 1, "attacker_instance_id": 20}]},
+		},
+		{
+			"actor": 0,
+			"type": "assign_blockers",
+			"payload": {"assignments": [{"blocker_instance_id": 2, "attacker_instance_id": 20}]},
+		},
+	]
+	var selection := {"1": 20, "2": 20}
+	arena.update_view(view, cards, {}, 0, -1, -1, legal, {}, selection, false)
+	assert_eq(arena._primary_box.get_child_count(), 2)
+	var confirm = arena._primary_box.get_child(0)
+	assert_true(confirm is Button)
+	assert_eq((confirm as Button).text, "Confirm Blocks (2)")
+	var clear = arena._primary_box.get_child(1)
+	assert_true(clear is Button)
+	assert_eq((clear as Button).text, "Clear")
+	var submitted := [false]
+	var cleared := [false]
+	arena.submit_blocks_requested.connect(func(): submitted[0] = true)
+	arena.clear_combat_selection_requested.connect(func(): cleared[0] = true)
+	# No engine submission happens on staging: only the explicit Confirm button emits.
+	assert_false(submitted[0])
+	(clear as Button).pressed.emit()
+	assert_true(cleared[0])
+	assert_false(submitted[0])
+	(confirm as Button).pressed.emit()
+	assert_true(submitted[0])
+	arena.free()
+
+
+func test_arena_center_bar_confirms_attacks_before_submit() -> void:
+	var arena = UiArenaView.new()
+	var cards := {
+		"1": {"instance_id": 1, "name": "Forge Unit"},
+		"2": {"instance_id": 2, "name": "Guard"},
+	}
+	var view := {"active_seat": 0, "phase": 4, "turn_number": 1, "game_over": false, "players": []}
+	var legal := [
+		{
+			"actor": 0,
+			"type": "declare_attackers",
+			"payload": {"attackers": [{"instance_id": 1, "target_seat": 1}]},
+		},
+		{
+			"actor": 0,
+			"type": "declare_attackers",
+			"payload": {"attackers": [{"instance_id": 2, "target_seat": 1}]},
+		},
+	]
+	arena.update_view(view, cards, {}, 0, -1, -1, legal, {"1": 1}, {}, false)
+	assert_eq(arena._primary_box.get_child_count(), 2)
+	var confirm = arena._primary_box.get_child(0)
+	assert_true(confirm is Button)
+	assert_eq((confirm as Button).text, "Confirm Attack (1)")
+	var submitted := [false]
+	arena.submit_attacks_requested.connect(func(): submitted[0] = true)
+	assert_false(submitted[0])
+	(confirm as Button).pressed.emit()
+	assert_true(submitted[0])
+	arena.free()
+
+
 func test_combat_status_prompts_cover_blocks_and_resolve() -> void:
 	var cards := {
 		"1": {"instance_id": 1, "name": "Guard"},
@@ -481,12 +572,13 @@ func test_combat_status_prompts_cover_blocks_and_resolve() -> void:
 	}
 	var defend_prompt := CombatUI.combat_status(blocks_view, cards, 0, {})
 	assert_true(bool(defend_prompt.get("active", false)))
-	assert_true(str(defend_prompt.get("text", "")).contains("Drag a ready unit onto an attacker"))
+	assert_true(str(defend_prompt.get("text", "")).contains("Drag or click a ready unit"))
+	assert_true(str(defend_prompt.get("text", "")).contains("Confirm Blocks"))
 	assert_true(str(defend_prompt.get("text", "")).contains("Skip Blocks"))
 	var staged_block := CombatUI.combat_status(blocks_view, cards, 0, {"1": 2})
 	assert_true(bool(staged_block.get("active", false)))
 	assert_true(str(staged_block.get("text", "")).contains("Guard blocks Raider"))
-	assert_true(str(staged_block.get("text", "")).contains("Assign Blocks"))
+	assert_true(str(staged_block.get("text", "")).contains("Confirm Blocks"))
 	var attacker_wait := CombatUI.combat_status(blocks_view, cards, 1, {})
 	assert_false(bool(attacker_wait.get("active", true)))
 	assert_true(str(attacker_wait.get("text", "")).contains("Opponent is choosing blockers"))

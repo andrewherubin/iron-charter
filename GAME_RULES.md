@@ -39,9 +39,10 @@ This document is the normative rules description for implemented behavior. Durin
 
 A **mono-faction** organization has no secondary faction. A **coalition** has one primary and one secondary faction. The maximum is two factions.
 
-2.2 **Deck construction (Accepted, P-03):**
+2.2 **Deck construction (Accepted, P-03; amended by Designer directive P-16, 2026-12-27):**
 - Exactly **40 cards**, not counting the Leader or Doctrine.
-- At most **3 copies** of any one card by name.
+- At most **4 copies** of any one card by name (`data/formats/standard.json`).
+- Every card has a **tier** (`data/generations/gen-01/tiers.json`). All cards in a tier **share one deck copy limit**: `tier_1` 20, `tier_2` 12, `tier_3` 8; the `leader` tier has limit 1 and applies only to the separately selected Leader. Tier totals are summed across the whole 40-card deck, including across both factions in a coalition.
 - Every card's printed factions must be a subset of `{primary, secondary}`.
 - **Primary-only cards:** at least 20.
 - **Secondary-only cards:** at most 12.
@@ -103,6 +104,8 @@ Doctrines are not cards and never enter a zone.
 4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's Graveyard unless the effect says otherwise. A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7).
 
 4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, Graveyards, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
+
+4.6 **Card tiers (Designer directive P-16, 2026-12-27; provisional Gen-1 content values):** each card and Leader carries a tier id from `data/generations/gen-01/tiers.json`. Tiers define (1) the shared copy limit across all cards of that tier in a deck and (2) the mana-worth-to-cost ratio used by the deterministic card cost model (`mana value = ceil(points / (points_per_mana * tier.mana_worth_ratio))`). Tier ranks ascend from `tier_1` through `tier_3`; the highest rank is the `leader` tier, which only Leaders may use. The tier names, shared caps, and ratios are provisional implementation choices pending designer review/playtest (`DECISIONS.md` U-13). Tiers are content metadata, not a new in-match card property; the engine rules do not otherwise change based on tier.
 
 ---
 
@@ -245,13 +248,18 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 10.4 **Duration (Accepted baseline):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
 
-10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses five schema-validated content keywords (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
+10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses ten schema-validated content keywords, two per faction (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
 
-- **Overclock N:** At the start of your turn, gain N Industry capacity.
-- **Formation N:** Whenever you attack, friendly units get +N power until end of turn and each opponent loses 1 life.
-- **Dividend N:** Whenever you deploy a unit, each opponent loses N life.
-- **Levy N:** When you are attacked, each opponent loses N life.
-- **Exploit N:** Development: Lose N life: draw a card and each opponent loses 1 life (once each turn).
+- **Overclock N (Industry):** At the start of your turn, gain N Industry capacity.
+- **Salvage N (Industry):** Whenever another friendly unit is destroyed, gain N Industry capacity and each opponent loses 1 life.
+- **Formation N (Military):** Whenever you attack, friendly units get +N power until end of turn and each opponent loses 1 life.
+- **Ambush N (Military):** When you are attacked, deal N damage to each opposing unit.
+- **Dividend N (Commerce):** Whenever you deploy a unit, each opponent loses N life.
+- **Tariff N (Commerce):** At the start of your turn, each opponent loses N life.
+- **Levy N (Government):** When you are attacked, each opponent loses N life.
+- **Garrison N (Government):** When you are attacked, friendly units get +0/+N until end of turn.
+- **Exploit N (Underworld):** Development: Lose N life: draw a card and each opponent loses 1 life (once each turn).
+- **Poison N (Underworld):** Whenever you attack, each opponent loses N life.
 
 Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
 
@@ -276,5 +284,6 @@ P-01..P-10 are accepted as the M2 baseline (Rules Review 1, 2026-12-25). The ite
 - **U-08 (M6):** surrender/forfeit and reconnect timeout policy.
 - **U-11 (post-slice):** whether a future Generation needs Order/instant-speed cards or a stack.
 - **P-07 tuning:** Leader redeployment tax is +2 generic by baseline; revisit only with playtest/sim evidence.
+- **U-13 tuning:** tier names, shared copy caps, and mana-worth ratios are provisional Gen-1 content values; revisit with playtest/sim evidence without changing the tier framework (P-16).
 
 Resolved by Rules Review 1 baseline (no longer open): resource model (P-01), card types/no Order in Gen 1 (P-02), deck construction (P-03), timing/no stack/trigger order (P-05), combat structure/simultaneous damage (P-06), Leader tax direction (P-07 accepted with +2 generic override), Doctrine structure (P-08), Operation baseline (P-09), elimination/empty-deck timing (P-10).
