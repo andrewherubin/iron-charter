@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "solo_starter",
+  "name": "Solo Starter",
+  "generation": "gen-01",
+  "status": "draft",
+  "deck": {
+    "size": 40,
+    "max_copies": 8,
+    "min_primary_only": 40,
+    "max_secondary_only": 0,
+    "max_dual_faction": 0,
+    "mono_faction": true,
+    "allowed_tiers": [
+      "tier_1"
+    ],
+    "tier_copy_limits": {
+      "tier_1": 40
+    }
+  },
+  "starting_life": 30,
+  "opening_hand": 5,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "banned_cards": [],
+  "tags": [
+    "solo",
+    "starter",
+    "proposed",
+    "gen01"
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Charter Starter",
+  "generation": "gen-01",
+  "format": "solo_starter",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_leader_1",
+  "doctrine": "gov_doctrine_1",
+  "cards": [
+    {
+      "card": "gov_card_01",
+      "count": 8
+    },
+    {
+      "card": "gov_card_02",
+      "count": 8
+    },
+    {
+      "card": "gov_card_03",
+      "count": 8
+    },
+    {
+      "card": "gov_card_04",
+      "count": 8
+    },
+    {
+      "card": "gov_card_05",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter",
+    "government",
+    "gen01",
+    "alpha"
+  ]
+}
