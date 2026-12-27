@@ -169,7 +169,7 @@ func _print_state(engine) -> void:
 		var zones: Dictionary = p.get("zones", {})
 		print(
 			(
-				"P%d %s life=%d res=%s hand=%d bf=%d deck=%d discard=%d ops=%d proc=%d"
+				"P%d %s life=%d res=%s hand=%d bf=%d deck=%d grave=%d ops=%d proc=%d"
 				% [
 					seat,
 					str(p.get("name", "")),
@@ -178,7 +178,7 @@ func _print_state(engine) -> void:
 					(zones.get("hand", []) as Array).size(),
 					(zones.get("battlefield", []) as Array).size(),
 					(zones.get("deck", []) as Array).size(),
-					(zones.get("discard_pile", []) as Array).size(),
+					(zones.get("graveyard", []) as Array).size(),
 					(zones.get("operation_zone", []) as Array).size(),
 					(zones.get("processing_zone", []) as Array).size(),
 				]

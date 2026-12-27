@@ -65,7 +65,7 @@ func _fake_view() -> Dictionary:
 			"hand": {"count": 1, "cards": [_unit(1, "unit_a", "Hand Unit", "hand")]},
 			"battlefield": {"count": 1, "cards": [_unit(2, "unit_a", "Forge Unit", "battlefield")]},
 			"processing_zone": {"count": 1, "cards": [_unit(3, "unit_a", "Proc Unit", "processing_zone")]},
-			"discard_pile": {"count": 1, "cards": [_unit(4, "unit_a", "Discard Unit", "discard_pile")]},
+			"graveyard": {"count": 1, "cards": [_unit(4, "unit_a", "Discard Unit", "graveyard")]},
 			"operation_zone":
 			{
 				"count": 1,
@@ -106,7 +106,7 @@ func _fake_view() -> Dictionary:
 			"hand": {"count": 4},
 			"battlefield": {"count": 1, "cards": [_unit(20, "enemy_unit", "Enemy Unit", "battlefield")]},
 			"processing_zone": {"count": 0, "cards": []},
-			"discard_pile": {"count": 0, "cards": []},
+			"graveyard": {"count": 0, "cards": []},
 			"operation_zone":
 			{
 				"count": 2,
@@ -394,6 +394,40 @@ func test_pending_lines_cover_combat_and_trigger_decisions() -> void:
 	assert_true(ability_text.contains("attacked"))
 	var other_text := "\n".join(UiBoardView.pending_lines({"type": "mystery", "step": "x"}, view, 0))
 	assert_true(other_text.contains("Pending:"))
+
+
+func test_pile_report_lists_graveyard_and_processed_cards_and_hides_private_piles() -> void:
+	var view := _fake_view()
+	var p0: Dictionary = view["players"][0]
+	p0["zones"]["processing_zone"]["cards"][0]["processed_faction"] = "industry"
+	var content: Dictionary = _content()
+	var grave: Dictionary = UiBoardView.pile_report(view, content, 0, "graveyard", 0)
+	assert_eq(str(grave.get("title", "")), "YOUR GRAVEYARD")
+	assert_true(str(grave.get("subtitle", "")).contains("Destroyed"))
+	var grave_entries: Array = grave.get("entries", [])
+	assert_eq(grave_entries.size(), 1)
+	assert_true(str(grave_entries[0]).contains("Discard Unit"))
+	assert_true(str(grave_entries[0]).contains("Graveyard"))
+	assert_true(str(grave.get("note", "")).contains("1 card"))
+	var proc: Dictionary = UiBoardView.pile_report(view, content, 0, "processing_zone", 0)
+	assert_eq(str(proc.get("title", "")), "YOUR PROCESSED")
+	var proc_entries: Array = proc.get("entries", [])
+	assert_eq(proc_entries.size(), 1)
+	assert_true(str(proc_entries[0]).contains("Proc Unit"))
+	assert_true(str(proc_entries[0]).contains("Processed for Industry"))
+	var opp_hand: Dictionary = UiBoardView.pile_report(view, content, 1, "hand", 0)
+	assert_eq(str(opp_hand.get("title", "")), "OPPONENT HAND")
+	assert_true(str(opp_hand.get("note", "")).contains("hidden"))
+	assert_true((opp_hand.get("entries", []) as Array).is_empty())
+	var own_hand: Dictionary = UiBoardView.pile_report(view, content, 0, "hand", 0)
+	assert_true(str(own_hand.get("note", "")).contains("bottom of the board"))
+	var deck: Dictionary = UiBoardView.pile_report(view, content, 0, "deck", 0)
+	assert_true(str(deck.get("note", "")).contains("Deck order is hidden"))
+	assert_true(str(deck.get("note", "")).contains("30 cards"))
+	assert_true((deck.get("entries", []) as Array).is_empty())
+	var opp_grave: Dictionary = UiBoardView.pile_report(view, content, 1, "graveyard", 0)
+	assert_eq(str(opp_grave.get("title", "")), "OPPONENT GRAVEYARD")
+	assert_true(str(opp_grave.get("note", "")).contains("Empty"))
 
 
 func test_detail_text_for_cards_leaders_doctrines_and_hidden_items() -> void:

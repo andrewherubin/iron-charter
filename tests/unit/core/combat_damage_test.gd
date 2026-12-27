@@ -115,7 +115,7 @@ func test_combat_damage_clears_at_end_and_does_not_persist() -> void:
 		)
 	)
 	# Blocker (1/3) takes 3 lethal and dies; attacker (3/3) survives with 1 damage.
-	assert_true(engine.state.get_player(1)["zones"]["discard_pile"].has(952), "blocker should be destroyed")
+	assert_true(engine.state.get_player(1)["zones"]["graveyard"].has(952), "blocker should be destroyed")
 	assert_true(engine.state.get_player(0)["zones"]["battlefield"].has(951), "attacker should survive")
 	assert_eq(int(engine.state.card_instances["951"].get("damage", -1)), 1, "attacker should have 1 damage")
 	# COMBAT -> END clears damage.

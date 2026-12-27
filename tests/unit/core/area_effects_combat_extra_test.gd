@@ -229,7 +229,7 @@ func test_operation_can_be_destroyed_without_resolving() -> void:
 	var res := EffectExecutor.apply_effects(engine, 0, [destroy_effect], {}, events, [{"instance_id": op_id}], {})
 	assert_true(res.get("ok", false), "destroy opponent operation should work: %s" % str(res))
 	assert_false(p2["zones"]["operation_zone"].has(op_id), "destroyed Operation leaves Operation Zone")
-	assert_true(p2["zones"]["discard_pile"].has(op_id), "destroyed Operation goes to discard")
+	assert_true(p2["zones"]["graveyard"].has(op_id), "destroyed Operation goes to discard")
 	assert_true(bool(op_card.get("face_up", false)), "discarded Operation identity is public in discard")
 	assert_eq(int(p2["life"]), 30, "destroyed Operation must not resolve its effect")
 
@@ -312,7 +312,7 @@ func test_multiple_defenders_choose_blockers_in_turn_order() -> void:
 		{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "resolve_combat", "payload": {}}
 	)
 	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
-	assert_true(engine.state.get_player(1)["zones"]["discard_pile"].has(911), "P2 blocker destroyed")
+	assert_true(engine.state.get_player(1)["zones"]["graveyard"].has(911), "P2 blocker destroyed")
 	assert_eq(int(engine.state.get_player(2)["life"]), 28, "P3 took unblocked damage")
 
 
@@ -398,5 +398,5 @@ func test_static_toughness_aura_removal_can_be_lethal_at_checkpoint() -> void:
 	engine._destroy_nonleader(engine.state.get_player(0), lord_id, events, "test")
 	engine._run_checkpoint(events)
 	var p1_after = engine.state.get_player(0)
-	assert_true(p1_after["zones"]["discard_pile"].has(lord_id), "aura source destroyed")
-	assert_true(p1_after["zones"]["discard_pile"].has(ally_id), "ally becomes lethal when aura ends")
+	assert_true(p1_after["zones"]["graveyard"].has(lord_id), "aura source destroyed")
+	assert_true(p1_after["zones"]["graveyard"].has(ally_id), "ally becomes lethal when aura ends")

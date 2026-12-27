@@ -5,6 +5,7 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const RngScript = preload("res://src/core/rng.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiBackdrop = preload("res://src/ui/backdrop.gd")
 const UiCombatUI = preload("res://src/ui/combat_ui.gd")
@@ -97,6 +98,7 @@ func _build_ui() -> void:
 	_build_modal_layer()
 	_arena.card_clicked.connect(_on_card_clicked)
 	_arena.doctrine_clicked.connect(_on_doctrine_clicked)
+	_arena.pile_clicked.connect(_on_pile_clicked)
 	_arena.new_match_requested.connect(_on_new_match_requested)
 	_arena.setup_requested.connect(func(): _open_setup())
 	_arena.action_dropped.connect(_on_dropped_action)
@@ -164,7 +166,7 @@ func _on_quit_pressed() -> void:
 	if _engine == null or bool(_view.get("game_over", false)):
 		get_tree().quit()
 		return
-	var prompt := UiPresenter.confirm_prompt("quit")
+	var prompt := UiCopy.confirm_prompt("quit")
 	_open_confirm_modal(
 		str(prompt.get("title", "QUIT IRON CHARTER")),
 		str(prompt.get("message", "")),
@@ -420,6 +422,13 @@ func _on_doctrine_clicked(seat: int) -> void:
 	_open_doctrine_actions_menu(seat, actions)
 
 
+func _on_pile_clicked(zone_name: String, prefix: String) -> void:
+	if _engine == null or _setup_open:
+		return
+	var seat := _human_seat if prefix == "player" else _ai_seat
+	_open_pile_modal(seat, zone_name)
+
+
 func _open_card_actions_menu(instance_id: int, actions: Array) -> void:
 	var card: Dictionary = _view_cards.get(str(instance_id), {})
 	var title := "CARD ACTIONS - %s" % str(card.get("name", "#%d" % instance_id))
@@ -540,7 +549,7 @@ func _open_actions_modal() -> void:
 
 func _open_help_modal() -> void:
 	_open_modal("help", "HOW TO PLAY", true)
-	for raw_section in UiPresenter.help_sections():
+	for raw_section in UiCopy.help_sections():
 		if not (raw_section is Dictionary):
 			continue
 		var section: Dictionary = raw_section
@@ -549,6 +558,25 @@ func _open_help_modal() -> void:
 		_modal_body.add_child(UiTheme.label(str(section.get("title", "")), 12, UiTheme.AMBER))
 		for raw_line in section.get("lines", []):
 			_modal_body.add_child(UiTheme.wrap_label("• %s" % str(raw_line), 12, UiTheme.TEXT_MUTED))
+
+
+func _open_pile_modal(seat: int, zone_name: String) -> void:
+	var report := UiBoardView.pile_report(_view, _content, seat, zone_name, _human_seat)
+	_open_modal("pile", str(report.get("title", "PILE")), true)
+	var subtitle := str(report.get("subtitle", ""))
+	if subtitle != "":
+		_modal_body.add_child(UiTheme.wrap_label(subtitle, 11, UiTheme.TEXT_DIM))
+	var raw_entries = report.get("entries", [])
+	var entries: Array = raw_entries if raw_entries is Array else []
+	var note := str(report.get("note", ""))
+	if note != "":
+		_modal_body.add_child(UiTheme.label(note, 11, UiTheme.AMBER_BRIGHT if entries.is_empty() else UiTheme.TEXT_DIM))
+	if not entries.is_empty():
+		_modal_body.add_child(UiTheme.divider())
+		for i in range(entries.size()):
+			if i > 0:
+				_modal_body.add_child(UiTheme.divider())
+			_modal_body.add_child(UiTheme.wrap_label(str(entries[i]), 12, UiTheme.TEXT))
 
 
 func _open_log_modal() -> void:
@@ -576,7 +604,7 @@ func _open_modal(kind: String, title: String, closable: bool) -> void:
 	_modal_close.visible = closable
 	_clear_children(_modal_body)
 	if _modal_scroll != null:
-		_modal_scroll.custom_minimum_size = Vector2(548, UiPresenter.modal_body_min_height(kind))
+		_modal_scroll.custom_minimum_size = Vector2(548, UiCopy.modal_body_min_height(kind))
 	_modal_layer.visible = true
 
 
@@ -624,7 +652,7 @@ func _on_confirm_accept_pressed() -> void:
 
 func _on_modal_action_pressed(action: Dictionary) -> void:
 	if str(action.get("type", "")) == "concede":
-		var prompt := UiPresenter.confirm_prompt("concede")
+		var prompt := UiCopy.confirm_prompt("concede")
 		_open_confirm_modal(
 			str(prompt.get("title", "CONCEDE MATCH")),
 			str(prompt.get("message", "")),

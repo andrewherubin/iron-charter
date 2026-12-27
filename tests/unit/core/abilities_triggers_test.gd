@@ -329,7 +329,7 @@ func test_zero_toughness_unit_is_destroyed_at_checkpoint() -> void:
 	assert_true(res.get("ok", false), "modify should apply: %s" % str(res))
 	var p2_after = engine.state.get_player(1)
 	assert_false(p2_after["zones"]["battlefield"].has(902), "toughness 0 unit destroyed at checkpoint")
-	assert_true(p2_after["zones"]["discard_pile"].has(902), "destroyed unit goes to discard")
+	assert_true(p2_after["zones"]["graveyard"].has(902), "destroyed unit goes to discard")
 
 
 func test_triggered_ability_turn_started_auto_resolves() -> void:
@@ -438,7 +438,7 @@ func test_triggered_ability_unit_destroyed_draws_card() -> void:
 	victim_card["damage"] = 5
 	engine._run_checkpoint(events)
 	assert_false(engine.state.get_player(0)["zones"]["battlefield"].has(vid))
-	assert_true(engine.state.get_player(0)["zones"]["discard_pile"].has(vid))
+	assert_true(engine.state.get_player(0)["zones"]["graveyard"].has(vid))
 	assert_eq(engine.state.get_player(0)["zones"]["hand"].size(), hand_before + 1, "unit_destroyed trigger drew a card")
 	assert_eq(engine.state.get_player(0)["zones"]["deck"].size(), deck_before - 1)
 	var found_resolved := false

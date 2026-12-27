@@ -110,8 +110,29 @@ func test_play_directive_goes_to_discard() -> void:
 	)
 	assert_true(r.get("ok", false), "directive should succeed: %s" % str(r))
 	var p1 = engine.state.get_player(0)
-	assert_true(p1["zones"]["discard_pile"].has(iid))
+	assert_true(p1["zones"]["graveyard"].has(iid))
 	assert_false(p1["zones"]["hand"].has(iid))
+
+
+func test_graveyard_is_a_public_card_pile_in_player_view() -> void:
+	var engine = _start_to_dev()
+	var iid = _find_hand_card(engine, 0, "directive")
+	assert_true(iid != -1)
+	var r = engine.submit_action(
+		{"action_id": 4, "actor": 0, "type": "play_directive", "payload": {"instance_id": iid, "payment": {}}}
+	)
+	assert_true(r.get("ok", false), "directive should succeed: %s" % str(r))
+	var opp_view = engine.get_player_view(1)
+	var p1_public: Dictionary = opp_view["players"][0]
+	var grave: Dictionary = p1_public["zones"]["graveyard"]
+	assert_eq(int(grave.get("count", 0)), 1)
+	assert_false(p1_public["zones"].has("discard_pile"), "legacy discard zone name is gone")
+	var shown: Dictionary = grave["cards"][0]
+	assert_eq(str(shown.get("card_id", "")), "dir1")
+	assert_eq(str(shown.get("zone", "")), "graveyard")
+	assert_eq(str(shown.get("name", "")), "Dir")
+	var own_view = engine.get_player_view(0)
+	assert_eq(int(own_view["you"]["zones"]["graveyard"].get("count", 0)), 1)
 
 
 func test_set_operation_face_down_and_hidden_from_opponent() -> void:
@@ -426,5 +447,5 @@ func test_setting_operation_does_not_resolve_it() -> void:
 	assert_eq(int(engine.state.get_player(0)["life"]), life_before, "setting must not apply effects")
 	var p1 = engine.state.get_player(0)
 	assert_true(p1["zones"]["operation_zone"].has(iid), "Operation should be set in Operation Zone")
-	assert_false(p1["zones"]["discard_pile"].has(iid), "set Operation must not be discarded yet")
+	assert_false(p1["zones"]["graveyard"].has(iid), "set Operation must not be discarded yet")
 	assert_false(bool(engine.state.card_instances[str(iid)].get("face_up", true)), "set Operation stays face-down")

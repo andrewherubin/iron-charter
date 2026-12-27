@@ -1,7 +1,7 @@
 # Iron Charter — Rules Baseline v0.1
 
 Status: **Accepted baseline (Rules Review 1, 2026-12-25)** — normative for M2 implementation; not yet fully implemented.
-P-01 through P-10 are accepted as the M2 baseline (see [`DECISIONS.md`](DECISIONS.md)). P-07 is accepted with an override: Leader redeployment tax is **+2 generic** per destruction/sacrifice (decision text said "2 colorless"; canonical rules vocabulary uses "generic", see §3.3). Any rule change after this point requires a DECISIONS entry, doc update, schema/test updates, and traceability update.
+P-01 through P-10 are accepted as the M2 baseline (see [`DECISIONS.md`](DECISIONS.md)). P-07 is accepted with an override: Leader redeployment tax is **+2 generic** per destruction/sacrifice (decision text said "2 colorless"; canonical rules vocabulary uses "generic", see §3.3). Designer directives after acceptance: **P-14** (only Unit cards may be processed into resources) and **P-15** (the discard pile is canonically the **Graveyard**; processed Units stay face-up in the **Processing Zone**, displayed as the Processed pile). Any rule change after this point requires a DECISIONS entry, doc update, schema/test updates, and traceability update.
 
 This document is the normative rules description for implemented behavior. During M2 it must be kept in lockstep with the engine and its tests. Rule-to-test coverage is tracked in [`docs/rules-traceability.md`](docs/rules-traceability.md).
 
@@ -9,7 +9,7 @@ This document is the normative rules description for implemented behavior. Durin
 
 ## 1. Players, teams, and victory
 
-1.1 A match has 2–6 players. Each player is either on a team or in a free-for-all (FFA). Every player has an independent life total, deck, hand, resources, battlefield, Operation Zone, Processing Zone, discard pile, and Leader Zone. Teammates share none of these by default.
+1.1 A match has 2–6 players. Each player is either on a team or in a free-for-all (FFA). Every player has an independent life total, deck, hand, resources, battlefield, Operation Zone, Processing Zone, Graveyard, and Leader Zone. Teammates share none of these by default.
 
 1.2 **Life (Accepted, P-04):** each player starts at **30 life**. Life is tracked per player and is public.
 
@@ -20,7 +20,7 @@ This document is the normative rules description for implemented behavior. Durin
 - Teams: a team loses when all of its players are eliminated; the opposing team wins.
 - If all remaining players or teams are eliminated simultaneously, the match is a draw.
 
-1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, discard pile, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn.
+1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, Graveyard, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn.
 
 1.6 **Empty deck (Accepted, P-10):** if a player must draw a card and their deck is empty, that player loses the game and is eliminated. This is a loss condition, not damage.
 
@@ -75,7 +75,7 @@ A cost is payable only if enough total resources remain to cover the generic amo
 3.4 **Processing (Accepted, P-01; amended by designer directive, P-14, 2026-12-26):**
 - Once during their Development Phase, the active player may process one **Unit** card from their hand. Effects may allow additional processing.
 - Only **Unit** cards can be processed. Infrastructure, Directive, Operation, Leader, and other card types cannot be processed or used to generate resources this way.
-- The Unit is moved face-up from hand to that player's **Processing Zone** and is public information.
+- The Unit is moved face-up from hand to that player's **Processing Zone** (displayed as the Processed pile) and is public information. It stays there for the rest of the match.
 - A processed mono-faction Unit increases the controller's capacity in its faction by 1.
 - A processed dual-faction Unit increases the controller's capacity in **one** of its factions, chosen by the controller when processing. This choice is permanent for that card.
 - A processed card is not destroyed or sacrificed. It does not trigger "destroyed", "sacrificed", "dies", or "leaves the battlefield" abilities, and it cannot be returned to hand, deployed, or otherwise used as a card by ordinary means.
@@ -87,22 +87,22 @@ A cost is payable only if enough total resources remain to cover the generic amo
 
 ## 4. Cards and zones
 
-4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Discard pile, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it.
+4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Graveyard, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it.
 
 4.2 **Card types (Accepted, P-02):**
 - **Leader** — the organization's leader. Lives in the Leader Zone until deployed; becomes a unit on the battlefield while deployed.
 - **Unit** — personnel and creatures. Has Power and Toughness.
 - **Infrastructure** — persistent assets and institutions on the battlefield. Has no Power or Toughness unless stated.
-- **Directive** — a one-shot effect played during the controller's Development Phase; goes to the discard pile after resolving.
+- **Directive** - a one-shot effect played during the controller's Development Phase; it resolves, then goes to the Graveyard.
 - **Operation** — a pre-invested effect set face-down in the Operation Zone and triggered later.
 
 Doctrines are not cards and never enter a zone.
 
 4.3 **Accepted simplification (P-02):** the handoff's separate "Order" (instant-like) card type is **not** used in the baseline. All proactive one-shot effects are Directives played during the controller's Development Phase; reactive play happens through Operations and triggered abilities. Reintroduce Orders only if playtesting demonstrates a need.
 
-4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's discard pile unless the effect says otherwise. A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7).
+4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's Graveyard unless the effect says otherwise. A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7).
 
-4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, discard piles, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
+4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, Graveyards, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
 
 ---
 
@@ -175,7 +175,7 @@ Doctrines are not cards and never enter a zone.
 - Each blocker deals damage equal to its Power to the attacker it blocks, regardless of whether that blocker is destroyed by the same damage batch.
 - Each unit and Leader deals damage equal to its current Power, to a minimum of 0. A negative Power deals 0 damage. A unit or Leader with Toughness 0 or less is destroyed at the next resolution checkpoint (and if it is an attacker or blocker, it still deals its combat damage in the batch that destroys it).
 
-6.5 **After damage:** mark damage on units and Leaders, then run the resolution checkpoint (§5.5). Destroyed non-Leader units go to their owner's discard pile; destroyed Leaders go to their owner's Leader Zone and increase their redeployment tax. Then solve elimination. Triggered abilities caused by combat (including "when this destroys...") are queued and resolved after the checkpoint.
+6.5 **After damage:** mark damage on units and Leaders, then run the resolution checkpoint (§5.5). Destroyed non-Leader units go to their owner's Graveyard; destroyed Leaders go to their owner's Leader Zone and increase their redeployment tax. Then solve elimination. Triggered abilities caused by combat (including "when this destroys...") are queued and resolved after the checkpoint.
 
 6.6 **Damage clearing (Established):** damage marked on surviving units and Leaders remains until the End Phase, when it is cleared. Damage does not persist across turns.
 
@@ -187,7 +187,7 @@ Doctrines are not cards and never enter a zone.
 
 7.2 **Deploying:** during their Development Phase, a player may deploy their Leader from the Leader Zone by paying its printed cost plus its current redeployment tax. Deploying a Leader uses the normal deployment rules (it enters ready but is subject to summoning sickness).
 
-7.3 **Leader tax (Established + Accepted override, P-07):** the tax starts at 0. Each time the Leader is destroyed or sacrificed, it is placed in the Leader Zone instead of the discard pile, and the tax increases by **+2 generic** for the rest of the game. The tax adds to the Leader's deployment cost each time it is deployed. (Rules Review 1 override: original proposal was +1 generic; decision text said "2 colorless", canonicalized to "generic" per §3.3.)
+7.3 **Leader tax (Established + Accepted override, P-07):** the tax starts at 0. Each time the Leader is destroyed or sacrificed, it is placed in the Leader Zone instead of the Graveyard, and the tax increases by **+2 generic** for the rest of the game. The tax adds to the Leader's deployment cost each time it is deployed. (Rules Review 1 override: original proposal was +1 generic; decision text said "2 colorless", canonicalized to "generic" per §3.3.)
 
 7.4 **Combat:** a deployed Leader is a unit for all purposes. It may attack, block, be attacked, and be destroyed, and it can be targeted like a unit unless an effect states otherwise. Destroying a Leader does not eliminate its controller and does not by itself cause life loss.
 
@@ -217,7 +217,7 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 9.2 **Automatic trigger (Designer clarification, 2026-12-26):** each set Operation has a machine-readable trigger condition and an effect. The game checks trigger conditions automatically at defined windows (for example, "when you are attacked", "at the start of your turn", "when an opponent deploys a unit"). When the condition is met after the Operation was set, the Operation triggers automatically. The controller does not manually activate it and does not need to intervene for it to trigger.
 
-9.3 **Automatic resolution:** when triggered, the Operation reveals and resolves its effect automatically, then is placed in its owner's discard pile. If a triggered Operation cannot legally resolve (for example, no legal targets when targets are required), it does not resolve as an effect; the trigger attempt is consumed and the card is moved to discard per engine rules (implementation must make this explicit). A set Operation removed from the Operation Zone without resolving is placed in the discard pile unless an effect says otherwise.
+9.3 **Automatic resolution:** when triggered, the Operation reveals and resolves its effect automatically, then is placed in its owner's Graveyard. If a triggered Operation cannot legally resolve (for example, no legal targets when targets are required), it does not resolve as an effect; the trigger attempt is consumed and the card is moved to the Graveyard per engine rules (implementation must make this explicit). A set Operation removed from the Operation Zone without resolving is placed in the Graveyard unless an effect says otherwise.
 
 9.4 If several Operations/abilities trigger at once, trigger order follows 5.6. A player may not look at another player's face-down Operation.
 

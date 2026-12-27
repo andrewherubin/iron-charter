@@ -366,7 +366,7 @@ static func _discard_random(
 	var idx := engine._rng_next_int(0, hand.size() - 1)
 	var chosen := int(hand[idx])
 	engine._remove_from_zone(player, "hand", chosen)
-	engine._add_to_zone(player, "discard_pile", chosen)
+	engine._add_to_zone(player, "graveyard", chosen)
 	var card: Dictionary = engine.state.card_instances.get(str(chosen), {})
 	if not card.is_empty():
 		card["face_up"] = true
@@ -436,7 +436,7 @@ static func _destroy_permanent(
 		if owner.is_empty():
 			return {"ok": false, "error": "INVALID_TARGET"}
 		engine._remove_from_zone(owner, "operation_zone", iid)
-		engine._add_to_zone(owner, "discard_pile", iid)
+		engine._add_to_zone(owner, "graveyard", iid)
 		card["face_up"] = true
 		card["ready"] = false
 		card["committed"] = false

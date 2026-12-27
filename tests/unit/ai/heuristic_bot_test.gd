@@ -528,7 +528,7 @@ func test_heuristic_resolves_ability_trigger_toward_opposing_attacker() -> void:
 	)
 	assert_true(resolved.get("ok", false), "resolving trigger should succeed: %s" % str(resolved))
 	assert_false(engine.state.get_player(0)["zones"]["battlefield"].has(800))
-	assert_true(engine.state.get_player(0)["zones"]["discard_pile"].has(800))
+	assert_true(engine.state.get_player(0)["zones"]["graveyard"].has(800))
 
 
 func test_heuristic_never_concedes_when_another_action_exists() -> void:

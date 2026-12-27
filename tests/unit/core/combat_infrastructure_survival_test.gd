@@ -94,5 +94,5 @@ func test_combat_cleanup_leaves_infrastructure_on_battlefield() -> void:
 	)
 	assert_true(combat.get("ok", false), "resolve combat should succeed: %s" % str(combat))
 	assert_true(p1["zones"]["battlefield"].has(902), "infrastructure must survive combat cleanup")
-	assert_false(p1["zones"]["discard_pile"].has(902), "infrastructure must not be discarded by combat cleanup")
+	assert_false(p1["zones"]["graveyard"].has(902), "infrastructure must not be discarded by combat cleanup")
 	assert_eq(int(p2["life"]), 28, "unblocked attacker should deal 2 damage to opponent")

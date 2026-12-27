@@ -101,4 +101,4 @@ func test_directive_gain_life_effect() -> void:
 	assert_true(r.get("ok", false), "directive should play: %s" % str(r))
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["life"]), life_before + 3)
-	assert_true(p1["zones"]["discard_pile"].has(dir_id))
+	assert_true(p1["zones"]["graveyard"].has(dir_id))

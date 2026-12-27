@@ -85,7 +85,7 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 			engine._append_event(
 				events, "effect_failed", actor, {"error": str(fx_result.get("error", "EFFECT_FAILED"))}
 			)
-	engine._add_to_zone(player, "discard_pile", instance_id)
+	engine._add_to_zone(player, "graveyard", instance_id)
 	card["face_up"] = true
 	card["ready"] = false
 	card["committed"] = false

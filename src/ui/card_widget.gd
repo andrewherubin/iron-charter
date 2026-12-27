@@ -91,9 +91,9 @@ func configure(
 		Mode.MINI:
 			base_size = Vector2(34, 46)
 		Mode.COMMAND:
-			base_size = Vector2(66, 78)
+			base_size = Vector2(78, 92)
 		Mode.BATTLEFIELD:
-			base_size = Vector2(68, 82)
+			base_size = Vector2(84, 100)
 		_:
 			pass
 	custom_minimum_size = base_size * ui_scale
@@ -376,9 +376,9 @@ func _draw_face(font: Font, rect: Rect2) -> void:
 	cursor_y = type_rect.end.y + gap * 0.4
 	var bottom_reserved := 0.0
 	if unit_like:
-		bottom_reserved = h * 0.095 + gap * 0.5
+		bottom_reserved = h * 0.17 + gap * 0.5
 	var rules_rect := Rect2(x, cursor_y, w, maxf(6.0, y + h - bottom_reserved - cursor_y))
-	if scale >= 0.7:
+	if mode == Mode.ZOOM or scale >= 0.85:
 		_draw_rules(font, rules_rect, scale)
 	var pt_width := 0.0
 	if unit_like:
@@ -521,9 +521,11 @@ func _draw_rules(font: Font, rules_rect: Rect2, scale: float) -> void:
 	draw_style_box(style, rules_rect)
 	var rules := UiCardPresentation.rules_text(card, card_def)
 	var flavor := ""
-	if rules == "" and card_def is Dictionary:
+	if rules == "" and card_def is Dictionary and mode == Mode.ZOOM:
 		flavor = str(card_def.get("flavor_text", "")).strip_edges()
 	if rules == "" and flavor == "":
+		return
+	if rules_rect.size.y < 16.0:
 		return
 	var text_color := Color(0.88, 0.9, 0.93, 0.95)
 	if rules == "":
@@ -592,7 +594,7 @@ func _draw_status_badges(font: Font, inner: Rect2, pad: float, scale: float, pt_
 	var max_width := inner.size.x - pad * 2.0 - (pt_width + 3.0 * scale if pt_width > 0.0 else 0.0)
 	var chip_y := inner.position.y + inner.size.y - pad - chip_h
 	for badge in badges:
-		var badge_text := str(badge.get("text", ""))
+		var badge_text := _compact_badge_text(str(badge.get("text", "")))
 		var badge_color: Color = badge.get("color", UiTheme.TEXT)
 		var fitted := _truncate(font, badge_text, font_size, maxf(8.0, max_width - 6.0 * scale))
 		if fitted == "":
@@ -619,6 +621,19 @@ func _draw_status_badges(font: Font, inner: Rect2, pad: float, scale: float, pt_
 		chip_y -= chip_h + maxf(1.0, 1.6 * scale)
 		if chip_y < inner.position.y + pad:
 			break
+
+
+func _compact_badge_text(text: String) -> String:
+	if mode == Mode.ZOOM:
+		return text
+	match text:
+		"SUMMONING SICK":
+			return "SICK"
+		"ATTACKING P1":
+			return "ATK P1"
+		"BLOCKING":
+			return "BLOCK"
+	return text
 
 
 func _draw_back(font: Font, rect: Rect2) -> void:

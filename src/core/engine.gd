@@ -170,7 +170,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 			"battlefield": [],
 			"processing_zone": [],
 			"operation_zone": [],
-			"discard_pile": [],
+			"graveyard": [],
 			"leader_zone": [],
 		},
 		"turn":

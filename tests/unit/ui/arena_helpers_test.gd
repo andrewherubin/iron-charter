@@ -1,11 +1,13 @@
 extends "res://tests/framework/test_case.gd"
 
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiCopy = preload("res://src/ui/ui_copy.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 const UiSetupView = preload("res://src/ui/setup_view.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
+const UiPileStack = preload("res://src/ui/pile_stack.gd")
 
 
 func test_phase_step_states_mark_done_active_and_upcoming() -> void:
@@ -196,21 +198,21 @@ func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 		"2 generic + 1 Industry + 2 Military"
 	)
 	assert_eq(UiPresenter.friendly_cost({"generic": 0, "pips": {"commerce": 1}}), "1 Commerce")
-	assert_true(UiPresenter.confirm_prompt("").is_empty())
-	assert_true(UiPresenter.confirm_prompt("open_actions").is_empty())
-	var concede := UiPresenter.confirm_prompt("concede")
+	assert_true(UiCopy.confirm_prompt("").is_empty())
+	assert_true(UiCopy.confirm_prompt("open_actions").is_empty())
+	var concede := UiCopy.confirm_prompt("concede")
 	assert_eq(str(concede.get("title", "")), "CONCEDE MATCH")
 	assert_true(str(concede.get("message", "")).contains("ends immediately"))
 	assert_true(bool(concede.get("danger", false)))
-	var quit := UiPresenter.confirm_prompt("quit")
+	var quit := UiCopy.confirm_prompt("quit")
 	assert_eq(str(quit.get("title", "")), "QUIT IRON CHARTER")
 	assert_true(str(quit.get("message", "")).contains("lost"))
 	assert_true(
-		UiPresenter.modal_body_min_height("confirm") >= 120.0,
-		"confirmation modal must keep room for its action buttons"
+		UiCopy.modal_body_min_height("confirm") >= 120.0, "confirmation modal must keep room for its action buttons"
 	)
-	assert_eq(UiPresenter.modal_body_min_height("help"), 300.0)
-	var sections := UiPresenter.help_sections()
+	assert_eq(UiCopy.modal_body_min_height("help"), 300.0)
+	assert_eq(UiCopy.modal_body_min_height("pile"), 210.0)
+	var sections := UiCopy.help_sections()
 	assert_true(sections.size() >= 5)
 	var combined := ""
 	for raw_section in sections:
@@ -224,6 +226,27 @@ func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 	assert_true(combined.contains("LIFE bar"))
 	assert_true(combined.contains("Esc"))
 	assert_true(combined.contains("ask for confirmation"))
+
+
+func test_pile_stack_and_presenter_pile_helpers() -> void:
+	assert_eq(UiCopy.pile_title("graveyard"), "GRAVEYARD")
+	assert_eq(UiCopy.pile_title("processing_zone"), "PROCESSED")
+	assert_eq(UiCopy.pile_title("deck"), "DECK")
+	assert_eq(UiCopy.pile_title("hand"), "HAND")
+	assert_true(UiCopy.pile_description("graveyard").contains("Destroyed"))
+	assert_true(UiCopy.pile_description("processing_zone").contains("Face-up Unit"))
+	assert_true(UiCopy.pile_description("deck").contains("hidden"))
+	var stack := UiPileStack.new()
+	assert_eq(stack.custom_minimum_size, Vector2(32, 38))
+	stack.configure(3, true, UiTheme.AMBER)
+	assert_eq(stack.count, 3)
+	assert_true(stack.face_up)
+	assert_eq(stack.accent, UiTheme.AMBER)
+	stack.configure(-2, false, UiTheme.TEAL)
+	assert_eq(stack.count, 0)
+	assert_false(stack.face_up)
+	assert_eq(stack.accent, UiTheme.TEAL)
+	stack.free()
 
 
 func test_theme_constructs_variations_and_widgets_configure() -> void:
@@ -283,7 +306,7 @@ func test_theme_constructs_variations_and_widgets_configure() -> void:
 	assert_true(widget.selected)
 	assert_true(widget.playable)
 	widget.configure({}, {}, -1, UiCardWidget.Mode.COMMAND, {"drag_payload": {"x": 1}})
-	assert_eq(widget.custom_minimum_size, Vector2(66, 78))
+	assert_eq(widget.custom_minimum_size, Vector2(78, 92))
 	assert_eq(widget.drag_payload.get("x", 0), 1)
 	widget.configure({}, {}, -1, UiCardWidget.Mode.ZOOM, {"hidden": true, "scale": 1.5})
 	assert_eq(widget.custom_minimum_size, Vector2(450, 630))

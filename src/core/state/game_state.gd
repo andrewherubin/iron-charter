@@ -31,7 +31,7 @@ enum ZoneName {
 	BATTLEFIELD,
 	PROCESSING_ZONE,
 	OPERATION_ZONE,
-	DISCARD_PILE,
+	GRAVEYARD,
 	LEADER_ZONE,
 }
 
@@ -43,7 +43,7 @@ const ZONE_NAMES: Array[String] = [
 	"battlefield",
 	"processing_zone",
 	"operation_zone",
-	"discard_pile",
+	"graveyard",
 	"leader_zone",
 ]
 

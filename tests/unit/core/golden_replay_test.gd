@@ -226,4 +226,5 @@ func test_golden_replay_expected_state() -> void:
 	assert_eq(e.state.turn_number, 2)
 	# Pin hash for golden replay.
 	# Updated for M3 ability/trigger state fields (base stats, abilities, trigger queues).
-	assert_eq(e.state.state_hash(), "2ebcb0d8037e13b59c9e1eb832bac7e653626f243a04371020066b187e4ced4c")
+	# Updated for renaming the discard pile zone to graveyard (designer directive P-15).
+	assert_eq(e.state.state_hash(), "36054f05ffef0e5ef13347a1379fc4955c0b9e2dae1e36fab147bde457ace8c5")
