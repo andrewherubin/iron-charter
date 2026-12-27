@@ -270,7 +270,7 @@ Administration):
 > designer sign-off. The other four starters use their `_leader_1` and
 > `_doctrine_1` exactly as listed.
 
-All ten cards `*_card_01`..`*_card_05` per faction are `tier_1` (`data/generations/gen-01/cards/cards.json`).
+All ten cards `*_card_01`..`*_card_05` per faction are `tier_1` (`data/generations/gen-01/cards/{industry,military,commerce,government,underworld}.json`).
 Card names are current alpha names; IDs and tiers are the contract.
 
 ### 4.3 Alternatives considered (for SP-Q1)
@@ -848,7 +848,7 @@ changes made**):
 | Content loading | `src/content/content_db.gd` (`load_content` loads only `standard.json` into `"format"`; `load_starter_deck(faction)`) | Load multiple formats / `load_format(id)`; load progression data; starter paths |
 | Match setup | `src/content/match_setup.gd` (`build_player`, `build_match_config`; overrides `leader`/`doctrine`/`secondary_faction`) | Accept per-match format id/def; keep existing behavior default |
 | Starter/std decks | `data/decks/<faction>_starter.json` (currently 4×10 Standard) | Rebuild as tier_1-only 8×5 under `solo_starter`; move current lists to `<faction>_standard.json`; add 20 coalition base decks in `data/decks/coalitions/` (Phase 4) |
-| Content | `data/generations/gen-01/cards/cards.json`, `leaders.json`, `doctrines.json`, `tiers.json`, `factions.json`, `keywords.json` | No rules changes needed; M4 adds dual/coalition cards + M5 balance; progression references them by ID |
+| Content | `data/generations/gen-01/cards/*.json`, `leaders.json`, `doctrines.json`, `tiers.json`, `factions.json`, `keywords.json` | No rules changes needed; M4 adds dual/coalition cards + M5 balance; progression references them by ID |
 | Validation tooling | `tools/validate_content.py`, `tools/tests/test_validate_content.py`, `tools/card_cost.py --check`, `tools/build_site_cards.py` | Validate formats/progression graph/decks/deck-builder output; update starter expectations; optional site solo-track section |
 | Engine | `src/core/engine.gd`, `legal_actions.gd`, `player_view.gd`, `src/ai/heuristic_bot.gd` | **No changes required.** Only used through `MatchSetup` + existing action/result path |
 | Balance/sim | `src/sim/`, `tools/balance_report.py`, `tools/balance_gate.py`, `data/sim/release-requirements.json` | Add starter round-robin + solo ladder analysis tooling (§10); M5 bot tiers optionally consumed by ladder data |
@@ -983,5 +983,5 @@ ahead of the current milestone gate (AGENTS.md). Suggested phases:
 - `docs/CARD_SYSTEM.md` - faction pillars, keywords, tiers, deck limits, current 50-card structure.
 - `docs/playtest-guide.md` - current alpha scope and M3 limitations.
 - `IMPLEMENTATION_PLAN.md` - M3-M7 scope, P-11/P-12/P-13 targets, non-goals.
-- `data/formats/standard.json`, `data/generations/gen-01/{cards/cards.json,leaders.json,doctrines.json,tiers.json,factions.json,generation.json}`, `data/decks/*_starter.json`, `data/schemas/*.schema.json`.
+- `data/formats/standard.json`, `data/generations/gen-01/{cards/*.json,leaders.json,doctrines.json,tiers.json,factions.json,generation.json}`, `data/decks/*_starter.json`, `data/schemas/*.schema.json`.
 - `src/core/deck_validation.gd`, `src/content/content_db.gd`, `src/content/match_setup.gd`, `src/ui/boot.gd`, `src/ui/setup_screen.gd`, `tests/unit/core/content_pipeline_test.gd`, `tests/unit/core/alpha_content_test.gd`, `tests/unit/architecture/core_boundary_test.gd`.

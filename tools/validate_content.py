@@ -22,6 +22,8 @@ from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
+import content_io
+
 SCHEMA_BASE = "https://schemas.iron-charter.invalid/"
 SCHEMA_NAMES: tuple[str, ...] = (
     "card",
@@ -415,12 +417,16 @@ class ContentValidator:
         generation_id = str(manifest["id"])
         gen_factions = set(manifest["factions"])
         accepted: list[dict[str, Any]] = []
-        for path in sorted(cards_dir.glob("*.json")):
-            items = self._read_definition_list(path, "card", errors)
-            if items is None:
-                continue
+        for path, items in content_io.load_card_groups(generation_dir, errors=errors):
             rel = self._rel(path)
-            for card in items:
+            valid_items: list[dict[str, Any]] = []
+            for index, card in enumerate(items):
+                item_errors = self.validate_schema("card", card)
+                for item_error in item_errors:
+                    errors.append(f"{rel}[{index}]: {item_error}")
+                if not item_errors:
+                    valid_items.append(card)
+            for card in valid_items:
                 card_id = str(card["id"])
                 if card["generation"] != generation_id:
                     errors.append(

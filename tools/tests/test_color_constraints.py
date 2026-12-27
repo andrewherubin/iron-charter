@@ -21,6 +21,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import card_cost  # noqa: E402
+import content_io  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -215,7 +216,7 @@ class ColoredPipScheduleTests(unittest.TestCase):
 
     def test_pip_intensity_bonus_applies_only_at_threshold(self) -> None:
         # Current Gen-1 mono cards cap at 3 pips (MV5), below the configured threshold 4.
-        cards = card_cost.load_json(card_cost.CARDS_PATH)
+        cards = card_cost.load_cards()
         for card in cards:
             breakdown = card_cost.card_breakdown(card, self.model, self.keywords, self.tiers)
             self.assertEqual(breakdown["color_efficiency_bonus"], 0.0, card["id"])
@@ -254,7 +255,7 @@ class ColoredPipScheduleTests(unittest.TestCase):
 class Gen1ContentColorConstraintTests(unittest.TestCase):
     def setUp(self) -> None:
         self.model = card_cost.load_model()
-        self.cards = card_cost.load_json(card_cost.CARDS_PATH)
+        self.cards = card_cost.load_cards()
         self.leaders = card_cost.load_json(card_cost.LEADERS_PATH)
         self.doctrines = card_cost.load_json(card_cost.DOCTRINES_PATH)
         self.keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
@@ -394,7 +395,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         self.assertEqual(card_cost.check_content(REPO_ROOT), [])
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "industry.json"
             cards = json.loads(cards_path.read_text(encoding="utf-8"))
             stale = _find(cards, "ind_card_01")
             stale["cost"] = {"generic": 2, "pips": {"industry": 1}}
@@ -433,8 +434,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_check_validates_synthetic_dual_faction_card_pips(self) -> None:
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
-            cards = json.loads(cards_path.read_text(encoding="utf-8"))
+            dual_path = root / "data" / "generations" / "gen-01" / "cards" / "dual_faction.json"
             dual = {
                 "schema_version": 1,
                 "id": "synth_dual_card",
@@ -458,19 +458,17 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                 "keywords": [],
                 "mana_value": 2,
             }
-            cards.append(dual)
-            cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
+            content_io.write_json(dual_path, [dual])
             self.assertEqual(card_cost.check_content(root), [])
             self.assertEqual(card_cost.apply_costs(root), 0, "already-applied dual card is stable")
-            updated = json.loads(cards_path.read_text(encoding="utf-8"))
-            updated_dual = _find(updated, "synth_dual_card")
+            updated_dual = _find(card_cost.load_cards(root), "synth_dual_card")
             self.assertEqual(updated_dual["mana_value"], 2)
             self.assertEqual(
                 updated_dual["cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}}
             )
             # A stale mono-only pip split is rejected even when the mana total matches.
             updated_dual["cost"] = {"generic": 1, "pips": {"industry": 1}}
-            cards_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")
+            content_io.write_json(dual_path, [updated_dual])
             stale_errors = card_cost.check_content(root)
             self.assertTrue(
                 any(
@@ -481,7 +479,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             )
             # A pip faction not listed on the card is rejected.
             updated_dual["cost"] = {"generic": 0, "pips": {"industry": 1, "military": 1}}
-            cards_path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf-8")
+            content_io.write_json(dual_path, [updated_dual])
             bad_faction_errors = card_cost.check_content(root)
             self.assertTrue(
                 any(

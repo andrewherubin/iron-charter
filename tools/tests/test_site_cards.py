@@ -17,6 +17,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import build_site_cards  # noqa: E402
+import content_io  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -29,7 +30,7 @@ class SiteCardsTests(unittest.TestCase):
     def test_card_list_includes_every_content_item(self) -> None:
         output = (REPO_ROOT / "site" / "cards.html").read_text(encoding="utf-8")
         generation_dir = REPO_ROOT / "data" / "generations" / "gen-01"
-        cards = json.loads((generation_dir / "cards" / "cards.json").read_text(encoding="utf-8"))
+        cards = content_io.load_cards(generation_dir)
         leaders = json.loads((generation_dir / "leaders.json").read_text(encoding="utf-8"))
         doctrines = json.loads((generation_dir / "doctrines.json").read_text(encoding="utf-8"))
         keywords = json.loads((generation_dir / "keywords.json").read_text(encoding="utf-8"))

@@ -18,6 +18,8 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import content_io
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 GENERATION_DIR = REPO_ROOT / "data" / "generations" / "gen-01"
 DECKS_DIR = REPO_ROOT / "data" / "decks"
@@ -293,7 +295,7 @@ def _render_deck(
 
 def render_site(root: Path = REPO_ROOT) -> str:
     generation_dir = root / "data" / "generations" / "gen-01"
-    cards = load_json(generation_dir / "cards" / "cards.json")
+    cards = content_io.load_cards(generation_dir)
     leaders = load_json(generation_dir / "leaders.json")
     doctrines = load_json(generation_dir / "doctrines.json")
     keywords = load_json(generation_dir / "keywords.json")

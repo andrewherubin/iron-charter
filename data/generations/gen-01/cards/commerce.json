@@ -1,0 +1,538 @@
+[
+  {
+    "schema_version": 1,
+    "id": "com_card_01",
+    "name": "Street Peddler",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
+    "flavor_text": "Everything has a price, even the news.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_02",
+    "name": "Factor",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
+    "flavor_text": "She buys low, sells high, and keeps the difference.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_03",
+    "name": "Merchant Guild",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)",
+    "flavor_text": "A handshake backed by a ledger.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "brokerage",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_04",
+    "name": "Fine Print",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, draw a card, each opponent loses 3 life, and you gain 2 life.",
+    "flavor_text": "Nobody reads section twelve.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hidden Clause",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 3,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "gain_life",
+            "amount": 2
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_05",
+    "name": "Liquidation",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever one of your units is destroyed, draw a card and each opponent loses 1 life.",
+    "flavor_text": "Even the wreckage is collateral.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Sell the Assets",
+        "trigger": "unit_destroyed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_06",
+    "name": "Contract Enforcer",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)\nWhenever you attack, each opponent loses 1 life.",
+    "flavor_text": "Sign here. Or here.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Broker's Leverage",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_07",
+    "name": "Investment Fund",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)",
+    "flavor_text": "Patience compounds.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "tariff",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_08",
+    "name": "Hostile Takeover",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 1 Debt.",
+    "flavor_text": "The board voted. The assets moved.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Leverage the Deal",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "add_debt",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_09",
+    "name": "Commission Agent",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Brokerage 2 (Development: Pay 1 Commerce: Draw a card and each opponent gains 2 Debt (once each turn).)",
+    "flavor_text": "Every transaction leaves a trace.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "brokerage",
+        "amount": 2
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_10",
+    "name": "Leveraged Buyout",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 2 Debt.",
+    "flavor_text": "Debt is just another tool of ownership.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Assume Control",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "add_debt",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "com_card_11",
+    "name": "Probate Executor",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "While this card is in your Graveyard, whenever another card enters your Graveyard, draw a card (once each turn).",
+    "flavor_text": "The estate always has one more claimant.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Estate Claims",
+        "trigger": "card_entered_graveyard",
+        "condition": "another_card",
+        "source_zone": "graveyard",
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  }
+]

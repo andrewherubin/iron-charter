@@ -1,7 +1,14 @@
 extends "res://tests/framework/test_case.gd"
 
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
+
+
+func _load_cards() -> Array:
+	var result: Dictionary = ContentDBScript.load_cards_dir("res://data/generations/gen-01/cards")
+	assert_true(result.get("ok", false), "cards should load: %s" % str(result.get("error", "")))
+	return result.get("cards", [])
 
 
 func _load_json(path: String) -> Variant:
@@ -14,7 +21,7 @@ func _load_json(path: String) -> Variant:
 
 
 func test_card_def_to_runtime_maps_supported_fields() -> void:
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	assert_true(defs is Array)
 	var found = null
 	for d in defs:
@@ -32,7 +39,7 @@ func test_card_def_to_runtime_maps_supported_fields() -> void:
 
 
 func test_keyword_refs_expand_into_runtime_abilities() -> void:
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
 	assert_true(defs is Array and keywords is Array)
 	var keywords_by_id := {}
@@ -60,7 +67,7 @@ func test_keyword_refs_expand_into_runtime_abilities() -> void:
 
 
 func test_keyword_amount_substitution_and_leader_expansion() -> void:
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	var leaders = _load_json("res://data/generations/gen-01/leaders.json")
 	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
 	var keywords_by_id := {}
@@ -97,7 +104,7 @@ func test_keyword_amount_substitution_and_leader_expansion() -> void:
 
 
 func test_new_keywords_expand_across_faction_templates() -> void:
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
 	var keywords_by_id := {}
 	for kw in keywords:
@@ -141,7 +148,7 @@ func test_new_keywords_expand_across_faction_templates() -> void:
 
 func test_deck_def_to_runtime_builds_40_cards() -> void:
 	var deck = _load_json("res://data/decks/industry_starter.json")
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	var by_id = {}
 	for d in defs:
 		by_id[str(d.get("id", ""))] = d
@@ -151,7 +158,7 @@ func test_deck_def_to_runtime_builds_40_cards() -> void:
 
 func test_runtime_deck_can_start_match() -> void:
 	var deck = _load_json("res://data/decks/industry_starter.json")
-	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var defs = _load_cards()
 	var by_id = {}
 	for d in defs:
 		by_id[str(d.get("id", ""))] = d

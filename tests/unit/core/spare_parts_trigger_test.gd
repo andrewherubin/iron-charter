@@ -4,24 +4,21 @@ extends "res://tests/framework/test_case.gd"
 
 const GameEngineScript = preload("res://src/core/engine.gd")
 const GameStateScript = preload("res://src/core/state/game_state.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const TokenHelperScript = preload("res://src/core/token_helper.gd")
 
-const CARDS_PATH := "res://data/generations/gen-01/cards/cards.json"
+const CARDS_DIR := "res://data/generations/gen-01/cards"
 const SPARE_PARTS_ID := "ind_card_05"
 const WORKER_TOKEN_ID := "ind_worker_token"
 const SPARE_PARTS_TEXT := "Whenever one of your non-token units is destroyed, create a 1/1 Foundry Worker token."
 
 
 func _load_card_def(card_id: String) -> Dictionary:
-	var file := FileAccess.open(CARDS_PATH, FileAccess.READ)
-	if file == null:
+	var result: Dictionary = ContentDBScript.load_cards_dir(CARDS_DIR)
+	if not bool(result.get("ok", false)):
 		return {}
-	var parsed = JSON.parse_string(file.get_as_text())
-	file.close()
-	if not (parsed is Array):
-		return {}
-	for raw in parsed:
+	for raw in result.get("cards", []):
 		if raw is Dictionary and str((raw as Dictionary).get("id", "")) == card_id:
 			return raw
 	return {}

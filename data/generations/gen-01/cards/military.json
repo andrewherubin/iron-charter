@@ -1,0 +1,548 @@
+[
+  {
+    "schema_version": 1,
+    "id": "mil_card_01",
+    "name": "Vanguard Scout",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Whenever you attack, friendly units get +1 power until end of turn.",
+    "flavor_text": "First to see the field, first to take it.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vanguard Lead",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn",
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_02",
+    "name": "Formation Drummer",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The beat tells every squad where to strike.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_03",
+    "name": "Forward Command Post",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "Orders reach the front before the enemy does.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_04",
+    "name": "Ambush Volley",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 2 damage to each opposing unit.",
+    "flavor_text": "The road narrows for the unprepared.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Crossfire",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_05",
+    "name": "Counterattack",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, create a 1/1 Recruit token. Each opponent loses 1 life.",
+    "flavor_text": "They swing first. We swing harder.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Answer the Horn",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "create_token",
+            "token": "mil_recruit_token",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_06",
+    "name": "Assault Sergeant",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "Point at the gap. They will fill it.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "amount": 1
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_07",
+    "name": "Mortar Battery",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Barrage 1 (Whenever you attack, deal 1 damage to each opposing unit.)",
+    "flavor_text": "The road narrows for the unprepared.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "barrage",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_08",
+    "name": "Tactical Strike",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Pin an opposing unit. Draw a card.",
+    "flavor_text": "One clean shot is worth a barrage.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Focused Fire",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "pin_unit",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_09",
+    "name": "Siege Breaker",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 5,
+      "toughness": 4
+    },
+    "rules_text": "Barrage 1 (Whenever you attack, deal 1 damage to each opposing unit.)",
+    "flavor_text": "Walls are a suggestion.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "barrage",
+        "amount": 1
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_10",
+    "name": "Coordinated Push",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Friendly units get +3/+3 until end of turn. Deal 2 damage to each opposing unit. Draw a card.",
+    "flavor_text": "No one attacks alone.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Sound the Charge",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 3,
+            "toughness": 3,
+            "duration": "until_end_of_turn",
+            "each": true
+          },
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "mil_card_11",
+    "name": "Withdraw and Fire",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Blink a friendly unit (exile it, then return it ready with summoning sickness). Deal 2 damage to each opposing unit. Create a 1/1 Recruit token. Draw a card.",
+    "flavor_text": "Fall back. Then make them pay for the ground.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Hit and Run",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "blink",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "create_token",
+            "token": "mil_recruit_token",
+            "count": 1
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  }
+]
