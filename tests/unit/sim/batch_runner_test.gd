@@ -27,6 +27,37 @@ func test_batch_runner_batch_summary_is_reproducible() -> void:
 	assert_eq(JSON.stringify(s1), JSON.stringify(s2), "batch summary must be reproducible")
 
 
+func test_batch_runner_team_match_reports_winning_team_and_attribution() -> void:
+	var seats := [
+		{"name": "A0", "faction": "industry", "team": "A"},
+		{"name": "B0", "faction": "commerce", "team": "B"},
+		{"name": "A1", "faction": "military", "team": "A"},
+		{"name": "B1", "faction": "government", "team": "B"},
+	]
+	var result: Dictionary = BatchRunnerScript.run_match(
+		7, seats, {"bot": "random", "max_actions": 1500, "telemetry": true}
+	)
+	assert_true(result.get("ok", false), "2v2 match should run: %s" % str(result))
+	assert_true(bool(result.get("game_over", false)), "team match should finish")
+	assert_false(bool(result.get("is_draw", true)), "deterministic seed should produce a team winner")
+	assert_eq(int(result.get("winner_seat", -1)), -1, "team wins are not a single winner seat")
+	var winner_team := str(result.get("winner_team", ""))
+	assert_true(winner_team in ["A", "B"], "winning team should be reported: %s" % winner_team)
+	var winning: Array = result.get("winning_seats", [])
+	assert_eq(winning.size(), 2)
+	if winner_team == "A":
+		assert_true(winning.has(0) and winning.has(2))
+	else:
+		assert_true(winning.has(1) and winning.has(3))
+	var roles: Array = result.get("roles", [])
+	assert_eq(roles.size(), 4)
+	for raw_role in roles:
+		var role: Dictionary = raw_role
+		assert_true(str(role.get("team", "")) in ["A", "B"])
+		assert_true(str(role.get("leader", "")) != "", "eliminated seats still keep Leader attribution")
+		assert_true(str(role.get("doctrine", "")) != "")
+
+
 func test_batch_runner_uses_seat_overrides_and_accepts_bad_input() -> void:
 	var bad: Dictionary = BatchRunnerScript.run_match(
 		1, [{"faction": "not_a_faction"}], {"bot": "random", "max_actions": 10}

@@ -1,8 +1,9 @@
 {
   "schema_version": 1,
   "status": "Proposed",
-  "description": "Release balance requirements for Iron Charter. Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
+  "description": "Release balance requirements for Iron Charter across 1v1, 2v2, and 3v3. Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
   "profile": {
+    "formats": ["1v1", "2v2", "3v3"],
     "games_per_pairing": 6,
     "games_per_leader": 2,
     "games_per_doctrine": 2,
@@ -15,7 +16,7 @@
       "id": "simulation_integrity",
       "kind": "simulation_integrity",
       "required": true,
-      "description": "All scheduled matches complete without engine/setup errors or unfinished games, and scenario probes succeed."
+      "description": "All scheduled 1v1, 2v2, and 3v3 matches complete without engine/setup errors or unfinished games, and scenario probes succeed."
     },
     {
       "id": "content_coverage",
@@ -28,84 +29,270 @@
       "kind": "minimum_games",
       "required": true,
       "min_games": 200,
-      "description": "Release profile completes enough matches to produce meaningful signal."
+      "description": "Release profile completes enough matches across all formats to produce meaningful signal."
+    },
+    {
+      "id": "minimum_sample_1v1",
+      "kind": "minimum_games",
+      "format": "1v1",
+      "required": true,
+      "min_games": 200,
+      "description": "1v1 matrices complete enough matches for release analysis."
+    },
+    {
+      "id": "minimum_sample_2v2",
+      "kind": "minimum_games",
+      "format": "2v2",
+      "required": true,
+      "min_games": 40,
+      "description": "2v2 faction/team matrix completes enough matches for release analysis."
+    },
+    {
+      "id": "minimum_sample_3v3",
+      "kind": "minimum_games",
+      "format": "3v3",
+      "required": true,
+      "min_games": 40,
+      "description": "3v3 faction/team matrix completes enough matches for release analysis."
     },
     {
       "id": "faction_win_rate",
       "kind": "faction_win_rate",
+      "format": "1v1",
       "required": true,
       "min": 0.4,
       "max": 0.6,
       "min_games": 20,
-      "description": "Each faction's non-mirror win rate is within 40-60%."
+      "description": "1v1: each faction's non-mirror win rate is within 40-60%."
+    },
+    {
+      "id": "faction_win_rate_2v2",
+      "kind": "faction_win_rate",
+      "format": "2v2",
+      "required": true,
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 20,
+      "description": "2v2: each faction seat win rate across all team pods is within 40-60%."
+    },
+    {
+      "id": "faction_win_rate_3v3",
+      "kind": "faction_win_rate",
+      "format": "3v3",
+      "required": true,
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 20,
+      "description": "3v3: each faction seat win rate across all team pods is within 40-60%."
     },
     {
       "id": "matchup_win_rate",
       "kind": "matchup_win_rate",
+      "format": "1v1",
       "required": true,
       "min": 0.3,
       "max": 0.7,
       "min_games": 8,
-      "description": "No unordered cross-faction matchup is outside 30-70% for either side."
+      "description": "1v1: no unordered cross-faction matchup is outside 30-70% for either side."
+    },
+    {
+      "id": "team_win_rate_2v2",
+      "kind": "team_win_rate",
+      "format": "2v2",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 6,
+      "description": "2v2: every two-faction team composition win rate is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "team_win_rate_3v3",
+      "kind": "team_win_rate",
+      "format": "3v3",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 6,
+      "description": "3v3: every three-faction team composition win rate is within 30-70% with sufficient decided games."
     },
     {
       "id": "first_player_win_rate",
       "kind": "first_player_win_rate",
+      "format": "1v1",
       "required": true,
       "scope": "all",
       "min": 0.45,
       "max": 0.55,
       "min_games": 40,
-      "description": "First-player win rate is within 45-55% across decided games."
+      "description": "1v1: first-player win rate is within 45-55% across decided games."
+    },
+    {
+      "id": "first_player_win_rate_2v2",
+      "kind": "first_player_win_rate",
+      "format": "2v2",
+      "required": true,
+      "scope": "all",
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 40,
+      "description": "2v2: first player's team win rate is within 40-60% across decided games."
+    },
+    {
+      "id": "first_player_win_rate_3v3",
+      "kind": "first_player_win_rate",
+      "format": "3v3",
+      "required": true,
+      "scope": "all",
+      "min": 0.4,
+      "max": 0.6,
+      "min_games": 40,
+      "description": "3v3: first player's team win rate is within 40-60% across decided games."
     },
     {
       "id": "mirror_first_player_win_rate",
       "kind": "first_player_win_rate",
+      "format": "1v1",
       "required": true,
       "scope": "mirror",
       "min": 0.4,
       "max": 0.6,
       "min_games": 20,
-      "description": "Mirror-match first-player win rate is within 40-60%."
+      "description": "1v1: mirror-match first-player win rate is within 40-60%."
     },
     {
       "id": "game_length",
       "kind": "avg_turns",
+      "format": "1v1",
       "required": true,
       "min": 8,
       "max": 16,
       "min_games": 40,
-      "description": "Average faction-matrix game length is 8-16 turns."
+      "description": "1v1: average faction-matrix game length is 8-16 turns."
+    },
+    {
+      "id": "game_length_2v2",
+      "kind": "avg_turns",
+      "format": "2v2",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 40,
+      "description": "2v2: average game length is 4-12 full rounds (turns divided by 4 players)."
+    },
+    {
+      "id": "game_length_3v3",
+      "kind": "avg_turns",
+      "format": "3v3",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 40,
+      "description": "3v3: average game length is 4-12 full rounds (turns divided by 6 players)."
     },
     {
       "id": "leader_win_rate",
       "kind": "roster_win_rate",
+      "format": "1v1",
       "required": true,
       "matrix": "leader_matrix",
       "min": 0.3,
       "max": 0.7,
       "min_games": 6,
-      "description": "Every Leader win rate (cross-faction) is within 30-70% with at least min_games decided games."
+      "description": "1v1: every Leader win rate (cross-faction) is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "leader_win_rate_2v2",
+      "kind": "roster_win_rate",
+      "format": "2v2",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 8,
+      "description": "2v2: every Leader win rate (rotated across team seats) is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "leader_win_rate_3v3",
+      "kind": "roster_win_rate",
+      "format": "3v3",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 8,
+      "description": "3v3: every Leader win rate (rotated across team seats) is within 30-70% with sufficient decided games."
     },
     {
       "id": "doctrine_win_rate",
       "kind": "roster_win_rate",
+      "format": "1v1",
       "required": true,
       "matrix": "doctrine_matrix",
       "min": 0.3,
       "max": 0.7,
       "min_games": 6,
-      "description": "Every Doctrine win rate (cross-faction) is within 30-70% with at least min_games decided games."
+      "description": "1v1: every Doctrine win rate (cross-faction) is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "doctrine_win_rate_2v2",
+      "kind": "roster_win_rate",
+      "format": "2v2",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 8,
+      "description": "2v2: every Doctrine win rate (rotated across team seats) is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "doctrine_win_rate_3v3",
+      "kind": "roster_win_rate",
+      "format": "3v3",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 8,
+      "description": "3v3: every Doctrine win rate (rotated across team seats) is within 30-70% with sufficient decided games."
     },
     {
       "id": "card_win_rate",
       "kind": "card_win_rate",
+      "format": "1v1",
       "required": true,
       "min": 0.25,
       "max": 0.75,
       "min_games": 12,
       "min_eligible_cards": 10,
-      "description": "At least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
+      "description": "1v1: at least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
+    },
+    {
+      "id": "card_win_rate_2v2",
+      "kind": "card_win_rate",
+      "format": "2v2",
+      "required": true,
+      "min": 0.25,
+      "max": 0.75,
+      "min_games": 12,
+      "min_eligible_cards": 10,
+      "description": "2v2: at least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
+    },
+    {
+      "id": "card_win_rate_3v3",
+      "kind": "card_win_rate",
+      "format": "3v3",
+      "required": true,
+      "min": 0.25,
+      "max": 0.75,
+      "min_games": 12,
+      "min_eligible_cards": 10,
+      "description": "3v3: at least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
     }
   ]
 }

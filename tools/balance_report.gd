@@ -22,6 +22,7 @@ func _initialize() -> void:
 		"games_per_doctrine": int(args.get("games-per-doctrine", "1")),
 		"max_actions": int(args.get("max-actions", "2000")),
 		"bot": str(args.get("bot", "heuristic")),
+		"formats": str(args.get("formats", "1v1,2v2,3v3")),
 	}
 	var result: Dictionary = BalanceSuiteScript.run_all(options)
 	if not bool(args.get("skip-scenario", false)):
@@ -45,11 +46,13 @@ func _initialize() -> void:
 	var dm: Dictionary = result.get("doctrine_matrix", {})
 	var scenario_data: Dictionary = result.get("scenario_probe", {})
 	var scenario_mechanics: Dictionary = scenario_data.get("mechanics", {})
+	var formats_data: Dictionary = result.get("formats", {})
 	print(
 		(
-			"BALANCE_SUITE ok=%s faction_games=%d leader_games=%d doctrine_games=%d scenario=%s errors=%d"
+			"BALANCE_SUITE ok=%s formats=%d faction_games=%d leader_games=%d doctrine_games=%d scenario=%s errors=%d"
 			% [
 				str(result.get("ok", false)),
+				formats_data.size(),
 				int(fm.get("games_completed", 0)),
 				int(lm.get("games_completed", 0)),
 				int(dm.get("games_completed", 0)),
@@ -58,6 +61,23 @@ func _initialize() -> void:
 			]
 		)
 	)
+	for format_id in formats_data.keys():
+		var fmt_section: Dictionary = formats_data[format_id]
+		var fmt_fm: Dictionary = fmt_section.get("faction_matrix", {})
+		var fmt_lm: Dictionary = fmt_section.get("leader_matrix", {})
+		var fmt_dm: Dictionary = fmt_section.get("doctrine_matrix", {})
+		print(
+			(
+				"BALANCE_FORMAT %s ok=%s games=%d leaders=%d doctrines=%d"
+				% [
+					str(format_id),
+					str(fmt_section.get("ok", false)),
+					int(fmt_fm.get("games_completed", 0)),
+					int(fmt_lm.get("games_completed", 0)),
+					int(fmt_dm.get("games_completed", 0)),
+				]
+			)
+		)
 	if not scenario_data.is_empty():
 		print(
 			(

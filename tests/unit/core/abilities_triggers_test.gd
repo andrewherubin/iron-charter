@@ -571,6 +571,132 @@ func test_triggered_ability_attacked_requires_target_and_resumes_combat() -> voi
 	assert_eq(str(engine.state.pending_decision.get("step", "")), "blocks")
 
 
+func test_active_attacker_eliminated_by_attacked_trigger_clears_combat_and_advances_turn() -> void:
+	# Regression: a 3-player FFA attacker killed by an attacked trigger must not
+	# leave a stale combat decision into the next player's turn.
+	var atk_config := _filler_deck("industry", 8)
+	var def_config := _filler_deck("military", 8)
+	var third_config := _filler_deck("commerce", 8)
+	var config := {
+		"match_id": "elim_mid_attack",
+		"seed": 1,
+		"players":
+		[
+			{"name": "P1", "primary_faction": "industry", "deck_config": atk_config},
+			{"name": "P2", "primary_faction": "military", "deck_config": def_config},
+			{"name": "P3", "primary_faction": "commerce", "deck_config": third_config},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	_start(engine)
+	var p1 = engine.state.get_player(0)
+	p1["life"] = 1
+	p1["zones"]["battlefield"] = [950]
+	engine.state.card_instances["950"] = {
+		"instance_id": 950,
+		"card_id": "att",
+		"name": "Att",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 2,
+		"toughness": 2,
+		"base_power": 2,
+		"base_toughness": 2,
+		"abilities": [],
+		"abilities_used": {},
+		"owner_seat": 0,
+		"controller_seat": 0,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	var p2 = engine.state.get_player(1)
+	p2["zones"]["battlefield"] = [951]
+	engine.state.card_instances["951"] = {
+		"instance_id": 951,
+		"card_id": "safehouse",
+		"name": "Safehouse",
+		"kind": "infrastructure",
+		"factions": ["military"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 0,
+		"toughness": 0,
+		"base_power": 0,
+		"base_toughness": 0,
+		"abilities":
+		[
+			_triggered_ability(
+				"attacked",
+				[
+					{
+						"op": "deal_damage_to_player",
+						"each": true,
+						"target": {"scope": "any_opponent"},
+						"amount": 1,
+					}
+				]
+			)
+		],
+		"abilities_used": {},
+		"owner_seat": 1,
+		"controller_seat": 1,
+		"zone": "battlefield",
+		"face_up": true,
+		"ready": true,
+		"committed": false,
+		"summoning_sick": false,
+		"damage": 0,
+		"processed_faction": "",
+		"effects": [],
+		"trigger": "",
+		"may": false,
+	}
+	for _i in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
+	var res: Dictionary = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "declare_attackers",
+				"payload": {"attackers": [{"instance_id": 950, "target_seat": 1}]},
+			}
+		)
+	)
+	assert_true(res.get("ok", false), "attack should resolve: %s" % str(res))
+	assert_false(engine.state.is_player_alive(0), "attacker should be eliminated by the attacked trigger")
+	assert_false(engine.state.game_over, "3-player game continues after one elimination")
+	assert_eq(int(engine.state.active_seat), 1, "turn advances to next living seat")
+	assert_eq(engine.state.phase, GameStateScript.Phase.START)
+	assert_true(engine.state.pending_decision.is_empty(), "stale combat decision must be cleared")
+	assert_eq(int(engine.state.step), GameStateScript.Step.NONE)
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var actor_types: Array = []
+	for raw_action in legal:
+		if raw_action is Dictionary and int((raw_action as Dictionary).get("actor", -1)) == 1:
+			actor_types.append(str((raw_action as Dictionary).get("type", "")))
+	assert_true(actor_types.has("end_phase"), "new active player should get start-phase actions")
+	assert_false(actor_types.has("skip_blocks") or actor_types.has("resolve_combat"))
+
+
 func test_attacker_and_defender_triggers_resolve_in_apnap_order() -> void:
 	var attacker := _unit(
 		"atk_trig", "industry", 2, 2, [_triggered_ability("attack_declared", [{"op": "gain_life", "amount": 1}])]

@@ -20,7 +20,7 @@ This document is the normative rules description for implemented behavior. Durin
 - Teams: a team loses when all of its players are eliminated; the opposing team wins.
 - If all remaining players or teams are eliminated simultaneously, the match is a draw.
 
-1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, Graveyard, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn.
+1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, Graveyard, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn. Any pending combat or decision belonging to the ended turn is discarded; the new turn starts cleanly in its Start Phase.
 
 1.6 **Empty deck (Accepted, P-10):** if a player must draw a card and their deck is empty, that player loses the game and is eliminated. This is a loss condition, not damage.
 

@@ -71,8 +71,9 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 # Seeded CPU-vs-CPU batch summary (heuristic or random bots)
 python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1600
 
-# Full balance report (JSON + Markdown) with scenario probes for every card/Leader/Doctrine
+# Full balance report (JSON + Markdown) for 1v1, 2v2, and 3v3 with scenario probes
 python tools/balance_report.py --profile quick --seed 1 --out-dir reports/balance
+# Limit formats if needed with --formats 1v1,2v2,3v3
 
 # Release balance requirements gate (run before every release)
 python tools/balance_gate.py --profile release --out-dir reports/balance-release
@@ -97,7 +98,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 75 cards, 10 Leaders, 15 Doctrines, 5 mono starter decks |
-| [`tests/`](tests/) | Headless test runner, framework, 293 tests across 53 files, and fixtures |
+| [`tests/`](tests/) | Headless test runner, framework, 296 tests across 53 files, and fixtures |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |
