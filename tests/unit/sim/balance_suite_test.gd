@@ -7,7 +7,10 @@ const BalanceSuiteScript = preload("res://src/sim/balance_suite.gd")
 
 
 func test_balance_formats_cover_all_team_compositions_and_parse_options() -> void:
-	assert_eq(BalanceFormatsScript.requested_formats({}).get("formats", []), ["1v1", "2v2", "3v3"])
+	assert_eq(
+		BalanceFormatsScript.requested_formats({}).get("formats", []),
+		["1v1", "2v2", "3v3", "ffa3", "ffa4", "ffa5", "ffa6"]
+	)
 	assert_eq(BalanceFormatsScript.requested_formats({"formats": "3v3,2v2"}).get("formats", []), ["3v3", "2v2"])
 	assert_false(BalanceFormatsScript.requested_formats({"formats": "1v1,ffa"}).get("ok", true))
 	var bad: Dictionary = BalanceSuiteScript.run_all({"formats": ["ffa"]})
@@ -49,6 +52,48 @@ func test_balance_formats_cover_all_team_compositions_and_parse_options() -> voi
 		assert_eq(seats.size(), team_size * 2)
 		for i in range(seats.size()):
 			assert_eq(str((seats[i] as Dictionary).get("team", "")), "A" if i % 2 == 0 else "B")
+	for format_id in ["ffa3", "ffa4", "ffa5", "ffa6"]:
+		var players := int(format_id.substr(3))
+		var pods := BalanceFormatsScript.format_pods(format_id)
+		var expected_pods := 10 if format_id == "ffa3" else 5
+		assert_eq(pods.size(), expected_pods, "%s pod count" % format_id)
+		var appearances := {}
+		var compositions := {}
+		for raw_pod in pods:
+			var pod: Dictionary = raw_pod
+			var factions: Array = pod.get("factions", [])
+			assert_eq(factions.size(), players)
+			var unique := {}
+			for faction in factions:
+				unique[faction] = true
+				appearances[faction] = int(appearances.get(faction, 0)) + 1
+			if format_id == "ffa6":
+				assert_eq(unique.size(), 5, "ffa6 uses all five factions plus one duplicate")
+			else:
+				assert_eq(unique.size(), players, "%s pod factions should be unique" % format_id)
+			var names := []
+			for faction in factions:
+				names.append(str(faction))
+			names.sort()
+			compositions["+".join(names)] = true
+			var seats := BalanceFormatsScript.pod_seats(format_id, pod)
+			assert_eq(seats.size(), players)
+			for raw_seat in seats:
+				assert_false((raw_seat as Dictionary).has("team"), "FFA seats are not on teams")
+		if format_id in ["ffa3", "ffa4"]:
+			assert_eq(compositions.size(), expected_pods, "%s covers every faction subset" % format_id)
+		elif format_id == "ffa5":
+			assert_eq(compositions.size(), 1, "ffa5 rotates all five factions through seats")
+			var firsts := {}
+			for raw_pod2 in pods:
+				firsts[str(((raw_pod2 as Dictionary).get("factions", []) as Array)[0])] = true
+			assert_eq(firsts.size(), 5, "ffa5 rotates each faction through the first seat")
+		for faction in BalanceFormatsScript.FACTIONS:
+			assert_eq(
+				int(appearances.get(faction, 0)),
+				expected_pods * players / 5,
+				"%s should balance faction appearances" % format_id
+			)
 
 
 func test_balance_metrics_summarize_counts_public_events() -> void:
@@ -182,7 +227,7 @@ func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
 	for doctrine in dm["entries"].values():
 		assert_eq(int(doctrine["games"]), 4, "each doctrine should play 4 cross-faction games")
 	var formats_out: Dictionary = result.get("formats", {})
-	assert_eq(formats_out.keys().size(), 3, "run_all should cover 1v1, 2v2, and 3v3 by default")
+	assert_eq(formats_out.keys().size(), 7, "run_all should cover 1v1, 2v2, 3v3, and ffa3-6 by default")
 	for format_id in ["2v2", "3v3"]:
 		var section: Dictionary = formats_out.get(format_id, {})
 		assert_true(section.get("ok", false), "%s section should succeed" % format_id)
@@ -215,5 +260,36 @@ func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
 			doctrine_games += games
 		assert_eq(doctrine_games, 10 * players, "every seat has a Doctrine attribution")
 		assert_eq(int((tfm.get("first_player", {}) as Dictionary).get("games", 0)), 10)
+		assert_eq((tfm.get("cards", {}) as Dictionary).size(), 75)
+		assert_true(int(tfm.get("total_turns", 0)) > 0)
+	for format_id in ["ffa3", "ffa4", "ffa5", "ffa6"]:
+		var section: Dictionary = formats_out.get(format_id, {})
+		assert_true(section.get("ok", false), "%s section should succeed" % format_id)
+		assert_eq((section.get("errors", []) as Array).size(), 0)
+		var tfm: Dictionary = section.get("faction_matrix", {})
+		var players := int(format_id.substr(3))
+		var expected_games := 10 if format_id == "ffa3" else 5
+		assert_eq(str(tfm.get("format", "")), format_id)
+		assert_eq(int(tfm.get("player_count", 0)), players)
+		assert_eq(int(tfm.get("games_requested", 0)), expected_games)
+		assert_eq(int(tfm.get("games_completed", 0)), expected_games)
+		assert_eq((tfm.get("teams", {}) as Dictionary).size(), 0, "FFA has no team compositions")
+		var faction_games := 0
+		for faction_entry in (tfm.get("factions", {}) as Dictionary).values():
+			faction_games += int((faction_entry as Dictionary).get("games", 0))
+		assert_eq(faction_games, expected_games * players)
+		var leader_games := 0
+		for leader_entry in (tfm.get("leaders", {}) as Dictionary).values():
+			var games := int((leader_entry as Dictionary).get("games", 0))
+			assert_true(games > 0, "%s Leaders should be rotated across seats" % format_id)
+			leader_games += games
+		assert_eq(leader_games, expected_games * players)
+		var doctrine_games := 0
+		for doctrine_entry in (tfm.get("doctrines", {}) as Dictionary).values():
+			var games := int((doctrine_entry as Dictionary).get("games", 0))
+			assert_true(games > 0, "%s Doctrines should be rotated across seats" % format_id)
+			doctrine_games += games
+		assert_eq(doctrine_games, expected_games * players)
+		assert_eq(int((tfm.get("first_player", {}) as Dictionary).get("games", 0)), expected_games)
 		assert_eq((tfm.get("cards", {}) as Dictionary).size(), 75)
 		assert_true(int(tfm.get("total_turns", 0)) > 0)

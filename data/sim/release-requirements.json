@@ -1,9 +1,17 @@
 {
   "schema_version": 1,
   "status": "Proposed",
-  "description": "Release balance requirements for Iron Charter across 1v1, 2v2, and 3v3. Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
+  "description": "Release balance requirements for Iron Charter across 1v1, 2v2, 3v3, and 3-6 player FFA (ffa3-ffa6). Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
   "profile": {
-    "formats": ["1v1", "2v2", "3v3"],
+    "formats": [
+      "1v1",
+      "2v2",
+      "3v3",
+      "ffa3",
+      "ffa4",
+      "ffa5",
+      "ffa6"
+    ],
     "games_per_pairing": 6,
     "games_per_leader": 2,
     "games_per_doctrine": 2,
@@ -16,7 +24,7 @@
       "id": "simulation_integrity",
       "kind": "simulation_integrity",
       "required": true,
-      "description": "All scheduled 1v1, 2v2, and 3v3 matches complete without engine/setup errors or unfinished games, and scenario probes succeed."
+      "description": "All scheduled 1v1, 2v2, 3v3, and ffa3-ffa6 matches complete without engine/setup errors or unfinished games, and scenario probes succeed."
     },
     {
       "id": "content_coverage",
@@ -56,6 +64,38 @@
       "description": "3v3 faction/team matrix completes enough matches for release analysis."
     },
     {
+      "id": "minimum_sample_ffa3",
+      "kind": "minimum_games",
+      "format": "ffa3",
+      "required": true,
+      "min_games": 20,
+      "description": "ffa3 FFA matrix completes enough matches for release analysis."
+    },
+    {
+      "id": "minimum_sample_ffa4",
+      "kind": "minimum_games",
+      "format": "ffa4",
+      "required": true,
+      "min_games": 20,
+      "description": "ffa4 FFA matrix completes enough matches for release analysis."
+    },
+    {
+      "id": "minimum_sample_ffa5",
+      "kind": "minimum_games",
+      "format": "ffa5",
+      "required": true,
+      "min_games": 20,
+      "description": "ffa5 FFA matrix completes enough matches for release analysis."
+    },
+    {
+      "id": "minimum_sample_ffa6",
+      "kind": "minimum_games",
+      "format": "ffa6",
+      "required": true,
+      "min_games": 20,
+      "description": "ffa6 FFA matrix completes enough matches for release analysis."
+    },
+    {
       "id": "faction_win_rate",
       "kind": "faction_win_rate",
       "format": "1v1",
@@ -84,6 +124,50 @@
       "max": 0.6,
       "min_games": 20,
       "description": "3v3: each faction seat win rate across all team pods is within 40-60%."
+    },
+    {
+      "id": "faction_win_rate_ffa3",
+      "kind": "faction_win_rate",
+      "format": "ffa3",
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.18,
+      "required": true,
+      "min_games": 20,
+      "description": "ffa3 FFA: each faction seat win rate is within 18 percentage points of the fair 1/3 share."
+    },
+    {
+      "id": "faction_win_rate_ffa4",
+      "kind": "faction_win_rate",
+      "format": "ffa4",
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.18,
+      "required": true,
+      "min_games": 20,
+      "description": "ffa4 FFA: each faction seat win rate is within 18 percentage points of the fair 1/4 share."
+    },
+    {
+      "id": "faction_win_rate_ffa5",
+      "kind": "faction_win_rate",
+      "format": "ffa5",
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.18,
+      "required": true,
+      "min_games": 20,
+      "description": "ffa5 FFA: each faction seat win rate is within 18 percentage points of the fair 1/5 share."
+    },
+    {
+      "id": "faction_win_rate_ffa6",
+      "kind": "faction_win_rate",
+      "format": "ffa6",
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.18,
+      "required": true,
+      "min_games": 20,
+      "description": "ffa6 FFA: each faction seat win rate is within 18 percentage points of the fair 1/6 share."
     },
     {
       "id": "matchup_win_rate",
@@ -149,6 +233,54 @@
       "description": "3v3: first player's team win rate is within 40-60% across decided games."
     },
     {
+      "id": "first_player_win_rate_ffa3",
+      "kind": "first_player_win_rate",
+      "format": "ffa3",
+      "required": true,
+      "scope": "all",
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.15,
+      "min_games": 20,
+      "description": "ffa3 FFA: first-seat win rate is within 15 percentage points of the fair 1/3 share."
+    },
+    {
+      "id": "first_player_win_rate_ffa4",
+      "kind": "first_player_win_rate",
+      "format": "ffa4",
+      "required": true,
+      "scope": "all",
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.15,
+      "min_games": 20,
+      "description": "ffa4 FFA: first-seat win rate is within 15 percentage points of the fair 1/4 share."
+    },
+    {
+      "id": "first_player_win_rate_ffa5",
+      "kind": "first_player_win_rate",
+      "format": "ffa5",
+      "required": true,
+      "scope": "all",
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.15,
+      "min_games": 20,
+      "description": "ffa5 FFA: first-seat win rate is within 15 percentage points of the fair 1/5 share."
+    },
+    {
+      "id": "first_player_win_rate_ffa6",
+      "kind": "first_player_win_rate",
+      "format": "ffa6",
+      "required": true,
+      "scope": "all",
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.15,
+      "min_games": 20,
+      "description": "ffa6 FFA: first-seat win rate is within 15 percentage points of the fair 1/6 share."
+    },
+    {
       "id": "mirror_first_player_win_rate",
       "kind": "first_player_win_rate",
       "format": "1v1",
@@ -192,6 +324,50 @@
       "description": "3v3: average game length is 4-12 full rounds (turns divided by 6 players)."
     },
     {
+      "id": "game_length_ffa3",
+      "kind": "avg_turns",
+      "format": "ffa3",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa3 FFA: average game length is 4-12 full rounds (turns divided by 3 players)."
+    },
+    {
+      "id": "game_length_ffa4",
+      "kind": "avg_turns",
+      "format": "ffa4",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa4 FFA: average game length is 4-12 full rounds (turns divided by 4 players)."
+    },
+    {
+      "id": "game_length_ffa5",
+      "kind": "avg_turns",
+      "format": "ffa5",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa5 FFA: average game length is 4-12 full rounds (turns divided by 5 players)."
+    },
+    {
+      "id": "game_length_ffa6",
+      "kind": "avg_turns",
+      "format": "ffa6",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa6 FFA: average game length is 4-12 full rounds (turns divided by 6 players)."
+    },
+    {
       "id": "leader_win_rate",
       "kind": "roster_win_rate",
       "format": "1v1",
@@ -225,6 +401,58 @@
       "max": 0.7,
       "min_games": 8,
       "description": "3v3: every Leader win rate (rotated across team seats) is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "leader_win_rate_ffa3",
+      "kind": "roster_win_rate",
+      "format": "ffa3",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa3 FFA: every Leader (rotated across seats) win rate is within 25 percentage points of the fair 1/3 share."
+    },
+    {
+      "id": "leader_win_rate_ffa4",
+      "kind": "roster_win_rate",
+      "format": "ffa4",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa4 FFA: every Leader (rotated across seats) win rate is within 25 percentage points of the fair 1/4 share."
+    },
+    {
+      "id": "leader_win_rate_ffa5",
+      "kind": "roster_win_rate",
+      "format": "ffa5",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa5 FFA: every Leader (rotated across seats) win rate is within 25 percentage points of the fair 1/5 share."
+    },
+    {
+      "id": "leader_win_rate_ffa6",
+      "kind": "roster_win_rate",
+      "format": "ffa6",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "leaders",
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa6 FFA: every Leader (rotated across seats) win rate is within 25 percentage points of the fair 1/6 share."
     },
     {
       "id": "doctrine_win_rate",
@@ -262,6 +490,58 @@
       "description": "3v3: every Doctrine win rate (rotated across team seats) is within 30-70% with sufficient decided games."
     },
     {
+      "id": "doctrine_win_rate_ffa3",
+      "kind": "roster_win_rate",
+      "format": "ffa3",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa3 FFA: every Doctrine (rotated across seats) win rate is within 25 percentage points of the fair 1/3 share."
+    },
+    {
+      "id": "doctrine_win_rate_ffa4",
+      "kind": "roster_win_rate",
+      "format": "ffa4",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa4 FFA: every Doctrine (rotated across seats) win rate is within 25 percentage points of the fair 1/4 share."
+    },
+    {
+      "id": "doctrine_win_rate_ffa5",
+      "kind": "roster_win_rate",
+      "format": "ffa5",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa5 FFA: every Doctrine (rotated across seats) win rate is within 25 percentage points of the fair 1/5 share."
+    },
+    {
+      "id": "doctrine_win_rate_ffa6",
+      "kind": "roster_win_rate",
+      "format": "ffa6",
+      "required": true,
+      "matrix": "faction_matrix",
+      "entries": "doctrines",
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.25,
+      "min_games": 6,
+      "description": "ffa6 FFA: every Doctrine (rotated across seats) win rate is within 25 percentage points of the fair 1/6 share."
+    },
+    {
       "id": "card_win_rate",
       "kind": "card_win_rate",
       "format": "1v1",
@@ -293,6 +573,54 @@
       "min_games": 12,
       "min_eligible_cards": 10,
       "description": "3v3: at least min_eligible_cards starter-deck cards have min_games played games, and none with that sample has a controller win rate outside 25-75%."
+    },
+    {
+      "id": "card_win_rate_ffa3",
+      "kind": "card_win_rate",
+      "format": "ffa3",
+      "required": true,
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.22,
+      "min_games": 8,
+      "min_eligible_cards": 8,
+      "description": "ffa3 FFA: at least 8 starter-deck cards have 8+ played games, and none is outside 22 percentage points of the fair 1/3 controller share."
+    },
+    {
+      "id": "card_win_rate_ffa4",
+      "kind": "card_win_rate",
+      "format": "ffa4",
+      "required": true,
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.22,
+      "min_games": 8,
+      "min_eligible_cards": 8,
+      "description": "ffa4 FFA: at least 8 starter-deck cards have 8+ played games, and none is outside 22 percentage points of the fair 1/4 controller share."
+    },
+    {
+      "id": "card_win_rate_ffa5",
+      "kind": "card_win_rate",
+      "format": "ffa5",
+      "required": true,
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.22,
+      "min_games": 8,
+      "min_eligible_cards": 8,
+      "description": "ffa5 FFA: at least 8 starter-deck cards have 8+ played games, and none is outside 22 percentage points of the fair 1/5 controller share."
+    },
+    {
+      "id": "card_win_rate_ffa6",
+      "kind": "card_win_rate",
+      "format": "ffa6",
+      "required": true,
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.22,
+      "min_games": 8,
+      "min_eligible_cards": 8,
+      "description": "ffa6 FFA: at least 8 starter-deck cards have 8+ played games, and none is outside 22 percentage points of the fair 1/6 controller share."
     }
   ]
 }

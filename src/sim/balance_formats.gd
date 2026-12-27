@@ -1,9 +1,18 @@
 class_name BalanceFormats
 extends RefCounted
-## Seeded format pod scheduling for 1v1, 2v2, and 3v3 balance simulations.
+## Seeded format pod scheduling for 1v1, 2v2, 3v3, and 3-6 player FFA balance simulations.
 
 const FACTIONS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
-const FORMATS: Array[String] = ["1v1", "2v2", "3v3"]
+const FORMATS: Array[String] = ["1v1", "2v2", "3v3", "ffa3", "ffa4", "ffa5", "ffa6"]
+const FORMAT_PLAYER_COUNTS := {
+	"1v1": 2,
+	"2v2": 4,
+	"3v3": 6,
+	"ffa3": 3,
+	"ffa4": 4,
+	"ffa5": 5,
+	"ffa6": 6,
+}
 const FORMAT_TEAM_SIZES := {"1v1": 1, "2v2": 2, "3v3": 3}
 # Directed disjoint 2-faction team pairings (all 10 pairs appear once per side).
 const TWO_V_TWO_POD_PAIRS: Array = [
@@ -58,7 +67,15 @@ static func team_key(factions: Array) -> String:
 
 
 static func player_count(format_id: String) -> int:
-	return int(FORMAT_TEAM_SIZES.get(format_id, 1)) * 2
+	return int(FORMAT_PLAYER_COUNTS.get(format_id, 2))
+
+
+static func is_team_format(format_id: String) -> bool:
+	return format_id in ["2v2", "3v3"]
+
+
+static func is_ffa_format(format_id: String) -> bool:
+	return format_id.begins_with("ffa")
 
 
 static func format_pods(format_id: String) -> Array[Dictionary]:
@@ -67,8 +84,7 @@ static func format_pods(format_id: String) -> Array[Dictionary]:
 		for a in FACTIONS:
 			for b in FACTIONS:
 				pods.append(_make_pod([a], [b]))
-		return pods
-	if format_id == "2v2":
+	elif format_id == "2v2":
 		for raw_pair in TWO_V_TWO_POD_PAIRS:
 			var pair: Array = raw_pair
 			var pair_a: Array = pair[0]
@@ -79,8 +95,7 @@ static func format_pods(format_id: String) -> Array[Dictionary]:
 					[FACTIONS[int(pair_b[0])], FACTIONS[int(pair_b[1])]]
 				)
 			)
-		return pods
-	if format_id == "3v3":
+	elif format_id == "3v3":
 		var teams: Array = []
 		for i in range(FACTIONS.size()):
 			for j in range(i + 1, FACTIONS.size()):
@@ -88,8 +103,39 @@ static func format_pods(format_id: String) -> Array[Dictionary]:
 					teams.append([FACTIONS[i], FACTIONS[j], FACTIONS[k]])
 		for idx in range(teams.size()):
 			pods.append(_make_pod(teams[idx], teams[(idx + 1) % teams.size()]))
-		return pods
+	elif format_id == "ffa3":
+		var combo_index := 0
+		for i in range(FACTIONS.size()):
+			for j in range(i + 1, FACTIONS.size()):
+				for k in range(j + 1, FACTIONS.size()):
+					var combo := [FACTIONS[i], FACTIONS[j], FACTIONS[k]]
+					pods.append(_make_ffa_pod(combo_index, _rotate_left(combo, combo_index)))
+					combo_index += 1
+	elif format_id == "ffa4":
+		for omitted in range(FACTIONS.size()):
+			var combo: Array = []
+			for i in range(FACTIONS.size()):
+				if i != omitted:
+					combo.append(FACTIONS[i])
+			pods.append(_make_ffa_pod(omitted, _rotate_left(combo, omitted)))
+	elif format_id == "ffa5":
+		for rotation in range(FACTIONS.size()):
+			pods.append(_make_ffa_pod(rotation, _rotate_left(FACTIONS, rotation)))
+	elif format_id == "ffa6":
+		for duplicate in range(FACTIONS.size()):
+			var combo: Array = []
+			for i in range(FACTIONS.size()):
+				combo.append(FACTIONS[(duplicate + i) % FACTIONS.size()])
+			combo.append(FACTIONS[duplicate])
+			pods.append(_make_ffa_pod(duplicate, combo))
 	return pods
+
+
+static func _rotate_left(values: Array, offset: int) -> Array:
+	var out: Array = []
+	for i in range(values.size()):
+		out.append(values[(i + offset) % values.size()])
+	return out
 
 
 static func _make_pod(team_a: Array, team_b: Array) -> Dictionary:
@@ -102,7 +148,28 @@ static func _make_pod(team_a: Array, team_b: Array) -> Dictionary:
 	}
 
 
+static func _make_ffa_pod(index: int, factions: Array) -> Dictionary:
+	var names: Array[String] = []
+	for raw_faction in factions:
+		names.append(str(raw_faction))
+	return {
+		"id": "ffa_%d_%s" % [index, "+".join(names)],
+		"is_ffa": true,
+		"factions": factions.duplicate(),
+		"team_a": [],
+		"team_b": [],
+		"team_a_key": "",
+		"team_b_key": "",
+	}
+
+
 static func pod_seats(format_id: String, pod: Dictionary) -> Array:
+	if is_ffa_format(format_id):
+		var factions: Array = pod.get("factions", [])
+		var ffa_seats: Array = []
+		for i in range(factions.size()):
+			ffa_seats.append({"name": "P%d" % i, "faction": str(factions[i])})
+		return ffa_seats
 	var team_a: Array = pod.get("team_a", [])
 	var team_b: Array = pod.get("team_b", [])
 	if format_id == "1v1":
@@ -119,6 +186,15 @@ static func pod_seats(format_id: String, pod: Dictionary) -> Array:
 
 
 static func new_matchup_entry(pod: Dictionary, format_id: String) -> Dictionary:
+	if is_ffa_format(format_id):
+		return {
+			"pod_id": str(pod.get("id", "")),
+			"factions": (pod.get("factions", []) as Array).duplicate(),
+			"games": 0,
+			"draws": 0,
+			"total_turns": 0,
+			"total_actions": 0,
+		}
 	if format_id == "1v1":
 		var team_a: Array = pod.get("team_a", [])
 		var team_b: Array = pod.get("team_b", [])

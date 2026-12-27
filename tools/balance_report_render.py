@@ -127,6 +127,10 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
     fm = section.get("faction_matrix", {})
     if not isinstance(fm, dict):
         return flags
+    is_ffa = format_id.startswith("ffa")
+    is_team = format_id in ("2v2", "3v3")
+    players = max(1, int(fm.get("player_count", 2) or 2))
+    fair_share = 1.0 / players
     factions = fm.get("factions", {})
     if isinstance(factions, dict):
         for fid, entry in sorted(factions.items()):
@@ -135,9 +139,15 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
             decided = int(entry.get("wins", 0) or 0) + int(entry.get("losses", 0) or 0)
             if decided >= 8:
                 wr = frac(int(entry.get("wins", 0) or 0), decided)
-                if wr < 0.45 or wr > 0.55:
+                if is_ffa:
+                    if abs(wr - fair_share) > 0.10:
+                        flags.append(
+                            f"Faction **{fid}** seat win rate {100 * wr:.1f}% outside provisional fair-share "
+                            f"band ({100 * fair_share:.1f}% +/- 10%) ({entry.get('wins', 0)}/{decided})."
+                        )
+                elif wr < 0.45 or wr > 0.55:
                     flags.append(
-                        f"Faction **{fid}** win rate {100 * wr:.1f}% outside provisional 45–55% band "
+                        f"Faction **{fid}** win rate {100 * wr:.1f}% outside provisional 45-55% band "
                         f"({entry.get('wins', 0)}/{decided})."
                     )
     if format_id == "1v1":
@@ -158,7 +168,7 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
                             flags.append(
                                 f"Matchup **{a} vs {b}** looks skewed: {a} {100 * wr:.1f}% ({a_wins}/{n})."
                             )
-    else:
+    elif is_team:
         teams = fm.get("teams", {})
         if isinstance(teams, dict):
             for team_id, entry in sorted(teams.items()):
@@ -169,7 +179,7 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
                     wr = frac(int(entry.get("wins", 0) or 0), decided)
                     if wr < 0.35 or wr > 0.65:
                         flags.append(
-                            f"Team **{team_id}** win rate {100 * wr:.1f}% outside provisional 35–65% band "
+                            f"Team **{team_id}** win rate {100 * wr:.1f}% outside provisional 35-65% band "
                             f"({entry.get('wins', 0)}/{decided})."
                         )
     fp = fm.get("first_player", {})
@@ -177,9 +187,15 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
         decided = int(fp.get("first_player_wins", 0) or 0) + int(fp.get("second_player_wins", 0) or 0)
         if decided >= 8:
             wr = frac(int(fp.get("first_player_wins", 0) or 0), decided)
-            if wr < 0.48 or wr > 0.55:
+            if is_ffa:
+                if abs(wr - fair_share) > 0.08:
+                    flags.append(
+                        f"First-seat win rate {100 * wr:.1f}% outside provisional fair-share band "
+                        f"({100 * fair_share:.1f}% +/- 8%) ({fp.get('first_player_wins', 0)}/{decided})."
+                    )
+            elif wr < 0.48 or wr > 0.55:
                 flags.append(
-                    f"First-player win rate {100 * wr:.1f}% outside provisional 48–55% band "
+                    f"First-player win rate {100 * wr:.1f}% outside provisional 48-55% band "
                     f"({fp.get('first_player_wins', 0)}/{decided})."
                 )
     mfp = fm.get("mirror_first_player", {})
@@ -194,20 +210,19 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
                 )
     completed = int(fm.get("games_completed", 0) or 0)
     turns = avg(fm.get("total_turns", 0), completed)
-    players = max(1, int(fm.get("player_count", 2) or 2))
     if completed >= 8:
         if format_id == "1v1":
             if turns < 8 or turns > 20:
                 flags.append(
                     f"Average game length {turns:.1f} turns outside rough target range "
-                    "(8–14 target, flagging outside 8–20)."
+                    "(8-14 target, flagging outside 8-20)."
                 )
         else:
             rounds = turns / players
             if rounds < 4 or rounds > 12:
                 flags.append(
                     f"Average game length {turns:.1f} turns ({rounds:.1f} rounds) outside rough target range "
-                    "(4–10 rounds target, flagging outside 4–12)."
+                    "(4-10 rounds target, flagging outside 4-12)."
                 )
     for lid, entry in sorted(_roster_entries(section, "leader").items()):
         if not isinstance(entry, dict):
@@ -215,7 +230,13 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
         decided = int(entry.get("wins", 0) or 0) + int(entry.get("losses", 0) or 0)
         if decided >= 8:
             wr = frac(int(entry.get("wins", 0) or 0), decided)
-            if wr < 0.35 or wr > 0.65:
+            if is_ffa:
+                if abs(wr - fair_share) > 0.22:
+                    flags.append(
+                        f"Leader **{lid}** ({entry.get('name', '')}) win rate {100 * wr:.1f}% outside provisional "
+                        f"fair-share band ({100 * fair_share:.1f}% +/- 22%) ({entry.get('wins', 0)}/{decided})."
+                    )
+            elif wr < 0.35 or wr > 0.65:
                 flags.append(
                     f"Leader **{lid}** ({entry.get('name', '')}) win rate {100 * wr:.1f}% "
                     f"({entry.get('wins', 0)}/{decided})."
@@ -226,7 +247,13 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
         decided = int(entry.get("wins", 0) or 0) + int(entry.get("losses", 0) or 0)
         if decided >= 8:
             wr = frac(int(entry.get("wins", 0) or 0), decided)
-            if wr < 0.35 or wr > 0.65:
+            if is_ffa:
+                if abs(wr - fair_share) > 0.22:
+                    flags.append(
+                        f"Doctrine **{did}** ({entry.get('name', '')}) win rate {100 * wr:.1f}% outside provisional "
+                        f"fair-share band ({100 * fair_share:.1f}% +/- 22%) ({entry.get('wins', 0)}/{decided})."
+                    )
+            elif wr < 0.35 or wr > 0.65:
                 flags.append(
                     f"Doctrine **{did}** ({entry.get('name', '')}) win rate {100 * wr:.1f}% "
                     f"({entry.get('wins', 0)}/{decided})."
@@ -239,10 +266,16 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
             decided = int(c.get("wins_when_played", 0) or 0) + int(c.get("losses_when_played", 0) or 0)
             if decided >= 8:
                 wr = frac(int(c.get("wins_when_played", 0) or 0), decided)
-                if wr < 0.35 or wr > 0.65:
+                if is_ffa:
+                    if abs(wr - fair_share) > 0.18:
+                        flags.append(
+                            f"Card **{cid}** win% when played {100 * wr:.1f}% outside provisional fair-share "
+                            f"band ({100 * fair_share:.1f}% +/- 18%) ({c.get('wins_when_played', 0)}/{decided})."
+                        )
+                elif wr < 0.35 or wr > 0.65:
                     flags.append(
                         f"Card **{cid}** win% when played {100 * wr:.1f}% "
-                        f"({c.get('wins_when_played', 0)}/{decided}) — investigate context/sample size."
+                        f"({c.get('wins_when_played', 0)}/{decided}) - investigate context/sample size."
                     )
     return flags
 
@@ -424,7 +457,8 @@ def build_markdown(report: dict, meta: dict) -> str:
         if not isinstance(fm, dict):
             fm = {}
         players = int(fm.get("player_count", 2) or 2)
-        is_team = format_id != "1v1"
+        is_ffa = format_id.startswith("ffa")
+        is_team = format_id in ("2v2", "3v3")
         add(f"## Format: {format_id} ({players} players)")
         add("")
         add(
@@ -443,6 +477,7 @@ def build_markdown(report: dict, meta: dict) -> str:
         add("")
         fp = fm.get("first_player", {})
         mfp = fm.get("mirror_first_player", {})
+        other_label = "Other seats win" if is_ffa else "Second wins"
         rows = [
             [
                 "All format games",
@@ -455,19 +490,37 @@ def build_markdown(report: dict, meta: dict) -> str:
                     int(fp.get("first_player_wins", 0)) + int(fp.get("second_player_wins", 0)),
                 ),
             ],
-            [
-                "Mirror teams" if is_team else "Mirror factions",
-                str(mfp.get("games", 0)),
-                str(mfp.get("first_player_wins", 0)),
-                str(mfp.get("second_player_wins", 0)),
-                str(mfp.get("draws", 0)),
-                rate_ci(
-                    int(mfp.get("first_player_wins", 0)),
-                    int(mfp.get("first_player_wins", 0)) + int(mfp.get("second_player_wins", 0)),
-                ),
-            ],
         ]
-        lines.extend(table(["Scope", "Games", "First wins", "Second wins", "Draws", "First win% [95% CI]"], rows))
+        if not is_ffa:
+            rows.append(
+                [
+                    "Mirror teams" if is_team else "Mirror factions",
+                    str(mfp.get("games", 0)),
+                    str(mfp.get("first_player_wins", 0)),
+                    str(mfp.get("second_player_wins", 0)),
+                    str(mfp.get("draws", 0)),
+                    rate_ci(
+                        int(mfp.get("first_player_wins", 0)),
+                        int(mfp.get("first_player_wins", 0)) + int(mfp.get("second_player_wins", 0)),
+                    ),
+                ]
+            )
+        lines.extend(
+            table(
+                [
+                    "Scope",
+                    "Games",
+                    "First seat wins" if is_ffa else "First wins",
+                    other_label,
+                    "Draws",
+                    "First win% [95% CI]",
+                ],
+                rows,
+            )
+        )
+        if is_ffa:
+            add("")
+            add(f"FFA fair share for the first seat is 1/{players} ({100.0 / players:.1f}%).")
         add("")
 
         add(f"### Faction performance ({format_id})")
@@ -517,6 +570,12 @@ def build_markdown(report: dict, meta: dict) -> str:
                 rows,
             )
         )
+        if is_ffa:
+            add("")
+            add(
+                f"FFA faction win% is a seat win rate; fair share is 1/{players} "
+                f"({100.0 / players:.1f}%) per seat, not 50%."
+            )
         add("")
 
         teams = fm.get("teams", {})
@@ -548,7 +607,7 @@ def build_markdown(report: dict, meta: dict) -> str:
             )
             add("")
 
-        if not is_team:
+        if format_id == "1v1":
             add("### Faction matchup matrix (1v1)")
             add("")
             matchups = fm.get("matchups", {})
@@ -586,6 +645,23 @@ def build_markdown(report: dict, meta: dict) -> str:
                     ]
                 )
             lines.extend(table(["Matchup", "Games", "Seat0 win% [CI]", "Seat1 win% [CI]", "Draws", "Avg turns"], rows))
+            add("")
+        elif is_ffa:
+            add(f"### FFA pod schedule details ({format_id})")
+            add("")
+            rows = []
+            for _key, m in sorted(fm.get("matchups", {}).items()):
+                n = int(m.get("games", 0))
+                rows.append(
+                    [
+                        " / ".join(str(f) for f in m.get("factions", [])),
+                        str(n),
+                        str(m.get("draws", 0)),
+                        f"{avg(m.get('total_turns', 0), n):.1f}" if n else "n/a",
+                        f"{avg(m.get('total_actions', 0), n):.1f}" if n else "n/a",
+                    ]
+                )
+            lines.extend(table(["Pod seating", "Games", "Draws", "Avg turns", "Avg actions"], rows))
             add("")
         else:
             add(f"### Ordered team matchup details ({format_id})")
@@ -639,6 +715,11 @@ def build_markdown(report: dict, meta: dict) -> str:
                 "Team-format Leaders are rotated across seats of their faction within the format matrix "
                 "(same balanced pod schedule as factions)."
             )
+        elif is_ffa:
+            add(
+                "FFA Leaders are rotated across seats of their faction within the format matrix "
+                "(fair-share win rate is 1/player count)."
+            )
         else:
             add(
                 "Each Leader was paired against every other faction, alternating seats and first-player assignment; "
@@ -672,6 +753,12 @@ def build_markdown(report: dict, meta: dict) -> str:
             add(
                 "Team-format Doctrines are rotated across seats of their faction within the format matrix "
                 "(same balanced pod schedule as factions)."
+            )
+        elif is_ffa:
+            add("")
+            add(
+                "FFA Doctrines are rotated across seats of their faction within the format matrix "
+                "(fair-share win rate is 1/player count)."
             )
         add("")
 

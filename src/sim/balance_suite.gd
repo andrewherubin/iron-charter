@@ -9,7 +9,7 @@ const BalanceFormatsScript = preload("res://src/sim/balance_formats.gd")
 const ContentDBScript = preload("res://src/content/content_db.gd")
 
 const FACTIONS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
-const FORMATS: Array[String] = ["1v1", "2v2", "3v3"]
+const FORMATS: Array[String] = ["1v1", "2v2", "3v3", "ffa3", "ffa4", "ffa5", "ffa6"]
 
 
 static func run_all(options: Dictionary = {}) -> Dictionary:
@@ -120,16 +120,22 @@ static func run_faction_matrix(
 	var doctrine_counts := {}
 	var pod_index := 0
 	for pod in BalanceFormatsScript.format_pods(format_id):
-		var team_a_key := str(pod.get("team_a_key", ""))
-		var team_b_key := str(pod.get("team_b_key", ""))
-		var matchup_key := "%s_vs_%s" % [team_a_key, team_b_key]
+		var is_ffa := BalanceFormatsScript.is_ffa_format(format_id)
+		var matchup_key := (
+			str(pod.get("id", ""))
+			if is_ffa
+			else "%s_vs_%s" % [str(pod.get("team_a_key", "")), str(pod.get("team_b_key", ""))]
+		)
 		out["matchups"][matchup_key] = BalanceFormatsScript.new_matchup_entry(pod, format_id)
 		for g in range(maxi(0, games_per_pairing)):
 			var seed_value := start_seed + pod_index * games_per_pairing + g
 			var seats := BalanceFormatsScript.pod_seats(format_id, pod)
 			if format_id != "1v1":
 				seats = _assign_roster_variants(seats, roster_variants, leader_counts, doctrine_counts)
-			var game_options := _merge_options(options, {"first_player_seat": g % 2})
+			var first_seat := g % 2
+			if is_ffa:
+				first_seat = (pod_index + g) % BalanceFormatsScript.player_count(format_id)
+			var game_options := _merge_options(options, {"first_player_seat": first_seat})
 			var res: Dictionary = BatchRunnerScript.run_match(seed_value, seats, game_options, content)
 			_accumulate_matrix_game(out, res, out["matchups"][matchup_key], starter_decks, format_id)
 		pod_index += 1
@@ -374,7 +380,7 @@ static func _new_matrix_output(
 		"coverage": {},
 	}
 	out["games_requested"] = BalanceFormatsScript.format_pods(format_id).size() * maxi(0, games_per_pairing)
-	if format_id != "1v1":
+	if BalanceFormatsScript.is_team_format(format_id):
 		for raw_pod in BalanceFormatsScript.format_pods(format_id):
 			var pod: Dictionary = raw_pod
 			for key in [str(pod.get("team_a_key", "")), str(pod.get("team_b_key", ""))]:
@@ -550,6 +556,8 @@ static func _starter_decks() -> Dictionary:
 
 
 static func _matchup_label(matchup: Dictionary, format_id: String) -> String:
+	if BalanceFormatsScript.is_ffa_format(format_id):
+		return str(matchup.get("pod_id", "ffa"))
 	if format_id == "1v1":
 		return "%s_vs_%s" % [str(matchup.get("faction_0", "")), str(matchup.get("faction_1", ""))]
 	return "%s_vs_%s" % [str(matchup.get("team_0", "")), str(matchup.get("team_1", ""))]
@@ -617,10 +625,11 @@ static func _accumulate_matrix_game(
 	var roles: Array = res.get("roles", [])
 	var is_draw := bool(res.get("is_draw", false))
 	var winning_seats := _winning_seats(res)
+	var is_team := BalanceFormatsScript.is_team_format(format_id)
 	var is_mirror := false
 	if format_id == "1v1":
 		is_mirror = str(matchup.get("faction_0", "")) == str(matchup.get("faction_1", ""))
-	else:
+	elif is_team:
 		is_mirror = str(matchup.get("team_0", "")) == str(matchup.get("team_1", ""))
 	if is_mirror:
 		var mfp: Dictionary = out["mirror_first_player"]
@@ -646,12 +655,12 @@ static func _accumulate_matrix_game(
 				matchup["seat0_wins"] = int(matchup.get("seat0_wins", 0)) + 1
 			elif winning_seats.has(1):
 				matchup["seat1_wins"] = int(matchup.get("seat1_wins", 0)) + 1
-		else:
+		elif is_team:
 			if winning_seats.has(0):
 				matchup["team0_wins"] = int(matchup.get("team0_wins", 0)) + 1
 			elif winning_seats.has(1):
 				matchup["team1_wins"] = int(matchup.get("team1_wins", 0)) + 1
-	if format_id != "1v1":
+	if is_team:
 		_update_team(out["teams"], str(matchup.get("team_0", "")), is_draw, not is_draw and winning_seats.has(0))
 		_update_team(out["teams"], str(matchup.get("team_1", "")), is_draw, not is_draw and winning_seats.has(1))
 	for raw_role in roles:

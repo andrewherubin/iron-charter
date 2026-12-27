@@ -86,8 +86,8 @@ godot --headless --path . --script res://tools/run_sim.gd -- --games 20 --seed 1
 Balance and scenario suite (available; M3/M5 bridge):
 
 ```bash
-# Complete seeded balance report (JSON + Markdown): 1v1/2v2/3v3 factions, team
-# compositions, matchups, first player, Leaders, Doctrines, cards, mechanics, scenario probe
+# Complete seeded balance report (JSON + Markdown): 1v1/2v2/3v3/FFA factions,
+# teams, pods, matchups, first-seat/player, Leaders, Doctrines, cards, mechanics, scenario probe
 python tools/balance_report.py --profile quick --seed 1 --out-dir reports/balance
 
 # Scenario-driven coverage/impact probe alone (every card, Leader, Doctrine, ability, op,
@@ -101,7 +101,7 @@ python tools/balance_gate.py --profile release --out-dir reports/balance-release
 python tools/balance_gate.py --report reports/balance/balance-report.json --out-dir reports/balance-gate
 ```
 
-`BalanceMetrics` (`src/sim/balance_metrics.gd`) extracts telemetry from public match events (including eliminated-seat Leader attribution via card instances); `BalanceFormats` (`src/sim/balance_formats.gd`) schedules balanced 1v1, 2v2, and 3v3 pods; `BalanceSuite` (`src/sim/balance_suite.gd`) aggregates per-format faction/team-composition/Leader/Doctrine/card/mechanic metrics with alternating first-player assignment, mirrored seat order in 1v1, all 10 team compositions per side in 2v2/3v3, and rotated Leaders/Doctrines in team pods; `ScenarioProbe` (`src/sim/scenario_probe.gd`) exercises every content item in deterministic synthetic states and records measured state deltas. `tools/balance_report.py` defaults to all three formats (`--formats 1v1,2v2,3v3` to choose) and renders per-format Markdown sections; `tools/balance_report_render.py` holds rendering/flags. Reports are written under `reports/` (not committed). Unit tests cover telemetry, format pod coverage, deterministic suite reproducibility, seeded coverage, and every scenario probe; `tools/tests/test_balance_gate.py` covers per-format release requirements and rendering.
+`BalanceMetrics` (`src/sim/balance_metrics.gd`) extracts telemetry from public match events (including eliminated-seat Leader attribution via card instances); `BalanceFormats` (`src/sim/balance_formats.gd`) schedules balanced 1v1, 2v2, 3v3, ffa3, ffa4, ffa5, and ffa6 pods; `BalanceSuite` (`src/sim/balance_suite.gd`) aggregates per-format faction/team-composition/Leader/Doctrine/card/mechanic metrics with alternating first-player assignment, mirrored seat order in 1v1, all 10 team compositions per side in 2v2/3v3, balanced FFA subset/seat pods in ffa3-ffa6, and rotated Leaders/Doctrines in multi-seat pods; `ScenarioProbe` (`src/sim/scenario_probe.gd`) exercises every content item in deterministic synthetic states and records measured state deltas. `tools/balance_report.py` defaults to all seven formats (`--formats 1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6` to choose) and renders per-format Markdown sections; `tools/balance_report_render.py` holds rendering/flags. Reports are written under `reports/` (not committed). Unit tests cover telemetry, format pod coverage, deterministic suite reproducibility, seeded coverage, and every scenario probe; `tools/tests/test_balance_gate.py` covers per-format release requirements and rendering.
 
 ### 3.3 Planned (not yet available)
 
@@ -183,7 +183,7 @@ A seeded driver chooses random legal actions (weighted toward progress: developm
 
 - A schedule fixes mode, seat count/teams, bot policies per seat, deck/Leader/Doctrine assignments, and a seed range. The same config always yields the same games.
 - Use mirrored pods: for every 1v1 matchup, play both seat orders (A vs B and B vs A), and balance first-player assignments across seeds.
-- Format pods (1v1, 2v2, 3v3): 1v1 plays all 25 ordered faction pairings; 2v2 plays all 10 two-faction teams once per side against disjoint team pairs; 3v3 plays all 10 three-faction teams once per side; team pods rotate faction Leaders and Doctrines across seats and alternate first player by game index.
+- Format pods (1v1, 2v2, 3v3, ffa3-ffa6): 1v1 plays all 25 ordered faction pairings; 2v2 plays all 10 two-faction teams once per side against disjoint team pairs; 3v3 plays all 10 three-faction teams once per side; ffa3 plays all 10 three-faction subsets, ffa4 all five four-faction subsets, ffa5 five seat rotations of all five factions, and ffa6 five all-faction pods each duplicating one faction once (equal faction seat appearances). Multi-seat pods rotate faction Leaders/Doctrines across seats; 1v1 alternates first seat 0/1 while FFA rotates the first seat across all seats by game/pod.
 - Deck sampling: start with validated preset decks for every ordered pairing and mono faction; add generated legal decks only after the baseline is stable. Never compare factions using decks of obviously different quality without reporting it.
 - Bot pool: run a policy against itself for fair comparisons; use stronger bots for final conclusions and weaker bots as a sanity check. Report the policy used for every result.
 
@@ -227,15 +227,16 @@ Never tune solely against a single bot or a single seed sample. If a change alte
 
 ### 7.5 Release balance requirements
 
-Every release candidate must pass the balance gate, enforced by `.github/workflows/balance-gate.yml` on published releases and `v*` tags (and runnable locally with `python tools/balance_gate.py`). The gate runs the seeded release profile plus scenario probe for **1v1, 2v2, and 3v3** and evaluates `data/sim/release-requirements.json`:
+Every release candidate must pass the balance gate, enforced by `.github/workflows/balance-gate.yml` on published releases and `v*` tags (and runnable locally with `python tools/balance_gate.py`). The gate runs the seeded release profile plus scenario probe for **1v1, 2v2, 3v3, and 3-6 player FFA (ffa3-ffa6)** and evaluates `data/sim/release-requirements.json`:
 
-- simulation integrity: all scheduled 1v1, 2v2, and 3v3 matches complete with no engine/setup errors or unfinished games, and scenario probes pass;
+- simulation integrity: all scheduled 1v1, 2v2, 3v3, and ffa3-ffa6 matches complete with no engine/setup errors or unfinished games, and scenario probes pass;
 - content coverage: every card (75), Leader (10), Doctrine (15), ability (96), effect op, trigger, target scope, and duration is exercised and measured by scenario probes;
-- minimum sample: release profile completes at least 200 matches total, including at least 40 matches in each of 2v2 and 3v3;
+- minimum sample: release profile completes at least 200 matches total, including at least 40 matches in each of 2v2 and 3v3 and at least 20 in each FFA size;
 - 1v1 release health bands (broader than the provisional P-12 investigation targets): faction non-mirror win rate 40-60%; no cross-faction matchup outside 30-70%; first-player win rate 45-55% overall and 40-60% in mirrors; average game length 8-16 turns; every Leader and Doctrine win rate 30-70%; no starter-deck card with sufficient played sample outside 25-75% controller win rate, with at least 10 eligible cards;
-- 2v2/3v3 release health bands: each faction seat win rate 40-60%; every two- or three-faction team composition win rate 30-70% with at least 6 decided games; first-player team win rate 40-60%; average game length 4-12 full rounds; every faction Leader and Doctrine (rotated across team seats in the format matrix) win rate 30-70% with sufficient sample; and the same starter-deck card win-rate band with at least 10 eligible cards.
+- 2v2/3v3 release health bands: each faction seat win rate 40-60%; every two- or three-faction team composition win rate 30-70% with at least 6 decided games; first-player team win rate 40-60%; average game length 4-12 full rounds; every faction Leader and Doctrine (rotated across team seats in the format matrix) win rate 30-70% with sufficient sample; and the same starter-deck card win-rate band with at least 10 eligible cards;
+- FFA release health bands (uniform fair-share baselines, because each seat/player wins with expected rate 1/player count): every faction seat win rate within 18 percentage points of 1/N; first-seat win rate within 15 points of 1/N; every rotated Leader and Doctrine within 25 points of 1/N (minimum sample 6); at least 8 eligible starter-deck cards with 8+ played games and no card outside 22 points of 1/N; average game length 4-12 full rounds.
 
-The release profile is configured in `data/sim/release-requirements.json` (currently formats `1v1,2v2,3v3`, 6 games per ordered 1v1 pairing or team pod, 2 per 1v1 Leader/Doctrine, seed 20261226, heuristic bot). These are broad health requirements, not perfect-balance demands: a failing requirement blocks release until the issue is investigated and fixed, or the requirement is explicitly re-baselined with evidence recorded in `DECISIONS.md`. The report's tighter `45-55%` / `48-55%` flags remain investigation prompts for M5 calibration under P-12. Exit code 0 means every required check passed; non-zero lists failed requirements and writes `balance-gate.json`/`balance-gate.md` artifacts.
+The release profile is configured in `data/sim/release-requirements.json` (currently formats `1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6`, 6 games per ordered 1v1 pairing or pod, 2 per 1v1 Leader/Doctrine, seed 20261226, heuristic bot). These are broad health requirements, not perfect-balance demands: a failing requirement blocks release until the issue is investigated and fixed, or the requirement is explicitly re-baselined with evidence recorded in `DECISIONS.md`. The report's tighter `45-55%` / `48-55%` flags remain investigation prompts for M5 calibration under P-12. Exit code 0 means every required check passed; non-zero lists failed requirements and writes `balance-gate.json`/`balance-gate.md` artifacts.
 
 ---
 
