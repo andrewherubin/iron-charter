@@ -57,7 +57,8 @@
     "unit_deployed": 0.8,
     "leader_deployed": 0.75,
     "leader_destroyed": 0.5,
-    "unit_destroyed": 0.55
+    "unit_destroyed": 0.55,
+    "infrastructure_deployed": 0.8
   },
   "activated_ability": {
     "multiplier": 0.65,

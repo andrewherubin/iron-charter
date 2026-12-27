@@ -108,15 +108,15 @@ class CardCostModelTests(unittest.TestCase):
     def test_check_rejects_mismatched_activated_ability_cost(self) -> None:
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
-            cards = json.loads(cards_path.read_text(encoding="utf-8"))
-            card = _find(cards, "ind_card_03")
-            activated = next(a for a in card["abilities"] if a["kind"] == "activated")
-            activated["cost"] = {"generic": 9, "pips": {"industry": 1}}
-            cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
+            leaders_path = root / "data" / "generations" / "gen-01" / "leaders.json"
+            leaders = json.loads(leaders_path.read_text(encoding="utf-8"))
+            leader = _find(leaders, "mil_leader_1")
+            activated = next(a for a in leader["abilities"] if a["kind"] == "activated")
+            activated["cost"] = {"generic": 9, "pips": {"military": 1}}
+            leaders_path.write_text(json.dumps(leaders, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
             self.assertTrue(
-                any("ind_card_03" in error and "activated ability cost" in error for error in errors),
+                any("leader mil_leader_1" in error and "activated ability cost" in error for error in errors),
                 errors,
             )
         finally:

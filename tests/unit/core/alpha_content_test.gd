@@ -18,6 +18,7 @@ const TRIGGERS := [
 	"attacked",
 	"attack_declared",
 	"unit_deployed",
+	"infrastructure_deployed",
 	"leader_deployed",
 	"leader_destroyed",
 	"unit_destroyed",
@@ -305,6 +306,18 @@ func _validate_doctrine(errors: Array, doctrine_def: Dictionary) -> void:
 		elif op == "gain_life":
 			if int(effect.get("amount", 0)) <= 0:
 				errors.append("%s: invalid persistent life effect" % doctrine_id)
+		elif op == "draw_cards":
+			_validate_effect(errors, doctrine_id, effect)
+		elif op == "modify_stats":
+			_validate_effect(errors, doctrine_id, effect)
+			var target_raw = effect.get("target", {})
+			var target_scope := ""
+			if target_raw is Dictionary:
+				target_scope = str((target_raw as Dictionary).get("scope", ""))
+			if target_scope not in ["friendly_unit", "friendly_leader"]:
+				errors.append("%s: persistent modify_stats must target friendly units/leaders" % doctrine_id)
+			if str(effect.get("duration", "")) != "while_source_on_battlefield":
+				errors.append("%s: persistent modify_stats needs while_source_on_battlefield duration" % doctrine_id)
 		else:
 			errors.append("%s: unsupported persistent op '%s'" % [doctrine_id, op])
 	var activated: Dictionary = doctrine_def.get("activated_ability", {})
@@ -361,7 +374,7 @@ func test_content_counts_and_faction_coverage() -> void:
 	assert_eq((content["leaders"] as Array).size(), 10, "expected 2 leaders per faction")
 	assert_eq((content["doctrines"] as Array).size(), 10, "expected 2 doctrines per faction")
 	assert_eq((content["cards"] as Array).size(), 50, "expected 10 cards per faction")
-	assert_eq((content["keywords"] as Array).size(), 10, "expected 10 keyword templates")
+	assert_eq((content["keywords"] as Array).size(), 15, "expected 15 keyword templates")
 	var tiers: Array = content.get("tiers", [])
 	assert_eq(tiers.size(), 4, "expected three tiers plus the leader tier")
 	var tier_ids: Array = []
@@ -399,6 +412,15 @@ func test_content_counts_and_faction_coverage() -> void:
 		assert_eq(leader_count, 2, "%s needs 2 leaders" % faction)
 		assert_eq(doctrine_count, 2, "%s needs 2 doctrines" % faction)
 		assert_eq(card_count, 10, "%s needs 10 cards" % faction)
+	var keyword_counts := {}
+	for raw_keyword in content["keywords"]:
+		var keyword_def: Dictionary = raw_keyword
+		var keyword_tags: Array = keyword_def.get("tags", [])
+		for faction in FACTIONS:
+			if keyword_tags.has(faction):
+				keyword_counts[faction] = int(keyword_counts.get(faction, 0)) + 1
+	for faction in FACTIONS:
+		assert_eq(int(keyword_counts.get(faction, 0)), 3, "%s needs 3 keywords" % faction)
 
 
 func test_all_definitions_use_supported_vocabulary() -> void:

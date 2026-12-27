@@ -156,6 +156,7 @@
         "turn_ended",
         "card_played",
         "unit_deployed",
+        "infrastructure_deployed",
         "unit_destroyed",
         "leader_deployed",
         "leader_destroyed",

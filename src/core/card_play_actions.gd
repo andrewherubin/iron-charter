@@ -66,6 +66,13 @@ static func apply_play_from_hand(
 			},
 		)
 	)
+	if event_name == "infrastructure_deployed":
+		engine._trigger_event(
+			"infrastructure_deployed",
+			[actor],
+			{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
+			events
+		)
 
 
 static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:

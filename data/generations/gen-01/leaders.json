@@ -7,16 +7,16 @@
     "faction": "industry",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 3,
       "pips": {
         "industry": 1
       }
     },
     "stats": {
       "power": 3,
-      "toughness": 3
+      "toughness": 4
     },
-    "rules_text": "Other friendly units get +1 power.",
+    "rules_text": "Other friendly units get +1/+1.\nWhenever you deploy a unit, gain 1 Industry capacity.",
     "flavor_text": "The floor moves at the pace of her voice.",
     "abilities": [
       {
@@ -39,8 +39,25 @@
               ]
             },
             "power": 1,
-            "toughness": 0,
+            "toughness": 1,
             "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      },
+      {
+        "kind": "triggered",
+        "name": "Full Shift",
+        "trigger": "unit_deployed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "faction": "industry",
+            "amount": 1
           }
         ],
         "once_per_turn": false,
@@ -53,7 +70,7 @@
       "gen01",
       "leader_tier"
     ],
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 1,
@@ -70,9 +87,9 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 3
+      "toughness": 4
     },
-    "rules_text": "Overclock 2 (At the start of your turn, gain 2 Industry capacity.)",
+    "rules_text": "Overclock 2 (At the start of your turn, gain 2 Industry capacity.)\nRetrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)",
     "flavor_text": "Give her a workshop and she will build you a city.",
     "abilities": [],
     "tags": [
@@ -85,6 +102,10 @@
       {
         "id": "overclock",
         "amount": 2
+      },
+      {
+        "id": "retrofit",
+        "amount": 1
       }
     ],
     "mana_value": 4
@@ -97,16 +118,16 @@
     "faction": "military",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 3,
       "pips": {
         "military": 1
       }
     },
     "stats": {
       "power": 2,
-      "toughness": 2
+      "toughness": 4
     },
-    "rules_text": "Other friendly units get +0/+1.",
+    "rules_text": "Ambush 2 (When you are attacked, deal 2 damage to each opposing unit.)\nOther friendly units get +0/+1.\nDevelopment: Pay 1 Military: deal 2 damage to an opposing unit (once each turn).",
     "flavor_text": "Every soldier knows their place in the formation.",
     "abilities": [
       {
@@ -135,6 +156,34 @@
         ],
         "once_per_turn": false,
         "timing": null
+      },
+      {
+        "kind": "activated",
+        "name": "Suppressing Fire",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
       }
     ],
     "tags": [
@@ -143,7 +192,13 @@
       "gen01",
       "leader_tier"
     ],
-    "mana_value": 3
+    "keywords": [
+      {
+        "id": "ambush",
+        "amount": 2
+      }
+    ],
+    "mana_value": 4
   },
   {
     "schema_version": 1,
@@ -153,7 +208,7 @@
     "faction": "military",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 2,
       "pips": {
         "military": 1
       }
@@ -162,9 +217,45 @@
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn and each opponent loses 1 life.)",
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)\nDevelopment: Pay 1 generic and 1 Military: draw a card and friendly units get +2 power until end of turn (once each turn).",
     "flavor_text": "Where she goes, the line follows.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Rally the Line",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "military": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn",
+            "each": true
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "leader",
       "military",
@@ -177,7 +268,7 @@
         "amount": 1
       }
     ],
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 1,
@@ -194,9 +285,9 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 2
+      "toughness": 3
     },
-    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)\nOther friendly units get +0/+1.",
+    "rules_text": "Dividend 2 (Whenever you deploy a unit, each opponent loses 2 life.)\nOther friendly units get +1/+1.",
     "flavor_text": "Every favor has a ledger entry.",
     "abilities": [
       {
@@ -218,7 +309,7 @@
                 "other"
               ]
             },
-            "power": 0,
+            "power": 1,
             "toughness": 1,
             "duration": "while_source_on_battlefield"
           }
@@ -236,7 +327,7 @@
     "keywords": [
       {
         "id": "dividend",
-        "amount": 1
+        "amount": 2
       }
     ],
     "mana_value": 3
@@ -256,42 +347,38 @@
     },
     "stats": {
       "power": 3,
-      "toughness": 3
+      "toughness": 4
     },
-    "rules_text": "Development: Pay 1 Commerce: deal 2 damage to an opponent and gain 1 life (once each turn).",
+    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, each opponent loses 1 life and you gain 1 life.",
     "flavor_text": "The deal is done before the other side sits down.",
     "abilities": [
       {
-        "kind": "activated",
-        "name": "Close the Deal",
-        "trigger": null,
+        "kind": "triggered",
+        "name": "Profit Margin",
+        "trigger": "unit_deployed",
         "condition": null,
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "commerce": 1
-          }
-        },
+        "cost": null,
         "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
-            "amount": 2,
+            "amount": 1,
             "target": {
               "scope": "any_opponent",
               "min": 1,
               "max": 1,
               "optional": false,
               "restrictions": []
-            }
+            },
+            "each": true
           },
           {
             "op": "gain_life",
             "amount": 1
           }
         ],
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": false,
+        "timing": null
       }
     ],
     "tags": [
@@ -299,6 +386,12 @@
       "commerce",
       "gen01",
       "leader_tier"
+    ],
+    "keywords": [
+      {
+        "id": "brokerage",
+        "amount": 1
+      }
     ],
     "mana_value": 3
   },
@@ -310,18 +403,44 @@
     "faction": "government",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 3,
       "pips": {
         "government": 1
       }
     },
     "stats": {
       "power": 2,
-      "toughness": 3
+      "toughness": 4
     },
-    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life.)",
+    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Government capacity.)\nOpposing units get -1 power.",
     "flavor_text": "The law is a wall that walks.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Injunction",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": -1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "leader",
       "government",
@@ -331,10 +450,10 @@
     "keywords": [
       {
         "id": "levy",
-        "amount": 1
+        "amount": 2
       }
     ],
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 1,
@@ -344,18 +463,43 @@
     "faction": "government",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 3,
       "pips": {
         "government": 1
       }
     },
     "stats": {
       "power": 2,
-      "toughness": 3
+      "toughness": 4
     },
-    "rules_text": "Garrison 2 (When you are attacked, friendly units get +0/+2 until end of turn.)",
+    "rules_text": "Bureaucracy 1 (Whenever you deploy an infrastructure, gain 1 Government capacity.)\nGarrison 2 (When you are attacked, friendly units get +2/+2 until end of turn.)\nWhenever you deploy an infrastructure, each opponent loses 1 life.",
     "flavor_text": "A city is a promise poured in stone.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Civic Ledger",
+        "trigger": "infrastructure_deployed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "leader",
       "government",
@@ -364,11 +508,15 @@
     ],
     "keywords": [
       {
+        "id": "bureaucracy",
+        "amount": 1
+      },
+      {
         "id": "garrison",
         "amount": 2
       }
     ],
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 1,
@@ -384,12 +532,33 @@
       }
     },
     "stats": {
-      "power": 3,
-      "toughness": 2
+      "power": 2,
+      "toughness": 3
     },
-    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card and each opponent loses 1 life (once each turn).)",
+    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, draw a card, then lose 1 life.",
     "flavor_text": "He has heard this conversation before.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Whisper Network",
+        "trigger": "unit_deployed",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "lose_life",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "leader",
       "underworld",
@@ -421,9 +590,42 @@
       "power": 3,
       "toughness": 2
     },
-    "rules_text": "Poison 1 (Whenever you attack, each opponent loses 1 life.)",
+    "rules_text": "Hit 1 (Whenever you attack, deal 1 damage to an opposing unit.)\nPoison 1 (Whenever you attack, each opponent loses 1 life.)\nDevelopment: Pay 1 Underworld and lose 2 life: deal 2 damage to an opposing unit (once each turn).",
     "flavor_text": "Every new recruit is a new pressure point.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Blood Contract",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "lose_life",
+            "amount": 2
+          },
+          {
+            "op": "deal_damage",
+            "amount": 2,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "leader",
       "underworld",
@@ -431,6 +633,10 @@
       "leader_tier"
     ],
     "keywords": [
+      {
+        "id": "hit",
+        "amount": 1
+      },
       {
         "id": "poison",
         "amount": 1

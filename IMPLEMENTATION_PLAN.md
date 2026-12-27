@@ -7,8 +7,8 @@ Repository: `andrewherubin/iron-charter` (public)
 
 ### Current snapshot (2026-12-26)
 
-- Gen-1 alpha content: **50 tiered cards** (10/faction), **10 Leaders**, **10 Doctrines**, **10 keywords**, **4 tiers**, **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop.
-- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **307 automated tests across 54 files** plus content/Python/format/lint/import/smoke gates.
+- Gen-1 alpha content: **50 tiered cards** (10/faction), **10 Leaders**, **10 Doctrines**, **15 keywords** (3/faction), **4 tiers** (all non-Unit cards tiered, widened ratios), **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop.
+- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **313 automated tests across 57 files** plus content/Python/format/lint/import/smoke gates.
 - Full-screen Arena UI: two-tier board mats, click/drag play, hover card zoom, Graveyard/Processed/Deck/Hand piles with actual card faces, minimizable decisions, remaining-toughness display, shared event-driven feedback motion, help/log/updater.
 - Customer-facing GitHub Pages site and bootstrap Windows installer (`site/`), with in-game updates.
 - Planned next: finish Core Loop Review polish, then M4 coalition/deck-building and 150-card Gen-1 target, M5 balance sweeps, M6/M7 multiplayer and release candidate.

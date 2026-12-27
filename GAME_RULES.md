@@ -105,7 +105,7 @@ Doctrines are not cards and never enter a zone.
 
 4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, Graveyards, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
 
-4.6 **Card tiers (Designer directive P-16, 2026-12-27; provisional Gen-1 content values):** each card and Leader carries a tier id from `data/generations/gen-01/tiers.json`. Tiers define (1) the shared copy limit across all cards of that tier in a deck and (2) the mana-worth-to-cost ratio used by the deterministic card cost model (`mana value = ceil(points / (points_per_mana * tier.mana_worth_ratio))`). Tier ranks ascend from `tier_1` through `tier_3`; the highest rank is the `leader` tier, which only Leaders may use. The tier names, shared caps, and ratios are provisional implementation choices pending designer review/playtest (`DECISIONS.md` U-13). Tiers are content metadata, not a new in-match card property; the engine rules do not otherwise change based on tier.
+4.6 **Card tiers (Designer directive P-16, 2026-12-27; updated 2026-12-27):** every card and Leader carries a tier id from `data/generations/gen-01/tiers.json`; **non-Unit cards (Infrastructure, Directive, Operation) are tiered as well as Units**. Tiers define (1) the shared copy limit across all cards of that tier in a deck and (2) the mana-worth-to-cost ratio used by the deterministic card cost model (`mana value = ceil(points / (points_per_mana * tier.mana_worth_ratio))`). Tier ranks ascend from `tier_1` through `tier_3`; the highest rank is the `leader` tier, which only Leaders may use. Current provisional ratios are `tier_1` 1.0x, `tier_2` 1.2x, `tier_3` 1.4x, and `leader` 1.6x; shared copy limits are 20/12/8/1. The exact tier names, shared caps, and ratios remain provisional content values pending playtest/designer review (`DECISIONS.md` U-13). Tiers are content metadata, not a new in-match card property; the engine rules do not otherwise change based on tier.
 
 ---
 
@@ -203,8 +203,14 @@ Doctrines are not cards and never enter a zone.
 8.1 A Doctrine is selected before the match and belongs to the player's primary faction. It is not a card, cannot be targeted or destroyed, and remains active while its player is in the game.
 
 8.2 Each Doctrine has:
-- a **persistent effect** that applies for the entire game; and
+- a **persistent effect** that applies while its owner is in the game; and
 - an **activated ability** usable once per turn during its owner's Development Phase (or as otherwise stated), paying its cost and obeying its restrictions.
+
+Persistent Doctrine effects are evaluated at setup or continuously, depending on their operation (closed vocabulary):
+- `gain_resource_capacity` and `gain_life` apply once during match setup.
+- `draw_cards` applies once during setup after opening hands are dealt (an extra setup draw); if the deck is empty it stops without causing elimination during setup.
+- `modify_stats` with duration `while_source_on_battlefield` in a Doctrine's persistent effect is a continuous aura for the Doctrine's owner: it adds power/toughness to matching friendly units and deployed Leaders while the owner is alive, does not mutate base stats, stacks additively with other effects, and ends if the owner is eliminated. It never applies to an opponent's units.
+An effect that resets the once-per-turn Processing allowance (`extra_processing`) or Doctrine activation allowance (`extra_activation`) explicitly permits an additional use that turn; it does not reset other allowances or card-specific `once_per_turn` abilities.
 
 8.3 Doctrines do not share a once-per-turn allowance with other abilities or with Processing unless the Doctrine says so.
 
@@ -248,18 +254,25 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 10.4 **Duration (Accepted baseline):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
 
-10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses ten schema-validated content keywords, two per faction (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
+10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses fifteen schema-validated content keywords, three per faction (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
 
 - **Overclock N (Industry):** At the start of your turn, gain N Industry capacity.
+- **Retrofit N (Industry):** Development: Pay 1 Industry: Give a friendly unit +N/+N permanently (once each turn).
 - **Salvage N (Industry):** Whenever another friendly unit is destroyed, gain N Industry capacity and each opponent loses 1 life.
-- **Formation N (Military):** Whenever you attack, friendly units get +N power until end of turn and each opponent loses 1 life.
+- **Formation N (Military):** Whenever you attack, friendly units get +N/+N until end of turn.
 - **Ambush N (Military):** When you are attacked, deal N damage to each opposing unit.
+- **Barrage N (Military):** Whenever you attack, deal N damage to each opposing unit.
 - **Dividend N (Commerce):** Whenever you deploy a unit, each opponent loses N life.
+- **Brokerage N (Commerce):** Development: Pay 1 Commerce: Draw a card and each opponent loses N life (once each turn).
 - **Tariff N (Commerce):** At the start of your turn, each opponent loses N life.
-- **Levy N (Government):** When you are attacked, each opponent loses N life.
-- **Garrison N (Government):** When you are attacked, friendly units get +0/+N until end of turn.
-- **Exploit N (Underworld):** Development: Lose N life: draw a card and each opponent loses 1 life (once each turn).
+- **Levy N (Government):** When you are attacked, each opponent loses N life and you gain 1 Government capacity.
+- **Garrison N (Government):** When you are attacked, friendly units get +N/+N until end of turn.
+- **Bureaucracy N (Government):** Whenever you deploy an infrastructure, gain N Government capacity.
+- **Exploit N (Underworld):** Development: Lose N life: Draw that many cards and each opponent loses 1 life (once each turn).
+- **Hit N (Underworld):** Whenever you attack, deal N damage to an opposing unit.
 - **Poison N (Underworld):** Whenever you attack, each opponent loses N life.
+
+The infrastructure-deployed trigger window (`infrastructure_deployed`) fires for the deploying player after an Infrastructure enters the battlefield under their control; triggered keywords/abilities owned by that player on their battlefield can respond. Retrofit's template uses a fixed 1-Industry activation cost and is used at amount 1 in Gen-1 alpha content.
 
 Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
 

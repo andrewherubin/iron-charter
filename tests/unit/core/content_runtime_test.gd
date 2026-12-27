@@ -85,8 +85,57 @@ func test_keyword_amount_substitution_and_leader_expansion() -> void:
 	assert_true(leader is Dictionary)
 	var leader_rt = ContentRuntimeScript.leader_def_to_runtime(leader, keywords_by_id)
 	var leader_abilities: Array = leader_rt.get("abilities", [])
-	assert_eq(leader_abilities.size(), 1, "leader keyword expands at runtime")
+	assert_eq(leader_abilities.size(), 2, "leader keywords expand at runtime")
 	assert_eq(str((leader_abilities[0] as Dictionary).get("trigger", "")), "turn_started")
+	assert_eq(str((leader_abilities[1] as Dictionary).get("kind", "")), "activated")
+	assert_eq(str((leader_abilities[1] as Dictionary).get("timing", "")), "development")
+	assert_true(bool((leader_abilities[1] as Dictionary).get("once_per_turn", false)))
+	var retrofit_effects: Array = (leader_abilities[1] as Dictionary).get("effects", [])
+	assert_eq(str((retrofit_effects[0] as Dictionary).get("op", "")), "modify_stats")
+	assert_eq(int((retrofit_effects[0] as Dictionary).get("power", 0)), 1)
+
+
+func test_new_keywords_expand_across_faction_templates() -> void:
+	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
+	var keywords_by_id := {}
+	for kw in keywords:
+		keywords_by_id[str(kw.get("id", ""))] = kw
+	var by_id := {}
+	for d in defs:
+		by_id[str(d.get("id", ""))] = d
+	# Industry Retrofit on Fabrication Yard.
+	var retrofit_rt = ContentRuntimeScript.card_def_to_runtime(by_id["ind_card_03"], keywords_by_id)
+	var retrofit_abilities: Array = retrofit_rt.get("abilities", [])
+	assert_eq(retrofit_abilities.size(), 1)
+	assert_eq(str((retrofit_abilities[0] as Dictionary).get("name", "")), "Retrofit 1")
+	assert_eq(int((retrofit_abilities[0] as Dictionary).get("cost", {}).get("pips", {}).get("industry", 0)), 1)
+	# Military Barrage on Mortar Battery.
+	var barrier_rt = ContentRuntimeScript.card_def_to_runtime(by_id["mil_card_07"], keywords_by_id)
+	var barrier_abilities: Array = barrier_rt.get("abilities", [])
+	assert_eq(str((barrier_abilities[0] as Dictionary).get("name", "")), "Barrage 1")
+	assert_eq(str((barrier_abilities[0] as Dictionary).get("trigger", "")), "attack_declared")
+	# Commerce Brokerage 2 on Commission Agent scales both draw and drain via the template.
+	var brokerage_rt = ContentRuntimeScript.card_def_to_runtime(by_id["com_card_09"], keywords_by_id)
+	var brokerage_abilities: Array = brokerage_rt.get("abilities", [])
+	assert_eq(str((brokerage_abilities[0] as Dictionary).get("name", "")), "Brokerage 2")
+	var brokerage_effects: Array = (brokerage_abilities[0] as Dictionary).get("effects", [])
+	assert_eq(int((brokerage_effects[1] as Dictionary).get("amount", 0)), 2)
+	# Government Bureaucracy uses the infrastructure_deployed trigger.
+	var bureaucracy_rt = ContentRuntimeScript.card_def_to_runtime(by_id["gov_card_03"], keywords_by_id)
+	var bureaucracy_abilities: Array = bureaucracy_rt.get("abilities", [])
+	assert_eq(str((bureaucracy_abilities[0] as Dictionary).get("trigger", "")), "infrastructure_deployed")
+	# Underworld Exploit 2 draws two cards for two life.
+	var exploit_rt = ContentRuntimeScript.card_def_to_runtime(by_id["und_card_06"], keywords_by_id)
+	var exploit_abilities: Array = exploit_rt.get("abilities", [])
+	var exploit_effects: Array = (exploit_abilities[0] as Dictionary).get("effects", [])
+	assert_eq(int((exploit_effects[0] as Dictionary).get("amount", 0)), 2)
+	assert_eq(int((exploit_effects[1] as Dictionary).get("count", 0)), 2)
+	assert_eq(str((exploit_abilities[0] as Dictionary).get("name", "")), "Exploit 2")
+	# Underworld Hit 2 targets a single opposing unit.
+	var hit_rt = ContentRuntimeScript.card_def_to_runtime(by_id["und_card_09"], keywords_by_id)
+	var hit_abilities: Array = hit_rt.get("abilities", [])
+	assert_eq(str((hit_abilities[0] as Dictionary).get("name", "")), "Hit 2")
 
 
 func test_deck_def_to_runtime_builds_40_cards() -> void:
