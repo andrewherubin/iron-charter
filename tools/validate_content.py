@@ -28,6 +28,7 @@ SCHEMA_NAMES: tuple[str, ...] = (
     "leader",
     "doctrine",
     "keyword",
+    "tier",
     "token",
     "faction",
     "generation",
@@ -210,6 +211,7 @@ class ContentValidator:
             "leaders": 0,
             "doctrines": 0,
             "keywords": 0,
+            "tiers": 0,
             "tokens": 0,
             "cards": 0,
             "formats": 0,
@@ -269,6 +271,9 @@ class ContentValidator:
                 generation_dir, manifest, "keywords.json", "keyword", errors, stats, definition_ids
             )
             keyword_ids = {str(item["id"]) for item in keywords}
+            tiers = self._validate_named_definitions(
+                generation_dir, manifest, "tiers.json", "tier", errors, stats, definition_ids
+            )
 
             leaders = self._validate_named_definitions(
                 generation_dir, manifest, "leaders.json", "leader", errors, stats, definition_ids
@@ -280,6 +285,7 @@ class ContentValidator:
             self._validate_keyword_references(
                 generation_dir, [*cards, *leaders], keyword_ids, errors
             )
+            self._validate_tier_references(generation_dir, tiers, cards, leaders, errors)
             self._validate_token_references(
                 generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
             )
@@ -351,7 +357,7 @@ class ContentValidator:
             if schema_name == "token":
                 bad_factions = sorted(set(item["factions"]) - gen_factions)
                 faction_list = list(item["factions"])
-            elif schema_name == "keyword":
+            elif schema_name in ("keyword", "tier"):
                 bad_factions = []
                 faction_list = []
             else:
@@ -410,6 +416,47 @@ class ContentValidator:
                 accepted.append(card)
                 stats["cards"] += 1
         return accepted
+
+    def _validate_tier_references(
+        self,
+        generation_dir: Path,
+        tiers: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
+        leaders: list[dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        if not tiers:
+            errors.append(f"{rel}: at least one tier definition is required")
+            return
+        by_id = {str(tier["id"]): tier for tier in tiers}
+        ranks: dict[int, str] = {}
+        for tier in tiers:
+            rank = int(tier["rank"])
+            if rank in ranks:
+                errors.append(
+                    f"{rel}: tier rank {rank} is shared by '{ranks[rank]}' and '{tier['id']}'"
+                )
+            ranks[rank] = str(tier["id"])
+        top_rank = max(ranks)
+        if ranks[top_rank] != "leader":
+            errors.append(
+                f"{rel}: highest tier rank {top_rank} must be the 'leader' tier, got '{ranks[top_rank]}'"
+            )
+        if "leader" not in by_id:
+            errors.append(f"{rel}: the 'leader' tier is required")
+        for leader in leaders:
+            tier_id = str(leader.get("tier", ""))
+            if tier_id not in by_id:
+                errors.append(f"{rel}/{leader['id']}: unknown tier '{tier_id}'")
+            elif tier_id != "leader":
+                errors.append(f"{rel}/{leader['id']}: leaders must use the 'leader' tier")
+        for card in cards:
+            tier_id = str(card.get("tier", ""))
+            if tier_id not in by_id:
+                errors.append(f"{rel}/{card['id']}: unknown tier '{tier_id}'")
+            elif tier_id == "leader":
+                errors.append(f"{rel}/{card['id']}: only Leaders may use the 'leader' tier")
 
     def _validate_keyword_references(
         self,
@@ -578,7 +625,7 @@ def main(argv: list[str] | None = None) -> int:
     summary = (
         f"{stats['generations']} generation(s), {stats['factions']} faction(s), "
         f"{stats['leaders']} leader(s), {stats['doctrines']} doctrine(s), "
-        f"{stats['keywords']} keyword(s), {stats['tokens']} token(s), {stats['cards']} card(s), "
+        f"{stats['keywords']} keyword(s), {stats['tiers']} tier(s), {stats['tokens']} token(s), {stats['cards']} card(s), "
         f"{stats['formats']} format(s), {stats['decks']} deck(s)"
     )
     if args.fixtures:

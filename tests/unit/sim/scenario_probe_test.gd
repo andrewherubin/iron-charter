@@ -9,9 +9,9 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 	var result: Dictionary = ScenarioProbeScript.run_all({})
 	var errors: Array = result.get("errors", [])
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 8)))
-	assert_eq((result.get("cards", {}) as Dictionary).size(), 75, "all 75 cards probed")
+	assert_eq((result.get("cards", {}) as Dictionary).size(), 50, "all 50 cards probed")
 	assert_eq((result.get("leaders", {}) as Dictionary).size(), 10, "all 10 Leaders probed")
-	assert_eq((result.get("doctrines", {}) as Dictionary).size(), 15, "all 15 Doctrines probed")
+	assert_eq((result.get("doctrines", {}) as Dictionary).size(), 10, "all 10 Doctrines probed")
 	for card_id in (result.get("cards", {}) as Dictionary).keys():
 		var probe: Dictionary = result["cards"][card_id]
 		assert_true(
@@ -33,7 +33,7 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 			bool(doctrine_probe.get("measured", false)), "doctrine %s produced no measurable signal" % str(doctrine_id)
 		)
 	var abilities: Dictionary = result.get("abilities", {})
-	assert_true(abilities.size() >= 75, "should exercise card, Leader, and Doctrine abilities")
+	assert_true(abilities.size() >= 50, "should exercise card, Leader, and Doctrine abilities")
 	var unmeasured: Array = []
 	for ability_id in abilities.keys():
 		var ability: Dictionary = abilities[ability_id]

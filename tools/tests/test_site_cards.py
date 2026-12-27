@@ -33,6 +33,7 @@ class SiteCardsTests(unittest.TestCase):
         leaders = json.loads((generation_dir / "leaders.json").read_text(encoding="utf-8"))
         doctrines = json.loads((generation_dir / "doctrines.json").read_text(encoding="utf-8"))
         keywords = json.loads((generation_dir / "keywords.json").read_text(encoding="utf-8"))
+        tiers = json.loads((generation_dir / "tiers.json").read_text(encoding="utf-8"))
         for item in [*cards, *leaders, *doctrines, *keywords]:
             self.assertIn(html.escape(str(item["name"])), output, f"missing {item['id']}")
         self.assertEqual(output.count('data-kind="card"'), len(cards))
@@ -40,6 +41,11 @@ class SiteCardsTests(unittest.TestCase):
         self.assertEqual(output.count('data-kind="doctrine"'), len(doctrines))
         self.assertIn("Starter Decks", output)
         self.assertIn("Overclock", output)
+        self.assertIn("Tiers", output)
+        for tier in tiers:
+            self.assertIn(html.escape(str(tier["name"])), output)
+        self.assertIn("Rolling Overtime", output)
+        self.assertIn("State of Emergency", output)
 
     def test_main_page_links_to_card_list(self) -> None:
         index = (REPO_ROOT / "site" / "index.html").read_text(encoding="utf-8")

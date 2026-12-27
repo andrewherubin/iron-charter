@@ -1,14 +1,14 @@
 # Iron Charter — Implementation Plan
 
-Status: **Milestone 1 foundation complete** (2026-12-24); **Rules Review 1 accepted** (2026-12-25, P-01..P-10; P-07 tax override +2 generic); **Milestone 2 core rules engine complete**; **Milestone 3 playable alpha live on Windows and in active playtest/polish**; **Milestone 4 content/coalition expansion next**. Designer directives **P-14** (only Unit cards can be processed) and **P-15** (Graveyard zone; processed Units stay face-up in Processing Zone / Processed pile) are implemented.
+Status: **Milestone 1 foundation complete** (2026-12-24); **Rules Review 1 accepted** (2026-12-25, P-01..P-10; P-07 tax override +2 generic); **Milestone 2 core rules engine complete**; **Milestone 3 playable alpha live on Windows and in active playtest/polish**; **Milestone 4 content/coalition expansion next**. Designer directives **P-14** (only Unit cards can be processed), **P-15** (Graveyard zone; processed Units stay face-up in Processing Zone / Processed pile), and **P-16** (tier-based deckbuilding and cost constraints) are implemented.
 Owner: Andrew Herubin (designer) + coding agent
 Target engine: Godot 4.8 stable, typed GDScript
 Repository: `andrewherubin/iron-charter` (public)
 
 ### Current snapshot (2026-12-26)
 
-- Gen-1 alpha content: **75 cards**, **10 Leaders**, **15 Doctrines**, **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop.
-- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **299 automated tests across 54 files** plus content/Python/format/lint/import/smoke gates.
+- Gen-1 alpha content: **50 tiered cards** (10/faction), **10 Leaders**, **10 Doctrines**, **10 keywords**, **4 tiers**, **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop.
+- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **307 automated tests across 54 files** plus content/Python/format/lint/import/smoke gates.
 - Full-screen Arena UI: two-tier board mats, click/drag play, hover card zoom, Graveyard/Processed/Deck/Hand piles with actual card faces, minimizable decisions, remaining-toughness display, shared event-driven feedback motion, help/log/updater.
 - Customer-facing GitHub Pages site and bootstrap Windows installer (`site/`), with in-game updates.
 - Planned next: finish Core Loop Review polish, then M4 coalition/deck-building and 150-card Gen-1 target, M5 balance sweeps, M6/M7 multiplayer and release candidate.

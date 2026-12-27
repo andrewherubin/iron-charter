@@ -11,6 +11,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 	var leaders = _load_json(base + "leaders.json")
 	var doctrines = _load_json(base + "doctrines.json")
 	var keywords = _load_json(base + "keywords.json")
+	var tiers = _load_json(base + "tiers.json")
 	var tokens = _load_json(base + "tokens.json")
 	var cards = _load_json(base + "cards/cards.json")
 	var format = _load_json("res://data/formats/standard.json")
@@ -20,6 +21,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		or not (leaders is Array)
 		or not (doctrines is Array)
 		or not (keywords is Array)
+		or not (tiers is Array)
 		or not (tokens is Array)
 		or not (cards is Array)
 		or not (format is Dictionary)
@@ -33,6 +35,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		"leaders": leaders,
 		"doctrines": doctrines,
 		"keywords": keywords,
+		"tiers": tiers,
 		"tokens": tokens,
 		"cards": cards,
 		"format": format,
@@ -40,6 +43,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		"leaders_by_id": _by_id(leaders),
 		"doctrines_by_id": _by_id(doctrines),
 		"keywords_by_id": _by_id(keywords),
+		"tiers_by_id": _by_id(tiers),
 	}
 
 

@@ -58,9 +58,14 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 	var secondary_raw = deck_def.get("secondary_faction", null)
 	var secondary := str(secondary_raw) if secondary_raw != null else ""
 	var cards_by_id := _by_id(content.get("cards", []))
+	var tiers_raw = content.get("tiers_by_id", {})
+	if not (tiers_raw is Dictionary) or (tiers_raw as Dictionary).is_empty():
+		tiers_raw = _by_id(content.get("tiers", []))
+	var tiers_by_id: Dictionary = tiers_raw if tiers_raw is Dictionary else {}
 	var entries: Array = deck_def.get("cards", [])
 	var total := 0
 	var copies_by_name: Dictionary = {}
+	var copies_by_tier: Dictionary = {}
 	var primary_only := 0
 	var secondary_only := 0
 	var dual_count := 0
@@ -89,6 +94,15 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 		copies_by_name[card_name] = int(copies_by_name.get(card_name, 0)) + count
 		if int(copies_by_name[card_name]) > max_copies:
 			code = "TOO_MANY_COPIES"
+			continue
+		var tier_id := str(card_def.get("tier", ""))
+		var tier_def = tiers_by_id.get(tier_id, null)
+		if not (tier_def is Dictionary) or tier_id == "leader":
+			code = "ILLEGAL_CARD_TIER"
+			continue
+		copies_by_tier[tier_id] = int(copies_by_tier.get(tier_id, 0)) + count
+		if int(copies_by_tier[tier_id]) > int((tier_def as Dictionary).get("shared_copy_limit", 0)):
+			code = "TIER_COPY_LIMIT"
 			continue
 		var factions: Array = card_def.get("factions", [])
 		if factions.size() < 1 or factions.size() > 2:

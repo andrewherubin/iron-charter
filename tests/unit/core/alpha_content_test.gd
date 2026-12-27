@@ -358,9 +358,30 @@ func _resolve_amount(value: Variant, amount: int) -> Variant:
 
 func test_content_counts_and_faction_coverage() -> void:
 	var content := _content()
-	assert_true((content["leaders"] as Array).size() >= 10, "expected at least 2 leaders per faction")
-	assert_true((content["doctrines"] as Array).size() >= 15, "expected at least 3 doctrines per faction")
-	assert_true((content["cards"] as Array).size() >= 70, "expected at least 70 mono-faction cards")
+	assert_eq((content["leaders"] as Array).size(), 10, "expected 2 leaders per faction")
+	assert_eq((content["doctrines"] as Array).size(), 10, "expected 2 doctrines per faction")
+	assert_eq((content["cards"] as Array).size(), 50, "expected 10 cards per faction")
+	assert_eq((content["keywords"] as Array).size(), 10, "expected 10 keyword templates")
+	var tiers: Array = content.get("tiers", [])
+	assert_eq(tiers.size(), 4, "expected three tiers plus the leader tier")
+	var tier_ids: Array = []
+	var top_rank := 0
+	var top_tier := ""
+	for raw_tier in tiers:
+		var tier_def: Dictionary = raw_tier
+		tier_ids.append(str(tier_def.get("id", "")))
+		var rank := int(tier_def.get("rank", 0))
+		if rank > top_rank:
+			top_rank = rank
+			top_tier = str(tier_def.get("id", ""))
+	assert_eq(top_tier, "leader", "highest tier must be the leader tier")
+	assert_true(tier_ids.has("leader"), "leader tier must be defined")
+	for card_def in content["cards"]:
+		var card_tier := str((card_def as Dictionary).get("tier", ""))
+		assert_true(tier_ids.has(card_tier), "card tier must reference tiers.json")
+		assert_ne(card_tier, "leader", "only Leaders may use the leader tier")
+	for leader_def in content["leaders"]:
+		assert_eq(str((leader_def as Dictionary).get("tier", "")), "leader")
 	for faction in FACTIONS:
 		var leader_count := 0
 		var doctrine_count := 0
@@ -375,9 +396,9 @@ func test_content_counts_and_faction_coverage() -> void:
 			var factions: Array = card_def.get("factions", [])
 			if factions == [faction]:
 				card_count += 1
-		assert_true(leader_count >= 2, "%s needs at least 2 leaders, got %d" % [faction, leader_count])
-		assert_true(doctrine_count >= 3, "%s needs at least 3 doctrines, got %d" % [faction, doctrine_count])
-		assert_true(card_count >= 14, "%s needs at least 14 cards, got %d" % [faction, card_count])
+		assert_eq(leader_count, 2, "%s needs 2 leaders" % faction)
+		assert_eq(doctrine_count, 2, "%s needs 2 doctrines" % faction)
+		assert_eq(card_count, 10, "%s needs 10 cards" % faction)
 
 
 func test_all_definitions_use_supported_vocabulary() -> void:
@@ -517,11 +538,11 @@ func _deck_errors(content: Dictionary, faction: String) -> Array:
 		var ctype := str(card_def.get("type", ""))
 		if type_counts.has(ctype):
 			type_counts[ctype] += count
-		if count < 1 or count > 3:
+		if count < 1 or count > 4:
 			errors.append("%s: invalid copy count for '%s'" % [faction, card_id])
 	if total != 40:
 		errors.append("%s: starter deck has %d cards, expected 40" % [faction, total])
-	if distinct_cards < 12:
+	if distinct_cards < 10:
 		errors.append("%s: starter deck is not varied enough (%d distinct cards)" % [faction, distinct_cards])
 	for ctype in CARD_TYPES:
 		if int(type_counts[ctype]) <= 0:

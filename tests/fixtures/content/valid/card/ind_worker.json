@@ -22,5 +22,6 @@
   "tags": [
     "fixture",
     "unit"
-  ]
+  ],
+  "tier": "tier_1"
 }

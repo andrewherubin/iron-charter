@@ -9,63 +9,43 @@
   "cards": [
     {
       "card": "und_card_01",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_02",
-      "count": 2
+      "count": 4
     },
     {
       "card": "und_card_03",
-      "count": 2
+      "count": 4
     },
     {
       "card": "und_card_04",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_05",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_06",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_07",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_08",
-      "count": 3
+      "count": 4
     },
     {
       "card": "und_card_09",
-      "count": 2
+      "count": 4
     },
     {
       "card": "und_card_10",
-      "count": 2
-    },
-    {
-      "card": "und_card_11",
-      "count": 3
-    },
-    {
-      "card": "und_card_12",
-      "count": 3
-    },
-    {
-      "card": "und_card_13",
-      "count": 2
-    },
-    {
-      "card": "und_card_14",
-      "count": 3
-    },
-    {
-      "card": "und_card_15",
-      "count": 3
+      "count": 4
     }
   ],
   "tags": [

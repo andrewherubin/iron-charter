@@ -29,6 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = REPO_ROOT / "data" / "sim" / "card-cost-model.json"
 GENERATION_DIR = REPO_ROOT / "data" / "generations" / "gen-01"
 KEYWORDS_PATH = GENERATION_DIR / "keywords.json"
+TIERS_PATH = GENERATION_DIR / "tiers.json"
 CARDS_PATH = GENERATION_DIR / "cards" / "cards.json"
 LEADERS_PATH = GENERATION_DIR / "leaders.json"
 DOCTRINES_PATH = GENERATION_DIR / "doctrines.json"
@@ -47,6 +48,10 @@ def load_model(path: Path = MODEL_PATH) -> dict[str, Any]:
 
 
 def load_keywords(path: Path = KEYWORDS_PATH) -> list[dict[str, Any]]:
+    return load_json(path)
+
+
+def load_tiers(path: Path = TIERS_PATH) -> list[dict[str, Any]]:
     return load_json(path)
 
 
@@ -150,8 +155,10 @@ def ability_points(ability: dict[str, Any], model: dict[str, Any]) -> float:
     return 0.0
 
 
-def suggested_mana(points: float, model: dict[str, Any], minimum: int | None = None) -> int:
-    per_mana = float(model["points_per_mana"])
+def suggested_mana(
+    points: float, model: dict[str, Any], minimum: int | None = None, tier_ratio: float = 1.0
+) -> int:
+    per_mana = float(model["points_per_mana"]) * max(0.01, float(tier_ratio))
     floor = int(model.get("eligible_min_mana", 1) if minimum is None else minimum)
     return max(floor, int(math.ceil(points / per_mana - 1e-9)))
 
@@ -186,6 +193,7 @@ def card_breakdown(
     definition: dict[str, Any],
     model: dict[str, Any],
     keywords_by_id: dict[str, dict[str, Any]],
+    tiers_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     points = float(model["card_base_points"])
     stats_points = 0.0
@@ -207,13 +215,20 @@ def card_breakdown(
         if isinstance(ability, dict):
             raw_ability_points += ability_points(ability, model)
     points += raw_ability_points
+    tier_id = str(definition.get("tier", ""))
+    tier_ratio = 1.0
+    if tiers_by_id:
+        tier_def = tiers_by_id.get(tier_id, {})
+        tier_ratio = float(tier_def.get("mana_worth_ratio", 1.0)) if isinstance(tier_def, dict) else 1.0
     return {
+        "tier": tier_id,
+        "tier_ratio": tier_ratio,
         "base": float(model["card_base_points"]),
         "stats": stats_points,
         "keywords": keyword_points_total,
         "abilities": raw_ability_points,
         "total": points,
-        "suggested_mana_value": suggested_mana(points, model),
+        "suggested_mana_value": suggested_mana(points, model, tier_ratio=tier_ratio),
     }
 
 
@@ -243,6 +258,8 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
     generation_dir = root / "data" / "generations" / "gen-01"
     keywords = load_json(generation_dir / "keywords.json")
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
+    tiers = load_json(generation_dir / "tiers.json")
+    tiers_by_id = {str(tier["id"]): tier for tier in tiers}
     cards = load_json(generation_dir / "cards" / "cards.json")
     leaders = load_json(generation_dir / "leaders.json")
     doctrines = load_json(generation_dir / "doctrines.json")
@@ -253,6 +270,13 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
             where = f"{kind} {def_id}"
             faction = _definition_faction(definition)
             errors.extend(_keyword_errors(definition, where, set(keywords_by_id)))
+            tier_id = str(definition.get("tier", ""))
+            if tier_id not in tiers_by_id:
+                errors.append(f"{where}: unknown tier '{tier_id}'")
+            elif kind == "leader" and tier_id != "leader":
+                errors.append(f"{where}: leaders must use the 'leader' tier")
+            elif kind == "card" and tier_id == "leader":
+                errors.append(f"{where}: only Leaders may use the 'leader' tier")
 
             for ability in definition.get("abilities", []):
                 if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
@@ -271,7 +295,7 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
                         f"{expected_ability_cost}"
                     )
 
-            breakdown = card_breakdown(definition, model, keywords_by_id)
+            breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             expected_mv = int(breakdown["suggested_mana_value"])
             cost = definition.get("cost", {})
             actual_mv = mana_value(cost)
@@ -318,6 +342,8 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
     generation_dir = root / "data" / "generations" / "gen-01"
     keywords = load_json(generation_dir / "keywords.json")
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
+    tiers = load_json(generation_dir / "tiers.json")
+    tiers_by_id = {str(tier["id"]): tier for tier in tiers}
     cards_path = generation_dir / "cards" / "cards.json"
     leaders_path = generation_dir / "leaders.json"
     doctrines_path = generation_dir / "doctrines.json"
@@ -335,7 +361,7 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
                 if kind == "card" and str(definition.get("type", "")) == "directive":
                     continue
                 ability["cost"] = suggested_ability_cost(ability.get("effects", []), faction, model)
-            breakdown = card_breakdown(definition, model, keywords_by_id)
+            breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             mana = int(breakdown["suggested_mana_value"])
             new_cost = suggested_cost(mana, faction)
             if int(definition.get("mana_value", -1)) != mana or not _same_dict(
@@ -377,12 +403,14 @@ def main(argv: list[str] | None = None) -> int:
         model = load_model()
         keywords = load_keywords()
         keywords_by_id = {str(kw["id"]): kw for kw in keywords}
+        tiers = load_tiers()
+        tiers_by_id = {str(tier["id"]): tier for tier in tiers}
         defs = [*load_json(CARDS_PATH), *load_json(LEADERS_PATH)]
         found = next((d for d in defs if str(d.get("id", "")) == args.explain), None)
         if found is None:
             print(f"ERROR: card or leader not found: {args.explain}", file=sys.stderr)
             return 1
-        breakdown = card_breakdown(found, model, keywords_by_id)
+        breakdown = card_breakdown(found, model, keywords_by_id, tiers_by_id)
         print(json.dumps({"id": args.explain, **breakdown, "cost": found.get("cost")}, indent=2))
         return 0
     if args.apply:

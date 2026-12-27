@@ -6,7 +6,7 @@
   "status": "draft",
   "deck": {
     "size": 40,
-    "max_copies": 3,
+    "max_copies": 4,
     "min_primary_only": 20,
     "max_secondary_only": 12,
     "max_dual_faction": 8

@@ -18,15 +18,16 @@ func test_card_def_to_runtime_maps_supported_fields() -> void:
 	assert_true(defs is Array)
 	var found = null
 	for d in defs:
-		if str(d.get("id", "")) == "ind_card_06":
+		if str(d.get("id", "")) == "ind_card_08":
 			found = d
 			break
 	assert_true(found is Dictionary)
 	var rt = ContentRuntimeScript.card_def_to_runtime(found)
-	assert_eq(str(rt.get("card_id", "")), "ind_card_06")
+	assert_eq(str(rt.get("card_id", "")), "ind_card_08")
 	assert_eq(str(rt.get("kind", "")), "directive")
 	assert_true((rt.get("effects", []) as Array).size() > 0)
-	assert_eq(str(rt["effects"][0].get("op", "")), "deal_damage_to_player")
+	assert_eq(str(rt["effects"][0].get("op", "")), "gain_resource_capacity")
+	assert_eq(str(rt["effects"][1].get("op", "")), "extra_processing")
 
 
 func test_keyword_refs_expand_into_runtime_abilities() -> void:
@@ -66,7 +67,7 @@ func test_keyword_amount_substitution_and_leader_expansion() -> void:
 		keywords_by_id[str(kw.get("id", ""))] = kw
 	var card = null
 	for d in defs:
-		if str(d.get("id", "")) == "ind_card_09":
+		if str(d.get("id", "")) == "ind_card_07":
 			card = d
 			break
 	assert_true(card is Dictionary)

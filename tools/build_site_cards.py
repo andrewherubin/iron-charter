@@ -93,7 +93,7 @@ def _keyword_chips(
     if not names:
         return ""
     chips = "".join(f'<span class="keyword-chip">{_esc(name)}</span>' for name in names)
-    return f'<div class="keyword-row">{chips}</div>'
+    return f'\n            <div class="keyword-row">{chips}</div>'
 
 
 def _search_blob(definition: dict[str, Any], extra: list[str]) -> str:
@@ -109,8 +109,25 @@ def _search_blob(definition: dict[str, Any], extra: list[str]) -> str:
     return " ".join(parts).lower()
 
 
+def _tier_label(definition: dict[str, Any], tiers_by_id: dict[str, dict[str, Any]]) -> str:
+    tier_id = str(definition.get("tier", ""))
+    tier = tiers_by_id.get(tier_id, {})
+    if not isinstance(tier, dict) or not tier:
+        return ""
+    return f'T{int(tier.get("rank", 0))} {tier.get("name", tier_id)}'
+
+
+def _tier_tag(definition: dict[str, Any], tiers_by_id: dict[str, dict[str, Any]]) -> str:
+    label = _tier_label(definition, tiers_by_id)
+    if not label:
+        return ""
+    return f'<span class="tier-tag">{_esc(label)}</span>'
+
+
 def _render_card(
-    card: dict[str, Any], keywords_by_id: dict[str, dict[str, Any]]
+    card: dict[str, Any],
+    keywords_by_id: dict[str, dict[str, Any]],
+    tiers_by_id: dict[str, dict[str, Any]],
 ) -> str:
     faction = str((card.get("factions") or [""])[0])
     ctype = str(card.get("type", ""))
@@ -118,11 +135,11 @@ def _render_card(
     stats_html = ""
     if isinstance(stats, dict):
         stats_html = (
-            f'<span class="stat-pill">{int(stats.get("power", 0))}/'
+            f'\n              <span class="stat-pill">{int(stats.get("power", 0))}/'
             f'{int(stats.get("toughness", 1))}</span>'
         )
     keyword_names = _keywords_for(card, keywords_by_id)
-    search = _search_blob(card, [faction, ctype, *keyword_names])
+    search = _search_blob(card, [faction, ctype, _tier_label(card, tiers_by_id), *keyword_names])
     return f"""
           <article class="card-item f-{_esc(faction)}" data-kind="card" data-faction="{_esc(faction)}" data-type="{_esc(ctype)}" data-search="{_esc(search)}">
             <div class="card-head">
@@ -132,17 +149,18 @@ def _render_card(
             <div class="meta-row">
               <span class="faction-tag">{_esc(faction.capitalize())}</span>
               <span class="type-tag">{_esc(ctype.capitalize())}</span>
-              {stats_html}
+              {_tier_tag(card, tiers_by_id)}{stats_html}
               <span class="id-tag">{_esc(card.get("id", ""))}</span>
-            </div>
-            {_keyword_chips(card, keywords_by_id)}
+            </div>{_keyword_chips(card, keywords_by_id)}
             <p class="rules">{_esc(card.get("rules_text", "")) or '<span class="muted">No additional rules text.</span>'}</p>
             <p class="flavor">{_esc(card.get("flavor_text", ""))}</p>
           </article>"""
 
 
 def _render_leader(
-    leader: dict[str, Any], keywords_by_id: dict[str, dict[str, Any]]
+    leader: dict[str, Any],
+    keywords_by_id: dict[str, dict[str, Any]],
+    tiers_by_id: dict[str, dict[str, Any]],
 ) -> str:
     faction = str(leader.get("faction", ""))
     stats = leader.get("stats", {}) if isinstance(leader.get("stats"), dict) else {}
@@ -151,7 +169,7 @@ def _render_leader(
         f'{int(stats.get("toughness", 1))}</span>'
     )
     keyword_names = _keywords_for(leader, keywords_by_id)
-    search = _search_blob(leader, ["leader", faction, *keyword_names])
+    search = _search_blob(leader, ["leader", faction, _tier_label(leader, tiers_by_id), *keyword_names])
     return f"""
           <article class="card-item f-{_esc(faction)}" data-kind="leader" data-faction="{_esc(faction)}" data-type="leader" data-search="{_esc(search)}">
             <div class="card-head">
@@ -161,10 +179,10 @@ def _render_leader(
             <div class="meta-row">
               <span class="faction-tag">{_esc(faction.capitalize())}</span>
               <span class="type-tag">Leader</span>
+              {_tier_tag(leader, tiers_by_id)}
               {stats_html}
               <span class="id-tag">{_esc(leader.get("id", ""))}</span>
-            </div>
-            {_keyword_chips(leader, keywords_by_id)}
+            </div>{_keyword_chips(leader, keywords_by_id)}
             <p class="rules">{_esc(leader.get("rules_text", "")) or '<span class="muted">No additional rules text.</span>'}</p>
             <p class="flavor">{_esc(leader.get("flavor_text", ""))}</p>
           </article>"""
@@ -186,6 +204,21 @@ def _render_doctrine(doctrine: dict[str, Any]) -> str:
             </div>
             <p class="rules">{_esc(doctrine.get("rules_text", ""))}</p>
             <p class="flavor">{_esc(doctrine.get("flavor_text", ""))}</p>
+          </article>"""
+
+
+def _render_tier(tier: dict[str, Any]) -> str:
+    return f"""
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>T{int(tier.get("rank", 0))} {_esc(tier.get("name", ""))}</h3>
+              <span class="keyword-chip">{float(tier.get("mana_worth_ratio", 1.0)):.2f}x mana worth</span>
+            </div>
+            <div class="meta-row">
+              <span class="type-tag">{int(tier.get("shared_copy_limit", 0))} shared copies</span>
+              <span class="id-tag">{_esc(tier.get("id", ""))}</span>
+            </div>
+            <p class="rules">All cards in this tier share one deck copy limit. Higher tiers turn each printed mana into more card worth.</p>
           </article>"""
 
 
@@ -253,14 +286,17 @@ def render_site(root: Path = REPO_ROOT) -> str:
     doctrines = load_json(generation_dir / "doctrines.json")
     keywords = load_json(generation_dir / "keywords.json")
     keywords_by_id = {str(item["id"]): item for item in keywords}
+    tiers = load_json(generation_dir / "tiers.json")
+    tiers_by_id = {str(item["id"]): item for item in tiers}
     cards_by_id = {str(item["id"]): item for item in cards}
     leaders_by_id = {str(item["id"]): item for item in leaders}
     doctrines_by_id = {str(item["id"]): item for item in doctrines}
 
-    card_html = "".join(_render_card(card, keywords_by_id) for card in cards)
-    leader_html = "".join(_render_leader(leader, keywords_by_id) for leader in leaders)
+    card_html = "".join(_render_card(card, keywords_by_id, tiers_by_id) for card in cards)
+    leader_html = "".join(_render_leader(leader, keywords_by_id, tiers_by_id) for leader in leaders)
     doctrine_html = "".join(_render_doctrine(doctrine) for doctrine in doctrines)
     keyword_html = "".join(_render_keyword(keyword) for keyword in keywords)
+    tier_html = "".join(_render_tier(tier) for tier in tiers)
     deck_html_parts: list[str] = []
     for faction, filename in STARTER_DECKS:
         deck_path = root / "data" / "decks" / filename
@@ -468,6 +504,10 @@ def render_site(root: Path = REPO_ROOT) -> str:
         border: 1px solid rgba(237, 196, 109, 0.4); border-radius: 999px;
         padding: 1px 7px; color: #f6ecd6; font-weight: 700;
       }}
+      .tier-tag {{
+        border: 1px solid rgba(237, 196, 109, 0.35); border-radius: 999px;
+        padding: 1px 7px; color: #e8c98f; font-weight: 600;
+      }}
       .id-tag {{ margin-left: auto; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.66rem; color: #647487; }}
       .keyword-row {{ display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }}
       .keyword-chip {{
@@ -588,9 +628,16 @@ def render_site(root: Path = REPO_ROOT) -> str:
         </div>
       </section>
 
+      <section id="tiers">
+        <h2>Tiers <span class="count">{len(tiers)}</span></h2>
+        <p class="lead">Tiers set both the shared copy limit across every card of that tier in a deck and the mana-worth-to-cost ratio used by the deterministic cost model. The highest tier is Leader.</p>
+        <div class="keyword-grid">{tier_html}
+        </div>
+      </section>
+
       <section id="starter-decks">
         <h2>Starter Decks <span class="count">{len(STARTER_DECKS)}</span></h2>
-        <p class="lead">Each faction's ready-to-play mono-faction starter deck contains all 15 faction cards and 40 cards total.</p>
+        <p class="lead">Each faction's ready-to-play mono-faction starter deck contains all 10 faction cards and 40 cards total (4 copies of each).</p>
         <div class="deck-grid">{deck_html}
         </div>
       </section>

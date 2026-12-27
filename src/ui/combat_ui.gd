@@ -23,6 +23,64 @@ static func legal_assign_block_actions(legal: Array) -> Array:
 	return out
 
 
+## Returns "attack" for declare_attackers, "block" for assign_blockers, else "".
+static func combat_action_kind(action: Dictionary) -> String:
+	var action_type := str(action.get("type", ""))
+	if action_type == "declare_attackers":
+		return "attack"
+	if action_type == "assign_blockers":
+		return "block"
+	return ""
+
+
+## Merges a declare_attackers action into an existing staged attack selection.
+static func merge_attack_selection(selection: Dictionary, action: Dictionary) -> Dictionary:
+	var out := selection.duplicate(true)
+	if str(action.get("type", "")) != "declare_attackers":
+		return out
+	var raw_payload = action.get("payload", {})
+	if not (raw_payload is Dictionary):
+		return out
+	var attackers = (raw_payload as Dictionary).get("attackers", [])
+	if not (attackers is Array):
+		return out
+	for entry in attackers:
+		if not (entry is Dictionary):
+			continue
+		var iid := int((entry as Dictionary).get("instance_id", -1))
+		var target := int((entry as Dictionary).get("target_seat", -1))
+		if iid >= 0 and target >= 0:
+			out[str(iid)] = target
+	return out
+
+
+## Merges an assign_blockers action into an existing staged block selection.
+static func merge_block_selection(selection: Dictionary, action: Dictionary) -> Dictionary:
+	var out := selection.duplicate(true)
+	if str(action.get("type", "")) != "assign_blockers":
+		return out
+	var raw_payload = action.get("payload", {})
+	if not (raw_payload is Dictionary):
+		return out
+	var assignments = (raw_payload as Dictionary).get("assignments", [])
+	if not (assignments is Array):
+		return out
+	for entry in assignments:
+		if not (entry is Dictionary):
+			continue
+		var bid := int((entry as Dictionary).get("blocker_instance_id", -1))
+		var aid := int((entry as Dictionary).get("attacker_instance_id", -1))
+		if bid >= 0 and aid >= 0:
+			out[str(bid)] = aid
+	return out
+
+
+static func remove_staged_instance(selection: Dictionary, instance_id: int) -> Dictionary:
+	var out := selection.duplicate(true)
+	out.erase(str(instance_id))
+	return out
+
+
 ## Extracts every attacker -> possible target seats from all declare_attackers
 ## legal actions, including combined multi-attacker declarations.
 static func attacker_targets(declare_actions: Array) -> Dictionary:
@@ -226,12 +284,12 @@ static func combat_status(
 		if step == "blocks":
 			if block_selection.is_empty():
 				result = {
-					"text": "Drag a ready unit onto an attacker to block, or click Skip Blocks",
+					"text": "Drag or click a ready unit to stage a block, then Confirm Blocks - or click Skip Blocks",
 					"active": true,
 				}
 			else:
 				result = {
-					"text": "Staged - %s - click Assign Blocks" % block_summary(block_selection, cards),
+					"text": "Staged - %s - click Confirm Blocks to commit" % block_summary(block_selection, cards),
 					"active": true,
 				}
 		else:
@@ -298,7 +356,7 @@ static func render_attack_builder(ui, declare_actions: Array, parent: Node = nul
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
 	box.add_child(buttons)
-	var declare_button := UiTheme.button("Declare Attack (%d)" % ui._attack_selection.size(), "PrimaryButton")
+	var declare_button := UiTheme.button("Confirm Attack (%d)" % ui._attack_selection.size(), "PrimaryButton")
 	declare_button.add_theme_font_size_override("font_size", 14)
 	declare_button.disabled = ui._attack_selection.is_empty()
 	declare_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -312,7 +370,9 @@ static func render_attack_builder(ui, declare_actions: Array, parent: Node = nul
 static func render_block_builder(ui, block_actions: Array, parent: Node = null) -> void:
 	var box := _container(ui, parent)
 	var attackers_by_blocker := blocker_options(block_actions)
-	box.add_child(_section_header("ASSIGN BLOCKERS", "Select ready blockers and the attacker each blocks."))
+	box.add_child(
+		_section_header("ASSIGN BLOCKERS", "Stage blockers and targets, then click Confirm Blocks to commit.")
+	)
 	var cards: Dictionary = _ui_cards(ui)
 	if not ui._block_selection.is_empty():
 		var summary := UiTheme.wrap_label(block_summary(ui._block_selection, cards), 12, UiTheme.AMBER_BRIGHT)
@@ -360,7 +420,7 @@ static func render_block_builder(ui, block_actions: Array, parent: Node = null) 
 	var buttons := HBoxContainer.new()
 	buttons.add_theme_constant_override("separation", 6)
 	box.add_child(buttons)
-	var assign_button := UiTheme.button("Assign Blocks (%d)" % ui._block_selection.size(), "PrimaryButton")
+	var assign_button := UiTheme.button("Confirm Blocks (%d)" % ui._block_selection.size(), "PrimaryButton")
 	assign_button.add_theme_font_size_override("font_size", 14)
 	assign_button.disabled = ui._block_selection.is_empty()
 	assign_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL

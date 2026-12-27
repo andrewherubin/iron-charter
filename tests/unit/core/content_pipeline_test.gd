@@ -12,10 +12,12 @@ func test_content_db_loads_generation_and_starter_decks() -> void:
 	assert_true(content.get("ok", false), "content should load: %s" % str(content.get("error", "")))
 	assert_eq(content["generation"].get("id", ""), "gen-01")
 	assert_eq((content["factions"] as Array).size(), 5)
-	assert_true((content["leaders"] as Array).size() >= 10, "two leaders per faction expected")
-	assert_true((content["doctrines"] as Array).size() >= 15, "three doctrines per faction expected")
-	assert_true((content["cards"] as Array).size() >= 5)
+	assert_eq((content["leaders"] as Array).size(), 10, "two leaders per faction expected")
+	assert_eq((content["doctrines"] as Array).size(), 10, "two doctrines per faction expected")
+	assert_eq((content["cards"] as Array).size(), 50, "ten cards per faction expected")
 	assert_eq((content["cards_by_id"] as Dictionary).size(), (content["cards"] as Array).size())
+	assert_eq((content["tiers"] as Array).size(), 4, "three tiers plus leader tier expected")
+	assert_eq((content["tiers_by_id"] as Dictionary).size(), 4)
 	var format_def: Dictionary = content["format"]
 	assert_eq(int(format_def.get("deck", {}).get("size", 0)), 40)
 	for faction in ["industry", "military", "commerce", "government", "underworld"]:
@@ -125,12 +127,13 @@ func test_content_runtime_maps_all_ability_kinds() -> void:
 	assert_eq(int(doc_rt.get("cost", {}).get("pips", {}).get("industry", 0)), 1)
 
 
-func _synth_card(id: String, name: String, factions: Array) -> Dictionary:
+func _synth_card(id: String, name: String, factions: Array, tier: String = "tier_1") -> Dictionary:
 	return {
 		"id": id,
 		"name": name,
 		"type": "unit",
 		"factions": factions,
+		"tier": tier,
 		"cost": {"generic": 0, "pips": {}},
 		"stats": {"power": 1, "toughness": 1},
 		"abilities": [],
@@ -143,13 +146,20 @@ func _synthetic_content() -> Dictionary:
 		_synth_card("c_prim_b", "Prim B", ["industry"]),
 		_synth_card("c_sec", "Sec", ["military"]),
 		_synth_card("c_sec_b", "Sec B", ["military"]),
-		_synth_card("c_dual", "Dual", ["industry", "military"]),
-		_synth_card("c_dual_b", "Dual B", ["industry", "military"]),
+		_synth_card("c_dual", "Dual", ["industry", "military"], "tier_2"),
+		_synth_card("c_dual_b", "Dual B", ["industry", "military"], "tier_2"),
 		_synth_card("c_banned", "Banned", ["industry"]),
+	]
+	var tiers := [
+		{"id": "tier_1", "rank": 1, "shared_copy_limit": 20},
+		{"id": "tier_2", "rank": 2, "shared_copy_limit": 12},
+		{"id": "tier_3", "rank": 3, "shared_copy_limit": 8},
+		{"id": "leader", "rank": 4, "shared_copy_limit": 1},
 	]
 	var leaders := [
 		{
 			"id": "l_ind",
+			"tier": "leader",
 			"name": "LInd",
 			"faction": "industry",
 			"cost": {"generic": 0, "pips": {}},
@@ -158,6 +168,7 @@ func _synthetic_content() -> Dictionary:
 		},
 		{
 			"id": "l_mil",
+			"tier": "leader",
 			"name": "LMil",
 			"faction": "military",
 			"cost": {"generic": 0, "pips": {}},
@@ -221,6 +232,8 @@ func _synthetic_content() -> Dictionary:
 		},
 		"leaders_by_id": {"l_ind": leaders[0], "l_mil": leaders[1]},
 		"doctrines_by_id": {"d_ind": doctrines[0], "d_mil": doctrines[1]},
+		"tiers": tiers,
+		"tiers_by_id": {"tier_1": tiers[0], "tier_2": tiers[1], "tier_3": tiers[2], "leader": tiers[3]},
 		"format": format_def,
 	}
 
@@ -325,6 +338,61 @@ func test_deck_validation_boundaries() -> void:
 		DeckValidationScript.validate_deck(bad_doctrine, content, format_def).get("error", ""),
 		"DOCTRINE_FACTION_MISMATCH",
 	)
+
+
+func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var format_def: Dictionary = content["format"]
+	var over_limit := {
+		"generation": "gen-01",
+		"primary_faction": "industry",
+		"secondary_faction": "military",
+		"leader": "ind_leader_1",
+		"doctrine": "ind_doctrine_1",
+		"cards":
+		[
+			{"card": "ind_card_01", "count": 4},
+			{"card": "ind_card_02", "count": 4},
+			{"card": "ind_card_06", "count": 4},
+			{"card": "ind_card_07", "count": 4},
+			{"card": "ind_card_08", "count": 4},
+			{"card": "ind_card_09", "count": 4},
+			{"card": "ind_card_10", "count": 4},
+			{"card": "mil_card_01", "count": 4},
+			{"card": "mil_card_09", "count": 4},
+			{"card": "mil_card_10", "count": 4},
+		],
+	}
+	var result: Dictionary = DeckValidationScript.validate_deck(over_limit, content, format_def)
+	assert_false(result.get("ok", true), "16 tier-3 cards must exceed the shared tier-3 limit of 8")
+	assert_eq(str(result.get("error", "")), "TIER_COPY_LIMIT")
+	# Swapping secondary elites for line troops stays inside every shared tier cap.
+	var legal_coalition: Dictionary = over_limit.duplicate(true)
+	legal_coalition["cards"] = [
+		{"card": "ind_card_01", "count": 4},
+		{"card": "ind_card_02", "count": 4},
+		{"card": "ind_card_06", "count": 4},
+		{"card": "ind_card_07", "count": 4},
+		{"card": "ind_card_08", "count": 4},
+		{"card": "ind_card_09", "count": 4},
+		{"card": "ind_card_10", "count": 4},
+		{"card": "mil_card_01", "count": 4},
+		{"card": "mil_card_02", "count": 4},
+		{"card": "mil_card_03", "count": 4},
+	]
+	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_coalition, content, format_def)
+	assert_true(legal_result.get("ok", false), "legal coalition deck should pass: %s" % str(legal_result))
+	# A non-leader card using the leader tier is rejected before deckplay.
+	var broken: Dictionary = content.duplicate(true)
+	for raw_card in broken["cards"]:
+		if str((raw_card as Dictionary).get("id", "")) == "ind_card_01":
+			(raw_card as Dictionary)["tier"] = "leader"
+			break
+	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(
+		ContentDBScript.load_starter_deck("industry"), broken, format_def
+	)
+	assert_eq(str(illegal_tier.get("error", "")), "ILLEGAL_CARD_TIER")
 
 
 func test_match_setup_builds_valid_engine_match() -> void:

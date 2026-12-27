@@ -62,7 +62,7 @@
     "name": "Industrial Consolidation",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 Industry: Fortify the Works - gain 1 Industry capacity and gain 1 life (once each turn).",
+    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 generic and 1 Industry: Fortify the Works - give a friendly unit +2/+2 permanently (once each turn).",
     "flavor_text": "Build once. Build to last.",
     "persistent_effect": {
       "description": "Start with 4 additional life.",
@@ -79,60 +79,6 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 0,
-        "pips": {
-          "industry": 1
-        }
-      },
-      "targets": [],
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "industry",
-          "amount": 1
-        },
-        {
-          "op": "gain_life",
-          "amount": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_doctrine_3",
-    "name": "Artificer Guilds",
-    "generation": "gen-01",
-    "faction": "industry",
-    "rules_text": "Start with 1 additional Industry capacity and 4 additional life.\nDevelopment: Pay 1 generic and 1 Industry: Masterwork - draw 2 cards and each opponent loses 1 life (once each turn).",
-    "flavor_text": "Every master leaves a mark on the work.",
-    "persistent_effect": {
-      "description": "Start with 1 additional Industry capacity and 4 additional life.",
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "industry",
-          "amount": 1
-        },
-        {
-          "op": "gain_life",
-          "amount": 4
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Masterwork",
-      "trigger": null,
-      "condition": null,
-      "cost": {
         "generic": 1,
         "pips": {
           "industry": 1
@@ -141,20 +87,17 @@
       "targets": [],
       "effects": [
         {
-          "op": "draw_cards",
-          "count": 2
-        },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 1,
+          "op": "modify_stats",
           "target": {
-            "scope": "any_opponent",
-            "min": 0,
-            "max": 6,
+            "scope": "friendly_unit",
+            "min": 1,
+            "max": 1,
             "optional": false,
             "restrictions": []
           },
-          "each": true
+          "power": 2,
+          "toughness": 2,
+          "duration": "permanent"
         }
       ],
       "once_per_turn": true,
@@ -243,15 +186,14 @@
     "name": "Fortified Garrison",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 generic and 1 Military: Hold the Wall - friendly units get +2/+2 until end of turn (once each turn).",
+    "rules_text": "Start with 5 additional life.\nDevelopment: Pay 1 generic and 1 Military: Hold the Wall - friendly units get +2/+2 until end of turn (once each turn).",
     "flavor_text": "A wall remembers every hand that built it.",
     "persistent_effect": {
-      "description": "Start with 1 additional Military capacity.",
+      "description": "Start with 5 additional life.",
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "military",
-          "amount": 1
+          "op": "gain_life",
+          "amount": 5
         }
       ]
     },
@@ -281,60 +223,6 @@
           "toughness": 2,
           "duration": "until_end_of_turn",
           "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_doctrine_3",
-    "name": "Vanguard Doctrine",
-    "generation": "gen-01",
-    "faction": "military",
-    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: Break Their Line - give a friendly unit +1/+1 until end of turn (once each turn).",
-    "flavor_text": "The first blow decides the battle.",
-    "persistent_effect": {
-      "description": "Start with 1 additional Military capacity.",
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "military",
-          "amount": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Break Their Line",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "military": 1
-        }
-      },
-      "targets": [],
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 1,
-          "toughness": 1,
-          "duration": "until_end_of_turn"
         }
       ],
       "once_per_turn": true,
@@ -397,14 +285,14 @@
     "name": "Venture Capital",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 2 additional life.\nDevelopment: Pay 1 Commerce: Fund the Expansion - draw a card (once each turn).",
+    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 Commerce: Fund the Expansion - draw a card and gain 1 life (once each turn).",
     "flavor_text": "Someone must take the first risk.",
     "persistent_effect": {
-      "description": "Start with 2 additional life.",
+      "description": "Start with 4 additional life.",
       "effects": [
         {
           "op": "gain_life",
-          "amount": 2
+          "amount": 4
         }
       ]
     },
@@ -424,58 +312,6 @@
         {
           "op": "draw_cards",
           "count": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "commerce",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_doctrine_3",
-    "name": "Leveraged Buyout",
-    "generation": "gen-01",
-    "faction": "commerce",
-    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Bid - each opponent discards a card at random and you gain 1 life (once each turn).",
-    "flavor_text": "Everything is for sale at the right pressure.",
-    "persistent_effect": {
-      "description": "Start with 1 additional Commerce capacity.",
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "commerce",
-          "amount": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Hostile Bid",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 1,
-        "pips": {
-          "commerce": 1
-        }
-      },
-      "targets": [],
-      "effects": [
-        {
-          "op": "discard_random",
-          "target": {
-            "scope": "any_opponent",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
         },
         {
           "op": "gain_life",
@@ -608,68 +444,11 @@
   },
   {
     "schema_version": 1,
-    "id": "gov_doctrine_3",
-    "name": "Taxation Charter",
-    "generation": "gen-01",
-    "faction": "government",
-    "rules_text": "Start with 1 additional Government capacity.\nDevelopment: Pay 1 generic and 1 Government: Assess the Realm - each opponent loses 2 life and you gain 1 life (once each turn).",
-    "flavor_text": "A tax is a law with a receipt.",
-    "persistent_effect": {
-      "description": "Start with 1 additional Government capacity.",
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "government",
-          "amount": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Assess the Realm",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 1,
-        "pips": {
-          "government": 1
-        }
-      },
-      "targets": [],
-      "effects": [
-        {
-          "op": "deal_damage_to_player",
-          "amount": 2,
-          "target": {
-            "scope": "any_opponent",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        },
-        {
-          "op": "gain_life",
-          "amount": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "government",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
     "id": "und_doctrine_1",
     "name": "Black Market",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, then lose 3 life (once each turn).",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, then lose 2 life (once each turn).",
     "flavor_text": "No shelf, no tax, no questions.",
     "persistent_effect": {
       "description": "Start with 1 additional Underworld capacity.",
@@ -700,7 +479,7 @@
         },
         {
           "op": "lose_life",
-          "amount": 3
+          "amount": 2
         }
       ],
       "once_per_turn": true,
@@ -753,55 +532,6 @@
             "optional": false,
             "restrictions": []
           }
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "underworld",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "und_doctrine_3",
-    "name": "Smuggler's Routes",
-    "generation": "gen-01",
-    "faction": "underworld",
-    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 Underworld: Find a Back Door - draw a card and gain 1 life (once each turn).",
-    "flavor_text": "There is always another way in.",
-    "persistent_effect": {
-      "description": "Start with 1 additional Underworld capacity.",
-      "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "underworld",
-          "amount": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Find a Back Door",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "underworld": 1
-        }
-      },
-      "targets": [],
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 1
-        },
-        {
-          "op": "gain_life",
-          "amount": 1
         }
       ],
       "once_per_turn": true,

@@ -100,8 +100,8 @@ static func help_sections() -> Array[Dictionary]:
 					+ "Operations, or Leader to deploy your Leader."
 				),
 				(
-					"Click a card or Doctrine to act: a single available action runs immediately, "
-					+ "multiple choices open a menu, and cards with no action open their details."
+					"Click a card or Doctrine to act: outside combat staging, a single available action "
+					+ "runs immediately, multiple choices open a menu, and cards with no action open their details."
 				),
 				(
 					"When more than one resource type could pay a generic cost, a payment prompt "
@@ -133,13 +133,14 @@ static func help_sections() -> Array[Dictionary]:
 			"lines":
 			[
 				(
-					"In Combat, drag a ready unit onto the opponent's LIFE bar to stage an attack, "
-					+ "then click Declare Attack. Click Clear to reset staging."
+					"In Combat, drag or click a ready unit to stage an attack on the opponent's LIFE bar, "
+					+ "then click Confirm Attack. Click a staged unit again or Clear to reset staging."
 				),
 				(
-					"When blocking, drag a ready unit onto an attacking enemy to stage a block, "
-					+ "then click Assign Blocks, or click Skip Blocks."
+					"When blocking, drag or click a ready unit onto an attacking enemy to stage a block, "
+					+ "then click Confirm Blocks. Click a staged unit again or Clear to change it, or click Skip Blocks."
 				),
+				"Combat choices never submit on click or drag alone; they wait for Confirm Attack or Confirm Blocks.",
 				(
 					"If an attacker is blocked by several units, Resolve Combat opens a blocker-order prompt "
 					+ "so you can choose which blocker takes damage first."
