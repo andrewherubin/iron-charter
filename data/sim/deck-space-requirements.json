@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "status": "Proposed",
+  "description": "Configurable thresholds, seed banks, and bounded search budgets for the deckspace.v1 deck-space audit and starter-selection prototypes. Values extend P-12/release bands and are Proposed pending designer/M5 calibration (DS-U1, DS-U5, DS-U8).",
+  "seeds": {
+    "pilot": 20270101,
+    "holdout": 20270201,
+    "calibration": 20261227
+  },
+  "search": {
+    "restarts": 2,
+    "generations": 3,
+    "offspring_per_generation": 2,
+    "population_size": 4,
+    "budget_evaluations": 24,
+    "sample_decks_per_faction": 1,
+    "include_leader_doctrine_variants": false,
+    "sources": ["preset", "all_in", "extremes", "archetype", "sample"]
+  },
+  "simulation": {
+    "bot": "heuristic",
+    "max_actions": 2000,
+    "games_per_opponent": 1,
+    "telemetry": true
+  },
+  "thresholds": {
+    "min_games_for_stat_flags": 20,
+    "field_win_rate_watch": 0.55,
+    "field_upper_ci_watch": 0.60,
+    "field_win_rate_flag_point": 0.65,
+    "field_lower_ci_flag": 0.60,
+    "matchup_floor_watch": 0.35,
+    "matchup_floor_flag": 0.30,
+    "matchup_ceiling_watch": 0.65,
+    "matchup_ceiling_flag": 0.70,
+    "matchup_spread_watch": 0.30,
+    "matchup_spread_flag": 0.40,
+    "min_matchup_games_for_flags": 4,
+    "first_player_min": 0.45,
+    "first_player_max": 0.55,
+    "first_player_flag_min": 0.40,
+    "first_player_flag_max": 0.60,
+    "first_player_min_games": 20,
+    "avg_turns_min": 8.0,
+    "avg_turns_max": 16.0,
+    "avg_turns_degenerate": 20.0,
+    "long_game_turns": 25,
+    "long_game_share_watch": 0.02,
+    "long_game_share_flag": 0.05,
+    "deck_out_share_watch": 0.02,
+    "deck_out_share_flag": 0.05,
+    "draw_rate_watch": 0.02,
+    "draw_rate_flag": 0.05,
+    "noninteractive_win_share_flag": 0.50,
+    "noninteractive_min_field_wr": 0.55,
+    "static_stack_share": 0.18,
+    "static_hyper_consistency_hhi": 0.15,
+    "static_type_extreme_share": 0.80,
+    "static_tier3_heavy_min": 8,
+    "static_keyword_share": 0.50
+  }
+}
