@@ -346,6 +346,8 @@ static func _normalize_starter_result(raw: Dictionary) -> Dictionary:
 		var fg := int(fp.get("games", 0))
 		if fg > 0:
 			first_player_rate = float(int(fp.get("wins", 0))) / float(fg)
+	elif int(raw.get("first_player_games", 0)) > 0 and raw.has("first_player_wins"):
+		first_player_rate = float(int(raw.get("first_player_wins", 0))) / float(int(raw.get("first_player_games", 0)))
 	var avg_turns := float(raw.get("avg_turns", raw.get("average_turns", 0.0)))
 	return {
 		"games": games,
@@ -444,7 +446,7 @@ static func score_starter_candidates(candidates: Array, results: Dictionary, opt
 		elif games >= min_games_band and (win_rate < release_min or win_rate > release_max):
 			status = "rejected"
 			reasons.append("outside_release_band")
-		elif avg_turns > 0.0 and (avg_turns < turns_min or avg_turns > turns_max):
+		if avg_turns > 0.0 and (avg_turns < turns_min or avg_turns > turns_max):
 			reasons.append("pacing_outside_band")
 		if fp_val != null and (float(fp_val) < first_min or float(fp_val) > first_max):
 			reasons.append("first_player_outside_band")

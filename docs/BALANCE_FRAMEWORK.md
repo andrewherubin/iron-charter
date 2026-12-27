@@ -34,9 +34,14 @@ telemetry, renderer/gate extensions, and the deck-space utility
 with CLI `tools/deck_space.py` and configs `data/sim/deck-space-requirements.json`
 / `data/sim/deck-archetypes.json`. The current Gen-1 pool is 56 cards (6
 showcase cards exercising new mechanics; `DECISIONS.md` I-51..I-56) and starter
-presets use I-50 `solo_starter`/standard formats. Everything else below remains
-**Proposed**; the `solo` format is synthetic in-memory only (DS-U3), and
-gate/profile/bot-tier/seed-bank roadmap items remain deferred (U-18).
+presets use I-50 `solo_starter`/standard formats. The first bounded baseline
+certification/audit of this cut (starter candidates, static census, unfair/
+degenerate audit screens, utility bug fixes, and Proposed next steps) is
+recorded in `docs/balance-spikes/certification-baseline.md` (branch
+`feat/balance-certification-runs`; content hash `336b7e98...`). Everything else
+below remains **Proposed**; the `solo` format is synthetic in-memory only
+(DS-U3), and gate/profile/bot-tier/seed-bank roadmap items remain deferred
+(U-18).
 
 ## 0. Classification conventions
 

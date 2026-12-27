@@ -127,36 +127,9 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Ambush 2 (When you are attacked, deal 2 damage to each opposing unit.)\nOther friendly units get +0/+1.\nDevelopment: Pay 1 Military: deal 2 damage to an opposing unit (once each turn).",
+    "rules_text": "Ambush 2 (When you are attacked, deal 2 damage to each opposing unit.)\nDevelopment: Pay 1 Military: deal 2 damage to an opposing unit (once each turn).",
     "flavor_text": "Every soldier knows their place in the formation.",
     "abilities": [
-      {
-        "kind": "static",
-        "name": "Hold the Line",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "targets": [],
-        "effects": [
-          {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": [
-                "other"
-              ]
-            },
-            "power": 0,
-            "toughness": 1,
-            "duration": "while_source_on_battlefield"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      },
       {
         "kind": "activated",
         "name": "Suppressing Fire",
@@ -532,8 +505,8 @@
       }
     },
     "stats": {
-      "power": 2,
-      "toughness": 3
+      "power": 3,
+      "toughness": 4
     },
     "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, draw a card, then lose 1 life.",
     "flavor_text": "He has heard this conversation before.",

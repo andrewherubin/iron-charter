@@ -590,6 +590,61 @@ func test_neighbors_and_mutation() -> void:
 	assert_false(invalid_neighbors.get("ok", true))
 
 
+func test_starter_scoring_reads_evaluator_first_player_fields() -> void:
+	var content := _load_content()
+	var result := DeckStartersScript.starter_candidates(content, "solo_starter", {"factions": ["industry"], "seed": 4})
+	assert_true(result.get("ok", false), str(result.get("error", "")))
+	var candidates: Array = result["candidates"]
+	var hash := str((candidates[0] as Dictionary)["deck_hash"])
+	var results := {
+		hash:
+		{
+			"games": 20,
+			"wins": 10,
+			"losses": 10,
+			"draws": 0,
+			"errors": 0,
+			"unfinished": 0,
+			"empty_deck_losses": 0,
+			"avg_turns": 12.0,
+			"first_player_games": 20,
+			"first_player_wins": 15,
+			"matchups":
+			{
+				"commerce": {"games": 5, "wins": 2},
+				"government": {"games": 5, "wins": 3},
+				"military": {"games": 5, "wins": 2},
+				"underworld": {"games": 5, "wins": 3},
+			},
+		}
+	}
+	var report := (
+		DeckStartersScript
+		. build_starter_report(
+			candidates,
+			results,
+			{
+				"content": content,
+				"format": "solo_starter",
+				"candidate_space": result["candidate_space"],
+				"min_games_for_recommendation": 10,
+				"min_games_for_band": 10,
+			}
+		)
+	)
+	assert_true(report.get("ok", false), str(report.get("error", "")))
+	var entry: Dictionary = {}
+	for raw_entry in report["candidates"]:
+		if str((raw_entry as Dictionary)["deck_hash"]) == hash:
+			entry = raw_entry
+			break
+	assert_false(entry.is_empty())
+	var metrics: Dictionary = entry["metrics"]
+	assert_eq(metrics["first_player_rate"], 0.75, "first_player_games/wins must populate first_player_rate")
+	assert_true((entry["reasons"] as Array).has("first_player_outside_band"))
+	assert_in_delta(float((entry["score_components"] as Dictionary)["first_player"]), -0.25, 0.0001)
+
+
 func test_starter_candidates_generation_ranking_and_evaluation() -> void:
 	var content := _load_content()
 	var result := DeckStartersScript.starter_candidates(content, "solo_starter", {"seed": 4})
@@ -649,7 +704,7 @@ func test_starter_candidates_generation_ranking_and_evaluation() -> void:
 			"errors": 0,
 			"unfinished": 0,
 			"empty_deck_losses": 0,
-			"avg_turns": 12.0,
+			"avg_turns": 21.0 if key == "ind_leader_1/ind_doctrine_2" else 12.0,
 			"first_player": {"games": 20 if games == 20 else 5, "wins": 10 if games == 20 else 2},
 			"matchups":
 			{
@@ -686,6 +741,15 @@ func test_starter_candidates_generation_ranking_and_evaluation() -> void:
 	assert_eq(str(statuses["ind_leader_1/ind_doctrine_2"]), "rejected", "0.75 outside release band")
 	assert_eq(str(statuses["ind_leader_2/ind_doctrine_1"]), "alternative")
 	assert_eq(str(statuses["ind_leader_2/ind_doctrine_2"]), "alternative")
+	# Pacing diagnostic must still be reported when a candidate is rejected by the release win band.
+	for raw_entry2 in report["candidates"]:
+		var entry2: Dictionary = raw_entry2
+		if str(entry2["leader"]) == "ind_leader_1" and str(entry2["doctrine"]) == "ind_doctrine_2":
+			assert_true((entry2["reasons"] as Array).has("outside_release_band"))
+			assert_true(
+				(entry2["reasons"] as Array).has("pacing_outside_band"),
+				"pacing reason should not be suppressed by outside_release_band",
+			)
 	var report_again := DeckStartersScript.build_starter_report(candidates, results, report_opts)
 	assert_eq(JSON.stringify(report), JSON.stringify(report_again))
 	# Explicit evaluator hook with budget cap.

@@ -100,7 +100,15 @@ func _parse_args(args: PackedStringArray) -> Dictionary:
 			i += 1
 			continue
 		if i + 1 < args.size() and not str(args[i + 1]).begins_with("--"):
-			opts[key] = str(args[i + 1])
+			var value := str(args[i + 1])
+			if key == "format" and opts.has(key):
+				var existing = opts[key]
+				if existing is Array:
+					(existing as Array).append(value)
+				else:
+					opts[key] = [str(existing), value]
+			else:
+				opts[key] = value
 			i += 2
 		else:
 			opts[key] = true

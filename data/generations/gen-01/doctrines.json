@@ -132,7 +132,7 @@
     "name": "Combined Arms Command",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 2 Military: Coordinate Fire - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
+    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 2 Military: Coordinate Fire - friendly units get +1/+1 until end of turn and draw a card (once each turn).",
     "flavor_text": "One plan, many hands.",
     "persistent_effect": {
       "description": "Start with a 1/1 Recruit token on the battlefield.",
@@ -166,8 +166,8 @@
             "optional": false,
             "restrictions": []
           },
-          "power": 2,
-          "toughness": 2,
+          "power": 1,
+          "toughness": 1,
           "duration": "until_end_of_turn",
           "each": true
         },
@@ -266,7 +266,7 @@
     "name": "Open Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 1 generic and 2 Commerce: Audit the Books - draw 2 cards, each opponent gains 1 Debt, and you may activate this Doctrine an additional time this turn (once each turn).",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Commerce: Audit the Books - draw 2 cards (once each turn).",
     "flavor_text": "Every entry is an opportunity.",
     "persistent_effect": {
       "description": "Draw 1 additional card during setup.",
@@ -283,7 +283,7 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
           "commerce": 2
         }
@@ -293,21 +293,6 @@
         {
           "op": "draw_cards",
           "count": 2
-        },
-        {
-          "op": "add_debt",
-          "amount": 1,
-          "target": {
-            "scope": "any_opponent",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        },
-        {
-          "op": "extra_activation"
         }
       ],
       "once_per_turn": true,
@@ -325,14 +310,14 @@
     "name": "Venture Capital",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 3 additional life.\nDevelopment: Pay 2 Commerce: Hostile Acquisition - return an opposing unit to its owner's hand and each opponent gains 1 Debt (once each turn).",
+    "rules_text": "Start with 2 additional life.\nDevelopment: Pay 2 Commerce: Hostile Acquisition - each opponent loses 2 life and gains 1 Debt (once each turn).",
     "flavor_text": "Someone must take the first risk.",
     "persistent_effect": {
-      "description": "Start with 3 additional life.",
+      "description": "Start with 2 additional life.",
       "effects": [
         {
           "op": "gain_life",
-          "amount": 3
+          "amount": 2
         }
       ]
     },
@@ -350,14 +335,16 @@
       "targets": [],
       "effects": [
         {
-          "op": "return_to_hand",
+          "op": "deal_damage_to_player",
+          "amount": 2,
           "target": {
-            "scope": "opposing_unit",
+            "scope": "any_opponent",
             "min": 1,
             "max": 1,
             "optional": false,
             "restrictions": []
-          }
+          },
+          "each": true
         },
         {
           "op": "add_debt",

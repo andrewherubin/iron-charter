@@ -85,6 +85,24 @@ static func keyword_labels(definition: Dictionary) -> Array[String]:
 	return out
 
 
+## Compact hints for special ability source zones (e.g., graveyard triggers).
+static func source_zone_hints(card: Dictionary, definition: Dictionary = {}) -> Array[String]:
+	var out: Array[String] = []
+	for source in [definition, card]:
+		if not (source is Dictionary):
+			continue
+		var abilities = (source as Dictionary).get("abilities", [])
+		if not (abilities is Array):
+			continue
+		for raw_ability in abilities:
+			if not (raw_ability is Dictionary):
+				continue
+			if str((raw_ability as Dictionary).get("source_zone", "")) == "graveyard":
+				if not out.has("Graveyard"):
+					out.append("Graveyard")
+	return out
+
+
 static func first_ability_name(card: Dictionary, definition: Dictionary = {}) -> String:
 	for source in [definition, card]:
 		if not (source is Dictionary):
@@ -141,6 +159,8 @@ static func rules_text(card: Dictionary, def: Dictionary = {}) -> String:
 
 static func type_line(card: Dictionary, def: Dictionary = {}) -> String:
 	var kind := str(card.get("kind", ""))
+	if bool(card.get("is_token", false)):
+		kind = "token"
 	if kind == "" and def is Dictionary:
 		kind = str(def.get("type", ""))
 	var kind_text := kind_display(kind)
@@ -264,6 +284,19 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 		badges.append({"text": "SUMMONING SICK", "color": Color(0.55, 0.75, 0.95, 1), "kind": "summoning_sick"})
 	if bool(card.get("pinned", false)):
 		badges.append({"text": "PINNED", "color": Color(0.85, 0.55, 0.85, 1), "kind": "pinned"})
+	if bool(card.get("exile_on_death", false)):
+		badges.append({"text": "EXILE ON DEATH", "color": Color(0.78, 0.62, 0.98, 1), "kind": "exile_on_death"})
+	var zone := str(card.get("zone", ""))
+	if zone == "processing_zone":
+		var processed_faction := str(card.get("processed_faction", ""))
+		var processed_text := "PROCESSED"
+		if processed_faction != "":
+			processed_text = "PROCESSED: %s" % processed_faction.capitalize()
+		badges.append({"text": processed_text, "color": UiTheme.AMBER, "kind": "processed"})
+	elif zone == "exile":
+		badges.append({"text": "EXILED", "color": Color(0.78, 0.62, 0.98, 1), "kind": "exiled"})
+	if bool(card.get("is_token", false)) or kind == "token":
+		badges.append({"text": "TOKEN", "color": Color(0.72, 0.76, 0.82, 1), "kind": "token"})
 	var damage := int(card.get("damage", 0))
 	if damage > 0:
 		badges.append({"text": "DMG %d" % damage, "color": UiTheme.RED, "kind": "damage"})

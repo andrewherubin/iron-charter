@@ -65,6 +65,19 @@ static func pile_title(zone_name: String) -> String:
 	var names := {
 		"graveyard": "GRAVEYARD",
 		"processing_zone": "PROCESSED",
+		"exile": "EXILE",
+		"deck": "DECK",
+		"hand": "HAND",
+	}
+	return str(names.get(zone_name, zone_name.to_upper()))
+
+
+## Compact label for narrow support-rail pile tiles (full title stays in tooltips/modals).
+static func pile_short_title(zone_name: String) -> String:
+	var names := {
+		"graveyard": "GRAVE",
+		"processing_zone": "PROCESS",
+		"exile": "EXILE",
 		"deck": "DECK",
 		"hand": "HAND",
 	}
@@ -75,6 +88,7 @@ static func pile_description(zone_name: String) -> String:
 	var descriptions := {
 		"graveyard": "Destroyed, discarded, and spent cards. Public to all players.",
 		"processing_zone": "Face-up Unit cards processed into resources. Public to all players.",
+		"exile": "Face-up exiled cards. Public to all players; exiled cards are not in the Graveyard.",
 		"deck": "Face-down draw pile. Card order is hidden.",
 		"hand": "Cards currently held.",
 	}
@@ -129,9 +143,13 @@ static func help_sections() -> Array[Dictionary]:
 				"Cards glow green when they have a legal action now. Hover any card to expand its full rules text.",
 				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
 				(
-					"Click the Graveyard, Processed, Deck, or Hand pile to inspect its cards. "
-					+ "Graveyard and Processed tiles show the actual top cards; "
-					+ "processed Unit cards stay face-up in the Processed pile."
+					"Click the Graveyard, Exile, Processed, Deck, or Hand pile to inspect its cards. "
+					+ "Graveyard, Exile, and Processed tiles show the actual top cards; "
+					+ "exiled cards are public to both players and stay face-up in Exile."
+				),
+				(
+					"When an effect targets a card in a Graveyard, Exile, or Processed pile, "
+					+ "click that pile and use Select Target on the card, or drag the effect onto the pile."
 				),
 			],
 		},

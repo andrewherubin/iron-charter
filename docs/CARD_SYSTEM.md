@@ -19,10 +19,10 @@ the redesigns; the integrated set below is the current implemented baseline.
 | Faction | Keywords | Primary loop | Signature Directives | Leader / Doctrine plan | Tradeoff / weakness |
 | --- | --- | --- | --- | --- | --- |
 | Industry | **Overclock**, **Retrofit**, **Salvage** | Compound Industry capacity into permanent stats, extra processing, tokens, and a wide/tall board; the only faction with deliberate capacity ramp | **Rolling Overtime** (capacity + Foundry Worker token + extra processing), **Mass Production** (team permanent buff + chosen unit extra buff + draw) | **Foreman Halden** wide deploy refunds + team aura; **Artificer Prime** Overclock/Retrofit tall engine; **Assembly Line** power aura + card/process engine; **Industrial Consolidation** toughness aura + permanent fortification | Slower setup, fragile infrastructure, limited interaction, needs board + cards |
-| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks; go wide with Recruit tokens and pin key blockers | **Tactical Strike** (pin an opposing unit + draw), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/attrition; **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** setup Recruit token + team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
-| Commerce | **Dividend**, **Brokerage**, **Tariff** | Drain and card flow through deploy/upkeep triggers, then tax the opponent's next turn with Debt and leverage tempo/removal | **Hostile Takeover** (bounce + draw + Debt), **Leveraged Buyout** (destroy any permanent + draw 2 + Debt) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage Debt; **Open Ledger** setup draw + self-resetting card/Debt activation; **Venture Capital** life buffer + repeatable bounce/Debt | Low raw stats, mana-hungry engines, board-dependent assets |
+| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks; go wide with Recruit tokens and pin key blockers | **Tactical Strike** (pin an opposing unit + draw), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/paid ping (no static team aura); **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** setup Recruit token + +1/+1 team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
+| Commerce | **Dividend**, **Brokerage**, **Tariff** | Drain and card flow through deploy/upkeep triggers, then tax the opponent's next turn with Debt and leverage tempo/removal | **Hostile Takeover** (bounce + Debt), **Leveraged Buyout** (destroy an opposing unit + draw 1) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage Debt; **Open Ledger** setup draw + repeatable card/Debt activation; **Venture Capital** life buffer + repeatable drain/Debt | Low raw stats, mana-hungry engines, board-dependent assets |
 | Government | **Levy**, **Garrison**, **Fortify** | Tax attacks, fortify the board with Shield, and grind with card flow, removal, and discard | **Regulatory Writ** (any-permanent removal + drain + Shield), **State of Emergency** (discard/drain + Shield + extra Doctrine activation) | **High Magistrate** Levy tax + opposing power debuff; **Chancellor of Works** Fortify/Garrison infrastructure engine; **Civic Administration** setup Shield + Shield/draw/drain engine; **Civil Defense** toughness aura + permanent fortification + drain | Slow proactive clock, dependent on opponent attacks or infrastructure; weak when ignored |
-| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, bleed opponents out, and recycle destroyed Units from the Graveyard | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss); **Street Tax** and **Assassin's Guild** recover Units | **The Spymaster** deploy cantrip paying life + Exploit; **The Crime Lord** Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine; **Assassin's Guild** power aura + Graveyard recovery/drain | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
+| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, bleed opponents out, and recycle destroyed Units from the Graveyard | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss); **Street Tax** and **Assassin's Guild** recover Units | **The Spymaster** 3/4 deploy cantrip paying life + Exploit; **The Crime Lord** Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine; **Assassin's Guild** power aura + Graveyard recovery/drain | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
 
 The proposed exile/next-Draw-Phase-return "Council" dream card remains deferred
 and is not part of this set. The engine does not yet implement an Exile zone or
@@ -146,8 +146,7 @@ are provisional content tuning values (`DECISIONS.md` U-13).
   Combined Arms Command starts with a Recruit token; Civic Administration starts
   with 3 Shield; Black Market and Open Ledger provide setup draw and repeatable
   card/drain/Debt value; Assassin's Guild recovers Graveyard Units; Venture
-  Capital bounces a unit and adds Debt every turn; Open Ledger can reset its own
-  once-per-turn activation with `extra_activation` while mana lasts.
+  Capital drains opponents and adds Debt every turn.
 - **10 Directives** (2 per faction) are one-shot Development spells tailored to
   each strategy: Rolling Overtime and Mass Production for Industry's engine,
   Tactical Strike (Pin + draw) and Coordinated Push for Military's combat math,
@@ -223,8 +222,11 @@ core-mechanics package:
   summoning sickness and deployment triggers (`via: blink`); `exile_on_death`
   replaces destruction only. Showcase cards: Military `mil_card_11` **Withdraw
   and Fire** (`blink`), Government `gov_card_11` **Writ of Exile** (`exile` +
-  `return_from_exile`), and Government `gov_card_12` **Continuity Bunker**
-  (`exile_on_death`). UI Exile pile is pending.
+  `return_from_exile`, optional zero-target resolution), and Government `gov_card_12`
+  **Continuity Bunker** (`exile_on_death`). Withdraw and Fire also creates a
+  Recruit token and draws a card. UI support: public Exile pile tile/inspection
+  modal, pile-card target selection/drag-drop for graveyard/exile/processed
+  scopes, badges/details/trigger labels, and event feedback motion (I-59).
 - **Graveyard-source triggers (`GAME_RULES.md` §10.6c, I-53):** optional ability
   `source_zone: graveyard` (triggered abilities on Units/Infrastructure only;
   rejected on Leaders/Operations/Directives/Tokens) and trigger event
@@ -260,8 +262,8 @@ owner-scoped), `processing_left` (card leaves owner's Processing Zone),
 
 Unsupported/deferred concepts: search, cost reductions, full replacement-effect
 stacks (only `exile_on_death` on destruction is implemented), sacrifice-as-cost
-target selection before resource payment, and Exile pile UI. Engine coverage
-and six showcase cards cover processed reclaim, Exile/Blink/death-exile,
+target selection before resource payment. Engine coverage, six showcase cards,
+and the Exile/pile/targeting UI cover processed reclaim, Exile/Blink/death-exile,
 graveyard triggers, and sacrifice; unrepresented scopes/durations remain
 engine-tested synthetic coverage.
 
@@ -376,6 +378,23 @@ Government 3-7, Underworld 1-9 (first player 15/25), and telemetry recorded
 Shield, Debt, tokens, and Pinning in real matches. These samples are noisy and
 directional only; faction/card tuning (particularly Underworld and Government)
 and full release-gate certification remain follow-up work.
+
+### Tuning pass notes (provisional)
+
+The I-60 showcase/starter tuning pass fixed `Writ of Exile` (optional zero-target
+`each`, opposing-unit target, Shield, clarified Leader return), buffed `Withdraw
+and Fire` (adds a Recruit token + draw), reduced Military starter dominance
+(Counterattack = 1 Recruit + 1 AoE damage, Combined Arms +1/+1, Vanguard
+Scout/Formation Drummer 1/1, Vance loses static aura), and rebalanced Commerce
+starter/Standard outliers (Open Ledger and Venture Capital changed, Contract
+Enforcer 2/2, Commission Agent 3/3, Hostile Takeover loses draw, Leveraged
+Buyout destroys an opposing unit + draw 1, Spymaster 3/4). A custom deterministic
+starter round-robin (25 pairings x 8 games, HeuristicBot) moved spread from
+71.8 to 25.0 points (single-bank final: Industry 54.7%, Military 62.5%, Commerce
+39.1%, Government 56.2%, Underworld 37.5%); Standard Commerce remains the main
+residual outlier and Government mirror pacing (~32 turns) remains unresolved.
+See `docs/balance-spikes/certification-baseline.md` and `DECISIONS.md` I-60 for
+commands, caveats, and remaining Proposed/Unresolved items.
 
 ## 7. Published card list
 
