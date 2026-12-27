@@ -193,6 +193,7 @@ static func pile_report(
 		"title": "%s %s" % ["YOUR" if seat == human_seat else "OPPONENT", title],
 		"subtitle": UiCopy.pile_description(zone_name),
 		"entries": [],
+		"cards": [],
 		"note": "",
 	}
 	var player := _find_player(view, seat) if not view.is_empty() else {}
@@ -208,7 +209,7 @@ static func pile_report(
 		result["note"] = "Deck order is hidden. %d %s remaining." % [count, card_word]
 	elif zone_name == "hand":
 		if seat == human_seat:
-			result["note"] = "Your hand is shown at the bottom of the board (%d %s)." % [count, card_word]
+			result["note"] = ("Your hand is shown at the bottom of the board (%d %s)." % [count, card_word])
 		else:
 			result["note"] = "Opponent's hand is hidden (%d %s)." % [count, card_word]
 	elif zone_name != "graveyard" and zone_name != "processing_zone":
@@ -222,14 +223,17 @@ static func pile_report(
 			history.reverse()
 			var lookup := card_lookup(view)
 			var entries: Array = []
+			var card_ids: Array = []
 			for raw_card in history:
 				if not (raw_card is Dictionary):
 					continue
 				var iid := int((raw_card as Dictionary).get("instance_id", -1))
 				if iid < 0:
 					continue
+				card_ids.append(iid)
 				entries.append(detail_text(view, lookup, content, iid, -1))
 			result["entries"] = entries
+			result["cards"] = card_ids
 			result["note"] = "Newest first. %d %s." % [count, card_word]
 	return result
 

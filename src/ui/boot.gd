@@ -16,6 +16,7 @@ const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiController = preload("res://src/ui/controller.gd")
 const UiSetupScreenScript = preload("res://src/ui/setup_screen.gd")
 const UiArenaViewScript = preload("res://src/ui/arena_view.gd")
+const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
 
 const AI_STEP_DELAY := 0.38
@@ -365,7 +366,7 @@ func _can_auto_phase() -> bool:
 		return false
 	if _modal_layer != null and _modal_layer.visible:
 		return false
-	return not UiActionContext.auto_end_phase_action(_human_legal_actions(), _view, _human_seat).is_empty()
+	return not (UiActionContext.auto_end_phase_action(_human_legal_actions(), _view, _human_seat).is_empty())
 
 
 func _schedule_auto_phase() -> void:
@@ -573,10 +574,43 @@ func _open_pile_modal(seat: int, zone_name: String) -> void:
 		_modal_body.add_child(UiTheme.label(note, 11, UiTheme.AMBER_BRIGHT if entries.is_empty() else UiTheme.TEXT_DIM))
 	if not entries.is_empty():
 		_modal_body.add_child(UiTheme.divider())
+		var raw_card_ids = report.get("cards", [])
+		var card_ids: Array = raw_card_ids if raw_card_ids is Array else []
+		var lookup := UiBoardView.card_lookup(_view)
 		for i in range(entries.size()):
 			if i > 0:
 				_modal_body.add_child(UiTheme.divider())
-			_modal_body.add_child(UiTheme.wrap_label(str(entries[i]), 12, UiTheme.TEXT))
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 10)
+			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_modal_body.add_child(row)
+			var raw_card = lookup.get(str(int(card_ids[i])), null) if i < card_ids.size() else null
+			if raw_card is Dictionary:
+				var card: Dictionary = raw_card
+				var preview := UiCardWidget.new()
+				preview.configure(
+					card, _card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false, "scale": 0.9}
+				)
+				preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+				preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+				row.add_child(preview)
+			var detail_label := UiTheme.wrap_label(str(entries[i]), 12, UiTheme.TEXT)
+			detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			detail_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			row.add_child(detail_label)
+
+
+func _card_def_for(card: Dictionary) -> Dictionary:
+	var card_id := str(card.get("card_id", ""))
+	if card_id == "":
+		return {}
+	var map_key := "leaders_by_id" if str(card.get("kind", "")) == "leader" else "cards_by_id"
+	var raw_map = _content.get(map_key, {})
+	if raw_map is Dictionary:
+		var raw_def = (raw_map as Dictionary).get(card_id, null)
+		if raw_def is Dictionary:
+			return raw_def
+	return {}
 
 
 func _open_log_modal() -> void:

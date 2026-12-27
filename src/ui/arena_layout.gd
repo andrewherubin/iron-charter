@@ -6,7 +6,6 @@ const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
-const UiPileStack = preload("res://src/ui/pile_stack.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
 const ZOOM_SIZE := Vector2(300, 420)
@@ -210,9 +209,11 @@ static func build_pile_tile(arena, prefix: String, zone_name: String) -> Diction
 	row.add_theme_constant_override("separation", 6)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
-	var stack := UiPileStack.new()
-	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	row.add_child(stack)
+	var preview := Control.new()
+	preview.custom_minimum_size = Vector2(48, 48)
+	preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(preview)
 	var labels := VBoxContainer.new()
 	labels.add_theme_constant_override("separation", -2)
 	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -231,7 +232,7 @@ static func build_pile_tile(arena, prefix: String, zone_name: String) -> Diction
 	labels.add_child(top)
 	return {
 		"panel": button,
-		"stack": stack,
+		"preview": preview,
 		"title": title,
 		"count": count,
 		"top": top,
