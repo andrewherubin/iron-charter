@@ -12,6 +12,7 @@ enum Mode {
 	ZOOM,
 	MINI,
 	COMMAND,
+	PILE,
 }
 
 const UiTheme = preload("res://src/ui/theme.gd")
@@ -94,6 +95,11 @@ func configure(
 			base_size = Vector2(78, 92)
 		Mode.BATTLEFIELD:
 			base_size = Vector2(84, 100)
+		Mode.PILE:
+			base_size = Vector2(40, 48)
+			mouse_filter = Control.MOUSE_FILTER_IGNORE
+			mouse_default_cursor_shape = Control.CURSOR_ARROW
+			clickable = false
 		_:
 			pass
 	custom_minimum_size = base_size * ui_scale
@@ -249,6 +255,9 @@ func _draw() -> void:
 			_draw_drop_outline(rect)
 		return
 	_draw_shadow(rect)
+	if mode == Mode.PILE:
+		_draw_pile_face(font, rect)
+		return
 	_draw_face(font, rect)
 	if playable and not selected:
 		_draw_playable_glow(rect)
@@ -385,6 +394,96 @@ func _draw_face(font: Font, rect: Rect2) -> void:
 		pt_width = _draw_pt_badge(font, inner, pad, scale)
 	if mode != Mode.COMMAND:
 		_draw_status_badges(font, inner, pad, scale, pt_width if unit_like else 0.0)
+
+
+func _draw_pile_face(font: Font, rect: Rect2) -> void:
+	var palette := UiCardPresentation.card_palette(card, card_def)
+	var accent: Color = palette["accent"]
+	var frame := StyleBoxFlat.new()
+	frame.bg_color = palette["frame"]
+	frame.border_color = accent.darkened(0.12)
+	frame.set_border_width_all(1)
+	frame.set_corner_radius_all(4)
+	frame.anti_aliasing = true
+	draw_style_box(frame, rect)
+	var inner := rect.grow(-1.5)
+	var body := StyleBoxFlat.new()
+	body.bg_color = palette["body"]
+	body.border_color = Color(accent.r, accent.g, accent.b, 0.35)
+	body.set_border_width_all(1)
+	body.set_corner_radius_all(3)
+	draw_style_box(body, inner)
+	var pad := 1.5
+	var x := inner.position.x + pad
+	var y := inner.position.y + pad
+	var w := inner.size.x - pad * 2.0
+	var h := inner.size.y - pad * 2.0
+	var name_h := maxf(8.0, h * 0.22)
+	var foot_h := maxf(8.0, h * 0.18)
+	var gap := 0.8
+	var art_rect := Rect2(x, y + name_h + gap, w, maxf(4.0, h - name_h - foot_h - gap * 2.0))
+	_draw_art(art_rect, palette, 0.55)
+	var name_band := StyleBoxFlat.new()
+	name_band.bg_color = Color(0.03, 0.035, 0.048, 0.92)
+	name_band.set_corner_radius_all(2)
+	name_band.anti_aliasing = true
+	draw_style_box(name_band, Rect2(x, y, w, name_h))
+	var cname := UiCardPresentation.display_name(card, card_def)
+	var name_size := _fit_font_size(font, cname, 7, 5, w - 2.0)
+	var fitted := _truncate(font, cname, name_size, w - 2.0)
+	var name_baseline := y + name_h * 0.5 - font.get_height(name_size) * 0.5 + font.get_ascent(name_size)
+	draw_string(
+		font,
+		Vector2(x + 1.0, name_baseline),
+		fitted,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		name_size,
+		Color(0.96, 0.95, 0.9, 1)
+	)
+	var foot_y := inner.end.y - pad - foot_h
+	if UiCardPresentation.is_unit_like(card):
+		var stats := UiCardPresentation.power_toughness(card)
+		var pt_text := str(stats["text"])
+		var pt_size := 6
+		var pt_w := font.get_string_size(pt_text, HORIZONTAL_ALIGNMENT_LEFT, -1, pt_size).x
+		var pt_rect := Rect2(x + w - maxf(pt_w + 3.0, 12.0), foot_y, w, foot_h)
+		var pt_style := StyleBoxFlat.new()
+		pt_style.bg_color = Color(0.025, 0.032, 0.045, 0.94)
+		pt_style.border_color = Color(
+			UiCardPresentation.pt_color(card).r,
+			UiCardPresentation.pt_color(card).g,
+			UiCardPresentation.pt_color(card).b,
+			0.65
+		)
+		pt_style.set_border_width_all(1)
+		pt_style.set_corner_radius_all(2)
+		draw_style_box(pt_style, pt_rect)
+		var pt_baseline := foot_y + foot_h * 0.5 - font.get_height(pt_size) * 0.5 + font.get_ascent(pt_size)
+		draw_string(
+			font,
+			Vector2(pt_rect.position.x + (pt_rect.size.x - pt_w) * 0.5, pt_baseline),
+			pt_text,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			pt_size,
+			UiCardPresentation.pt_color(card)
+		)
+	else:
+		var kind_text := UiCardPresentation.kind_display(str(card.get("kind", ""))).substr(0, 6)
+		var kind_size := 5
+		var kind_fitted := _truncate(font, kind_text, kind_size, w)
+		if kind_fitted != "":
+			var kind_baseline := foot_y + foot_h * 0.5 - font.get_height(kind_size) * 0.5 + font.get_ascent(kind_size)
+			draw_string(
+				font,
+				Vector2(x, kind_baseline),
+				kind_fitted,
+				HORIZONTAL_ALIGNMENT_LEFT,
+				-1,
+				kind_size,
+				accent.lightened(0.35)
+			)
 
 
 func _draw_cost_cluster(font: Font, art_rect: Rect2, cost: Dictionary, scale: float, show_badge: bool) -> void:

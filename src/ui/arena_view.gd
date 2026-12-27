@@ -280,7 +280,7 @@ func _update_side(
 	_update_leader_section(nodes, player, zones, seat, cards, content, is_human)
 	_update_doctrine_section(nodes, player, seat, content, is_human)
 	_update_resources_section(nodes, player, prefix, is_human)
-	UiArenaPiles.update_tiles(self, nodes, zones, is_human)
+	UiArenaPiles.update_tiles(self, nodes, zones, is_human, content)
 	_update_operations_section(nodes, zones, content, is_human)
 	_update_battlefield_sections(nodes, zones, content, is_human)
 	_apply_section_text_scale(nodes)

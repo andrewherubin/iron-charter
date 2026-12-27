@@ -88,7 +88,8 @@ static func help_sections() -> Array[Dictionary]:
 				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
 				(
 					"Click the Graveyard, Processed, Deck, or Hand pile to inspect its cards. "
-					+ "Processed Unit cards stay face-up in the Processed pile; destroyed and spent cards go to the Graveyard."
+					+ "Graveyard and Processed tiles show the actual top cards; "
+					+ "processed Unit cards stay face-up in the Processed pile."
 				),
 			],
 		},
