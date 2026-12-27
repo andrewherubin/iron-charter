@@ -60,11 +60,13 @@
         "generic",
         "pips"
       ],
+      "description": "Generic mana plus colored faction pips. The deterministic cost model (tools/card_cost.py + data/sim/card-cost-model.json) derives pip counts from mana value; generic can pay only the generic portion, colored pips require matching faction resources, and multi-faction costs may carry pips from each of the definition's ordered factions. Generic is a resource, never a pip key.",
       "properties": {
         "generic": {
           "type": "integer",
           "minimum": 0,
-          "maximum": 20
+          "maximum": 20,
+          "description": "Generic mana portion, payable by any faction resource or generic capacity."
         },
         "pips": {
           "type": "object",
@@ -76,7 +78,8 @@
             "minimum": 0,
             "maximum": 10
           },
-          "default": {}
+          "default": {},
+          "description": "Colored pip costs by faction id (multiple pips per faction and multi-faction maps are allowed; pip factions must belong to the definition's factions)."
         }
       }
     },

@@ -291,6 +291,9 @@ class ContentValidator:
                 generation_dir, [*cards, *leaders], keyword_ids, errors, keywords_by_id
             )
             self._validate_tier_references(generation_dir, tiers, cards, leaders, errors)
+            self._validate_cost_pips(
+                generation_dir, keywords, cards, leaders, doctrines, gen_factions, errors
+            )
             self._validate_token_references(
                 generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
             )
@@ -659,6 +662,70 @@ class ContentValidator:
                         errors.append(
                             f"{rel}/{def_id}: {op} references unknown resource '{resource}'"
                         )
+
+    def _validate_cost_pips(
+        self,
+        generation_dir: Path,
+        keywords: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
+        leaders: list[dict[str, Any]],
+        doctrines: list[dict[str, Any]],
+        gen_factions: set[str],
+        errors: list[str],
+    ) -> None:
+        """Colored pips must belong to the definition's factions (and never be generic)."""
+
+        def check_pips(owner_label: str, cost: Any, allowed: set[str]) -> None:
+            if not isinstance(cost, dict):
+                return
+            pips = cost.get("pips", {})
+            if not isinstance(pips, dict):
+                return
+            for pip_faction, count in pips.items():
+                key = str(pip_faction)
+                if key == "generic":
+                    errors.append(f"{owner_label}: cost may not use a generic pip")
+                elif key not in allowed:
+                    errors.append(
+                        f"{owner_label}: pip faction '{key}' is not on the definition's factions"
+                    )
+                if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+                    errors.append(f"{owner_label}: invalid pip count for '{key}'")
+                elif int(count) > 10:
+                    errors.append(f"{owner_label}: pip count for '{key}' exceeds schema maximum 10")
+            generic = cost.get("generic", 0)
+            if isinstance(generic, bool) or not isinstance(generic, int) or generic < 0:
+                errors.append(f"{owner_label}: generic cost must be a non-negative integer")
+
+        rel = self._rel(generation_dir)
+        for keyword in keywords:
+            template = keyword.get("ability_template", {})
+            if isinstance(template, dict):
+                check_pips(
+                    f"{rel}/{keyword.get('id', '?')}: keyword template ability",
+                    template.get("cost"),
+                    set(gen_factions),
+                )
+        for card in cards:
+            allowed = {str(faction) for faction in card.get("factions", [])}
+            owner = f"{rel}/{card.get('id', '?')}"
+            check_pips(f"{owner}: card", card.get("cost"), allowed)
+            for ability in card.get("abilities", []):
+                if isinstance(ability, dict):
+                    check_pips(f"{owner}: ability", ability.get("cost"), allowed)
+        for leader in leaders:
+            allowed = {str(leader.get("faction", ""))} - {""}
+            owner = f"{rel}/{leader.get('id', '?')}"
+            check_pips(f"{owner}: leader", leader.get("cost"), allowed)
+            for ability in leader.get("abilities", []):
+                if isinstance(ability, dict):
+                    check_pips(f"{owner}: ability", ability.get("cost"), allowed)
+        for doctrine in doctrines:
+            allowed = {str(doctrine.get("faction", ""))} - {""}
+            owner = f"{rel}/{doctrine.get('id', '?')}"
+            activated = doctrine.get("activated_ability", {})
+            if isinstance(activated, dict):
+                check_pips(f"{owner}: activated ability", activated.get("cost"), allowed)
 
     def _validate_formats(
         self, errors: list[str], stats: dict[str, int], generation_ids: set[str]

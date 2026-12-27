@@ -5,7 +5,7 @@
     "name": "Assembly Line",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 1 generic and 1 Industry: Run the Line - draw a card, gain 1 generic capacity, and you may process an additional Unit this turn (once each turn).",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Industry: Run the Line - draw a card, gain 1 generic capacity, and you may process an additional Unit this turn (once each turn).",
     "flavor_text": "The line does not stop.",
     "persistent_effect": {
       "description": "Friendly units get +1 power.",
@@ -31,9 +31,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "industry": 1
+          "industry": 2
         }
       },
       "targets": [],
@@ -66,7 +66,7 @@
     "name": "Industrial Consolidation",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 generic and 1 Industry: Fortify the Works - give a friendly unit +3/+3 permanently and draw a card (once each turn).",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 generic and 2 Industry: Fortify the Works - give a friendly unit +3/+3 permanently and draw a card (once each turn).",
     "flavor_text": "Build once. Build to last.",
     "persistent_effect": {
       "description": "Friendly units get +0/+1.",
@@ -92,9 +92,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
-          "industry": 1
+          "industry": 2
         }
       },
       "targets": [],
@@ -132,7 +132,7 @@
     "name": "Combined Arms Command",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 1 generic and 1 Military: Coordinate Fire - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
+    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 2 Military: Coordinate Fire - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
     "flavor_text": "One plan, many hands.",
     "persistent_effect": {
       "description": "Start with a 1/1 Recruit token on the battlefield.",
@@ -150,9 +150,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "military": 1
+          "military": 2
         }
       },
       "targets": [],
@@ -191,7 +191,7 @@
     "name": "Fire Superiority",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 1 generic and 1 Military: Suppress and Advance - deal 2 damage to each opposing unit and friendly units get +2 power until end of turn (once each turn).",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Military: Suppress and Advance - deal 2 damage to each opposing unit and friendly units get +2 power until end of turn (once each turn).",
     "flavor_text": "Victory is a matter of where you put the next shell.",
     "persistent_effect": {
       "description": "Friendly units get +1 power.",
@@ -217,9 +217,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "military": 1
+          "military": 2
         }
       },
       "targets": [],
@@ -266,7 +266,7 @@
     "name": "Open Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 generic and 1 Commerce: Audit the Books - draw 2 cards, each opponent gains 1 Debt, and you may activate this Doctrine an additional time this turn (once each turn).",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 1 generic and 2 Commerce: Audit the Books - draw 2 cards, each opponent gains 1 Debt, and you may activate this Doctrine an additional time this turn (once each turn).",
     "flavor_text": "Every entry is an opportunity.",
     "persistent_effect": {
       "description": "Draw 1 additional card during setup.",
@@ -283,9 +283,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
-          "commerce": 1
+          "commerce": 2
         }
       },
       "targets": [],
@@ -325,7 +325,7 @@
     "name": "Venture Capital",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 3 additional life.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Acquisition - return an opposing unit to its owner's hand and each opponent gains 1 Debt (once each turn).",
+    "rules_text": "Start with 3 additional life.\nDevelopment: Pay 2 Commerce: Hostile Acquisition - return an opposing unit to its owner's hand and each opponent gains 1 Debt (once each turn).",
     "flavor_text": "Someone must take the first risk.",
     "persistent_effect": {
       "description": "Start with 3 additional life.",
@@ -342,9 +342,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "commerce": 1
+          "commerce": 2
         }
       },
       "targets": [],
@@ -387,7 +387,7 @@
     "name": "Civic Administration",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Start with 3 Shield.\nDevelopment: Pay 1 generic and 1 Government: Collect Taxes - gain 1 Shield, draw a card, and each opponent loses 2 life (once each turn).",
+    "rules_text": "Start with 3 Shield.\nDevelopment: Pay 2 Government: Collect Taxes - gain 1 Shield, draw a card, and each opponent loses 2 life (once each turn).",
     "flavor_text": "The city runs on forms and patience.",
     "persistent_effect": {
       "description": "Start with 3 Shield.",
@@ -404,9 +404,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "government": 1
+          "government": 2
         }
       },
       "targets": [],
@@ -447,7 +447,7 @@
     "name": "Civil Defense",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 generic and 1 Government: Entrench the Watch - give a friendly unit +0/+1 permanently and each opponent loses 2 life (once each turn).",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Government: Entrench the Watch - give a friendly unit +0/+1 permanently and each opponent loses 2 life (once each turn).",
     "flavor_text": "The first duty of the state is the morning after.",
     "persistent_effect": {
       "description": "Friendly units get +0/+1.",
@@ -473,9 +473,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "government": 1
+          "government": 2
         }
       },
       "targets": [],
@@ -521,7 +521,7 @@
     "name": "Black Market",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 2 life (once each turn).",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 2 life (once each turn).",
     "flavor_text": "No shelf, no tax, no questions.",
     "persistent_effect": {
       "description": "Draw 1 additional card during setup.",
@@ -538,9 +538,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
       "targets": [],
@@ -581,7 +581,7 @@
     "name": "Assassin's Guild",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 1 generic and 1 Underworld: Take the Contract - recover the top Unit card from your Graveyard and each opponent loses 2 life (once each turn).",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Underworld: Take the Contract - recover the top Unit card from your Graveyard and each opponent loses 2 life (once each turn).",
     "flavor_text": "A name on a slip. A debt settled.",
     "persistent_effect": {
       "description": "Friendly units get +1 power.",
@@ -607,9 +607,9 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
       "targets": [],

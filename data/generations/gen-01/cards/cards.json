@@ -10,9 +10,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": {
@@ -47,9 +47,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": {
@@ -106,9 +106,9 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": null,
@@ -239,9 +239,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 3
       }
     },
     "stats": {
@@ -276,9 +276,9 @@
     "tier": "tier_2",
     "type": "infrastructure",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": null,
@@ -310,9 +310,9 @@
     "tier": "tier_2",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": null,
@@ -364,9 +364,9 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 4,
+      "generic": 2,
       "pips": {
-        "industry": 1
+        "industry": 3
       }
     },
     "stats": {
@@ -430,9 +430,9 @@
     "tier": "tier_3",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "industry": 1
+        "industry": 2
       }
     },
     "stats": null,
@@ -502,9 +502,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": {
@@ -560,9 +560,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": {
@@ -597,9 +597,9 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -631,9 +631,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -684,9 +684,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -730,9 +730,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "military": 1
+        "military": 3
       }
     },
     "stats": {
@@ -767,9 +767,9 @@
     "tier": "tier_2",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -801,9 +801,9 @@
     "tier": "tier_2",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -856,9 +856,9 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "military": 1
+        "military": 3
       }
     },
     "stats": {
@@ -893,9 +893,9 @@
     "tier": "tier_3",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": null,
@@ -964,9 +964,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
@@ -1001,9 +1001,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
@@ -1038,9 +1038,9 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": null,
@@ -1072,9 +1072,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": null,
@@ -1190,9 +1190,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
@@ -1252,9 +1252,9 @@
     "tier": "tier_2",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": null,
@@ -1290,9 +1290,9 @@
     "tier": "tier_2",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": null,
@@ -1357,9 +1357,9 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 3
       }
     },
     "stats": {
@@ -1394,9 +1394,9 @@
     "tier": "tier_3",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": null,
@@ -1461,9 +1461,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": {
@@ -1498,9 +1498,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": {
@@ -1535,9 +1535,9 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": null,
@@ -1624,9 +1624,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": null,
@@ -1688,9 +1688,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 3
       }
     },
     "stats": {
@@ -1729,9 +1729,9 @@
     "tier": "tier_2",
     "type": "infrastructure",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": null,
@@ -1767,9 +1767,9 @@
     "tier": "tier_2",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": null,
@@ -1834,9 +1834,9 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 4,
+      "generic": 2,
       "pips": {
-        "government": 1
+        "government": 3
       }
     },
     "stats": {
@@ -1875,9 +1875,9 @@
     "tier": "tier_3",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "government": 1
+        "government": 2
       }
     },
     "stats": null,
@@ -1946,9 +1946,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
@@ -1983,9 +1983,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
@@ -2020,9 +2020,9 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
@@ -2054,9 +2054,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
@@ -2105,9 +2105,9 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
@@ -2162,9 +2162,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 3
       }
     },
     "stats": {
@@ -2199,9 +2199,9 @@
     "tier": "tier_2",
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
@@ -2233,9 +2233,9 @@
     "tier": "tier_2",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
@@ -2301,9 +2301,9 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 3
       }
     },
     "stats": {
@@ -2342,9 +2342,9 @@
     "tier": "tier_3",
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": null,
