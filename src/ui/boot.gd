@@ -576,7 +576,7 @@ func _open_modal(kind: String, title: String, closable: bool) -> void:
 	_modal_close.visible = closable
 	_clear_children(_modal_body)
 	if _modal_scroll != null:
-		_modal_scroll.custom_minimum_size = Vector2(548, 0 if kind == "confirm" else 300)
+		_modal_scroll.custom_minimum_size = Vector2(548, UiPresenter.modal_body_min_height(kind))
 	_modal_layer.visible = true
 
 

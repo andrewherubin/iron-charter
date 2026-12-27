@@ -205,6 +205,11 @@ func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 	var quit := UiPresenter.confirm_prompt("quit")
 	assert_eq(str(quit.get("title", "")), "QUIT IRON CHARTER")
 	assert_true(str(quit.get("message", "")).contains("lost"))
+	assert_true(
+		UiPresenter.modal_body_min_height("confirm") >= 120.0,
+		"confirmation modal must keep room for its action buttons"
+	)
+	assert_eq(UiPresenter.modal_body_min_height("help"), 300.0)
 	var sections := UiPresenter.help_sections()
 	assert_true(sections.size() >= 5)
 	var combined := ""

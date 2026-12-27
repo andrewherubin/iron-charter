@@ -182,6 +182,12 @@ static func confirm_prompt(kind: String) -> Dictionary:
 	return {}
 
 
+## Minimum scroll height for modal bodies. Confirmation dialogs must keep enough
+## height for their message and action buttons to remain visible.
+static func modal_body_min_height(kind: String) -> float:
+	return 132.0 if kind == "confirm" else 300.0
+
+
 ## Concise in-game help content shown by the top-bar Help modal.
 static func help_sections() -> Array[Dictionary]:
 	return [
