@@ -27,7 +27,8 @@
     "gain_shield": 0.6,
     "add_debt": 0.9,
     "pin_unit": 2.0,
-    "recover_unit": 1.4
+    "recover_unit": 1.4,
+    "sacrifice": 1.5
   },
   "duration_multipliers": {
     "until_end_of_turn": 0.75,
@@ -38,6 +39,7 @@
     "self": 0.8,
     "friendly_unit": 1.0,
     "friendly_leader": 0.9,
+    "friendly_permanent": 1.0,
     "opposing_unit": 1.0,
     "any_unit": 1.1,
     "friendly_infrastructure": 1.0,
@@ -63,6 +65,9 @@
     "leader_deployed": 0.75,
     "leader_destroyed": 0.5,
     "unit_destroyed": 0.55,
+    "unit_sacrificed": 0.55,
+    "permanent_sacrificed": 0.55,
+    "leader_sacrificed": 0.5,
     "infrastructure_deployed": 0.8
   },
   "activated_ability": {

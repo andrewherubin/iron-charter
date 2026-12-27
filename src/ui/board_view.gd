@@ -148,7 +148,10 @@ static func _friendly_trigger(trigger: String) -> String:
 		"unit_deployed": "a unit is deployed",
 		"leader_deployed": "a Leader is deployed",
 		"leader_destroyed": "a Leader is destroyed",
+		"leader_sacrificed": "a Leader is sacrificed",
 		"unit_destroyed": "a unit is destroyed",
+		"unit_sacrificed": "a unit is sacrificed",
+		"permanent_sacrificed": "a permanent is sacrificed",
 	}
 	return str(labels.get(trigger, trigger.replace("_", " ")))
 

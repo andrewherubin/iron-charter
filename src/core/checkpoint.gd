@@ -76,6 +76,66 @@ static func destroy_nonleader(
 	return true
 
 
+static func sacrifice_permanent(
+	engine, player: Dictionary, instance_id: int, events: Array, source: String = "effect"
+) -> bool:
+	if player.is_empty():
+		return false
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return false
+	var seat := int(player.get("seat", -1))
+	if str(card.get("kind", "")) == "leader":
+		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "sacrificed", source)
+		return true
+	var kind := str(card.get("kind", ""))
+	var is_token := bool(card.get("is_token", false))
+	var card_id := str(card.get("card_id", ""))
+	var owner_seat := int(card.get("owner_seat", seat))
+	engine._remove_from_zone(player, "battlefield", instance_id)
+	if not is_token:
+		engine._add_to_zone(player, "graveyard", instance_id)
+	card["damage"] = 0
+	card["committed"] = false
+	card["ready"] = false
+	card["summoning_sick"] = false
+	var event_type := "unit_sacrificed" if kind == "unit" else "permanent_sacrificed"
+	(
+		engine
+		. _append_event(
+			events,
+			event_type,
+			seat,
+			{
+				"instance_id": instance_id,
+				"card_id": card_id,
+				"kind": kind,
+				"source": source,
+				"token": is_token,
+				"controller_seat": seat,
+				"owner_seat": owner_seat,
+			},
+		)
+	)
+	var context := {
+		"sacrificed_instance_id": instance_id,
+		"card_id": card_id,
+		"kind": kind,
+		"source": source,
+		"sacrificed_token": is_token,
+		"controller_seat": seat,
+		"owner_seat": owner_seat,
+	}
+	if is_token:
+		engine.state.card_instances.erase(str(instance_id))
+	var trigger_entries: Array = []
+	if kind == "unit":
+		trigger_entries.append({"trigger": "unit_sacrificed", "seat": seat, "context": context.duplicate(true)})
+	trigger_entries.append({"trigger": "permanent_sacrificed", "seat": seat, "context": context.duplicate(true)})
+	engine._queue_trigger_events(trigger_entries)
+	return true
+
+
 static func apply_persistent_doctrine_effects(engine) -> void:
 	for player in engine.state.players:
 		if player.is_empty():

@@ -126,6 +126,12 @@ static func _condition_passes(condition: Variant, trigger_name: String, context:
 			# Synthetic triggers without destruction metadata are treated as non-token;
 			# Checkpoint.destroy_nonleader always records destroyed_token.
 			return trigger_name == "unit_destroyed" and not bool(context.get("destroyed_token", false))
+		"sacrificed_nontoken":
+			# Sacrifice triggers record sacrificed_token via Checkpoint/TurnFlow helpers.
+			return (
+				trigger_name in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]
+				and not bool(context.get("sacrificed_token", false))
+			)
 		_:
 			# Unknown conditions fail closed so an unrecognized filter cannot over-trigger.
 			return false

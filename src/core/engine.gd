@@ -812,8 +812,8 @@ func _rng_next_int(min_value: int, max_value: int) -> int:
 	return Checkpoint.next_random_int(self, min_value, max_value)
 
 
-func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:
-	TurnFlowScript.destroy_or_sacrifice_leader(self, seat, instance_id, events, reason)
+func _destroy_or_sacrifice_leader(seat: int, iid: int, events: Array, reason: String, src: String = "effect") -> void:
+	TurnFlowScript.destroy_or_sacrifice_leader(self, seat, iid, events, reason, src)
 
 
 func _begin_draw_phase(seat: int, events: Array) -> void:
