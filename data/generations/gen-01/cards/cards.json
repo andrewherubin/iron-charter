@@ -436,7 +436,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Give each friendly unit +1/+1 permanently. Choose a friendly unit; it gets an additional +2/+2 permanently. Draw a card.",
+    "rules_text": "Give each friendly unit +1/+1 permanently. Choose a friendly unit; it gets an additional +1/+1 permanently. Draw a card.",
     "flavor_text": "Double the shift, double the output.",
     "abilities": [
       {
@@ -470,8 +470,8 @@
               "optional": false,
               "restrictions": []
             },
-            "power": 2,
-            "toughness": 2,
+            "power": 1,
+            "toughness": 1,
             "duration": "permanent"
           },
           {
@@ -690,7 +690,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, create a 1/1 Recruit token. Deal 1 damage to each opposing unit.",
+    "rules_text": "When you are attacked, create a 1/1 Recruit token. Each opponent loses 1 life.",
     "flavor_text": "They swing first. We swing harder.",
     "abilities": [
       {
@@ -707,12 +707,12 @@
             "count": 1
           },
           {
-            "op": "deal_damage",
+            "op": "deal_damage_to_player",
             "amount": 1,
             "target": {
-              "scope": "opposing_unit",
-              "min": 0,
-              "max": 6,
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
               "optional": false,
               "restrictions": []
             },
@@ -1090,7 +1090,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, draw a card, each opponent loses 2 life, and you gain 1 life.",
+    "rules_text": "When you are attacked, draw a card, each opponent loses 3 life, and you gain 2 life.",
     "flavor_text": "Nobody reads section twelve.",
     "abilities": [
       {
@@ -1107,7 +1107,7 @@
           },
           {
             "op": "deal_damage_to_player",
-            "amount": 2,
+            "amount": 3,
             "target": {
               "scope": "any_opponent",
               "min": 1,
@@ -1119,7 +1119,7 @@
           },
           {
             "op": "gain_life",
-            "amount": 1
+            "amount": 2
           }
         ],
         "once_per_turn": false,
@@ -1270,7 +1270,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)\nBrokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)",
+    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)",
     "flavor_text": "Patience compounds.",
     "abilities": [],
     "tags": [
@@ -1282,10 +1282,6 @@
     "keywords": [
       {
         "id": "tariff",
-        "amount": 1
-      },
-      {
-        "id": "brokerage",
         "amount": 1
       }
     ],
@@ -1308,7 +1304,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand. Each opponent gains 1 Debt.",
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 1 Debt.",
     "flavor_text": "The board voted. The assets moved.",
     "abilities": [
       {
@@ -1320,7 +1316,8 @@
         "targets": [],
         "effects": [
           {
-            "op": "return_to_hand",
+            "op": "deal_damage",
+            "amount": 2,
             "target": {
               "scope": "opposing_unit",
               "min": 1,
@@ -1408,7 +1405,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy an opposing unit. Draw a card.",
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 2 Debt.",
     "flavor_text": "Debt is just another tool of ownership.",
     "abilities": [
       {
@@ -1420,7 +1417,8 @@
         "targets": [],
         "effects": [
           {
-            "op": "destroy_permanent",
+            "op": "deal_damage",
+            "amount": 2,
             "target": {
               "scope": "opposing_unit",
               "min": 1,
@@ -1430,8 +1428,16 @@
             }
           },
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "add_debt",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,

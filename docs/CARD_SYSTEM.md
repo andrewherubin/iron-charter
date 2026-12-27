@@ -19,10 +19,10 @@ the redesigns; the integrated set below is the current implemented baseline.
 | Faction | Keywords | Primary loop | Signature Directives | Leader / Doctrine plan | Tradeoff / weakness |
 | --- | --- | --- | --- | --- | --- |
 | Industry | **Overclock**, **Retrofit**, **Salvage** | Compound Industry capacity into permanent stats, extra processing, tokens, and a wide/tall board; the only faction with deliberate capacity ramp | **Rolling Overtime** (capacity + Foundry Worker token + extra processing), **Mass Production** (team permanent buff + chosen unit extra buff + draw) | **Foreman Halden** wide deploy refunds + team aura; **Artificer Prime** Overclock/Retrofit tall engine; **Assembly Line** power aura + card/process engine; **Industrial Consolidation** toughness aura + permanent fortification | Slower setup, fragile infrastructure, limited interaction, needs board + cards |
-| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks; go wide with Recruit tokens and pin key blockers | **Tactical Strike** (pin an opposing unit + draw), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/paid ping (no static team aura); **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** setup Recruit token + +1/+1 team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
-| Commerce | **Dividend**, **Brokerage**, **Tariff** | Drain and card flow through deploy/upkeep triggers, then tax the opponent's next turn with Debt and leverage tempo/removal | **Hostile Takeover** (bounce + Debt), **Leveraged Buyout** (destroy an opposing unit + draw 1) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage Debt; **Open Ledger** setup draw + repeatable card/Debt activation; **Venture Capital** life buffer + repeatable drain/Debt | Low raw stats, mana-hungry engines, board-dependent assets |
+| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks; go wide with Recruit tokens and pin key blockers | **Tactical Strike** (pin an opposing unit + draw), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/paid ping (no static team aura); **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** setup Recruit token + +1 power team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
+| Commerce | **Dividend**, **Brokerage**, **Tariff** | Drain and card flow through deploy/upkeep triggers, then tax the opponent's next turn with Debt and leverage tempo/damage | **Hostile Takeover** (2 damage + Debt), **Leveraged Buyout** (2 damage + 2 Debt) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage Debt; **Open Ledger** setup draw + repeatable draw/drain activation; **Venture Capital** life buffer + repeatable drain/Debt | Low raw stats, mana-hungry engines, board-dependent assets |
 | Government | **Levy**, **Garrison**, **Fortify** | Tax attacks, fortify the board with Shield, and grind with card flow, removal, and discard | **Regulatory Writ** (any-permanent removal + drain + Shield), **State of Emergency** (discard/drain + Shield + extra Doctrine activation) | **High Magistrate** Levy tax + opposing power debuff; **Chancellor of Works** Fortify/Garrison infrastructure engine; **Civic Administration** setup Shield + Shield/draw/drain engine; **Civil Defense** toughness aura + permanent fortification + drain | Slow proactive clock, dependent on opponent attacks or infrastructure; weak when ignored |
-| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, bleed opponents out, and recycle destroyed Units from the Graveyard | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss); **Street Tax** and **Assassin's Guild** recover Units | **The Spymaster** 3/4 deploy cantrip paying life + Exploit; **The Crime Lord** Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine; **Assassin's Guild** power aura + Graveyard recovery/drain | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
+| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, bleed opponents out, and recycle destroyed Units from the Graveyard | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss); **Street Tax** and **Assassin's Guild** recover Units | **The Spymaster** 3/4 deploy draw + drain + Exploit; **The Crime Lord** 3/3 Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine (lose 1); **Assassin's Guild** power aura + Graveyard recovery/drain | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
 
 The proposed exile/next-Draw-Phase-return "Council" dream card remains deferred
 and is not part of this set. The engine does not yet implement an Exile zone or
@@ -144,13 +144,13 @@ are provisional content tuning values (`DECISIONS.md` U-13).
   Superiority/Assassin's Guild/Civil Defense change every friendly unit;
   Industrial Consolidation and Civil Defense concentrate permanent stats;
   Combined Arms Command starts with a Recruit token; Civic Administration starts
-  with 3 Shield; Black Market and Open Ledger provide setup draw and repeatable
+  with 2 Shield; Black Market and Open Ledger provide setup draw and repeatable
   card/drain/Debt value; Assassin's Guild recovers Graveyard Units; Venture
   Capital drains opponents and adds Debt every turn.
 - **10 Directives** (2 per faction) are one-shot Development spells tailored to
   each strategy: Rolling Overtime and Mass Production for Industry's engine,
   Tactical Strike (Pin + draw) and Coordinated Push for Military's combat math,
-  Hostile Takeover and Leveraged Buyout for Commerce's leverage and Debt,
+  Hostile Takeover and Leveraged Buyout for Commerce's damage and Debt,
   Regulatory Writ and State of Emergency for Government's removal/Shield,
   Shakedown and Extortion for Underworld's attrition/reach.
 - **5 mono starter decks** (40 cards each, `solo_starter` format, Proposed).
@@ -395,6 +395,28 @@ starter round-robin (25 pairings x 8 games, HeuristicBot) moved spread from
 residual outlier and Government mirror pacing (~32 turns) remains unresolved.
 See `docs/balance-spikes/certification-baseline.md` and `DECISIONS.md` I-60 for
 commands, caveats, and remaining Proposed/Unresolved items.
+
+### Rebalance pass notes (provisional, I-61)
+
+The I-61 rebalance pass tuned Military (Counterattack creates 1 Recruit + 1
+opponent life loss; Combined Arms activation +1 power only), Commerce (Fine
+Print drain 3/gain 2; Investment Fund loses Brokerage; Hostile Takeover 2
+damage + Debt; Leveraged Buyout 2 damage + 2 Debt; Open Ledger activation adds
+1 drain), Government (Civic Administration starts 2 Shield, activation
+1 generic + 2 Government gain 1 Shield/draw 1/drain 3), Underworld
+(Spymaster 3/4 deploy draw+drain with no self-loss; Crime Lord 3/3; Black
+Market self-loss 1) and Industry (Mass Production chosen-unit bonus +1/+1).
+Two-seed deterministic HeuristicBot round-robin probes (G=8/ordered pairing,
+400 games/format pooled, 128 cross games/faction pooled) moved starter spread
+from 51.6 to 11.7 points and Standard spread from 53.2 to 12.5 points; all
+pooled starter/standard faction rates fell within 40-60% (starter: Ind 43.0,
+Mil 53.1, Com 48.4, Gov 50.8, Und 54.7; Standard: Ind 57.0, Mil 46.9, Com 55.5,
+Gov 46.1, Und 44.5); Government mirrors improved to 23.9/29.3 turns with zero
+probe mirror deck-outs. Residual structural issues remain Proposed/Unresolved:
+Standard Government Shield-stall pacing, first-player edge (~57.5% cross),
+starter Commerce/Underworld matchup polarization (21.9/78.1), Standard
+Commerce shell still strongest (~55.5%) with Investment Fund near-unplayed,
+and Underworld fragility/self-damage.
 
 ## 7. Published card list
 
