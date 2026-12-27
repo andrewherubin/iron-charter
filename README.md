@@ -71,9 +71,9 @@ $env:GODOT_BIN = "C:\path\to\Godot_v4.8-stable_win64_console.exe"
 # Seeded CPU-vs-CPU batch summary (heuristic or random bots)
 python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1600
 
-# Full balance report (JSON + Markdown) for 1v1, 2v2, and 3v3 with scenario probes
+# Full balance report (JSON + Markdown) for 1v1, 2v2, 3v3, and 3-6 player FFA
 python tools/balance_report.py --profile quick --seed 1 --out-dir reports/balance
-# Limit formats if needed with --formats 1v1,2v2,3v3
+# Limit formats if needed with --formats 1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6
 
 # Release balance requirements gate (run before every release)
 python tools/balance_gate.py --profile release --out-dir reports/balance-release

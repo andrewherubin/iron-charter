@@ -233,7 +233,16 @@ def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
     high = float(cfg.get("max", 1.0))
     details: dict[str, Any] = {"format": format_id}
     failures: list[str] = []
-    if format_id != "1v1":
+    uniform = str(cfg.get("baseline", "")) == "uniform"
+    if uniform:
+        players = max(1, _int(cfg.get("players", fm.get("player_count", 2)) if isinstance(fm, dict) else cfg.get("players", 2)))
+        expected = 1.0 / players
+        margin = float(cfg.get("margin", 0.15))
+        details["baseline"] = "uniform"
+        details["players"] = players
+        details["expected_win_rate"] = expected
+        details["margin"] = margin
+    if format_id != "1v1" or uniform:
         factions_raw = fm.get("factions", {}) if isinstance(fm, dict) else {}
         if not isinstance(factions_raw, dict) or not factions_raw:
             return _result(req, False, f"no {format_id} faction data", details)
@@ -256,6 +265,12 @@ def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
             }
             if decided < min_games:
                 failures.append(f"{faction}: only {decided} decided games (< {min_games})")
+            elif uniform:
+                if abs(rate - expected) > margin:
+                    failures.append(
+                        f"{faction}: {100 * rate:.1f}% ({wins}/{decided}) outside "
+                        f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+                    )
             elif not (low <= rate <= high):
                 failures.append(
                     f"{faction}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
@@ -389,6 +404,7 @@ def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1.0))
     rate = _rate(wins, decided)
+    uniform = str(cfg.get("baseline", "")) == "uniform"
     details = {
         "format": format_id,
         "scope": scope,
@@ -400,6 +416,22 @@ def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[
     }
     if decided < min_games:
         return _result(req, False, f"{format_id}: {decided} decided games (< {min_games})", details)
+    if uniform:
+        players = max(1, _int(cfg.get("players", fm.get("player_count", 2) if isinstance(fm, dict) else 2)))
+        expected = 1.0 / players
+        margin = float(cfg.get("margin", 0.15))
+        details.update({"baseline": "uniform", "players": players, "expected_win_rate": expected, "margin": margin})
+        passed = abs(rate - expected) <= margin
+        summary = (
+            f"{format_id}: {100 * rate:.1f}% ({wins}/{decided}, first seat) within "
+            f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+        )
+        if not passed:
+            summary = (
+                f"{format_id}: {100 * rate:.1f}% ({wins}/{decided}, first seat) outside "
+                f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+            )
+        return _result(req, passed, summary, details)
     passed = low <= rate <= high
     summary = (
         f"{format_id}: {100 * rate:.1f}% ({wins}/{decided}, first player) "
@@ -457,6 +489,17 @@ def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
     failures: list[str] = []
     if not isinstance(entries, dict) or not entries:
         return _result(req, False, f"no {format_id} {matrix_key}.{entries_key} entries", details)
+    uniform = str(cfg.get("baseline", "")) == "uniform"
+    expected = 0.0
+    margin = 0.0
+    if uniform:
+        players = max(
+            1,
+            _int(cfg.get("players", matrix.get("player_count", 2) if isinstance(matrix, dict) else 2)),
+        )
+        expected = 1.0 / players
+        margin = float(cfg.get("margin", 0.25))
+        details.update({"baseline": "uniform", "players": players, "expected_win_rate": expected, "margin": margin})
     for entry_id, entry in sorted(entries.items()):
         if not isinstance(entry, dict):
             failures.append(f"{entry_id}: invalid entry")
@@ -469,6 +512,12 @@ def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
         details[str(entry_id)] = {"wins": wins, "losses": losses, "draws": draws, "decided": decided, "win_rate": rate}
         if decided < min_games:
             failures.append(f"{entry_id}: only {decided} decided games (< {min_games})")
+        elif uniform:
+            if abs(rate - expected) > margin:
+                failures.append(
+                    f"{entry_id}: {100 * rate:.1f}% ({wins}/{decided}) outside "
+                    f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+                )
         elif not (low <= rate <= high):
             failures.append(f"{entry_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%")
     summary = f"{format_id}: all entries within band" if not failures else "; ".join(failures[:8])
@@ -486,6 +535,15 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
     min_eligible = _int(cfg.get("min_eligible_cards", 0))
     eligible: dict[str, Any] = {}
     failures: list[str] = []
+    uniform = str(cfg.get("baseline", "")) == "uniform"
+    expected = 0.0
+    margin = 0.0
+    details: dict[str, Any] = {"format": format_id}
+    if uniform:
+        players = max(1, _int(cfg.get("players", fm.get("player_count", 2) if isinstance(fm, dict) else 2)))
+        expected = 1.0 / players
+        margin = float(cfg.get("margin", 0.22))
+        details.update({"baseline": "uniform", "players": players, "expected_win_rate": expected, "margin": margin})
     if not isinstance(cards, dict):
         cards = {}
     for card_id, card in sorted(cards.items()):
@@ -498,7 +556,13 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
             continue
         rate = _rate(wins, decided)
         eligible[str(card_id)] = {"wins": wins, "losses": losses, "decided": decided, "win_rate": rate}
-        if not (low <= rate <= high):
+        if uniform:
+            if abs(rate - expected) > margin:
+                failures.append(
+                    f"{card_id}: {100 * rate:.1f}% ({wins}/{decided}) outside "
+                    f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+                )
+        elif not (low <= rate <= high):
             failures.append(f"{card_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%")
     if len(eligible) < min_eligible:
         failures.append(f"only {len(eligible)} eligible cards with >= {min_games} played games (need {min_eligible})")
@@ -507,7 +571,8 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
         if not failures
         else "; ".join(failures[:8])
     )
-    return _result(req, not failures, summary, {"format": format_id, "eligible_cards": eligible, "failures": failures})
+    details.update({"eligible_cards": eligible, "failures": failures})
+    return _result(req, not failures, summary, details)
 
 
 def _minimum_games(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
@@ -662,7 +727,9 @@ def main(argv: list[str] | None = None) -> int:
                 "games_per_leader": _int(profile_cfg.get("games_per_leader", 3)),
                 "games_per_doctrine": _int(profile_cfg.get("games_per_doctrine", 3)),
                 "max_actions": _int(profile_cfg.get("max_actions", 2000)),
-                "formats": ",".join(str(fmt) for fmt in profile_cfg.get("formats", ["1v1", "2v2", "3v3"])),
+                "formats": ",".join(
+                    str(fmt) for fmt in profile_cfg.get("formats", ["1v1", "2v2", "3v3", "ffa3", "ffa4", "ffa5", "ffa6"])
+                ),
             }
             seed = args.seed if args.seed is not None else _int(profile_cfg.get("seed", 20261226))
             bot = args.bot if args.bot is not None else str(profile_cfg.get("bot", "heuristic"))
@@ -673,7 +740,7 @@ def main(argv: list[str] | None = None) -> int:
                 "games_per_leader": _int(profile["games_per_leader"]),
                 "games_per_doctrine": _int(profile["games_per_doctrine"]),
                 "max_actions": _int(profile["max_actions"]),
-                "formats": str(profile.get("formats", "1v1,2v2,3v3")),
+                "formats": str(profile.get("formats", "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6")),
             }
             seed = args.seed if args.seed is not None else 1
             bot = args.bot if args.bot is not None else "heuristic"

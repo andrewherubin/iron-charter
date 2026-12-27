@@ -31,21 +31,21 @@ PROFILES = {
         "games_per_leader": 1,
         "games_per_doctrine": 1,
         "max_actions": 2000,
-        "formats": "1v1,2v2,3v3",
+        "formats": "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6",
     },
     "standard": {
         "games_per_pairing": 4,
         "games_per_leader": 2,
         "games_per_doctrine": 2,
         "max_actions": 2000,
-        "formats": "1v1,2v2,3v3",
+        "formats": "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6",
     },
     "full": {
         "games_per_pairing": 12,
         "games_per_leader": 4,
         "games_per_doctrine": 4,
         "max_actions": 2000,
-        "formats": "1v1,2v2,3v3",
+        "formats": "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6",
     },
 }
 
@@ -173,7 +173,7 @@ def run_godot_report(
         "--bot",
         bot,
         "--formats",
-        str(params.get("formats", "1v1,2v2,3v3")),
+        str(params.get("formats", "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6")),
     ]
     if skip_scenario:
         cmd.append("--no-scenario")
@@ -207,7 +207,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--formats",
         default=None,
-        help="Comma-separated formats to simulate (default: 1v1,2v2,3v3)",
+        help="Comma-separated formats to simulate (default: 1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6)",
     )
     parser.add_argument("--skip-scenario", action="store_true")
     parser.add_argument("--out-dir", default=str(REPO_ROOT / "reports" / "balance"))

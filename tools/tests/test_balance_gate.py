@@ -151,8 +151,101 @@ def _passing_report() -> dict:
         },
         "2v2": _passing_team_matrix("2v2"),
         "3v3": _passing_team_matrix("3v3"),
+        "ffa3": _passing_ffa_matrix("ffa3", 3),
+        "ffa4": _passing_ffa_matrix("ffa4", 4),
+        "ffa5": _passing_ffa_matrix("ffa5", 5),
+        "ffa6": _passing_ffa_matrix("ffa6", 6),
     }
     return report
+
+
+def _passing_ffa_matrix(format_id: str, players: int) -> dict:
+    games = 60
+    faction_games = games * players // 5
+    leader_games = games * players // 10
+    doctrine_games = games * players // 15
+    cards = {}
+    card_wins = games // players
+    for i in range(75):
+        card_id = f"card_{i:02d}"
+        cards[card_id] = {
+            "id": card_id,
+            "faction": FACTIONS[i % 5],
+            "type": "unit",
+            "games_played": games,
+            "wins_when_played": card_wins,
+            "losses_when_played": games - card_wins,
+            "draws_when_played": 0,
+        }
+    leaders = {
+        f"leader_{i}": {
+            "id": f"leader_{i}",
+            "name": f"Leader {i}",
+            "faction": FACTIONS[i % 5],
+            "games": leader_games,
+            "wins": 6,
+            "losses": leader_games - 6,
+            "draws": 0,
+        }
+        for i in range(10)
+    }
+    doctrines = {
+        f"doctrine_{i}": {
+            "id": f"doctrine_{i}",
+            "name": f"Doctrine {i}",
+            "faction": FACTIONS[i % 5],
+            "games": doctrine_games,
+            "wins": 4,
+            "losses": doctrine_games - 4,
+            "draws": 0,
+        }
+        for i in range(15)
+    }
+    first_wins = games // players
+    return {
+        "format": format_id,
+        "ok": True,
+        "errors": [],
+        "faction_matrix": {
+            "ok": True,
+            "format": format_id,
+            "player_count": players,
+            "errors": [],
+            "games_requested": games,
+            "games_completed": games,
+            "games_finished": games,
+            "unfinished": 0,
+            "draws": 0,
+            "total_turns": games * 8 * players,
+            "factions": {
+                f: {
+                    "id": f,
+                    "games": faction_games,
+                    "wins": 12,
+                    "losses": faction_games - 12,
+                    "draws": 0,
+                }
+                for f in FACTIONS
+            },
+            "teams": {},
+            "matchups": {},
+            "leaders": leaders,
+            "doctrines": doctrines,
+            "first_player": {
+                "games": games,
+                "first_player_wins": first_wins,
+                "second_player_wins": games - first_wins,
+                "draws": 0,
+            },
+            "mirror_first_player": {"games": 0, "first_player_wins": 0, "second_player_wins": 0, "draws": 0},
+            "cards": cards,
+            "coverage": {
+                "cards_total": 75,
+                "content_leaders": 10,
+                "content_doctrines": 15,
+            },
+        },
+    }
 
 
 def _passing_team_matrix(format_id: str) -> dict:
@@ -289,7 +382,10 @@ class BalanceRequirementsConfigTests(unittest.TestCase):
     def test_repository_config_loads_expected_requirements(self) -> None:
         config = balance_gate.load_config()
         self.assertEqual(config["schema_version"], 1)
-        self.assertEqual(config["profile"]["formats"], ["1v1", "2v2", "3v3"])
+        self.assertEqual(
+            config["profile"]["formats"],
+            ["1v1", "2v2", "3v3", "ffa3", "ffa4", "ffa5", "ffa6"],
+        )
         ids = {req["id"] for req in config["requirements"]}
         for expected in (
             "simulation_integrity",
@@ -321,6 +417,17 @@ class BalanceRequirementsConfigTests(unittest.TestCase):
             "card_win_rate_3v3",
         ):
             self.assertIn(expected, ids)
+        for fmt in ("ffa3", "ffa4", "ffa5", "ffa6"):
+            for prefix in (
+                "minimum_sample",
+                "faction_win_rate",
+                "first_player_win_rate",
+                "game_length",
+                "leader_win_rate",
+                "doctrine_win_rate",
+                "card_win_rate",
+            ):
+                self.assertIn(f"{prefix}_{fmt}", ids)
         for req in config["requirements"]:
             self.assertIn("kind", req)
             self.assertIn("description", req)
@@ -456,6 +563,26 @@ class BalanceGateEvaluatorTests(unittest.TestCase):
         self.assertTrue(self._by_id(gate, "first_player_win_rate_3v3")["passed"])
         self.assertTrue(self._by_id(gate, "game_length_3v3")["passed"])
 
+    def test_ffa_format_fair_share_and_length_failures(self) -> None:
+        report = copy.deepcopy(self.report)
+        matrix = report["formats"]["ffa4"]["faction_matrix"]
+        matrix["factions"]["industry"].update({"wins": 48, "losses": 0})
+        matrix["first_player"].update({"first_player_wins": 55, "second_player_wins": 5})
+        matrix["leaders"]["leader_0"].update({"wins": 24, "losses": 0})
+        matrix["doctrines"]["doctrine_0"].update({"wins": 16, "losses": 0})
+        matrix["cards"]["card_00"].update({"wins_when_played": 60, "losses_when_played": 0})
+        matrix["total_turns"] = 60 * 20 * 4
+        gate = self._evaluate(report)
+        self.assertFalse(self._by_id(gate, "faction_win_rate_ffa4")["passed"])
+        self.assertFalse(self._by_id(gate, "first_player_win_rate_ffa4")["passed"])
+        self.assertFalse(self._by_id(gate, "leader_win_rate_ffa4")["passed"])
+        self.assertFalse(self._by_id(gate, "doctrine_win_rate_ffa4")["passed"])
+        self.assertFalse(self._by_id(gate, "card_win_rate_ffa4")["passed"])
+        self.assertFalse(self._by_id(gate, "game_length_ffa4")["passed"])
+        self.assertTrue(self._by_id(gate, "faction_win_rate_ffa5")["passed"])
+        self.assertTrue(self._by_id(gate, "first_player_win_rate_ffa3")["passed"])
+        self.assertTrue(self._by_id(gate, "game_length_ffa6")["passed"])
+
     def test_missing_team_format_fails_integrity_and_sample(self) -> None:
         report = copy.deepcopy(self.report)
         report["formats"].pop("3v3")
@@ -473,13 +600,15 @@ class BalanceGateEvaluatorTests(unittest.TestCase):
 
         report_md = balance_report.build_markdown(
             self.report,
-            {"profile": "release", "seed": 1, "bot": "heuristic", "formats": "1v1,2v2,3v3"},
+            {"profile": "release", "seed": 1, "bot": "heuristic", "formats": "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6"},
         )
         self.assertIn("## Format: 1v1", report_md)
         self.assertIn("## Format: 2v2", report_md)
         self.assertIn("## Format: 3v3", report_md)
+        self.assertIn("## Format: ffa3 (3 players)", report_md)
         self.assertIn("Team composition performance (2v2)", report_md)
         self.assertIn("Ordered team matchup details (3v3)", report_md)
+        self.assertIn("FFA pod schedule details (ffa4)", report_md)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             report_path = tmp_path / "balance-report.json"

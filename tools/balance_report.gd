@@ -22,7 +22,7 @@ func _initialize() -> void:
 		"games_per_doctrine": int(args.get("games-per-doctrine", "1")),
 		"max_actions": int(args.get("max-actions", "2000")),
 		"bot": str(args.get("bot", "heuristic")),
-		"formats": str(args.get("formats", "1v1,2v2,3v3")),
+		"formats": str(args.get("formats", "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6")),
 	}
 	var result: Dictionary = BalanceSuiteScript.run_all(options)
 	if not bool(args.get("skip-scenario", false)):
