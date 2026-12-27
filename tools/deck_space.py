@@ -172,6 +172,17 @@ def run_engine(command: str, engine_args: list[str], out_path: Path | None) -> t
     godot = find_godot()
     if godot is None:
         return None, "ERROR: Godot 4.8 not found. Set GODOT_BIN or add godot to PATH."
+    if not (REPO_ROOT / ".godot").is_dir():
+        # Fresh checkout: build the class cache so preloaded scripts resolve.
+        subprocess.run(
+            [godot, "--headless", "--path", str(REPO_ROOT), "--import"],
+            cwd=REPO_ROOT,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            check=False,
+        )
     cleanup = False
     if out_path is None:
         fd, tmp_name = tempfile.mkstemp(prefix="ic_deckspace_", suffix=".json")

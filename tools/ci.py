@@ -146,15 +146,15 @@ def main() -> int:
             [sys.executable, "tools/build_site_cards.py", "--check"],
         ),
         (
+            "Import Godot project headlessly",
+            [godot, "--headless", "--path", ".", "--import"],
+        ),
+        (
             "Run Python validator tests",
             [sys.executable, "-m", "unittest", "discover", "-s", "tools/tests", "-v"],
         ),
         ("Check GDScript formatting", [gdformat, "--check", *gd_paths]),
         ("Lint GDScript", [gdlint, *gd_paths]),
-        (
-            "Import Godot project headlessly",
-            [godot, "--headless", "--path", ".", "--import"],
-        ),
         (
             "Run headless GDScript tests",
             [godot, "--headless", "--path", ".", "--script", "res://tests/run_tests.gd"],
