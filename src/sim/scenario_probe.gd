@@ -556,6 +556,31 @@ static func _setup_targets(engine) -> void:
 		for _i in range(4):
 			var iid: int = engine._create_card_instance(seat, ContentRuntimeScript.card_def_to_runtime(pad), "deck")
 			engine.state.get_player(seat)["zones"]["deck"].append(iid)
+	# Seed public processed cards for both seats so reclaim/move effects have targets.
+	_spawn_processed(engine, PLAYER_SEAT, "scenario_own_processed")
+	_spawn_processed(engine, OPPONENT_SEAT, "scenario_opp_processed")
+
+
+static func _spawn_processed(engine, seat: int, card_id: String) -> int:
+	var player: Dictionary = engine.state.get_player(seat)
+	var faction := str(player.get("primary_faction", "industry"))
+	var def := _filler_definition(faction)
+	def["id"] = card_id
+	var iid: int = engine._create_card_instance(seat, ContentRuntimeScript.card_def_to_runtime(def), "processing_zone")
+	player["zones"]["processing_zone"].append(iid)
+	var card: Dictionary = engine.state.card_instances[str(iid)]
+	card["zone"] = "processing_zone"
+	card["face_up"] = true
+	card["ready"] = false
+	card["committed"] = false
+	card["summoning_sick"] = false
+	card["damage"] = 0
+	card["processed_faction"] = faction
+	var resources: Dictionary = player.get("resources", {})
+	if resources.has(faction):
+		resources[faction]["capacity"] = int(resources[faction].get("capacity", 0)) + 1
+		resources[faction]["available"] = int(resources[faction].get("available", 0)) + 1
+	return iid
 
 
 static func own_faction_of_player(engine) -> String:
@@ -659,9 +684,11 @@ static func _preferred_side(def: Dictionary) -> String:
 		var scope := str((target as Dictionary).get("scope", ""))
 		if scope in ["opposing_unit", "opposing_infrastructure", "any_opponent", "any_permanent"]:
 			return "opposing"
-		if scope in ["friendly_unit", "friendly_infrastructure", "friendly_leader"]:
+		if scope in ["friendly_unit", "friendly_infrastructure", "friendly_leader", "own_processed"]:
 			return "friendly"
-		if scope in ["any_unit", "any_infrastructure"]:
+		if scope in ["opposing_processed"]:
+			return "opposing"
+		if scope in ["any_unit", "any_infrastructure", "any_processed"]:
 			return "opposing"
 	return ""
 

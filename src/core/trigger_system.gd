@@ -351,7 +351,7 @@ static func _fail_no_target(engine, entry: Dictionary, source_card: Dictionary, 
 	var trigger := str(entry.get("trigger", ""))
 	if source_kind == "operation":
 		var player: Dictionary = engine.state.get_player(seat)
-		engine._remove_from_zone(player, "operation_zone", iid)
+		engine._remove_from_zone(player, "operation_zone", iid, events)
 		engine._add_to_zone(player, "graveyard", iid)
 		source_card["face_up"] = true
 		source_card["ready"] = false
@@ -488,7 +488,7 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 	if source_kind == "operation":
 		if str(source_card.get("zone", "")) == "operation_zone":
 			var player: Dictionary = engine.state.get_player(seat)
-			engine._remove_from_zone(player, "operation_zone", iid)
+			engine._remove_from_zone(player, "operation_zone", iid, events)
 			engine._add_to_zone(player, "graveyard", iid)
 			source_card["face_up"] = true
 			source_card["ready"] = false

@@ -17,6 +17,7 @@ const TARGET_OPS := [
 	"discard_random",
 	"add_debt",
 	"pin_unit",
+	"move_from_processing",
 ]
 const DEV_ACTION_TYPES := [
 	"process_card",
@@ -343,13 +344,19 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 		"create_token":
 			score = _score_create_token(effect)
 		"gain_shield":
-			score = _score_gain_shield(view, seat, effect)
+			score = MechanicsScoring.gain_shield(view, seat, effect)
 		"add_debt":
-			score = _score_add_debt(view, seat, effect, target)
+			score = MechanicsScoring.add_debt(view, seat, effect, target)
 		"pin_unit":
-			score = _pin_card_score(view, seat, _find_card_anywhere(view, int(target.get("instance_id", -1))))
+			score = MechanicsScoring.pin_card_score(
+				view, seat, _find_card_anywhere(view, int(target.get("instance_id", -1)))
+			)
 		"recover_unit":
-			score = _score_recover_unit(view, seat, effect)
+			score = MechanicsScoring.recover_unit(view, seat, effect)
+		"reclaim_processed":
+			score = MechanicsScoring.reclaim_processed(view, seat, effect)
+		"move_from_processing":
+			score = MechanicsScoring.move_from_processing(view, seat, effect, target)
 	return score
 
 
@@ -429,63 +436,6 @@ static func _score_create_token(effect: Dictionary) -> int:
 	return maxi(0, int(effect.get("count", 1))) * TOKEN_WEIGHT
 
 
-static func _score_gain_shield(view: Dictionary, seat: int, effect: Dictionary) -> int:
-	var amount := maxi(0, int(effect.get("amount", 0)))
-	var player := _player_for_seat(view, seat)
-	var life := maxi(0, int(player.get("life", 0)))
-	var per_point := SHIELD_LOW_LIFE_WEIGHT if life <= 10 else (SHIELD_WEIGHT + 1 if life <= 20 else SHIELD_WEIGHT)
-	if maxi(0, int(player.get("shield", 0))) >= maxi(1, life):
-		per_point = maxi(2, per_point - 3)
-	return amount * per_point
-
-
-static func _score_add_debt(view: Dictionary, seat: int, effect: Dictionary, target: Dictionary) -> int:
-	var amount := maxi(0, int(effect.get("amount", 0)))
-	var target_seat := int(target.get("seat", -1))
-	if amount <= 0 or target_seat < 0:
-		return 0
-	if _is_opponent(view, seat, target_seat):
-		return _debt_value(view, target_seat, amount)
-	return -amount * DEBT_WEIGHT
-
-
-static func _debt_value(view: Dictionary, target_seat: int, amount: int) -> int:
-	var player := _player_for_seat(view, target_seat)
-	if amount <= 0 or player.is_empty():
-		return 0
-	var primary := str(player.get("primary_faction", ""))
-	var resources := _as_dict(player.get("resources", {}))
-	if primary == "" or not resources.has(primary):
-		return amount * DEBT_WEIGHT
-	var capacity := maxi(0, int(_as_dict(resources[primary]).get("capacity", 0)))
-	var payable := mini(amount, maxi(0, capacity - maxi(0, int(player.get("debt", 0)))))
-	# Debt beyond next-turn primary capacity still has minor future value.
-	return payable * DEBT_WEIGHT + (amount - payable)
-
-
-static func _pin_card_score(view: Dictionary, seat: int, card: Dictionary) -> int:
-	var kind := str(card.get("kind", ""))
-	if card.is_empty() or bool(card.get("pinned", false)) or (kind != "unit" and kind != "leader"):
-		return 0
-	var value := PIN_BASE_WEIGHT + _card_value(card) + (4 if kind == "leader" else 0)
-	if bool(card.get("ready", false)) and not bool(card.get("committed", false)):
-		value += PIN_READY_BONUS
-	return value if _is_opponent(view, seat, int(card.get("controller_seat", -1))) else -value
-
-
-static func _score_recover_unit(view: Dictionary, seat: int, effect: Dictionary) -> int:
-	var count := maxi(0, int(effect.get("count", 1)))
-	if count <= 0:
-		return 0
-	var recoverable := 0
-	for raw in _zone_cards(view, _player_for_seat(view, seat), "graveyard"):
-		if raw is Dictionary and str((raw as Dictionary).get("kind", "")) == "unit":
-			recoverable += 1
-		if recoverable >= count:
-			break
-	return recoverable * RECOVER_WEIGHT
-
-
 static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) -> int:
 	var op := str(effect.get("op", ""))
 	var target_spec := _as_dict(effect.get("target", {}))
@@ -498,6 +448,8 @@ static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) 
 		score = _score_each_debt(view, seat, str(target_spec.get("scope", "any_opponent")), amount)
 	elif op == "pin_unit":
 		score = _score_each_pin(view, seat, str(target_spec.get("scope", "opposing_unit")))
+	elif op == "move_from_processing":
+		score = MechanicsScoring.each_move_from_processing(view, seat, effect)
 	elif amount > 0 and op == "deal_damage_to_player":
 		score = _score_each_player_damage(view, seat, scope, amount)
 	elif amount > 0 and op == "deal_damage":
@@ -517,14 +469,14 @@ static func _score_each_debt(view: Dictionary, seat: int, scope: String, amount:
 		if other == seat and scope == "any_player":
 			score -= amount * DEBT_WEIGHT
 		elif _is_opponent(view, seat, other) and hits_opponents:
-			score += _debt_value(view, other, amount)
+			score += MechanicsScoring.debt_value(view, other, amount)
 	return score
 
 
 static func _score_each_pin(view: Dictionary, seat: int, scope: String) -> int:
 	var score := 0
 	for card in _matching_battlefield(view, seat, scope):
-		score += _pin_card_score(view, seat, card)
+		score += MechanicsScoring.pin_card_score(view, seat, card)
 	return score
 
 
@@ -685,7 +637,18 @@ static func _score_deploy_infrastructure(view: Dictionary, seat: int, action: Di
 				score += amount * 25 + 8 if amount > 0 else 0
 			elif op in ["deal_damage", "deal_damage_to_player", "destroy_permanent", "draw_cards"]:
 				score += 8
-			elif op in ["create_token", "gain_shield", "add_debt", "pin_unit", "recover_unit"]:
+			elif (
+				op
+				in [
+					"create_token",
+					"gain_shield",
+					"add_debt",
+					"pin_unit",
+					"recover_unit",
+					"reclaim_processed",
+					"move_from_processing",
+				]
+			):
 				var is_targeted := op in TARGET_OPS and not bool(effect.get("each", false))
 				var effect_score := (
 					_score_targeted_effect_potential(effect) if is_targeted else _score_effect(view, seat, effect, {})
@@ -731,17 +694,26 @@ static func _score_operation_potential(view: Dictionary, seat: int, card: Dictio
 static func _score_targeted_effect_potential(effect: Dictionary) -> int:
 	var op := str(effect.get("op", ""))
 	var scope := str(_as_dict(effect.get("target", {})).get("scope", ""))
+	var score := 0
 	if op in ["deal_damage_to_player", "discard_random", "deal_damage", "destroy_permanent"]:
-		return 22
-	if op == "return_to_hand":
-		return -8 if scope == "friendly_unit" else 22
-	if op == "modify_stats":
-		return 12 if scope in ["friendly_unit", "self"] else 22
-	if op == "add_debt":
-		return -8 if scope in ["self", "teammate"] else 14
-	if op == "pin_unit":
-		return -8 if scope in ["friendly_unit", "friendly_leader", "self"] else 22
-	return 0
+		score = 22
+	elif op == "return_to_hand":
+		score = -8 if scope == "friendly_unit" else 22
+	elif op == "modify_stats":
+		score = 12 if scope in ["friendly_unit", "self"] else 22
+	elif op == "add_debt":
+		score = -8 if scope in ["self", "teammate"] else 14
+	elif op == "pin_unit":
+		score = -8 if scope in ["friendly_unit", "friendly_leader", "self"] else 22
+	elif op == "move_from_processing":
+		var destination := str(effect.get("destination", "hand"))
+		if scope in ["own_processed", "self"]:
+			score = 26 if destination == "battlefield" else (18 if destination == "hand" else -4)
+		elif scope == "opposing_processed":
+			score = -12 if destination == "battlefield" else 20
+		else:
+			score = 16 if destination != "battlefield" else -4
+	return score
 
 
 static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictionary) -> int:

@@ -30,7 +30,7 @@ static func destroy_nonleader(
 		return true
 	var kind := str(card.get("kind", ""))
 	var is_token := bool(card.get("is_token", false))
-	engine._remove_from_zone(player, "battlefield", instance_id)
+	engine._remove_from_zone(player, "battlefield", instance_id, events)
 	if not is_token:
 		engine._add_to_zone(player, "graveyard", instance_id)
 	card["damage"] = 0

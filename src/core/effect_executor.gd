@@ -3,7 +3,9 @@ extends RefCounted
 ## Closed-vocabulary effect executor for M2/M3.
 ## Supports deterministic, target-scoped, and `each` (global) effects.
 
-const TARGET_CARD_OPS := ["deal_damage", "destroy_permanent", "return_to_hand", "modify_stats", "pin_unit"]
+const TARGET_CARD_OPS := [
+	"deal_damage", "destroy_permanent", "return_to_hand", "modify_stats", "pin_unit", "move_from_processing"
+]
 const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
 
@@ -51,6 +53,12 @@ static func _validate_single_effect(
 	engine: GameEngine, actor: int, effect: Dictionary, target: Dictionary, context: Dictionary
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
+	if op in ProcessedEffects.MOVE_OPS:
+		var destination := str(effect.get("destination", "hand"))
+		if not ProcessedEffects.PROCESSING_DESTINATIONS.has(destination):
+			return {"ok": false, "error": "INVALID_EFFECT"}
+		if op == "reclaim_processed" and int(effect.get("count", 1)) < 0:
+			return {"ok": false, "error": "INVALID_EFFECT"}
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", _default_scope(engine, op)))
 	var restrictions: Array = target_spec.get("restrictions", [])
@@ -87,6 +95,7 @@ static func _validate_single_effect(
 			"create_token",
 			"gain_shield",
 			"recover_unit",
+			"reclaim_processed",
 		]
 	):
 		result = {"ok": true}
@@ -100,6 +109,8 @@ static func _default_scope(_engine: GameEngine, op: String) -> String:
 		return "self"
 	if op == "pin_unit":
 		return "opposing_unit"
+	if op == "move_from_processing":
+		return "own_processed"
 	return "any_unit"
 
 
@@ -175,6 +186,10 @@ static func apply_effect(
 			result = _pin_unit(engine, actor, effect, events, target, source, context)
 		"recover_unit":
 			result = _recover_unit(engine, actor, effect, events)
+		"reclaim_processed":
+			result = ProcessedEffects.reclaim_processed(engine, actor, effect, events)
+		"move_from_processing":
+			result = _move_from_processing(engine, actor, effect, events, target, source, context)
 	return result
 
 
@@ -470,7 +485,7 @@ static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, ev
 		if chosen < 0:
 			break
 		var card_chosen: Dictionary = engine.state.card_instances[str(chosen)]
-		engine._remove_from_zone(player, "graveyard", chosen)
+		engine._remove_from_zone(player, "graveyard", chosen, events)
 		engine._add_to_zone(player, "hand", chosen)
 		card_chosen["face_up"] = false
 		card_chosen["ready"] = false
@@ -491,6 +506,30 @@ static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, ev
 		if graveyard.size() <= 0:
 			break
 	return {"ok": true}
+
+
+static func _move_from_processing(
+	engine: GameEngine,
+	actor: int,
+	effect: Dictionary,
+	events: Array,
+	target: Dictionary,
+	source: Dictionary,
+	context: Dictionary
+) -> Dictionary:
+	var destination := str(effect.get("destination", "hand"))
+	if not ProcessedEffects.PROCESSING_DESTINATIONS.has(destination):
+		return {"ok": false, "error": "INVALID_EFFECT"}
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(target_spec.get("scope", "own_processed"))
+	var restrictions: Array = target_spec.get("restrictions", [])
+	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	return ProcessedEffects.move_processed_card(
+		engine, int(card.get("controller_seat", -1)), iid, destination, actor, events
+	)
 
 
 static func _deal_damage_to_player(
@@ -541,7 +580,7 @@ static func _discard_random(
 		return {"ok": true}
 	var idx := engine._rng_next_int(0, hand.size() - 1)
 	var chosen := int(hand[idx])
-	engine._remove_from_zone(player, "hand", chosen)
+	engine._remove_from_zone(player, "hand", chosen, events)
 	engine._add_to_zone(player, "graveyard", chosen)
 	var card: Dictionary = engine.state.card_instances.get(str(chosen), {})
 	if not card.is_empty():
@@ -612,7 +651,7 @@ static func _destroy_permanent(
 		var owner := engine.state.get_player(int(card.get("controller_seat", -1)))
 		if owner.is_empty():
 			return {"ok": false, "error": "INVALID_TARGET"}
-		engine._remove_from_zone(owner, "operation_zone", iid)
+		engine._remove_from_zone(owner, "operation_zone", iid, events)
 		engine._add_to_zone(owner, "graveyard", iid)
 		card["face_up"] = true
 		card["ready"] = false
@@ -656,7 +695,7 @@ static func _return_to_hand(
 		engine._run_checkpoint(events)
 		return {"ok": true}
 	if bool(card.get("is_token", false)):
-		engine._remove_from_zone(owner_player, "battlefield", iid)
+		engine._remove_from_zone(owner_player, "battlefield", iid, events)
 		(
 			engine
 			. _append_event(
@@ -671,7 +710,7 @@ static func _return_to_hand(
 		engine._run_checkpoint(events)
 		return {"ok": true}
 	if str(card.get("zone", "")) == "operation_zone":
-		engine._remove_from_zone(owner_player, "operation_zone", iid)
+		engine._remove_from_zone(owner_player, "operation_zone", iid, events)
 		engine._add_to_zone(owner_player, "hand", iid)
 		card["face_up"] = false
 		card["ready"] = false
@@ -679,7 +718,7 @@ static func _return_to_hand(
 		engine._append_event(events, "operation_returned_to_hand", actor, {"instance_id": iid})
 		engine._run_checkpoint(events)
 		return {"ok": true}
-	engine._remove_from_zone(owner_player, "battlefield", iid)
+	engine._remove_from_zone(owner_player, "battlefield", iid, events)
 	engine._add_to_zone(owner_player, "hand", iid)
 	card["face_up"] = false
 	card["damage"] = 0
@@ -836,6 +875,12 @@ static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, s
 			matched = zone == "battlefield" and is_infrastructure
 		"any_permanent":
 			matched = zone == "battlefield" and (is_unit_like or is_infrastructure)
+		"own_processed":
+			matched = zone == "processing_zone" and controller == actor
+		"opposing_processed":
+			matched = zone == "processing_zone" and is_opponent
+		"any_processed":
+			matched = zone == "processing_zone"
 		_:
 			matched = false
 	return matched
