@@ -633,5 +633,141 @@ class BalanceGateEvaluatorTests(unittest.TestCase):
             self.assertIn("game_length", payload["failed_required"])
 
 
+class BalanceReportFoundationTests(unittest.TestCase):
+    def test_renderer_uses_decided_games_for_matchup_flags(self) -> None:
+        import balance_report
+        import balance_report_render
+
+        report = _passing_report()
+        fm = report["faction_matrix"]
+        # 8/10 decided is 80% (outside 35-65) even though 8/20 games incl. draws is 40%.
+        for a, b, key_a, key_b in (
+            ("industry", "military", "industry_vs_military", "military_vs_industry"),
+        ):
+            m1 = fm["matchups"][key_a]
+            m2 = fm["matchups"][key_b]
+            m1.update({"games": 10, "seat0_wins": 4, "seat1_wins": 1, "draws": 5})
+            m2.update({"games": 10, "seat0_wins": 1, "seat1_wins": 4, "draws": 5})
+            flags = balance_report_render._format_flags("1v1", report["formats"]["1v1"])
+            self.assertTrue(any(f"**{a} vs {b}**" in f and "(8/10)" in f for f in flags), flags)
+        md = balance_report.build_markdown(
+            report, {"profile": "quick", "seed": 1, "bot": "heuristic", "formats": "1v1"}
+        )
+        self.assertIn("## Format: 1v1", md)
+
+    def test_report_provenance_metadata_and_markdown(self) -> None:
+        import balance_report
+
+        report = _passing_report()
+        balance_report.augment_report_metadata(
+            report,
+            profile="quick",
+            seed=7,
+            bot="heuristic",
+            params={"games_per_pairing": 1, "formats": "1v1"},
+            bank_id="smoke",
+        )
+        self.assertEqual(report["schema_version"], 2)
+        self.assertEqual(report["seed_bank"]["id"], "smoke")
+        self.assertEqual(report["seed_bank"]["master_seed"], 7)
+        self.assertTrue(report["content_hash"].startswith("sha256:"))
+        self.assertTrue(report["engine_hash"].startswith("sha256:"))
+        self.assertTrue(report["bot_policy"]["hash"].startswith("sha256:"))
+        md = balance_report.build_markdown(
+            report, {"profile": "quick", "seed": 7, "bot": "heuristic", "formats": "1v1"}
+        )
+        self.assertIn("## Provenance and report schema", md)
+        self.assertIn("Report schema version: **2**", md)
+        self.assertIn("Seed bank: `smoke`", md)
+        # Provenance hashes are deterministic across calls.
+        report2 = _passing_report()
+        balance_report.augment_report_metadata(
+            report2,
+            profile="quick",
+            seed=7,
+            bot="heuristic",
+            params={"games_per_pairing": 1, "formats": "1v1"},
+            bank_id="smoke",
+        )
+        self.assertEqual(report["content_hash"], report2["content_hash"])
+        self.assertEqual(report["bot_policy"]["hash"], report2["bot_policy"]["hash"])
+
+    def test_renderer_end_reasons_and_turn_distribution(self) -> None:
+        import balance_report
+
+        report = _passing_report()
+        fm = report["faction_matrix"]
+        fm["end_reasons"] = {"life_zero": 155, "empty_deck_draw": 15}
+        fm["deck_out_games"] = 15
+        fm["turn_stats"] = {
+            "count": 170,
+            "mean": 11.0,
+            "median": 11,
+            "p90": 15,
+            "max": 19,
+            "stdev": 2.4,
+            "histogram": {"11": 170},
+        }
+        md = balance_report.build_markdown(
+            report, {"profile": "quick", "seed": 1, "bot": "heuristic", "formats": "1v1"}
+        )
+        self.assertIn("End reasons (170 games): empty_deck_draw=15, life_zero=155", md)
+        self.assertIn("deck-out games: 15 (8.8%)", md)
+        self.assertIn("Game length distribution: mean 11.0, median 11.0, p90 15.0, max 19", md)
+
+    def test_gate_includes_ci_and_supports_distribution_kinds(self) -> None:
+        report = _passing_report()
+        report["faction_matrix"]["deck_out_games"] = 120
+        report["faction_matrix"]["turn_stats"] = {
+            "count": 170,
+            "mean": 11.0,
+            "median": 11,
+            "p90": 26,
+            "max": 30,
+            "stdev": 3.0,
+            "histogram": {"11": 170},
+        }
+        config = {
+            "requirements": [
+                {
+                    "id": "faction_ci",
+                    "kind": "faction_win_rate",
+                    "format": "1v1",
+                    "min": 0.4,
+                    "max": 0.6,
+                    "min_games": 20,
+                },
+                {
+                    "id": "deck_out",
+                    "kind": "deck_out_rate",
+                    "format": "1v1",
+                    "max_rate": 0.05,
+                    "min_games": 40,
+                },
+                {
+                    "id": "p90",
+                    "kind": "game_length_distribution",
+                    "format": "1v1",
+                    "unit": "turns",
+                    "max_p90": 22,
+                    "min_games": 40,
+                },
+            ]
+        }
+        gate = balance_gate.evaluate_requirements(report, config)
+        results = {item["id"]: item for item in gate["requirements"]}
+        self.assertTrue(results["faction_ci"]["passed"], results["faction_ci"])
+        for faction in FACTIONS:
+            self.assertIn("ci95", results["faction_ci"]["details"][faction])
+        self.assertFalse(results["deck_out"]["passed"])
+        self.assertIn("deck-out rate 70.6%", results["deck_out"]["summary"])
+        self.assertFalse(results["p90"]["passed"])
+        self.assertIn("p90 26.0 turns", results["p90"]["summary"])
+        # Passing distribution config.
+        passing_config = {"requirements": [dict(config["requirements"][2], max_p90=30)]}
+        passing = balance_gate.evaluate_requirements(report, passing_config)
+        self.assertTrue(passing["ok"])
+
+
 if __name__ == "__main__":
     unittest.main()

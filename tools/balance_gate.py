@@ -23,6 +23,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import balance_report  # noqa: E402
+import balance_stats  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_CONFIG = REPO_ROOT / "data" / "sim" / "release-requirements.json"
@@ -37,6 +38,11 @@ def _int(value: Any) -> int:
 
 def _rate(wins: int, decided: int) -> float:
     return (float(wins) / float(decided)) if decided > 0 else 0.0
+
+
+def _ci(wins: int, decided: int) -> list[float]:
+    lo, hi = balance_stats.wilson_interval(wins, decided)
+    return [round(lo, 6), round(hi, 6)]
 
 
 def _matrix_keys(format_id: str) -> tuple[str, ...]:
@@ -262,6 +268,7 @@ def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
                 "draws": draws,
                 "decided": decided,
                 "win_rate": rate,
+                "ci95": _ci(wins, decided),
             }
             if decided < min_games:
                 failures.append(f"{faction}: only {decided} decided games (< {min_games})")
@@ -299,7 +306,14 @@ def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
                 draws += _int(m.get("draws", 0))
         decided = wins + losses
         rate = _rate(wins, decided)
-        details[faction] = {"wins": wins, "losses": losses, "draws": draws, "decided": decided, "win_rate": rate}
+        details[faction] = {
+            "wins": wins,
+            "losses": losses,
+            "draws": draws,
+            "decided": decided,
+            "win_rate": rate,
+            "ci95": _ci(wins, decided),
+        }
         if decided < min_games:
             failures.append(f"{faction}: only {decided} decided games (< {min_games})")
         elif not (low <= rate <= high):
@@ -335,6 +349,7 @@ def _team_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
             "draws": draws,
             "decided": decided,
             "win_rate": rate,
+            "ci95": _ci(wins, decided),
         }
         if decided < min_games:
             failures.append(f"{team_id}: only {decided} decided games (< {min_games})")
@@ -374,6 +389,7 @@ def _matchup_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
                 "draws": draws,
                 "decided": decided,
                 "a_win_rate": rate,
+                "ci95": _ci(a_wins, decided),
             }
             if decided < min_games:
                 failures.append(f"{a} vs {b}: only {decided} decided games (< {min_games})")
@@ -413,6 +429,7 @@ def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[
         "draws": draws,
         "decided": decided,
         "win_rate": rate,
+        "ci95": _ci(wins, decided),
     }
     if decided < min_games:
         return _result(req, False, f"{format_id}: {decided} decided games (< {min_games})", details)
@@ -464,6 +481,14 @@ def _avg_turns(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
         "total_turns": total_turns,
         "average_turns": average,
     }
+    turn_stats = fm.get("turn_stats")
+    if isinstance(turn_stats, dict) and turn_stats:
+        stats_copy = dict(turn_stats)
+        if unit == "rounds":
+            stats_copy["median"] = float(stats_copy.get("median", 0.0)) / divisor
+            stats_copy["p90"] = float(stats_copy.get("p90", 0.0)) / divisor
+            stats_copy["max"] = float(stats_copy.get("max", 0.0)) / divisor
+        details["turn_stats"] = stats_copy
     if completed < min_games:
         return _result(req, False, f"{format_id}: {completed} games (< {min_games})", details)
     passed = low <= average <= high
@@ -509,7 +534,14 @@ def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
         draws = _int(entry.get("draws", 0))
         decided = wins + losses
         rate = _rate(wins, decided)
-        details[str(entry_id)] = {"wins": wins, "losses": losses, "draws": draws, "decided": decided, "win_rate": rate}
+        details[str(entry_id)] = {
+            "wins": wins,
+            "losses": losses,
+            "draws": draws,
+            "decided": decided,
+            "win_rate": rate,
+            "ci95": _ci(wins, decided),
+        }
         if decided < min_games:
             failures.append(f"{entry_id}: only {decided} decided games (< {min_games})")
         elif uniform:
@@ -555,7 +587,13 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
         if decided < min_games:
             continue
         rate = _rate(wins, decided)
-        eligible[str(card_id)] = {"wins": wins, "losses": losses, "decided": decided, "win_rate": rate}
+        eligible[str(card_id)] = {
+            "wins": wins,
+            "losses": losses,
+            "decided": decided,
+            "win_rate": rate,
+            "ci95": _ci(wins, decided),
+        }
         if uniform:
             if abs(rate - expected) > margin:
                 failures.append(
@@ -572,6 +610,84 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
         else "; ".join(failures[:8])
     )
     details.update({"eligible_cards": eligible, "failures": failures})
+    return _result(req, not failures, summary, details)
+
+
+def _deck_out_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": str(cfg.get("id", "deck_out_rate")), **_meta(cfg)}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
+    fm = fm if isinstance(fm, dict) else {}
+    completed = _int(fm.get("games_completed", 0))
+    deck_out_games = fm.get("deck_out_games")
+    if deck_out_games is None:
+        end_reasons = fm.get("end_reasons", {}) if isinstance(fm.get("end_reasons"), dict) else {}
+        deck_out_games = _int(end_reasons.get("empty_deck_draw", 0)) + _int(end_reasons.get("empty_deck", 0))
+    deck_out_games = _int(deck_out_games)
+    max_rate = float(cfg.get("max_rate", cfg.get("max", 0.05)))
+    min_games = _int(cfg.get("min_games", 1))
+    rate = _rate(deck_out_games, completed)
+    details = {
+        "format": format_id,
+        "games_completed": completed,
+        "deck_out_games": deck_out_games,
+        "deck_out_rate": rate,
+        "max_rate": max_rate,
+        "ci95": _ci(deck_out_games, completed) if completed > 0 else [0.0, 1.0],
+    }
+    if completed < min_games:
+        return _result(req, False, f"{format_id}: only {completed} games (< {min_games})", details)
+    passed = rate <= max_rate
+    summary = (
+        f"{format_id}: deck-out rate {100 * rate:.1f}% ({deck_out_games}/{completed}) "
+        f"{'within' if passed else 'outside'} <= {100 * max_rate:.0f}%"
+    )
+    return _result(req, passed, summary, details)
+
+
+def _game_length_distribution(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": str(cfg.get("id", "game_length_distribution")), **_meta(cfg)}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
+    fm = fm if isinstance(fm, dict) else {}
+    completed = _int(fm.get("games_completed", 0))
+    min_games = _int(cfg.get("min_games", 1))
+    turn_stats = fm.get("turn_stats")
+    if not isinstance(turn_stats, dict) or not turn_stats or _int(turn_stats.get("count", 0)) <= 0:
+        return _result(
+            req,
+            False,
+            f"{format_id}: turn distribution missing",
+            {"format": format_id, "games_completed": completed},
+        )
+    players = int(cfg.get("players", fm.get("player_count", 2) or 2))
+    unit = str(cfg.get("unit", "turns"))
+    divisor = max(1, players) if unit == "rounds" else 1
+    max_p90 = cfg.get("max_p90")
+    max_value = cfg.get("max")
+    p90 = float(turn_stats.get("p90", 0.0)) / divisor
+    distribution_max = float(turn_stats.get("max", 0.0)) / divisor
+    details = {
+        "format": format_id,
+        "unit": unit,
+        "games_completed": completed,
+        "median": float(turn_stats.get("median", 0.0)) / divisor,
+        "p90": p90,
+        "max": distribution_max,
+        "histogram": turn_stats.get("histogram", {}),
+    }
+    if completed < min_games:
+        return _result(req, False, f"{format_id}: only {completed} games (< {min_games})", details)
+    failures: list[str] = []
+    if max_p90 is not None and p90 > float(max_p90):
+        failures.append(f"p90 {p90:.1f} {unit} > {float(max_p90):.0f}")
+    if max_value is not None and distribution_max > float(max_value):
+        failures.append(f"max {distribution_max:.0f} {unit} > {float(max_value):.0f}")
+    summary = (
+        f"{format_id}: p90 {p90:.1f} {unit}, max {distribution_max:.0f} {unit}"
+        if not failures
+        else f"{format_id}: " + "; ".join(failures)
+    )
     return _result(req, not failures, summary, details)
 
 
@@ -632,6 +748,10 @@ def evaluate_requirements(report: dict[str, Any], config: dict[str, Any]) -> dic
             result = _first_player_win_rate(report, req)
         elif kind == "avg_turns":
             result = _avg_turns(report, req)
+        elif kind == "deck_out_rate":
+            result = _deck_out_rate(report, req)
+        elif kind == "game_length_distribution":
+            result = _game_length_distribution(report, req)
         elif kind == "roster_win_rate":
             result = _roster_win_rate(report, req)
         elif kind == "card_win_rate":
