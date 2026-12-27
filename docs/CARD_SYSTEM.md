@@ -126,10 +126,12 @@ are provisional content tuning values (`DECISIONS.md` U-13).
 
 ## 4. Card set structure
 
-- **50 mono-faction cards** (10 per faction), each with a tier, printed cost,
-  and deterministic `mana_value` validated by the cost model. Per-faction
-  structure: 4 Units, 2 Infrastructure, 2 Operations, and 2 Directives,
-  distributed as 5 `tier_1`, 3 `tier_2`, and 2 `tier_3` cards.
+- **56 mono-faction cards** (11–12 per faction: Industry 11, Military 11,
+  Commerce 11, Government 12, Underworld 11), each with a tier, printed cost,
+  and deterministic `mana_value` validated by the cost model. The original
+  50-card base per faction has 4 Units, 2 Infrastructure, 2 Operations, and
+  2 Directives distributed as 5 `tier_1`, 3 `tier_2`, 2 `tier_3`; six new
+  `tier_2`/`tier_3` showcase cards exercise the new mechanics (see below).
 - **10 Leaders** (2 per faction), all `leader` tier, designed as powerful
   build-around engines rather than stat-only bodies. Examples: Artificer Prime
   combines Overclock 2 with Retrofit 1; Captain of the Vanguard turns spare
@@ -210,7 +212,8 @@ core-mechanics package:
   own pile, count/faction filter) and `move_from_processing` (targeted
   `own_processed`/`opposing_processed`/`any_processed`, `each`) move cards to
   `hand`, `graveyard`, `battlefield`, or `deck_top` with destination cleanup.
-  Current content does not use these ops yet.
+  Showcase card: Industry `ind_card_11` **Reclamation Works** (triggered
+  `processing_left` draw + activated `move_from_processing`/`reclaim_processed`).
 - **Exile/blink/death prevention (`GAME_RULES.md` §10.6a, I-52):** per-player
   public face-up Exile zone (`GameState` SCHEMA_VERSION 2, PlayerView public,
   serialized/replay); `exile`, `blink`, `exile_on_death`, and `return_from_exile`
@@ -218,19 +221,25 @@ core-mechanics package:
   is not destruction/death, tokens vanish, Leaders do not pay tax, and exiled
   cards cannot be recovered/revived by Graveyard effects. `blink` returns with
   summoning sickness and deployment triggers (`via: blink`); `exile_on_death`
-  replaces destruction only. UI Exile pile is pending.
+  replaces destruction only. Showcase cards: Military `mil_card_11` **Withdraw
+  and Fire** (`blink`), Government `gov_card_11` **Writ of Exile** (`exile` +
+  `return_from_exile`), and Government `gov_card_12` **Continuity Bunker**
+  (`exile_on_death`). UI Exile pile is pending.
 - **Graveyard-source triggers (`GAME_RULES.md` §10.6c, I-53):** optional ability
   `source_zone: graveyard` (triggered abilities on Units/Infrastructure only;
   rejected on Leaders/Operations/Directives/Tokens) and trigger event
   `card_entered_graveyard`; graveyard-source abilities trigger from public
   Graveyard with APNAP/player ordering, fizzle if source leaves before
-  resolution, and support `another_card` anti-recursion condition.
+  resolution, and support `another_card` anti-recursion condition. Showcase
+  card: Commerce `com_card_11` **Probate Executor** (Graveyard draw trigger).
 - **Sacrifice (`GAME_RULES.md` §10.6d, I-54):** `sacrifice` op with friendly,
   forced/opposing, and `each` permanent scopes; not destruction (no
   `*_destroyed` events/triggers), tokens vanish, Leaders to Leader Zone +2 tax;
   new trigger events `unit_sacrificed`, `permanent_sacrificed`,
   `leader_sacrificed` routed to the sacrificing/controller player; condition
-  `sacrificed_nontoken`; true sacrifice-as-resource-cost deferred.
+  `sacrificed_nontoken`; true sacrifice-as-resource-cost deferred. Showcase
+  card: Underworld `und_card_11` **Bone Broker** (sacrifice activation and
+  sacrifice-trigger payoffs).
 - **Generic resource pool (`GAME_RULES.md` §10.6e, I-55):** neutral `generic`
   resource in `GameState.RESOURCE_IDS`/`resources`, refresh/no carry-over,
   PlayerView/UI `GEN` chip, payment/default priority, `gain_resource_capacity`
@@ -251,8 +260,10 @@ owner-scoped), `processing_left` (card leaves owner's Processing Zone),
 
 Unsupported/deferred concepts: search, cost reductions, full replacement-effect
 stacks (only `exile_on_death` on destruction is implemented), sacrifice-as-cost
-target selection before resource payment, Exile pile UI, and showcase cards for
-processed/exile/graveyard/sacrifice mechanics (engine coverage is in place).
+target selection before resource payment, and Exile pile UI. Engine coverage
+and six showcase cards cover processed reclaim, Exile/Blink/death-exile,
+graveyard triggers, and sacrifice; unrepresented scopes/durations remain
+engine-tested synthetic coverage.
 
 ## 6. Deterministic cost model
 
