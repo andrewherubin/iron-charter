@@ -10,6 +10,9 @@ const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiPileStack = preload("res://src/ui/pile_stack.gd")
 const UiMotion = preload("res://src/ui/ui_motion.gd")
 const UiArenaView = preload("res://src/ui/arena_view.gd")
+const UiChoiceModals = preload("res://src/ui/choice_modals.gd")
+const GameEngineScript = preload("res://src/core/engine.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
 func test_phase_step_states_mark_done_active_and_upcoming() -> void:
@@ -191,6 +194,161 @@ func test_deciding_seat_helpers_for_pending_and_view() -> void:
 		),
 		0
 	)
+
+
+func test_blocker_order_and_payment_allocation_helpers() -> void:
+	var pending := {
+		"type": "combat",
+		"step": "resolve",
+		"attacker_seat": 0,
+		"declarations":
+		[
+			{"instance_id": 11, "target_seat": 1},
+			{"instance_id": 12, "target_seat": 1},
+		],
+		"blockers":
+		[
+			{"blocker_instance_id": 21, "attacker_instance_id": 11},
+			{"blocker_instance_id": 22, "attacker_instance_id": 11},
+			{"blocker_instance_id": 23, "attacker_instance_id": 12},
+		],
+		"pending_defenders": [],
+	}
+	var cards := {
+		"11": {"name": "Raider"},
+		"12": {"name": "Guard"},
+		"21": {"name": "Blocker A"},
+		"22": {"name": "Blocker B"},
+		"23": {"name": "Blocker C"},
+	}
+	var blocked := CombatUI.blocked_attackers(pending, cards)
+	assert_eq(blocked.size(), 2)
+	assert_eq(blocked[0].get("attacker_name", ""), "Raider")
+	assert_eq(blocked[0].get("blocker_ids", []), [21, 22])
+	assert_eq(blocked[1].get("blocker_ids", []), [23])
+	assert_true(CombatUI.blocker_order_required(pending))
+	assert_eq(CombatUI.default_attacker_orders(pending), {"11": [21, 22]})
+	assert_eq(
+		CombatUI.resolve_combat_action(0, {"11": [22, 21]}),
+		{"actor": 0, "type": "resolve_combat", "payload": {"attacker_orders": {"11": [22, 21]}}}
+	)
+	assert_eq(CombatUI.resolve_combat_action(0), {"actor": 0, "type": "resolve_combat", "payload": {}})
+	var view := {"game_over": false, "pending_decision": pending}
+	var status := CombatUI.combat_status(view, cards, 0, {})
+	assert_true(str(status.get("text", "")).contains("order blockers"))
+	var single_block := pending.duplicate(true)
+	single_block["blockers"] = [{"blocker_instance_id": 21, "attacker_instance_id": 11}]
+	assert_false(CombatUI.blocker_order_required(single_block))
+	assert_eq(UiCopy.friendly_payment({"industry": 2}), "2 Industry")
+	assert_eq(UiCopy.friendly_payment({"industry": 1, "military": 1}), "1 Industry + 1 Military")
+	assert_eq(UiCopy.friendly_payment({}), "Free")
+	var plan := {"generic": 2, "spare": {"industry": 1, "military": 2}}
+	assert_eq(UiChoiceModals.extra_total({"industry": 1}), 1)
+	assert_eq(UiChoiceModals.extra_total({}), 0)
+	assert_eq(UiChoiceModals.adjusted_extra(plan, {"industry": 1}, "military", 1), {"industry": 1, "military": 1})
+	assert_eq(
+		UiChoiceModals.adjusted_extra(plan, {"industry": 1}, "industry", 1),
+		{"industry": 1},
+		"allocation clamps at spare resource count"
+	)
+	assert_eq(
+		UiChoiceModals.adjusted_extra(plan, {"military": 2}, "military", 1),
+		{"military": 2},
+		"allocation clamps at generic total"
+	)
+	assert_eq(UiChoiceModals.adjusted_extra(plan, {"industry": 1}, "industry", -1), {})
+	assert_eq(UiChoiceModals.adjusted_extra(plan, {}, "military", -1), {})
+	assert_eq(UiChoiceModals.current_payment({"industry": 1}, {"military": 1}), {"industry": 1, "military": 1})
+	assert_eq(UiChoiceModals.current_payment({"industry": 1}, {"industry": 1}), {"industry": 2})
+
+
+func test_choice_router_detects_blocker_order_and_payment_prompts() -> void:
+	var pending := {
+		"type": "combat",
+		"step": "resolve",
+		"attacker_seat": 0,
+		"declarations": [{"instance_id": 11, "target_seat": 1}, {"instance_id": 12, "target_seat": 1}],
+		"blockers":
+		[
+			{"blocker_instance_id": 21, "attacker_instance_id": 11},
+			{"blocker_instance_id": 22, "attacker_instance_id": 11},
+		],
+		"pending_defenders": [],
+	}
+	var plain_resolve := CombatUI.resolve_combat_action(0)
+	assert_eq(UiChoiceModals.choice_kind(null, 0, plain_resolve, pending), "combat_order")
+	assert_eq(
+		UiChoiceModals.choice_kind(null, 0, CombatUI.resolve_combat_action(0, {"11": [22, 21]}), pending),
+		"",
+		"explicit attacker order needs no prompt"
+	)
+	var blocks_step := pending.duplicate(true)
+	blocks_step["step"] = "blocks"
+	assert_eq(UiChoiceModals.choice_kind(null, 0, plain_resolve, blocks_step), "")
+	var single_block := pending.duplicate(true)
+	single_block["blockers"] = [{"blocker_instance_id": 21, "attacker_instance_id": 11}]
+	assert_eq(UiChoiceModals.choice_kind(null, 0, plain_resolve, single_block), "")
+	assert_eq(UiChoiceModals.choice_kind(null, 0, {"type": "end_phase", "payload": {}}, pending), "")
+	var engine = _payment_engine()
+	var deploy := {}
+	for raw_action in LegalActionsScript.list_legal_actions(engine):
+		if raw_action is Dictionary and str((raw_action as Dictionary).get("type", "")) == "deploy_unit":
+			deploy = raw_action
+			break
+	assert_false(deploy.is_empty(), "setup should offer a deploy_unit action")
+	assert_eq(UiChoiceModals.choice_kind(engine, 0, deploy, {}), "payment")
+	assert_eq(UiChoiceModals.choice_kind(engine, 0, {"type": "end_phase", "payload": {}}, {}), "")
+	engine.state.get_player(0)["resources"]["military"] = {"capacity": 1, "available": 0}
+	assert_eq(UiChoiceModals.choice_kind(engine, 0, deploy, {}), "", "only one legal generic payer needs no prompt")
+
+
+func _payment_engine():
+	var deck: Array = []
+	var filler: Array = []
+	for i in range(5):
+		(
+			deck
+			. append(
+				{
+					"card_id": "route_unit_%d" % i,
+					"name": "Route Unit %d" % i,
+					"kind": "unit",
+					"factions": ["industry"],
+					"cost": {"generic": 1, "pips": {"industry": 1}},
+				}
+			)
+		)
+		(
+			filler
+			. append(
+				{
+					"card_id": "route_filler_%d" % i,
+					"name": "Route Filler %d" % i,
+					"kind": "unit",
+					"factions": ["military"],
+					"cost": {"generic": 0, "pips": {}},
+				}
+			)
+		)
+	var config := {
+		"match_id": "choice_route",
+		"seed": 3,
+		"players":
+		[
+			{"name": "P1", "primary_faction": "industry", "deck_config": deck},
+			{"name": "P2", "primary_faction": "military", "deck_config": filler},
+		],
+	}
+	var engine = GameEngineScript.create_match(config)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var p1: Dictionary = engine.state.get_player(0)
+	p1["resources"]["industry"] = {"capacity": 2, "available": 2}
+	p1["resources"]["military"] = {"capacity": 1, "available": 1}
+	return engine
 
 
 func test_ui_motion_plan_feedback_from_engine_events() -> void:

@@ -17,6 +17,7 @@ const UiController = preload("res://src/ui/controller.gd")
 const UiSetupScreenScript = preload("res://src/ui/setup_screen.gd")
 const UiArenaViewScript = preload("res://src/ui/arena_view.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
+const UiChoiceModals = preload("res://src/ui/choice_modals.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
 
 const AI_STEP_DELAY := 0.38
@@ -41,6 +42,7 @@ var _block_selection := {}
 var _setup_open := true
 var _auto_phase_scheduled := false
 var _decision_minimized := false
+var _choice: Dictionary = {}
 
 var _content_holder: Control
 var _arena
@@ -415,7 +417,7 @@ func _on_card_clicked(instance_id: int) -> void:
 	if can_act:
 		actions = UiActionContext.source_actions_for_card(_human_legal_actions(), _view, _view_cards, instance_id)
 	if actions.size() == 1:
-		_submit_action(actions[0])
+		_submit_human_action(actions[0])
 		return
 	_selected_instance_id = instance_id
 	_selected_doctrine_seat = -1
@@ -437,7 +439,7 @@ func _on_doctrine_clicked(seat: int) -> void:
 	if can_act:
 		actions = UiActionContext.actions_for_doctrine(_human_legal_actions(), seat)
 	if actions.size() == 1:
-		_submit_action(actions[0])
+		_submit_human_action(actions[0])
 		return
 	_selected_instance_id = -1
 	_selected_doctrine_seat = seat
@@ -468,27 +470,7 @@ func _open_card_actions_menu(instance_id: int, actions: Array) -> void:
 
 
 func _open_card_info_modal(instance_id: int) -> void:
-	var card: Dictionary = _view_cards.get(str(instance_id), {})
-	var title := "CARD - %s" % str(card.get("name", "#%d" % instance_id))
-	_open_modal("info", title, true)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 12)
-	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_modal_body.add_child(row)
-	var preview := UiCardWidget.new()
-	preview.configure(card, _card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false})
-	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(preview)
-	var text_column := VBoxContainer.new()
-	text_column.add_theme_constant_override("separation", 8)
-	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	text_column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	row.add_child(text_column)
-	text_column.add_child(
-		UiTheme.wrap_label(UiBoardView.detail_text(_view, _view_cards, _content, instance_id, -1), 12, UiTheme.TEXT)
-	)
-	text_column.add_child(UiTheme.wrap_label(UiCopy.inspect_note(_view, _human_seat), 11, UiTheme.TEXT_DIM))
+	UiChoiceModals.open_card_info(self, instance_id)
 
 
 func _open_doctrine_actions_menu(seat: int, actions: Array) -> void:
@@ -746,6 +728,7 @@ func _close_modal() -> void:
 	_modal_layer.visible = false
 	_modal_kind = ""
 	_pending_confirm = Callable()
+	_choice = {}
 	_clear_children(_modal_body)
 
 
@@ -807,13 +790,21 @@ func _execute_modal_action(action: Dictionary, was_decision: bool) -> void:
 		return
 	if was_decision:
 		_append_log("Decision: %s" % _action_log_label(action))
-	_submit_action(action)
+	_submit_human_action(action)
 
 
 func _on_dropped_action(action: Dictionary) -> void:
 	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
 		return
 	if action.is_empty() or int(action.get("actor", -1)) != _human_seat:
+		return
+	_submit_human_action(action)
+
+
+func _submit_human_action(action: Dictionary) -> void:
+	if _engine == null or bool(_view.get("game_over", false)):
+		return
+	if UiChoiceModals.route_human_action(self, action):
 		return
 	_submit_action(action)
 

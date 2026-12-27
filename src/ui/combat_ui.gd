@@ -137,6 +137,70 @@ static func combat_summary(
 	return ""
 
 
+## Blocked attackers in declaration order with their blockers in assignment order.
+static func blocked_attackers(pending: Dictionary, cards: Dictionary = {}) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if str(pending.get("type", "")) != "combat":
+		return out
+	var raw_declarations = pending.get("declarations", [])
+	var raw_blockers = pending.get("blockers", [])
+	if not (raw_declarations is Array):
+		return out
+	for raw_decl in raw_declarations:
+		if not (raw_decl is Dictionary):
+			continue
+		var decl: Dictionary = raw_decl
+		var attacker_id := int(decl.get("instance_id", -1))
+		if attacker_id < 0:
+			continue
+		var blocker_ids: Array[int] = []
+		if raw_blockers is Array:
+			for raw_block in raw_blockers:
+				if (
+					raw_block is Dictionary
+					and int((raw_block as Dictionary).get("attacker_instance_id", -1)) == attacker_id
+				):
+					var blocker_id := int((raw_block as Dictionary).get("blocker_instance_id", -1))
+					if blocker_id >= 0:
+						blocker_ids.append(blocker_id)
+		if blocker_ids.is_empty():
+			continue
+		(
+			out
+			. append(
+				{
+					"attacker_id": attacker_id,
+					"attacker_name": _card_name(cards, attacker_id),
+					"blocker_ids": blocker_ids,
+				}
+			)
+		)
+	return out
+
+
+static func blocker_order_required(pending: Dictionary) -> bool:
+	for entry in blocked_attackers(pending):
+		if (entry.get("blocker_ids", []) as Array).size() > 1:
+			return true
+	return false
+
+
+static func default_attacker_orders(pending: Dictionary) -> Dictionary:
+	var orders := {}
+	for entry in blocked_attackers(pending):
+		var ids: Array = entry.get("blocker_ids", [])
+		if ids.size() > 1:
+			orders[str(int(entry.get("attacker_id", -1)))] = ids.duplicate()
+	return orders
+
+
+static func resolve_combat_action(actor: int, attacker_orders: Dictionary = {}) -> Dictionary:
+	var payload := {}
+	if not attacker_orders.is_empty():
+		payload["attacker_orders"] = attacker_orders
+	return {"actor": actor, "type": "resolve_combat", "payload": payload}
+
+
 ## Concise center-bar instruction for pending combat steps, or {} when no
 ## combat decision is active. Rotates between human and opponent turns.
 static func combat_status(
@@ -171,7 +235,13 @@ static func combat_status(
 					"active": true,
 				}
 		else:
-			result = {"text": "Combat is ready - click Resolve Combat to apply damage", "active": true}
+			if blocker_order_required(pending):
+				result = {
+					"text": "Combat is ready - click Resolve Combat to order blockers and apply damage",
+					"active": true,
+				}
+			else:
+				result = {"text": "Combat is ready - click Resolve Combat to apply damage", "active": true}
 	elif step == "blocks":
 		result = {"text": "Opponent is choosing blockers...", "active": false}
 	else:

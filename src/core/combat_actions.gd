@@ -253,7 +253,7 @@ static func apply_skip_blocks(engine: GameEngine, actor: int, events: Array) -> 
 	engine._append_event(events, "blocks_skipped", actor, {"skipped_all": skipped_all})
 
 
-static func validate_resolve_combat(engine: GameEngine, actor: int, _action: Dictionary) -> Dictionary:
+static func validate_resolve_combat(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
 	var result := {"ok": true}
 	var pending: Dictionary = engine.state.pending_decision
 	if engine.state.game_over:
@@ -264,7 +264,61 @@ static func validate_resolve_combat(engine: GameEngine, actor: int, _action: Dic
 		result = engine._err(engine.ERROR_CODES.BLOCKS_NOT_RESOLVED)
 	elif actor != int(pending.get("attacker_seat", -1)):
 		result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
+	else:
+		result = _validate_attacker_orders(engine, action)
 	return result
+
+
+static func _validate_attacker_orders(engine: GameEngine, action: Dictionary) -> Dictionary:
+	var raw_payload = action.get("payload", {})
+	if not (raw_payload is Dictionary):
+		return engine._err(engine.ERROR_CODES.INVALID_ATTACKER_ORDER)
+	var payload: Dictionary = raw_payload
+	if not payload.has("attacker_orders"):
+		return {"ok": true}
+	var raw_orders = payload.get("attacker_orders", {})
+	if not (raw_orders is Dictionary):
+		return engine._err(engine.ERROR_CODES.INVALID_ATTACKER_ORDER)
+	var pending: Dictionary = engine.state.pending_decision
+	var declarations = pending.get("declarations", [])
+	var blockers = pending.get("blockers", [])
+	var declared_ids: Array = []
+	if declarations is Array:
+		for raw_decl in declarations:
+			if raw_decl is Dictionary:
+				declared_ids.append(int((raw_decl as Dictionary).get("instance_id", -1)))
+	var orders: Dictionary = raw_orders
+	for raw_key in orders.keys():
+		if not _attacker_order_valid(declared_ids, blockers, raw_key, orders[raw_key]):
+			return engine._err(engine.ERROR_CODES.INVALID_ATTACKER_ORDER)
+	return {"ok": true}
+
+
+static func _attacker_order_valid(declared_ids: Array, blockers: Variant, raw_key: Variant, raw_order: Variant) -> bool:
+	var key_text := str(raw_key)
+	if not key_text.is_valid_int():
+		return false
+	var attacker_id := int(key_text)
+	var assigned := _blockers_for_attacker(blockers, attacker_id)
+	if not declared_ids.has(attacker_id) or assigned.is_empty() or not (raw_order is Array):
+		return false
+	var order: Array = raw_order
+	var seen: Array = []
+	var valid := order.size() == assigned.size()
+	for raw_bid in order:
+		if not valid:
+			break
+		if raw_bid is String or raw_bid is bool or raw_bid is Dictionary or raw_bid is Array:
+			valid = false
+		elif raw_bid is float and float(raw_bid) != floor(float(raw_bid)):
+			valid = false
+		else:
+			var bid := int(raw_bid)
+			if not assigned.has(bid) or seen.has(bid):
+				valid = false
+			else:
+				seen.append(bid)
+	return valid
 
 
 static func apply_resolve_combat(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:

@@ -1,0 +1,390 @@
+class_name UiChoiceModals
+extends RefCounted
+## Payment-choice, blocker-order, and card-info dialogs (UI only; legality comes from core).
+
+const UiTheme = preload("res://src/ui/theme.gd")
+const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiCopy = preload("res://src/ui/ui_copy.gd")
+const UiActionContext = preload("res://src/ui/action_context.gd")
+const UiActionView = preload("res://src/ui/action_view.gd")
+const UiBoardView = preload("res://src/ui/board_view.gd")
+const UiCombatUI = preload("res://src/ui/combat_ui.gd")
+const UiCardWidget = preload("res://src/ui/card_widget.gd")
+const LegalActionsScript = preload("res://src/core/legal_actions.gd")
+
+
+## Returns "combat_order", "payment", or "" for an action that can be submitted as-is.
+static func choice_kind(engine: GameEngine, actor: int, action: Dictionary, pending: Dictionary) -> String:
+	if (
+		str(action.get("type", "")) == "resolve_combat"
+		and str(pending.get("type", "")) == "combat"
+		and str(pending.get("step", "")) == "resolve"
+	):
+		var raw_payload = action.get("payload", {})
+		var has_orders := raw_payload is Dictionary and (raw_payload as Dictionary).has("attacker_orders")
+		if not has_orders and UiCombatUI.blocker_order_required(pending):
+			return "combat_order"
+	if engine != null:
+		var plan: Dictionary = LegalActionsScript.payment_plan(engine, actor, action)
+		if bool(plan.get("needs_choice", false)):
+			return "payment"
+	return ""
+
+
+## Returns true when the action opened a follow-up choice dialog instead of submitting.
+static func route_human_action(host, action: Dictionary) -> bool:
+	var kind := choice_kind(host._engine, int(host._human_seat), action, host._pending())
+	if kind == "combat_order":
+		open_combat_order(host)
+		return true
+	if kind == "payment":
+		var plan: Dictionary = LegalActionsScript.payment_plan(host._engine, int(host._human_seat), action)
+		open_payment(host, action, plan)
+		return true
+	return false
+
+
+## ---- Blocker order -------------------------------------------------------
+
+
+static func open_combat_order(host) -> void:
+	var pending: Dictionary = host._pending()
+	if not UiCombatUI.blocker_order_required(pending):
+		return
+	host._choice = {"combat_state": UiCombatUI.default_attacker_orders(pending)}
+	render_combat_order(host)
+
+
+static func render_combat_order(host) -> void:
+	var pending: Dictionary = host._pending()
+	if str(pending.get("type", "")) != "combat" or not UiCombatUI.blocker_order_required(pending):
+		host._close_modal()
+		return
+	var state: Dictionary = host._choice.get("combat_state", {})
+	host._open_modal("combat_order", "ORDER BLOCKERS", true)
+	host._modal_close.text = "Cancel"
+	var body: VBoxContainer = host._modal_body
+	body.add_child(
+		UiTheme.wrap_label(
+			(
+				"Assign damage in order. Each attacker must deal lethal damage to earlier blockers "
+				+ "before moving to the next; excess carries to the last blocker."
+			),
+			12,
+			UiTheme.TEXT
+		)
+	)
+	body.add_child(UiTheme.divider())
+	for raw_entry in UiCombatUI.blocked_attackers(pending, host._view_cards):
+		var entry: Dictionary = raw_entry
+		var attacker_id := int(entry.get("attacker_id", -1))
+		var default_ids: Array = entry.get("blocker_ids", [])
+		if default_ids.size() < 2:
+			continue
+		var key := str(attacker_id)
+		var order_ids: Array = state.get(key, default_ids)
+		if order_ids.size() != default_ids.size():
+			order_ids = default_ids.duplicate()
+			state[key] = order_ids
+		var head := HBoxContainer.new()
+		head.add_theme_constant_override("separation", 8)
+		head.add_child(UiTheme.label("ATTACKER", 9, UiTheme.TEXT_DIM))
+		head.add_child(UiTheme.label(str(entry.get("attacker_name", "#%d" % attacker_id)), 13, UiTheme.AMBER_BRIGHT))
+		body.add_child(head)
+		for i in range(order_ids.size()):
+			var bid := int(order_ids[i])
+			var row_panel := PanelContainer.new()
+			row_panel.add_theme_stylebox_override(
+				"panel", UiTheme.panel_style(Color(0.07, 0.08, 0.1, 0.85), Color(0.18, 0.2, 0.25, 1), 5, 1, 4)
+			)
+			body.add_child(row_panel)
+			var row := HBoxContainer.new()
+			row.add_theme_constant_override("separation", 8)
+			row_panel.add_child(row)
+			var pos := UiTheme.label("#%d" % (i + 1), 12, UiTheme.TEXT_DIM)
+			pos.custom_minimum_size = Vector2(28, 0)
+			row.add_child(pos)
+			var name_label := UiTheme.label(UiActionView.card_name(host._view_cards, bid), 13, UiTheme.TEXT)
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_label)
+			var up := UiTheme.button("Up", "GhostButton")
+			up.tooltip_text = "Move this blocker earlier"
+			up.disabled = i == 0
+			up.pressed.connect(func(): move_combat_order(host, attacker_id, i, -1))
+			row.add_child(up)
+			var down := UiTheme.button("Down", "GhostButton")
+			down.tooltip_text = "Move this blocker later"
+			down.disabled = i == order_ids.size() - 1
+			down.pressed.connect(func(): move_combat_order(host, attacker_id, i, 1))
+			row.add_child(down)
+		body.add_child(UiTheme.divider())
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	body.add_child(buttons)
+	var cancel := UiTheme.button("Cancel", "GhostButton")
+	cancel.pressed.connect(func(): host._on_modal_close_pressed())
+	buttons.add_child(cancel)
+	var resolve := UiTheme.button("Resolve Combat", "PrimaryButton")
+	resolve.add_theme_font_size_override("font_size", 14)
+	resolve.pressed.connect(func(): confirm_combat_order(host))
+	buttons.add_child(resolve)
+
+
+static func move_combat_order(host, attacker_id: int, index: int, delta: int) -> void:
+	var state: Dictionary = host._choice.get("combat_state", {})
+	var key := str(attacker_id)
+	var order_ids: Array = state.get(key, [])
+	var target := index + delta
+	if index < 0 or target < 0 or target >= order_ids.size():
+		return
+	var moved = order_ids[index]
+	order_ids[index] = order_ids[target]
+	order_ids[target] = moved
+	state[key] = order_ids
+	host._choice["combat_state"] = state
+	render_combat_order(host)
+
+
+static func confirm_combat_order(host) -> void:
+	var pending: Dictionary = host._pending()
+	if str(pending.get("type", "")) != "combat" or str(pending.get("step", "")) != "resolve":
+		host._close_modal()
+		return
+	var state: Dictionary = host._choice.get("combat_state", {})
+	var orders := {}
+	for raw_entry in UiCombatUI.blocked_attackers(pending, host._view_cards):
+		var entry: Dictionary = raw_entry
+		var attacker_id := int(entry.get("attacker_id", -1))
+		var default_ids: Array = entry.get("blocker_ids", [])
+		if default_ids.size() > 1:
+			var order_ids: Array = state.get(str(attacker_id), default_ids)
+			orders[str(attacker_id)] = order_ids.duplicate()
+	host._close_modal()
+	host._submit_action(UiCombatUI.resolve_combat_action(int(host._human_seat), orders))
+
+
+## ---- Payment choice ------------------------------------------------------
+
+
+static func extra_total(extra: Dictionary) -> int:
+	var total := 0
+	for key in extra.keys():
+		total += maxi(0, int(extra[key]))
+	return total
+
+
+static func current_payment(required: Dictionary, extra: Dictionary) -> Dictionary:
+	var payment := {}
+	for key in required.keys():
+		var req := int(required[key])
+		if req > 0:
+			payment[str(key)] = req
+	for key in extra.keys():
+		var amount := int(extra[key])
+		if amount > 0:
+			payment[str(key)] = int(payment.get(str(key), 0)) + amount
+	return payment
+
+
+## Pure allocation step: returns a new extra-allocation map clamped to spare resources.
+static func adjusted_extra(plan: Dictionary, extra: Dictionary, faction_id: String, delta: int) -> Dictionary:
+	var next: Dictionary = extra.duplicate(true)
+	var generic := int(plan.get("generic", 0))
+	if delta > 0:
+		if extra_total(next) >= generic:
+			return next
+		var current := int(next.get(faction_id, 0))
+		var raw_spare = plan.get("spare", {})
+		var spare := int((raw_spare as Dictionary).get(faction_id, 0)) if raw_spare is Dictionary else 0
+		if current >= spare:
+			return next
+		next[faction_id] = current + 1
+	elif delta < 0:
+		var current2 := int(next.get(faction_id, 0))
+		if current2 <= 0:
+			return next
+		if current2 == 1:
+			next.erase(faction_id)
+		else:
+			next[faction_id] = current2 - 1
+	return next
+
+
+static func open_payment(host, action: Dictionary, plan: Dictionary) -> void:
+	var required := {}
+	var raw_required = plan.get("required", {})
+	if raw_required is Dictionary:
+		for key in (raw_required as Dictionary).keys():
+			var amount := int((raw_required as Dictionary)[key])
+			if amount > 0:
+				required[str(key)] = amount
+	var extra := {}
+	var raw_default = plan.get("default", {})
+	if raw_default is Dictionary:
+		for key in (raw_default as Dictionary).keys():
+			var remainder := int((raw_default as Dictionary)[key]) - int(required.get(str(key), 0))
+			if remainder > 0:
+				extra[str(key)] = remainder
+	host._choice = {
+		"payment_action": action.duplicate(true),
+		"payment_plan": plan.duplicate(true),
+		"payment_required": required,
+		"payment_extra": extra,
+	}
+	render_payment(host)
+
+
+static func on_payment_adjust(host, faction_id: String, delta: int) -> void:
+	if not (host._choice.get("payment_action", null) is Dictionary):
+		return
+	var plan: Dictionary = host._choice.get("payment_plan", {})
+	var extra: Dictionary = host._choice.get("payment_extra", {})
+	host._choice["payment_extra"] = adjusted_extra(plan, extra, faction_id, delta)
+	render_payment(host)
+
+
+static func render_payment(host) -> void:
+	if host._engine == null:
+		host._close_modal()
+		return
+	var action: Dictionary = host._choice.get("payment_action", {})
+	if action.is_empty():
+		host._close_modal()
+		return
+	var plan: Dictionary = host._choice.get("payment_plan", {})
+	var required: Dictionary = host._choice.get("payment_required", {})
+	var extra: Dictionary = host._choice.get("payment_extra", {})
+	host._open_modal("payment", "CHOOSE PAYMENT", true)
+	host._modal_close.text = "Cancel"
+	var body: VBoxContainer = host._modal_body
+	var action_label := UiActionContext.friendly_label(action, host._view_cards, host._content, host._view)
+	body.add_child(UiTheme.wrap_label(action_label, 14, UiTheme.AMBER_BRIGHT))
+	var raw_cost = plan.get("cost", {})
+	var cost_text := UiPresenter.friendly_cost(raw_cost)
+	if cost_text != "":
+		body.add_child(UiTheme.wrap_label("Cost: %s" % cost_text, 12, UiTheme.TEXT_MUTED))
+	body.add_child(
+		UiTheme.wrap_label("Choose how to pay the generic cost. Colored pips are required.", 11, UiTheme.TEXT_DIM)
+	)
+	body.add_child(UiTheme.divider())
+	var raw_available = plan.get("available", {})
+	var available: Dictionary = raw_available if raw_available is Dictionary else {}
+	var raw_spare = plan.get("spare", {})
+	var spare: Dictionary = raw_spare if raw_spare is Dictionary else {}
+	var generic := int(plan.get("generic", 0))
+	var raw_factions = plan.get("factions", [])
+	var factions: Array = raw_factions if raw_factions is Array else []
+	for raw_faction in factions:
+		var faction_id := str(raw_faction)
+		var avail := int(available.get(faction_id, 0))
+		var req := int(required.get(faction_id, 0))
+		if avail <= 0 and req <= 0:
+			continue
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override(
+			"panel", UiTheme.panel_style(Color(0.065, 0.072, 0.09, 0.9), Color(0.17, 0.19, 0.24, 0.9), 5, 1, 4)
+		)
+		body.add_child(row_panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row_panel.add_child(row)
+		var color := UiPresenter.faction_color(faction_id)
+		var name_label := UiTheme.label(faction_id.capitalize(), 12, color.lightened(0.25))
+		name_label.custom_minimum_size = Vector2(86, 0)
+		row.add_child(name_label)
+		var info_text := "Avail %d" % avail
+		if req > 0:
+			info_text += " · %d pip%s" % [req, "" if req == 1 else "s"]
+		var paying := req + int(extra.get(faction_id, 0))
+		if paying > 0:
+			info_text += " · Pay %d" % paying
+		var info_label := UiTheme.label(info_text, 11, UiTheme.TEXT_MUTED)
+		info_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info_label)
+		var minus := UiTheme.button("-", "ActionButton")
+		minus.tooltip_text = "Pay one less %s" % faction_id.capitalize()
+		minus.disabled = int(extra.get(faction_id, 0)) <= 0
+		minus.pressed.connect(func(): on_payment_adjust(host, faction_id, -1))
+		row.add_child(minus)
+		var plus := UiTheme.button("+", "ActionButton")
+		plus.tooltip_text = "Pay one more %s" % faction_id.capitalize()
+		plus.disabled = (
+			generic <= 0
+			or int(extra.get(faction_id, 0)) >= int(spare.get(faction_id, 0))
+			or extra_total(extra) >= generic
+		)
+		plus.pressed.connect(func(): on_payment_adjust(host, faction_id, 1))
+		row.add_child(plus)
+	var assigned := extra_total(extra)
+	var remaining := maxi(0, generic - assigned)
+	var summary_text := "No generic cost."
+	if generic > 0:
+		summary_text = "Generic cost assigned: %d / %d" % [assigned, generic]
+		if remaining > 0:
+			summary_text += " (%d left)" % remaining
+	body.add_child(UiTheme.label(summary_text, 12, UiTheme.GREEN if assigned == generic else UiTheme.AMBER_BRIGHT))
+	var payment := current_payment(required, extra)
+	var valid := LegalActionsScript.payment_is_valid(host._engine, int(host._human_seat), action, payment)
+	if assigned == generic and not valid:
+		body.add_child(UiTheme.wrap_label("This allocation is not a legal payment for this action.", 11, UiTheme.RED))
+	var buttons := HBoxContainer.new()
+	buttons.add_theme_constant_override("separation", 8)
+	buttons.alignment = BoxContainer.ALIGNMENT_END
+	body.add_child(buttons)
+	var cancel := UiTheme.button("Cancel", "GhostButton")
+	cancel.pressed.connect(func(): host._on_modal_close_pressed())
+	buttons.add_child(cancel)
+	var confirm := UiTheme.button("Confirm Payment", "PrimaryButton")
+	confirm.add_theme_font_size_override("font_size", 14)
+	confirm.disabled = not valid
+	confirm.pressed.connect(func(): confirm_payment(host))
+	buttons.add_child(confirm)
+
+
+static func confirm_payment(host) -> void:
+	var action: Dictionary = host._choice.get("payment_action", {})
+	if action.is_empty():
+		return
+	var payment := current_payment(host._choice.get("payment_required", {}), host._choice.get("payment_extra", {}))
+	if not LegalActionsScript.payment_is_valid(host._engine, int(host._human_seat), action, payment):
+		return
+	var final_action: Dictionary = action.duplicate(true)
+	var raw_payload = final_action.get("payload", {})
+	if not (raw_payload is Dictionary):
+		raw_payload = {}
+		final_action["payload"] = raw_payload
+	(raw_payload as Dictionary)["payment"] = payment
+	host._close_modal()
+	host._submit_action(final_action)
+
+
+## ---- Card info -----------------------------------------------------------
+
+
+static func open_card_info(host, instance_id: int) -> void:
+	var card: Dictionary = host._view_cards.get(str(instance_id), {})
+	var title := "CARD - %s" % str(card.get("name", "#%d" % instance_id))
+	host._open_modal("info", title, true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host._modal_body.add_child(row)
+	var preview := UiCardWidget.new()
+	preview.configure(card, host._card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false})
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(preview)
+	var text_column := VBoxContainer.new()
+	text_column.add_theme_constant_override("separation", 8)
+	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(text_column)
+	text_column.add_child(
+		UiTheme.wrap_label(
+			UiBoardView.detail_text(host._view, host._view_cards, host._content, instance_id, -1), 12, UiTheme.TEXT
+		)
+	)
+	text_column.add_child(
+		UiTheme.wrap_label(UiCopy.inspect_note(host._view, int(host._human_seat)), 11, UiTheme.TEXT_DIM)
+	)
