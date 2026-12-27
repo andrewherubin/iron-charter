@@ -244,6 +244,8 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
                 "counts",
                 "--format",
                 "solo_starter",
+                "--format",
+                "standard",
                 "--out",
                 str(counts_out),
                 "--markdown",
@@ -251,11 +253,18 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
             )
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             counts = json.loads(counts_out.read_text(encoding="utf-8"))
+            self.assertEqual(set(counts["formats"].keys()), {"solo_starter", "standard"})
             census = counts["formats"]["solo_starter"]
             self.assertEqual(census["totals"]["total_card_vectors"], 5)
             self.assertEqual(census["totals"]["total_configurations"], 20)
+            standard_census = counts["formats"]["standard"]
+            self.assertEqual(standard_census["totals"]["total_card_vectors"], 1153401996447)
+            self.assertEqual(standard_census["totals"]["total_configurations"], 4613607985788)
             self.assertTrue(counts_md.exists())
-            self.assertIn("Mono configurations", counts_md.read_text(encoding="utf-8"))
+            counts_md_text = counts_md.read_text(encoding="utf-8")
+            self.assertIn("Mono configurations", counts_md_text)
+            self.assertIn("## standard", counts_md_text)
+            self.assertIn("## solo_starter", counts_md_text)
 
             features_out = tmp_dir / "features.json"
             proc = self._run_cli(

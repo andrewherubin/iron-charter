@@ -254,9 +254,8 @@ static func run_audit(content: Dictionary, format_id: String, options: Dictionar
 		"leader": options.get("leader", null),
 		"doctrine": options.get("doctrine", null),
 	}
-	if (
-		search_defaults.get("include_leader_doctrine_variants", false)
-		and options.get("include_leader_doctrine_variants", true)
+	if bool(
+		options.get("include_leader_doctrine_variants", search_defaults.get("include_leader_doctrine_variants", false))
 	):
 		var srcs: Array = candidate_opts["sources"]
 		if not srcs.has("leader_doctrine"):
@@ -482,6 +481,8 @@ static func run_audit(content: Dictionary, format_id: String, options: Dictionar
 				"schedule_hash": str(evaluation.get("schedule_hash", "")),
 				"seeds": evaluation.get("seeds", []),
 				"turns": evaluation.get("turns", []),
+				"end_reasons": evaluation.get("end_reasons", {}),
+				"deck_out_games": int(evaluation.get("deck_out_games", 0)),
 				"limitations": evaluation.get("limitations", []),
 			},
 			"feature_summary":
@@ -540,6 +541,8 @@ static func run_audit(content: Dictionary, format_id: String, options: Dictionar
 							"ci95": metrics.get("ci95", [0.0, 1.0]),
 							"avg_turns": float(metrics.get("avg_turns", 0.0)),
 							"empty_deck_losses": int(metrics.get("empty_deck_losses", 0)),
+							"deck_out_games": int(metrics.get("deck_out_games", 0)),
+							"end_reasons": metrics.get("end_reasons", {}),
 						},
 						"holdout_confirmed": false,
 						"reproduce_command": " ".join(reproduce_parts),
@@ -559,6 +562,8 @@ static func run_audit(content: Dictionary, format_id: String, options: Dictionar
 		if options.get("factions", null) is Array:
 			census_opts["factions"] = options["factions"]
 		census_out = DeckSpaceScript.count_census(content, format_id, census_opts)
+	var total_configurations := int(census_out.get("totals", {}).get("total_configurations", -1))
+	var exhaustive_space := total_configurations > 0 and int(eval_state["evaluated_count"]) >= total_configurations
 	var coverage := _coverage_summary(content, eval_state["evaluated_order"])
 	var report := {
 		"schema_version": 1,
@@ -593,8 +598,7 @@ static func run_audit(content: Dictionary, format_id: String, options: Dictionar
 			"population_size": population_size,
 			"budget_evaluations": budget,
 			"evaluations_completed": int(eval_state["evaluated_count"]),
-			"exhaustive_space":
-			true if int(census_out.get("totals", {}).get("total_configurations", -1)) <= budget else false,
+			"exhaustive_space": exhaustive_space,
 		},
 		"status": overall_label,
 		"status_counts": status_counts,
