@@ -64,6 +64,8 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 		if card.is_empty() or str(card.get("trigger", "")) != trigger_name:
 			continue
+		if not _condition_passes(card.get("condition", null), trigger_name, ctx, iid):
+			continue
 		(
 			engine
 			. state
@@ -86,29 +88,109 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 		var src: Dictionary = engine.state.card_instances.get(str(iid2), {})
 		if src.is_empty() or int(src.get("controller_seat", -1)) != seat:
 			continue
-		var abilities: Array = src.get("abilities", [])
-		for idx in range(abilities.size()):
-			var ab = abilities[idx]
-			if not (ab is Dictionary) or str(ab.get("kind", "")) != "triggered":
+		_collect_ability_triggers(engine, seat, src, trigger_name, ctx, "battlefield")
+	var graveyard: Array = player.get("zones", {}).get("graveyard", []).duplicate()
+	for raw_id3 in graveyard:
+		var iid3 := int(raw_id3)
+		var src_g: Dictionary = engine.state.card_instances.get(str(iid3), {})
+		if src_g.is_empty() or str(src_g.get("zone", "")) != "graveyard":
+			continue
+		if bool(src_g.get("is_token", false)):
+			continue
+		# Graveyard sources belong to the player whose graveyard holds them; in
+		# normal play this is also the card's owner (GAME_RULES 4.4).
+		if int(src_g.get("owner_seat", -1)) != seat:
+			continue
+		_collect_ability_triggers(engine, seat, src_g, trigger_name, ctx, "graveyard")
+
+
+static func _collect_ability_triggers(
+	engine, seat: int, source: Dictionary, trigger_name: String, ctx: Dictionary, source_zone: String
+) -> void:
+	var iid := int(source.get("instance_id", -1))
+	var abilities = source.get("abilities", [])
+	if not (abilities is Array):
+		return
+	for idx in range((abilities as Array).size()):
+		var ab = (abilities as Array)[idx]
+		if not (ab is Dictionary) or str(ab.get("kind", "")) != "triggered":
+			continue
+		if _ability_source_zone(ab) != source_zone:
+			continue
+		if str(ab.get("trigger", "")) != trigger_name:
+			continue
+		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, iid):
+			continue
+		if bool(ab.get("once_per_turn", false)):
+			if not _triggered_once_per_turn_available(engine, source, idx):
 				continue
-			if str(ab.get("trigger", "")) != trigger_name:
-				continue
-			(
-				engine
-				. state
-				. pending_triggers
-				. append(
-					{
-						"seat": seat,
-						"source_kind": "ability",
-						"source_instance_id": iid2,
-						"ability_index": idx,
-						"trigger": trigger_name,
-						"effects": _copy_effects(ab.get("effects", [])),
-						"context": ctx.duplicate(true),
-					}
-				)
+			_mark_triggered_once_per_turn(engine, source, idx)
+		var entry := {
+			"seat": seat,
+			"source_kind": "ability",
+			"source_instance_id": iid,
+			"ability_index": idx,
+			"trigger": trigger_name,
+			"effects": _copy_effects(ab.get("effects", [])),
+			"context": ctx.duplicate(true),
+		}
+		if source_zone != "battlefield":
+			entry["source_zone"] = source_zone
+		engine.state.pending_triggers.append(entry)
+
+
+static func _ability_source_zone(ability: Dictionary) -> String:
+	var raw = ability.get("source_zone", null)
+	if raw == null:
+		return "battlefield"
+	var zone := str(raw)
+	return "battlefield" if zone == "" else zone
+
+
+static func _triggered_once_per_turn_available(engine, source: Dictionary, ability_index: int) -> bool:
+	var used = source.get("abilities_used", {})
+	if not (used is Dictionary):
+		return true
+	return int((used as Dictionary).get(str(ability_index), -1)) != engine.state.turn_number
+
+
+static func _mark_triggered_once_per_turn(engine, source: Dictionary, ability_index: int) -> void:
+	var used = source.get("abilities_used", {})
+	var updated: Dictionary = (used as Dictionary).duplicate() if used is Dictionary else {}
+	updated[str(ability_index)] = engine.state.turn_number
+	source["abilities_used"] = updated
+
+
+static func _condition_passes(
+	condition: Variant, trigger_name: String, context: Dictionary, source_instance_id: int = -1
+) -> bool:
+	if condition == null:
+		return true
+	var condition_id := str(condition)
+	if condition_id == "":
+		return true
+	match condition_id:
+		"destroyed_nontoken":
+			# Synthetic triggers without destruction metadata are treated as non-token;
+			# Checkpoint.destroy_nonleader always records destroyed_token.
+			return trigger_name == "unit_destroyed" and not bool(context.get("destroyed_token", false))
+		"another_card":
+			# Passes only when the event names a subject card other than this ability's source.
+			var subject := -1
+			if context.has("entered_instance_id"):
+				subject = int(context.get("entered_instance_id", -1))
+			elif context.has("destroyed_instance_id"):
+				subject = int(context.get("destroyed_instance_id", -1))
+			return source_instance_id >= 0 and subject >= 0 and subject != source_instance_id
+		"sacrificed_nontoken":
+			# Sacrifice triggers record sacrificed_token via Checkpoint/TurnFlow helpers.
+			return (
+				trigger_name in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]
+				and not bool(context.get("sacrificed_token", false))
 			)
+		_:
+			# Unknown conditions fail closed so an unrecognized filter cannot over-trigger.
+			return false
 
 
 static func _copy_effects(raw: Variant) -> Array:
@@ -234,18 +316,38 @@ static func apply_trigger_order(engine, actor: int, action: Dictionary, events: 
 static func _source_is_valid(engine, entry: Dictionary, source_card: Dictionary) -> bool:
 	var seat := int(entry.get("seat", -1))
 	var source_kind := str(entry.get("source_kind", ""))
+	var iid := int(entry.get("source_instance_id", -1))
 	var valid: bool = not source_card.is_empty() and engine.state.is_player_alive(seat)
 	if valid:
 		if source_kind == "operation":
 			valid = str(source_card.get("zone", "")) == "operation_zone"
 		elif source_kind == "ability":
-			valid = (
-				str(source_card.get("zone", "")) == "battlefield"
-				and int(source_card.get("controller_seat", -1)) == seat
-			)
+			var source_zone := str(entry.get("source_zone", "battlefield"))
+			if source_zone == "battlefield":
+				valid = (
+					str(source_card.get("zone", "")) == "battlefield"
+					and int(source_card.get("controller_seat", -1)) == seat
+				)
+			elif source_zone == "graveyard":
+				valid = _source_in_graveyard(engine, seat, iid, source_card)
+			else:
+				valid = false
 		else:
 			valid = false
 	return valid
+
+
+static func _source_in_graveyard(engine, seat: int, iid: int, source_card: Dictionary) -> bool:
+	if source_card.is_empty() or str(source_card.get("zone", "")) != "graveyard":
+		return false
+	if bool(source_card.get("is_token", false)):
+		return false
+	if int(source_card.get("owner_seat", -1)) != seat:
+		return false
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return false
+	return player.get("zones", {}).get("graveyard", []).has(iid)
 
 
 static func _fail_no_target(engine, entry: Dictionary, source_card: Dictionary, events: Array) -> void:
@@ -255,27 +357,24 @@ static func _fail_no_target(engine, entry: Dictionary, source_card: Dictionary, 
 	var trigger := str(entry.get("trigger", ""))
 	if source_kind == "operation":
 		var player: Dictionary = engine.state.get_player(seat)
-		engine._remove_from_zone(player, "operation_zone", iid)
+		engine._remove_from_zone(player, "operation_zone", iid, events)
 		engine._add_to_zone(player, "graveyard", iid)
 		source_card["face_up"] = true
 		source_card["ready"] = false
 		source_card["committed"] = false
 		engine._append_event(events, "operation_trigger_failed", seat, {"instance_id": iid, "error": "NO_LEGAL_TARGET"})
 		engine._append_event(events, "operation_consumed", seat, {"instance_id": iid, "trigger": trigger})
+		Checkpoint.notify_card_entered_graveyard(engine, seat, iid, "operation_zone", "operation_consumed", events)
 	else:
-		(
-			engine
-			. _append_event(
-				events,
-				"ability_trigger_failed",
-				seat,
-				{
-					"source_instance_id": iid,
-					"ability_index": int(entry.get("ability_index", -1)),
-					"error": "NO_LEGAL_TARGET",
-				},
-			)
-		)
+		var fail_payload := {
+			"source_instance_id": iid,
+			"ability_index": int(entry.get("ability_index", -1)),
+			"error": "NO_LEGAL_TARGET",
+		}
+		var source_zone := str(entry.get("source_zone", "battlefield"))
+		if source_zone != "battlefield":
+			fail_payload["source_zone"] = source_zone
+		engine._append_event(events, "ability_trigger_failed", seat, fail_payload)
 
 
 static func _set_pending(engine, entry: Dictionary, effects: Array, context: Dictionary, events: Array) -> void:
@@ -296,7 +395,7 @@ static func _set_pending(engine, entry: Dictionary, effects: Array, context: Dic
 			events, "operation_trigger_pending", seat, {"instance_id": iid, "trigger": trigger, "may": false}
 		)
 	else:
-		engine.state.pending_decision = {
+		var decision := {
 			"type": "ability_trigger",
 			"seat": seat,
 			"source_instance_id": iid,
@@ -305,6 +404,10 @@ static func _set_pending(engine, entry: Dictionary, effects: Array, context: Dic
 			"effects": effects.duplicate(true),
 			"context": context.duplicate(true),
 		}
+		var source_zone := str(entry.get("source_zone", "battlefield"))
+		if source_zone != "battlefield":
+			decision["source_zone"] = source_zone
+		engine.state.pending_decision = decision
 		(
 			engine
 			. _append_event(
@@ -348,11 +451,18 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
 	if source_card.is_empty() or not engine.state.is_player_alive(seat):
 		return false
+	var source_zone := str(entry.get("source_zone", "battlefield"))
 	if source_kind == "operation":
 		if str(source_card.get("zone", "")) != "operation_zone":
 			return false
 	elif source_kind == "ability":
-		if str(source_card.get("zone", "")) != "battlefield" or int(source_card.get("controller_seat", -1)) != seat:
+		if source_zone == "battlefield":
+			if str(source_card.get("zone", "")) != "battlefield" or int(source_card.get("controller_seat", -1)) != seat:
+				return false
+		elif source_zone == "graveyard":
+			if not _source_in_graveyard(engine, seat, iid, source_card):
+				return false
+		else:
 			return false
 	if not effects.is_empty():
 		var result := EffectExecutor.apply_effects(engine, seat, effects, source_card, events, targets, context)
@@ -384,7 +494,7 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 	if source_kind == "operation":
 		if str(source_card.get("zone", "")) == "operation_zone":
 			var player: Dictionary = engine.state.get_player(seat)
-			engine._remove_from_zone(player, "operation_zone", iid)
+			engine._remove_from_zone(player, "operation_zone", iid, events)
 			engine._add_to_zone(player, "graveyard", iid)
 			source_card["face_up"] = true
 			source_card["ready"] = false
@@ -398,21 +508,17 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 					{"instance_id": iid, "card_id": str(source_card.get("card_id", "")), "trigger": trigger},
 				)
 			)
+			Checkpoint.notify_card_entered_graveyard(engine, seat, iid, "operation_zone", "operation_resolved", events)
 	else:
-		(
-			engine
-			. _append_event(
-				events,
-				"ability_trigger_resolved",
-				seat,
-				{
-					"source_instance_id": iid,
-					"card_id": str(source_card.get("card_id", "")),
-					"ability_index": int(entry.get("ability_index", -1)),
-					"trigger": trigger,
-				},
-			)
-		)
+		var resolved_payload := {
+			"source_instance_id": iid,
+			"card_id": str(source_card.get("card_id", "")),
+			"ability_index": int(entry.get("ability_index", -1)),
+			"trigger": trigger,
+		}
+		if source_zone != "battlefield":
+			resolved_payload["source_zone"] = source_zone
+		engine._append_event(events, "ability_trigger_resolved", seat, resolved_payload)
 	return true
 
 

@@ -27,6 +27,10 @@
     "generation": {
       "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/generation_id"
     },
+    "format": {
+      "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id",
+      "description": "Optional format id declared by the deck; defaults to standard when omitted."
+    },
     "primary_faction": {
       "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/faction_id"
     },

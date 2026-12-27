@@ -56,7 +56,7 @@ func test_keyword_refs_expand_into_runtime_abilities() -> void:
 	assert_eq(effects.size(), 1)
 	assert_eq(str((effects[0] as Dictionary).get("op", "")), "gain_resource_capacity")
 	assert_eq(int((effects[0] as Dictionary).get("amount", 0)), 1)
-	assert_eq(str((effects[0] as Dictionary).get("faction", "")), "industry")
+	assert_eq(str((effects[0] as Dictionary).get("faction", "")), "generic")
 
 
 func test_keyword_amount_substitution_and_leader_expansion() -> void:

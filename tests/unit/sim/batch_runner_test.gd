@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const BatchRunnerScript = preload("res://src/sim/batch_runner.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
 
 
 func test_batch_runner_single_match_is_deterministic_and_valid() -> void:
@@ -13,6 +14,14 @@ func test_batch_runner_single_match_is_deterministic_and_valid() -> void:
 	assert_eq(str(a.get("state_hash", "")), str(b.get("state_hash", "")), "same seed must match hash")
 	assert_true(bool(a.get("game_over", false)), "random legal match should finish within cap")
 	assert_true(a.has("winner_seat"))
+	assert_true(str(a.get("end_reason", "")) != "", "match result should record end_reason")
+	assert_true(a.get("seat_end_reasons", {}) is Dictionary)
+	assert_true(a.has("deck_out"))
+	# A deliberately tiny action cap must be reported as max_actions, not silently finished.
+	var capped: Dictionary = BatchRunnerScript.run_match(7, seats, {"bot": "random", "max_actions": 4})
+	assert_true(capped.get("ok", false), "capped run should still return a result: %s" % str(capped))
+	assert_false(bool(capped.get("game_over", true)))
+	assert_eq(str(capped.get("end_reason", "")), "max_actions")
 
 
 func test_batch_runner_batch_summary_is_reproducible() -> void:
@@ -69,3 +78,18 @@ func test_batch_runner_uses_seat_overrides_and_accepts_bad_input() -> void:
 	]
 	var ok: Dictionary = BatchRunnerScript.run_match(3, seats, {"bot": "random", "max_actions": 1200})
 	assert_true(ok.get("ok", false), "valid overrides should run: %s" % str(ok))
+
+
+func test_batch_runner_runs_standard_preset_decks_by_declared_format() -> void:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var industry_deck = ContentDBScript.load_standard_deck("industry")
+	var military_deck = ContentDBScript.load_standard_deck("military")
+	assert_true(industry_deck is Dictionary and military_deck is Dictionary)
+	var seats := [
+		{"faction": "industry", "name": "P1", "deck_def": industry_deck},
+		{"faction": "military", "name": "P2", "deck_def": military_deck},
+	]
+	var result: Dictionary = BatchRunnerScript.run_match(11, seats, {"bot": "random", "max_actions": 1500}, content)
+	assert_true(result.get("ok", false), "standard preset match should run under declared format: %s" % str(result))
+	assert_true(bool(result.get("game_over", false)), "standard preset match should finish")

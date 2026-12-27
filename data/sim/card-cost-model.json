@@ -9,6 +9,72 @@
     "toughness": 1.0
   },
   "eligible_min_mana": 1,
+  "generic_capacity_multiplier": 0.95,
+  "colored_pip_schedule": {
+    "card_min_pips": 1,
+    "card_max_pips": 6,
+    "ability_min_pips": 1,
+    "ability_max_pips": 4,
+    "card_pip_curve": [
+      {
+        "min_mana": 1,
+        "pips": 1
+      },
+      {
+        "min_mana": 2,
+        "pips": 2
+      },
+      {
+        "min_mana": 4,
+        "pips": 3
+      },
+      {
+        "min_mana": 6,
+        "pips": 4
+      },
+      {
+        "min_mana": 8,
+        "pips": 5
+      },
+      {
+        "min_mana": 10,
+        "pips": 6
+      }
+    ],
+    "ability_pip_curve": [
+      {
+        "min_mana": 1,
+        "pips": 1
+      },
+      {
+        "min_mana": 2,
+        "pips": 2
+      },
+      {
+        "min_mana": 4,
+        "pips": 3
+      },
+      {
+        "min_mana": 6,
+        "pips": 4
+      }
+    ],
+    "multicolor_secondary_pips": 1
+  },
+  "color_efficiency": {
+    "enabled": true,
+    "multicolor_min_factions": 2,
+    "multicolor_bonus": 0.08,
+    "pip_intensity_threshold": 4,
+    "pip_intensity_bonus_per_pip": 0.03,
+    "max_bonus": 0.2,
+    "apply_to_abilities": true
+  },
+  "provisional_notes": {
+    "generic_capacity_multiplier": "Generic capacity pays only the generic portion of costs and cannot pay colored pips, so it is priced at 0.95x faction capacity (1.14 points per generic capacity vs 1.2 colored) in both effect_points and keyword template points. Provisional tuning value pending playtests.",
+    "colored_pip_schedule": "Deterministic colored-pip demand by mana value. card_pip_curve and ability_pip_curve are ascending min_mana thresholds; the highest threshold <= mana value supplies the pip count, clamped to [min_pips, max_pips] and to the mana value itself so generic never goes negative. Total colored pips are allocated across a definition's ordered factions: the primary faction receives the remainder while each other faction receives up to multicolor_secondary_pips when enough pips exist (a 1-pip multicolor cost falls back to the primary faction only).",
+    "color_efficiency": "Consistency-vs-power hook: heavier colored requirements raise the card/ability point budget per mana by (1 + bonus). Bonus = multicolor_bonus when the base pip demand spans at least multicolor_min_factions factions, plus pip_intensity_bonus_per_pip * (pips - pip_intensity_threshold + 1) when total pips reach the threshold, capped at max_bonus. Evaluated from the no-efficiency base mana value's pip demand; with the current values only multicolor or 4+-pip mono cards qualify, so existing mono Gen-1 cards/abilities (max 3 pips at MV5) keep their mana values."
+  },
   "effect_points": {
     "deal_damage_per_point": 1.0,
     "deal_damage_to_player_per_point": 0.7,
@@ -27,7 +93,20 @@
     "gain_shield": 0.6,
     "add_debt": 0.9,
     "pin_unit": 2.0,
-    "recover_unit": 1.4
+    "recover_unit": 1.4,
+    "reclaim_processed": 1.4,
+    "move_from_processing": 1.4,
+    "sacrifice": 1.5,
+    "exile": 2.7,
+    "blink": 2.0,
+    "exile_on_death": 1.8,
+    "return_from_exile": 1.2
+  },
+  "destination_multipliers": {
+    "hand": 1.0,
+    "graveyard": 0.5,
+    "battlefield": 1.6,
+    "deck_top": 0.7
   },
   "duration_multipliers": {
     "until_end_of_turn": 0.75,
@@ -38,12 +117,20 @@
     "self": 0.8,
     "friendly_unit": 1.0,
     "friendly_leader": 0.9,
+    "friendly_permanent": 1.0,
     "opposing_unit": 1.0,
     "any_unit": 1.1,
     "friendly_infrastructure": 1.0,
     "opposing_infrastructure": 1.0,
     "any_infrastructure": 1.05,
     "any_permanent": 1.1,
+    "friendly_permanent": 0.9,
+    "own_graveyard_card": 0.6,
+    "opponent_graveyard_card": 0.7,
+    "any_graveyard_card": 0.8,
+    "own_exile_card": 0.7,
+    "opponent_exile_card": 0.75,
+    "any_exile_card": 0.85,
     "any_player": 1.0,
     "any_opponent": 1.0,
     "specific_opponent": 0.9,
@@ -51,7 +138,10 @@
     "active_player": 0.9,
     "defending_player": 0.9,
     "own_operation": 0.9,
-    "opponent_operation": 0.9
+    "opponent_operation": 0.9,
+    "own_processed": 0.8,
+    "opposing_processed": 1.0,
+    "any_processed": 1.1
   },
   "each_multiplier": 1.25,
   "trigger_multipliers": {
@@ -63,7 +153,16 @@
     "leader_deployed": 0.75,
     "leader_destroyed": 0.5,
     "unit_destroyed": 0.55,
-    "infrastructure_deployed": 0.8
+    "infrastructure_deployed": 0.8,
+    "card_entered_graveyard": 0.7,
+    "processing_left": 0.7,
+    "unit_sacrificed": 0.55,
+    "permanent_sacrificed": 0.55,
+    "leader_sacrificed": 0.5
+  },
+  "source_zone_multipliers": {
+    "battlefield": 1.0,
+    "graveyard": 0.85
   },
   "activated_ability": {
     "multiplier": 0.65,

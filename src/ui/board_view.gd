@@ -53,7 +53,7 @@ static func resource_summary(player: Dictionary) -> String:
 	var res_raw = player.get("resources", {})
 	var resources: Dictionary = res_raw if res_raw is Dictionary else {}
 	var parts: Array[String] = []
-	for fid in ["industry", "military", "commerce", "government", "underworld"]:
+	for fid in ["industry", "military", "commerce", "government", "underworld", "generic"]:
 		if not resources.has(fid) or not (resources[fid] is Dictionary):
 			continue
 		var r: Dictionary = resources[fid]
@@ -148,7 +148,11 @@ static func _friendly_trigger(trigger: String) -> String:
 		"unit_deployed": "a unit is deployed",
 		"leader_deployed": "a Leader is deployed",
 		"leader_destroyed": "a Leader is destroyed",
+		"leader_sacrificed": "a Leader is sacrificed",
 		"unit_destroyed": "a unit is destroyed",
+		"processing_left": "a card leaves the Processing Zone",
+		"unit_sacrificed": "a unit is sacrificed",
+		"permanent_sacrificed": "a permanent is sacrificed",
 	}
 	return str(labels.get(trigger, trigger.replace("_", " ")))
 

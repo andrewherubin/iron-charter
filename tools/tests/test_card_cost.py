@@ -41,9 +41,9 @@ class CardCostModelTests(unittest.TestCase):
         self.assertEqual(breakdown["tier_ratio"], 1.0)
         self.assertEqual(breakdown["base"], 1.0)
         self.assertEqual(breakdown["stats"], 3.0)
-        self.assertEqual(breakdown["keywords"], 3.0)
+        self.assertAlmostEqual(breakdown["keywords"], 2.85)
         self.assertEqual(breakdown["abilities"], 0.0)
-        self.assertEqual(breakdown["total"], 7.0)
+        self.assertAlmostEqual(breakdown["total"], 6.85)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
 
     def test_higher_tiers_get_more_mana_worth(self) -> None:
@@ -69,7 +69,7 @@ class CardCostModelTests(unittest.TestCase):
             card_cost.suggested_ability_cost(
                 [{"op": "draw_cards", "count": 2}], "industry", model
             ),
-            {"generic": 1, "pips": {"industry": 1}},
+            {"generic": 0, "pips": {"industry": 2}},
         )
         self.assertEqual(card_cost.mana_value({"generic": 2, "pips": {"industry": 1}}), 3)
 
@@ -100,6 +100,132 @@ class CardCostModelTests(unittest.TestCase):
             2.0 * float(weights["recover_unit"]) * float(scopes["any_unit"]),
         )
 
+    def test_graveyard_source_zone_and_entry_trigger_weights(self) -> None:
+        model = card_cost.load_model()
+        base = {
+            "kind": "triggered",
+            "trigger": "turn_started",
+            "effects": [{"op": "gain_life", "amount": 2}],
+        }
+        graveyard = dict(base, source_zone="graveyard")
+        base_points = card_cost.ability_points(base, model)
+        graveyard_points = card_cost.ability_points(graveyard, model)
+        self.assertAlmostEqual(
+            graveyard_points,
+            base_points * float(model["source_zone_multipliers"]["graveyard"]),
+        )
+        entry = {
+            "kind": "triggered",
+            "trigger": "card_entered_graveyard",
+            "effects": [{"op": "gain_life", "amount": 2}],
+        }
+        expected_entry = card_cost.effects_points(entry["effects"], model) * float(
+            model["trigger_multipliers"]["card_entered_graveyard"]
+        )
+        self.assertAlmostEqual(card_cost.ability_points(entry, model), expected_entry)
+
+    def test_sacrifice_pricing_is_scope_signed(self) -> None:
+        model = card_cost.load_model()
+        weights = model["effect_points"]
+        scopes = model["scope_multipliers"]
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "friendly_unit"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "self"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["self"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "friendly_permanent"}}, model),
+            -float(weights["sacrifice"]) * float(scopes["friendly_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "opposing_unit"}}, model),
+            float(weights["sacrifice"]) * float(scopes["opposing_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "sacrifice", "target": {"scope": "any_permanent"}}, model),
+            float(weights["sacrifice"]) * float(scopes["any_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "sacrifice", "target": {"scope": "opposing_unit"}, "each": True}, model
+            ),
+            float(weights["sacrifice"])
+            * float(scopes["opposing_unit"])
+            * float(model["each_multiplier"]),
+        )
+        self.assertIn("unit_sacrificed", model["trigger_multipliers"])
+        self.assertIn("permanent_sacrificed", model["trigger_multipliers"])
+        self.assertIn("leader_sacrificed", model["trigger_multipliers"])
+
+
+    def test_exile_effects_are_priced(self) -> None:
+        model = card_cost.load_model()
+        weights = model["effect_points"]
+        scopes = model["scope_multipliers"]
+        durations = model["duration_multipliers"]
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile", "target": {"scope": "any_permanent"}}, model
+            ),
+            float(weights["exile"]) * float(scopes["any_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile", "target": {"scope": "own_graveyard_card"}}, model
+            ),
+            float(weights["exile"]) * float(scopes["own_graveyard_card"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "blink"}, model),
+            float(weights["blink"]) * float(scopes["friendly_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile_on_death", "target": {"scope": "friendly_unit"}}, model
+            ),
+            float(weights["exile_on_death"])
+            * float(durations["permanent"])
+            * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {
+                    "op": "exile_on_death",
+                    "target": {"scope": "friendly_unit"},
+                    "duration": "until_end_of_turn",
+                },
+                model,
+            ),
+            float(weights["exile_on_death"])
+            * float(durations["until_end_of_turn"])
+            * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "return_from_exile"}, model),
+            float(weights["return_from_exile"]) * float(scopes["own_exile_card"]),
+        )
+
+    def test_generic_capacity_is_priced_below_faction_capacity(self) -> None:
+        model = card_cost.load_model()
+        multiplier = float(model["generic_capacity_multiplier"])
+        self.assertGreater(multiplier, 0.0)
+        self.assertLess(multiplier, 1.0)
+        colored = card_cost.effect_points(
+            {"op": "gain_resource_capacity", "faction": "industry", "amount": 2}, model
+        )
+        generic = card_cost.effect_points(
+            {"op": "gain_resource_capacity", "faction": "generic", "amount": 2}, model
+        )
+        self.assertLess(generic, colored)
+        self.assertAlmostEqual(generic, colored * multiplier)
+        keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        self.assertAlmostEqual(
+            card_cost.keyword_points({"id": "overclock", "amount": 1}, keywords, model),
+            float(keywords["overclock"]["cost_points_per_amount"]) * multiplier,
+        )
 
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}

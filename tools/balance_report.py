@@ -14,17 +14,38 @@ before making tuning decisions. Release enforcement lives in tools/balance_gate.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
-import math
 import os
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
+import balance_stats  # noqa: E402
+
 from balance_report_render import build_markdown, compute_flags  # noqa: E402,F401
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+REPORT_SCHEMA_VERSION = 2
+TOOL_VERSION = "balance-report/2"
+
+# Files whose contents define each provenance hash (sorted relative paths).
+CONTENT_HASH_PATTERNS = (
+    "data/generations/**/*.json",
+    "data/formats/*.json",
+    "data/decks/**/*.json",
+    "data/sim/card-cost-model.json",
+)
+ENGINE_HASH_PATTERNS = ("src/core/**/*.gd",)
+BOT_HASH_PATTERNS = ("src/ai/**/*.gd",)
+HARNESS_HASH_PATTERNS = (
+    "src/sim/**/*.gd",
+    "tools/balance_report.gd",
+    "tools/balance_report.py",
+    "tools/balance_report_render.py",
+    "tools/balance_stats.py",
+)
 PROFILES = {
     "quick": {
         "games_per_pairing": 1,
@@ -61,14 +82,71 @@ def find_godot() -> str | None:
     return None
 
 
-def wilson(wins: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    if n <= 0:
-        return (0.0, 1.0)
-    p = wins / n
-    denom = 1.0 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n) / denom
-    return (max(0.0, center - half), min(1.0, center + half))
+wilson = balance_stats.wilson_interval
+
+
+def _hash_files(repo_root: Path, patterns: tuple[str, ...]) -> str:
+    files: set[Path] = set()
+    for pattern in patterns:
+        for path in repo_root.glob(pattern):
+            if path.is_file():
+                files.add(path)
+    digest = hashlib.sha256()
+    for path in sorted(files, key=lambda p: p.relative_to(repo_root).as_posix()):
+        rel = path.relative_to(repo_root).as_posix()
+        digest.update(rel.encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return f"sha256:{digest.hexdigest()}"
+
+
+def collect_provenance(repo_root: Path = REPO_ROOT) -> dict[str, str]:
+    """Return deterministic hashes for the content, core engine, bot, and harness."""
+    return {
+        "content_hash": _hash_files(repo_root, CONTENT_HASH_PATTERNS),
+        "engine_hash": _hash_files(repo_root, ENGINE_HASH_PATTERNS),
+        "bot_hash": _hash_files(repo_root, BOT_HASH_PATTERNS),
+        "harness_hash": _hash_files(repo_root, HARNESS_HASH_PATTERNS),
+    }
+
+
+def augment_report_metadata(
+    report: dict,
+    *,
+    profile: str,
+    seed: int,
+    bot: str,
+    params: dict,
+    bank_id: str = "default",
+    repo_root: Path = REPO_ROOT,
+) -> dict:
+    """Attach schema/version/provenance metadata without touching balance results."""
+    provenance = collect_provenance(repo_root)
+    report["schema_version"] = REPORT_SCHEMA_VERSION
+    report["tool_version"] = TOOL_VERSION
+    report["profile"] = profile
+    report["seed"] = int(seed)
+    report["bot"] = bot
+    report["bot_policy"] = {
+        "id": bot,
+        "version": "heuristic/v2" if bot == "heuristic" else "random/v1",
+        "hash": provenance["bot_hash"],
+    }
+    report["content_hash"] = provenance["content_hash"]
+    report["engine_hash"] = provenance["engine_hash"]
+    report["harness_hash"] = provenance["harness_hash"]
+    report["seed_bank"] = {
+        "id": bank_id,
+        "master_seed": int(seed),
+        "derivation": "linear/v1",
+    }
+    existing_options = report.get("options")
+    options = existing_options if isinstance(existing_options, dict) else {}
+    options.update(params)
+    options["bank_id"] = bank_id
+    report["options"] = options
+    return report
 
 
 def pct(wins: int, n: int) -> str:
@@ -147,6 +225,8 @@ def run_godot_report(
     seed: int,
     bot: str,
     skip_scenario: bool = False,
+    games_out: Path | None = None,
+    bank_id: str = "default",
 ) -> tuple[dict | None, str]:
     out_dir.mkdir(parents=True, exist_ok=True)
     json_path = out_dir / "balance-report.json"
@@ -174,9 +254,14 @@ def run_godot_report(
         bot,
         "--formats",
         str(params.get("formats", "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6")),
+        "--bank-id",
+        bank_id,
     ]
     if skip_scenario:
         cmd.append("--no-scenario")
+    if games_out is not None:
+        games_out.parent.mkdir(parents=True, exist_ok=True)
+        cmd.extend(["--games-out", str(games_out.resolve())])
     proc = subprocess.run(cmd, capture_output=True, text=True)
     if proc.stderr:
         sys.stderr.write(proc.stderr)
@@ -211,6 +296,18 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--skip-scenario", action="store_true")
     parser.add_argument("--out-dir", default=str(REPO_ROOT / "reports" / "balance"))
+    parser.add_argument("--bank-id", default="default", help="Seed-bank label recorded in report metadata.")
+    parser.add_argument(
+        "--games-out",
+        default=None,
+        help="Per-game JSONL output path (default: <out-dir>/games.jsonl; use --skip-games-jsonl to disable).",
+    )
+    parser.add_argument("--skip-games-jsonl", action="store_true")
+    parser.add_argument(
+        "--write-baseline",
+        default=None,
+        help="Write a compact baseline summary JSON for balance_diff.py comparisons.",
+    )
     args = parser.parse_args(argv)
     profile = PROFILES[args.profile]
     params = {
@@ -231,17 +328,52 @@ def main(argv: list[str] | None = None) -> int:
         print("ERROR: Godot 4.8 not found. Set GODOT_BIN or add godot/godot4 to PATH.", file=sys.stderr)
         return 1
     out_dir = Path(args.out_dir)
+    games_out: Path | None = None
+    if not args.skip_games_jsonl:
+        games_out = Path(args.games_out) if args.games_out else out_dir / "games.jsonl"
     report, error = run_godot_report(
-        godot, out_dir, params, args.seed, args.bot, skip_scenario=args.skip_scenario
+        godot,
+        out_dir,
+        params,
+        args.seed,
+        args.bot,
+        skip_scenario=args.skip_scenario,
+        games_out=games_out,
+        bank_id=args.bank_id,
     )
     if report is None:
         print(f"ERROR: {error}", file=sys.stderr)
         return 1
-    meta = {"profile": args.profile, "seed": args.seed, **params, "bot": args.bot}
+    augment_report_metadata(
+        report,
+        profile=args.profile,
+        seed=args.seed,
+        bot=args.bot,
+        params=params,
+        bank_id=args.bank_id,
+    )
+    json_path = out_dir / "balance-report.json"
+    json_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    meta = {
+        "profile": args.profile,
+        "seed": args.seed,
+        **params,
+        "bot": args.bot,
+        "bank_id": args.bank_id,
+    }
     md_path = out_dir / "balance-report.md"
     md_path.write_text(build_markdown(report, meta), encoding="utf-8")
-    print(f"Wrote {out_dir / 'balance-report.json'}")
+    print(f"Wrote {json_path}")
     print(f"Wrote {md_path}")
+    if games_out is not None and games_out.exists():
+        print(f"Wrote {games_out}")
+    if args.write_baseline:
+        import balance_diff
+
+        baseline_path = Path(args.write_baseline)
+        baseline_path.parent.mkdir(parents=True, exist_ok=True)
+        balance_diff.write_baseline_file(report, baseline_path)
+        print(f"Wrote {baseline_path}")
     print(f"OK: {report.get('ok')} errors={len(report.get('errors', []))}")
     return 0 if report.get("ok") else 1
 

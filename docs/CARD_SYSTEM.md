@@ -1,10 +1,10 @@
 # Iron Charter Card System - Gen-1 Tiered Alpha (Faction Deep Dive)
 
-Status: **Provisional Gen-1 alpha content and tooling.** The tiered 50-card
-pool, 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
+Status: **Provisional Gen-1 alpha content and tooling.** The tiered 56-card
+pool (50 base + 6 showcase cards), 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
 and cost weights are implementation choices authored by the coding agent under
 delegated card-design authority (`DECISIONS.md` I-25, I-43, I-44, I-45, I-46,
-I-47, I-48, P-16). They live in content data and are intentionally tunable from
+I-47, I-48, I-56, P-16). They live in content data and are intentionally tunable from
 simulation reports. The designer-requested direction is established: all cards
 including non-Units are tiered, tier efficiency rises with tier, each faction
 has its own playstyle, and Leaders/Doctrines are powerful strategy-defining
@@ -56,9 +56,9 @@ Fifteen keywords are defined, three per faction:
 
 | Keyword | Faction | Template | Effect | Cost points / amount |
 | --- | --- | --- | --- | --- |
-| **Overclock** | Industry | Triggered, `turn_started` | Gain `{amount}` Industry capacity. | 3.00 |
+| **Overclock** | Industry | Triggered, `turn_started` | Gain `{amount}` generic capacity. | 3.00 |
 | **Retrofit** | Industry | Activated, Development, once/turn, pay 1 Industry | Friendly unit gets `+{amount}/+{amount}` permanently. | 2.00 |
-| **Salvage** | Industry | Triggered, `unit_destroyed` | Whenever another friendly unit is destroyed, gain `{amount}` Industry capacity and each opponent loses 1 life. | 2.50 |
+| **Salvage** | Industry | Triggered, `unit_destroyed` | Whenever another friendly unit is destroyed, gain `{amount}` generic capacity and each opponent loses 1 life. | 2.50 |
 | **Formation** | Military | Triggered, `attack_declared` | Friendly units get `+{amount}/+{amount}` until end of turn (`each` friendly scope). | 3.50 |
 | **Ambush** | Military | Triggered, `attacked` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 2.50 |
 | **Barrage** | Military | Triggered, `attack_declared` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 3.00 |
@@ -73,7 +73,7 @@ Fifteen keywords are defined, three per faction:
 | **Poison** | Underworld | Triggered, `attack_declared` | Each opponent loses `{amount}` life (`each` opponent scope). | 1.00 |
 
 Keyword rules text is shown on card faces as, for example,
-`Overclock 2 (At the start of your turn, gain 2 Industry capacity.)`.
+`Overclock 2 (At the start of your turn, gain 2 generic capacity.)`.
 All keyword effects are built from the existing closed vocabulary; there is no
 per-card script or eval hook. Salvage triggers only while its source unit is on
 the battlefield, so it triggers when *another* friendly unit is destroyed.
@@ -101,6 +101,8 @@ other cards may use any non-leader tier.
 | `tier_3` - Elite | 3 | 8 total copies across all `tier_3` cards | 1.4x |
 | `leader` - Leader | 4 (highest) | 1 (Leader is selected separately, not in the 40-card deck) | 1.6x |
 
+Formats may optionally extend deck construction for a named format id: `mono_faction`, `allowed_tiers`, `tier_copy_limits`, and `tier_max_copies` (`data/schemas/format.schema.json`). Gen-1 now includes `standard` (unchanged 40-card / max 4 / tier caps 20/12/8 rules) and the **Proposed** `solo_starter` format (40 cards, mono-faction, `tier_1` only, max 8 copies per card, `tier_1` shared cap 40). `DeckValidation` rejects cards outside a format's allowed tiers with `CARD_TIER_NOT_ALLOWED`; each deck file declares its `format` id and `MatchSetup` validates against it. The five starter presets use `solo_starter` (8 copies of each of the five `tier_1` cards per faction); five `*_standard.json` presets preserve the former 4x10 Standard lists. The Underworld starter currently uses The Crime Lord (`und_leader_2`) with Black Market (`und_doctrine_1`) as a Proposed SD-U4 exception pending designer sign-off.
+
 Tiers serve two roles for Gen-1:
 
 1. **Shared deck copy limit.** A deck may contain at most the tier's
@@ -124,10 +126,12 @@ are provisional content tuning values (`DECISIONS.md` U-13).
 
 ## 4. Card set structure
 
-- **50 mono-faction cards** (10 per faction), each with a tier, printed cost,
-  and deterministic `mana_value` validated by the cost model. Per-faction
-  structure: 4 Units, 2 Infrastructure, 2 Operations, and 2 Directives,
-  distributed as 5 `tier_1`, 3 `tier_2`, and 2 `tier_3` cards.
+- **56 mono-faction cards** (11–12 per faction: Industry 11, Military 11,
+  Commerce 11, Government 12, Underworld 11), each with a tier, printed cost,
+  and deterministic `mana_value` validated by the cost model. The original
+  50-card base per faction has 4 Units, 2 Infrastructure, 2 Operations, and
+  2 Directives distributed as 5 `tier_1`, 3 `tier_2`, 2 `tier_3`; six new
+  `tier_2`/`tier_3` showcase cards exercise the new mechanics (see below).
 - **10 Leaders** (2 per faction), all `leader` tier, designed as powerful
   build-around engines rather than stat-only bodies. Examples: Artificer Prime
   combines Overclock 2 with Retrofit 1; Captain of the Vanguard turns spare
@@ -150,9 +154,14 @@ are provisional content tuning values (`DECISIONS.md` U-13).
   Hostile Takeover and Leveraged Buyout for Commerce's leverage and Debt,
   Regulatory Writ and State of Emergency for Government's removal/Shield,
   Shakedown and Extortion for Underworld's attrition/reach.
-- **5 mono starter decks** (40 cards each). Each starter deck contains 4 copies
-  of all 10 cards of its faction (20 `tier_1` + 12 `tier_2` + 8 `tier_3`),
-  plus its primary-faction Leader and Doctrine.
+- **5 mono starter decks** (40 cards each, `solo_starter` format, Proposed).
+  Each starter deck contains 8 copies of each of the faction's five `tier_1`
+  cards (`*_card_01`..`*_card_05`), plus its primary-faction Leader and Doctrine
+  (Underworld uses The Crime Lord `und_leader_2` provisionally; others use
+  `_leader_1` / `_doctrine_1`).
+- **5 Standard faction presets** (`*_standard.json`, `standard` format). Each
+  preserves the 4 copies of all 10 faction cards (20 `tier_1` + 12 `tier_2` +
+  8 `tier_3`) with `_leader_1` / `_doctrine_1`.
 
 Gen-1 content is still mono-faction only. Dual-faction cards, ordered-coalition
 cards, and deckbuilding presets remain M4 scope (P-11 remains Proposed).
@@ -196,10 +205,65 @@ core-mechanics package:
   (Combined Arms Command). `PlayerView` exposes `shield` and `debt`, and cards
   expose `pinned`/`is_token` metadata to the UI. This package is **Proposed**
   pending designer confirmation; numbers/costs are provisional tuning values.
+- **Processed-pile reclaim (`GAME_RULES.md` §10.6b, I-51):** any card leaving
+  Processing Zone removes the +1 capacity it granted (chosen faction for
+  dual-faction), clamps available, clears `processed_faction`, and emits
+  `resource_capacity_lost` + `processing_left`. `reclaim_processed` (deterministic
+  own pile, count/faction filter) and `move_from_processing` (targeted
+  `own_processed`/`opposing_processed`/`any_processed`, `each`) move cards to
+  `hand`, `graveyard`, `battlefield`, or `deck_top` with destination cleanup.
+  Showcase card: Industry `ind_card_11` **Reclamation Works** (triggered
+  `processing_left` draw + activated `move_from_processing`/`reclaim_processed`).
+- **Exile/blink/death prevention (`GAME_RULES.md` §10.6a, I-52):** per-player
+  public face-up Exile zone (`GameState` SCHEMA_VERSION 2, PlayerView public,
+  serialized/replay); `exile`, `blink`, `exile_on_death`, and `return_from_exile`
+  ops; new `friendly_permanent`, graveyard-card, and exile-card scopes. Exiling
+  is not destruction/death, tokens vanish, Leaders do not pay tax, and exiled
+  cards cannot be recovered/revived by Graveyard effects. `blink` returns with
+  summoning sickness and deployment triggers (`via: blink`); `exile_on_death`
+  replaces destruction only. Showcase cards: Military `mil_card_11` **Withdraw
+  and Fire** (`blink`), Government `gov_card_11` **Writ of Exile** (`exile` +
+  `return_from_exile`), and Government `gov_card_12` **Continuity Bunker**
+  (`exile_on_death`). UI Exile pile is pending.
+- **Graveyard-source triggers (`GAME_RULES.md` §10.6c, I-53):** optional ability
+  `source_zone: graveyard` (triggered abilities on Units/Infrastructure only;
+  rejected on Leaders/Operations/Directives/Tokens) and trigger event
+  `card_entered_graveyard`; graveyard-source abilities trigger from public
+  Graveyard with APNAP/player ordering, fizzle if source leaves before
+  resolution, and support `another_card` anti-recursion condition. Showcase
+  card: Commerce `com_card_11` **Probate Executor** (Graveyard draw trigger).
+- **Sacrifice (`GAME_RULES.md` §10.6d, I-54):** `sacrifice` op with friendly,
+  forced/opposing, and `each` permanent scopes; not destruction (no
+  `*_destroyed` events/triggers), tokens vanish, Leaders to Leader Zone +2 tax;
+  new trigger events `unit_sacrificed`, `permanent_sacrificed`,
+  `leader_sacrificed` routed to the sacrificing/controller player; condition
+  `sacrificed_nontoken`; true sacrifice-as-resource-cost deferred. Showcase
+  card: Underworld `und_card_11` **Bone Broker** (sacrifice activation and
+  sacrifice-trigger payoffs).
+- **Generic resource pool (`GAME_RULES.md` §10.6e, I-55):** neutral `generic`
+  resource in `GameState.RESOURCE_IDS`/`resources`, refresh/no carry-over,
+  PlayerView/UI `GEN` chip, payment/default priority, `gain_resource_capacity`
+  `faction: generic`, and conversion of current capacity-gain effects
+  (Overclock, Salvage, Halden, Assembly Line, Rolling Overtime) to generic;
+  processing stays colored; Debt remains primary-faction only.
 
-Unsupported concepts are deliberately avoided: ability `condition` evaluation
-is schema-only and not used by Gen-1 content; search, exile, cost reductions,
-and triggered static effects are not implemented.
+**Trigger conditions.** Triggered abilities and Operations may declare a
+schema-validated parameter-free `condition` id evaluated against the trigger
+context; null/empty always passes and unknown ids fail closed. Gen-1 defines
+`destroyed_nontoken` (used by Spare Parts), `another_card` (graveyard-entry
+anti-self-recursion), and `sacrificed_nontoken`.
+
+**Trigger events.** Baseline plus `infrastructure_deployed`,
+`card_entered_graveyard` (non-token cards entering a player's Graveyard,
+owner-scoped), `processing_left` (card leaves owner's Processing Zone),
+`unit_sacrificed`, `permanent_sacrificed`, and `leader_sacrificed`.
+
+Unsupported/deferred concepts: search, cost reductions, full replacement-effect
+stacks (only `exile_on_death` on destruction is implemented), sacrifice-as-cost
+target selection before resource payment, and Exile pile UI. Engine coverage
+and six showcase cards cover processed reclaim, Exile/Blink/death-exile,
+graveyard triggers, and sacrifice; unrepresented scopes/durations remain
+engine-tested synthetic coverage.
 
 ## 6. Deterministic cost model
 
@@ -216,9 +280,10 @@ card points = card_base_points
             + toughness * unit_stat_weights.toughness
             + sum(keyword cost_points_per_amount * keyword amount)
             + sum(raw ability points)
-mana value  = max(eligible_min_mana,
-                  ceil(card points / (points_per_mana * tier.mana_worth_ratio)))
-printed cost = (mana value - 1) generic + 1 primary-faction pip
+effective ratio = points_per_mana * tier.mana_worth_ratio * (1 + color_efficiency_bonus)
+mana value      = max(eligible_min_mana, ceil(card points / effective ratio))
+pips            = colored-pip schedule at mana value (<= mana value)
+printed cost    = (mana value - pips) generic + pips colored pips
 ```
 
 Raw ability points use the effect weights in the model, modified by scope and
@@ -230,14 +295,37 @@ abilities receive a deterministic resource cost derived from their effect
 points:
 
 ```text
-ability mana = max(1, ceil(effect points / ability_points_per_mana))
-ability cost = (ability mana - 1) generic + 1 faction pip
+effective ability mana = max(1, ceil(effect points / (ability_points_per_mana * (1 + color_efficiency_bonus))))
+ability cost = (ability mana - pips) generic + pips colored pips
 ```
+
+**Colored-pip intensification and multi-faction costs (Proposed, I-56):**
+the cost model's `colored_pip_schedule` sets colored pips by mana value instead
+of one pip per card: cards use thresholds `1->1, 2->2, 4->3, 6->4, 8->5, 10->6`
+(max 6, clamped to mana value); abilities/Doctrines use
+`1->1, 2->2, 4->3, 6->4` (max 4). Multi-faction costs allocate pips in primary
+order: primary takes the remainder, each additional faction receives up to
+`multicolor_secondary_pips` (1) pip when pips are available. `color_efficiency`
+adds a provisional power/consistency tradeoff for heavier colored demands:
+`+0.08` when the base pip demand spans multiple factions, plus
+`+0.03 * (pips - pip_intensity_threshold + 1)` at or above threshold 4, capped
+at 0.20, applied to cards and abilities from the base no-efficiency pip demand
+(current Gen-1 mono cards/abilities do not reach the threshold, so no mana
+values changed; future 2-color/heavy-pip cards can convert the harder colored
+requirement into one mana of extra power). `card_cost.py --apply --check`
+rewrites exact `generic` + per-faction pip splits; `--suggest --factions a,b
+[--ability]` previews multi-faction plans. Gen-1 cards now commonly require 2-3
+colored pips (e.g., MV2 = `0 generic + 2 faction`, MV4 = `1 generic + 3
+faction`); all authored rules text cost lines were updated to match.
 
 Directive abilities keep `cost: null` because the printed Directive card cost
 is paid when the card is played. Core-mechanics effects are priced by the model
 (`create_token` 1.5/count, `gain_shield` 0.6/amount, `add_debt` 0.9/amount,
-`pin_unit` 2.0 flat, `recover_unit` 1.4/count), all provisional tuning values. Keyword templates with fixed activation costs
+`pin_unit` 2.0 flat, `recover_unit` 1.4/count, `reclaim_processed`/
+`move_from_processing` 1.4 base with destination multipliers, `sacrifice` 1.5
+signed by friendly/forced scope, `exile` 2.7, `blink` 2.0, `exile_on_death` 1.8
+with duration multipliers, `return_from_exile` 1.2), all provisional tuning
+values. Generic capacity uses a provisional `generic_capacity_multiplier` 0.95. Keyword templates with fixed activation costs
 (Retrofit: 1 Industry; Brokerage: 1 Commerce; Exploit: no resource cost) carry
 those costs in `keywords.json`; `card_cost.py` prices keyword cards from
 `cost_points_per_amount`, while keyword template activation costs are

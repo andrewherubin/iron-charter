@@ -3,6 +3,22 @@ extends RefCounted
 ## Builds validated engine match configs from content definitions and decklists.
 
 
+static func resolve_format_def(
+	deck_def: Dictionary, content: Dictionary, fallback_format_def: Dictionary
+) -> Dictionary:
+	var format_id := str(deck_def.get("format", ""))
+	if format_id == "":
+		return fallback_format_def
+	var formats = content.get("formats", {})
+	if formats is Dictionary and (formats as Dictionary).has(format_id):
+		var format_def = (formats as Dictionary)[format_id]
+		if format_def is Dictionary:
+			return format_def
+	if str(fallback_format_def.get("id", "")) == format_id:
+		return fallback_format_def
+	return {}
+
+
 static func build_player(entry: Dictionary, content: Dictionary, format_def: Dictionary, seat: int = 0) -> Dictionary:
 	var raw_deck = entry.get("deck_def", null)
 	if not (raw_deck is Dictionary):
@@ -15,7 +31,10 @@ static func build_player(entry: Dictionary, content: Dictionary, format_def: Dic
 	if entry.has("secondary_faction"):
 		var sec = entry.get("secondary_faction")
 		deck_def["secondary_faction"] = null if sec == null or str(sec) == "" else str(sec)
-	var validation := DeckValidation.validate_deck(deck_def, content, format_def)
+	var resolved_format := resolve_format_def(deck_def, content, format_def)
+	if resolved_format.is_empty():
+		return {"ok": false, "error": "UNKNOWN_FORMAT", "seat": seat}
+	var validation := DeckValidation.validate_deck(deck_def, content, resolved_format)
 	if not validation.get("ok", false):
 		return {"ok": false, "error": str(validation.get("error", "INVALID_DECK")), "seat": seat}
 	var cards_by_id: Dictionary = content.get("cards_by_id", {})

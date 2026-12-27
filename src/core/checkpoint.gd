@@ -28,11 +28,15 @@ static func destroy_nonleader(
 	if str(card.get("kind", "")) == "leader":
 		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "destroyed")
 		return true
+	if ExileHelper.has_exile_on_death(engine, card):
+		var exile_result := ExileHelper.exile_card(engine, seat, instance_id, events, "exile_on_death")
+		return bool(exile_result.get("ok", false))
 	var kind := str(card.get("kind", ""))
 	var is_token := bool(card.get("is_token", false))
-	engine._remove_from_zone(player, "battlefield", instance_id)
+	engine._remove_from_zone(player, "battlefield", instance_id, events)
 	if not is_token:
 		engine._add_to_zone(player, "graveyard", instance_id)
+	ExileHelper.clear_battlefield_statuses(card)
 	card["damage"] = 0
 	card["committed"] = false
 	card["ready"] = false
@@ -61,13 +65,129 @@ static func destroy_nonleader(
 					{
 						"trigger": "unit_destroyed",
 						"seat": seat,
-						"context": {"destroyed_instance_id": instance_id, "source": source},
+						"context":
+						{
+							"destroyed_instance_id": instance_id,
+							"source": source,
+							"destroyed_token": is_token,
+						},
 					}
 				]
 			)
 		)
 	if is_token:
 		engine.state.card_instances.erase(str(instance_id))
+	else:
+		notify_card_entered_graveyard(engine, seat, instance_id, "battlefield", source, events)
+	return true
+
+
+static func notify_card_entered_graveyard(
+	engine, seat: int, instance_id: int, from_zone: String, source: String, events: Array
+) -> void:
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "graveyard":
+		return
+	if bool(card.get("is_token", false)):
+		return
+	var card_id := str(card.get("card_id", ""))
+	var card_type := str(card.get("kind", ""))
+	var owner := int(card.get("owner_seat", -1))
+	var payload := {
+		"instance_id": instance_id,
+		"card_id": card_id,
+		"card_type": card_type,
+		"from_zone": from_zone,
+		"to_zone": "graveyard",
+		"graveyard_seat": seat,
+		"owner_seat": owner,
+		"source": source,
+	}
+	engine._append_event(events, "card_entered_graveyard", seat, payload)
+	(
+		TriggerSystem
+		. queue_events(
+			engine,
+			[
+				{
+					"trigger": "card_entered_graveyard",
+					"seat": seat,
+					"context":
+					{
+						"entered_instance_id": instance_id,
+						"card_id": card_id,
+						"card_type": card_type,
+						"from_zone": from_zone,
+						"graveyard_seat": seat,
+						"owner_seat": owner,
+						"source": source,
+						"entered_token": false,
+					},
+				}
+			]
+		)
+	)
+
+
+static func sacrifice_permanent(
+	engine, player: Dictionary, instance_id: int, events: Array, source: String = "effect"
+) -> bool:
+	if player.is_empty():
+		return false
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+		return false
+	var seat := int(player.get("seat", -1))
+	if str(card.get("kind", "")) == "leader":
+		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "sacrificed", source)
+		return true
+	var kind := str(card.get("kind", ""))
+	var is_token := bool(card.get("is_token", false))
+	var card_id := str(card.get("card_id", ""))
+	var owner_seat := int(card.get("owner_seat", seat))
+	engine._remove_from_zone(player, "battlefield", instance_id, events)
+	if not is_token:
+		engine._add_to_zone(player, "graveyard", instance_id)
+	card["damage"] = 0
+	card["committed"] = false
+	card["ready"] = false
+	card["summoning_sick"] = false
+	var event_type := "unit_sacrificed" if kind == "unit" else "permanent_sacrificed"
+	(
+		engine
+		. _append_event(
+			events,
+			event_type,
+			seat,
+			{
+				"instance_id": instance_id,
+				"card_id": card_id,
+				"kind": kind,
+				"source": source,
+				"token": is_token,
+				"controller_seat": seat,
+				"owner_seat": owner_seat,
+			},
+		)
+	)
+	var context := {
+		"sacrificed_instance_id": instance_id,
+		"card_id": card_id,
+		"kind": kind,
+		"source": source,
+		"sacrificed_token": is_token,
+		"controller_seat": seat,
+		"owner_seat": owner_seat,
+	}
+	if is_token:
+		engine.state.card_instances.erase(str(instance_id))
+	else:
+		notify_card_entered_graveyard(engine, seat, instance_id, "battlefield", source, events)
+	var trigger_entries: Array = []
+	if kind == "unit":
+		trigger_entries.append({"trigger": "unit_sacrificed", "seat": seat, "context": context.duplicate(true)})
+	trigger_entries.append({"trigger": "permanent_sacrificed", "seat": seat, "context": context.duplicate(true)})
+	engine._queue_trigger_events(trigger_entries)
 	return true
 
 

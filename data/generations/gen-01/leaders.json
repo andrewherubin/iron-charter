@@ -7,16 +7,16 @@
     "faction": "industry",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 3
       }
     },
     "stats": {
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Other friendly units get +1/+1.\nWhenever you deploy a unit, gain 1 Industry capacity.",
+    "rules_text": "Other friendly units get +1/+1.\nWhenever you deploy a unit, gain 1 generic capacity.",
     "flavor_text": "The floor moves at the pace of her voice.",
     "abilities": [
       {
@@ -56,7 +56,7 @@
         "effects": [
           {
             "op": "gain_resource_capacity",
-            "faction": "industry",
+            "faction": "generic",
             "amount": 1
           }
         ],
@@ -80,16 +80,16 @@
     "faction": "industry",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "industry": 1
+        "industry": 3
       }
     },
     "stats": {
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Overclock 2 (At the start of your turn, gain 2 Industry capacity.)\nRetrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)",
+    "rules_text": "Overclock 2 (At the start of your turn, gain 2 generic capacity.)\nRetrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)",
     "flavor_text": "Give her a workshop and she will build you a city.",
     "abilities": [],
     "tags": [
@@ -118,9 +118,9 @@
     "faction": "military",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "military": 1
+        "military": 3
       }
     },
     "stats": {
@@ -208,16 +208,16 @@
     "faction": "military",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": {
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)\nDevelopment: Pay 1 generic and 1 Military: draw a card and friendly units get +2 power until end of turn (once each turn).",
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)\nDevelopment: Pay 2 Military: draw a card and friendly units get +2 power until end of turn (once each turn).",
     "flavor_text": "Where she goes, the line follows.",
     "abilities": [
       {
@@ -226,9 +226,9 @@
         "trigger": null,
         "condition": null,
         "cost": {
-          "generic": 1,
+          "generic": 0,
           "pips": {
-            "military": 1
+            "military": 2
           }
         },
         "targets": [],
@@ -278,9 +278,9 @@
     "faction": "commerce",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
@@ -340,9 +340,9 @@
     "faction": "commerce",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
@@ -403,9 +403,9 @@
     "faction": "government",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 3
       }
     },
     "stats": {
@@ -463,9 +463,9 @@
     "faction": "government",
     "tier": "leader",
     "cost": {
-      "generic": 3,
+      "generic": 1,
       "pips": {
-        "government": 1
+        "government": 3
       }
     },
     "stats": {
@@ -526,9 +526,9 @@
     "faction": "underworld",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
@@ -581,9 +581,9 @@
     "faction": "underworld",
     "tier": "leader",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {

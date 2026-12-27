@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "Vanguard Starter",
   "generation": "gen-01",
+  "format": "solo_starter",
   "primary_faction": "military",
   "secondary_faction": null,
   "leader": "mil_leader_1",
@@ -9,47 +10,28 @@
   "cards": [
     {
       "card": "mil_card_01",
-      "count": 4
+      "count": 8
     },
     {
       "card": "mil_card_02",
-      "count": 4
+      "count": 8
     },
     {
       "card": "mil_card_03",
-      "count": 4
+      "count": 8
     },
     {
       "card": "mil_card_04",
-      "count": 4
+      "count": 8
     },
     {
       "card": "mil_card_05",
-      "count": 4
-    },
-    {
-      "card": "mil_card_06",
-      "count": 4
-    },
-    {
-      "card": "mil_card_07",
-      "count": 4
-    },
-    {
-      "card": "mil_card_08",
-      "count": 4
-    },
-    {
-      "card": "mil_card_09",
-      "count": 4
-    },
-    {
-      "card": "mil_card_10",
-      "count": 4
+      "count": 8
     }
   ],
   "tags": [
     "starter",
+    "solo_starter",
     "military",
     "gen01",
     "alpha"

@@ -21,8 +21,8 @@ static func eliminate_player(engine, seat: int, reason: String = "", events: Arr
 				card["ready"] = false
 				card["committed"] = false
 		zone.clear()
-	for fid in GameStateScript.FACTION_IDS:
-		player["resources"][fid] = {"capacity": 0, "available": 0}
+	for resource_id in GameStateScript.RESOURCE_IDS:
+		player["resources"][resource_id] = {"capacity": 0, "available": 0}
 	var ldr: Dictionary = player.get("leader", {})
 	player["leader"] = {"id": str(ldr.get("id", "")), "tax_generic": int(ldr.get("tax_generic", 0)), "instance_id": -1}
 	player["doctrine"] = {"id": str(player.get("doctrine", {}).get("id", ""))}

@@ -1,10 +1,13 @@
 # Iron Charter - Single-Player Progression Design (Solo Mode + Unlock Graph)
 
-Status: **DESIGN PROPOSAL ONLY - NOT IMPLEMENTED.** Nothing in this document
-exists in code, schemas, data, tests, or UI yet. No file other than this design
-document was created or changed for it. This document is the design input for a
-future milestone(s) and for the DECISIONS register; every item below carries an
-explicit classification.
+Status: **DESIGN PROPOSAL; PHASE 1 FORMAT/STARTER-DECK SUBSET IMPLEMENTED PROVISIONALLY.**
+The `solo_starter` format, tier_1-only 8x5 starter decks, and 4x10 Standard
+presets now exist in `data/formats/solo_starter.json`, `data/decks/`, and
+`DeckValidation`/`ContentDB`/`MatchSetup` (see `DECISIONS.md` I-50), with
+Underworld using The Crime Lord provisionally (SD-U4). The `solo` format,
+progression profile, unlocks, ladder, coalition decks/tracks, and UI remain
+**not implemented**; everything below beyond Phase 1 is still a design proposal.
+Every item carries an explicit classification.
 
 Date: 2026-12-27
 Scope: Generation 1 (`gen-01`) only. Five factions, current 50-card alpha pool,
@@ -260,6 +263,12 @@ Administration):
 - 8 × `und_card_03` Smuggler's Den
 - 8 × `und_card_04` Night Raid
 - 8 × `und_card_05` Street Tax
+
+> **Implementation note (I-50):** the implemented Underworld starter currently
+> uses **The Crime Lord (`und_leader_2`)** with Black Market (`und_doctrine_1`)
+> instead of Spymaster above, as the Proposed SD-U4 balance exception pending
+> designer sign-off. The other four starters use their `_leader_1` and
+> `_doctrine_1` exactly as listed.
 
 All ten cards `*_card_01`..`*_card_05` per faction are `tier_1` (`data/generations/gen-01/cards/cards.json`).
 Card names are current alpha names; IDs and tiers are the contract.

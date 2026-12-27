@@ -32,10 +32,12 @@ enum ZoneName {
 	PROCESSING_ZONE,
 	OPERATION_ZONE,
 	GRAVEYARD,
+	EXILE,
 	LEADER_ZONE,
 }
 
-const SCHEMA_VERSION := 1
+## Bumped to 2 when the public per-player Exile zone was added to serialized state.
+const SCHEMA_VERSION := 2
 
 const ZONE_NAMES: Array[String] = [
 	"deck",
@@ -44,6 +46,7 @@ const ZONE_NAMES: Array[String] = [
 	"processing_zone",
 	"operation_zone",
 	"graveyard",
+	"exile",
 	"leader_zone",
 ]
 
@@ -53,6 +56,18 @@ const FACTION_IDS: Array[String] = [
 	"industry",
 	"military",
 	"underworld",
+]
+
+## Neutral resource pool. Generic capacity pays only the generic portion of
+## costs, never colored pips; faction pools still pay generic costs as before.
+const GENERIC_RESOURCE := "generic"
+const RESOURCE_IDS: Array[String] = [
+	"commerce",
+	"government",
+	"industry",
+	"military",
+	"underworld",
+	"generic",
 ]
 
 var schema_version: int = SCHEMA_VERSION

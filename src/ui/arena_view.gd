@@ -32,7 +32,7 @@ const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 
-const FACTION_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
+const RESOURCE_CHIP_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld", "generic"]
 const ZOOM_SIZE := Vector2(330, 462)
 const MAX_MINI_OPS := 8
 const SECTION_NODE_KEYS: Array[String] = ["leader", "doctrine", "resources", "operations", "units", "infrastructure"]
@@ -437,17 +437,17 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		return
 	var resources: Dictionary = raw_resources
 	var added := 0
-	for faction in FACTION_IDS:
-		var raw = resources.get(faction, null)
+	for resource_id in RESOURCE_CHIP_IDS:
+		var raw = resources.get(resource_id, null)
 		if not (raw is Dictionary):
 			continue
 		var capacity := int((raw as Dictionary).get("capacity", 0))
 		var available := int((raw as Dictionary).get("available", 0))
 		if capacity <= 0 and available <= 0:
 			continue
-		var color := UiPresenter.faction_color(faction)
+		var color := UiPresenter.faction_color(resource_id)
 		var chip := UiDropZone.new()
-		var zone_id := "%s_resource:%s" % [prefix, faction]
+		var zone_id := "%s_resource:%s" % [prefix, resource_id]
 		chip.configure(zone_id, Callable(self, "_validate_drop_zone"))
 		chip.theme_type_variation = "ResourceChip"
 		chip.custom_minimum_size = Vector2(128.0 * _ui_scale, 24.0 * _ui_scale)
@@ -456,14 +456,11 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		var chip_border := Color(color.r, color.g, color.b, 0.72) if available > 0 else Color(0.24, 0.27, 0.32, 0.9)
 		var chip_bg := Color(0.07, 0.078, 0.098, 0.95) if available > 0 else Color(0.045, 0.05, 0.062, 0.92)
 		chip.add_theme_stylebox_override("panel", UiTheme.panel_style(chip_bg, chip_border, 4, 1, 3))
-		var usage := "%s: %d available of %d capacity." % [faction.capitalize(), available, capacity]
-		chip.tooltip_text = (
-			(usage + " Drop a Unit card here to process it for %s." % faction.capitalize()) if can_process else usage
-		)
+		chip.tooltip_text = UiPresenter.resource_chip_tooltip(resource_id, available, capacity, can_process)
 		chip.payload_dropped.connect(_on_zone_dropped)
 		var label_color := color.lightened(0.28) if available > 0 else UiTheme.TEXT_DIM
 		var label_node := UiTheme.label(
-			"%s  %d/%d" % [faction.substr(0, 3).to_upper(), available, capacity],
+			"%s  %d/%d" % [resource_id.substr(0, 3).to_upper(), available, capacity],
 			maxi(10, int(round(10.0 * _ui_scale))),
 			label_color
 		)

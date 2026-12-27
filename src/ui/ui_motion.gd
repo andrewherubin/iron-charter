@@ -125,7 +125,7 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 						}
 					)
 				)
-			"unit_destroyed", "permanent_destroyed", "operation_destroyed":
+			"unit_destroyed", "permanent_destroyed", "operation_destroyed", "unit_sacrificed", "permanent_sacrificed":
 				(
 					out
 					. append(

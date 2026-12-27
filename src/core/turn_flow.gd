@@ -37,6 +37,8 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 	var primary := str(player.get("primary_faction", ""))
 	var resources: Dictionary = player.get("resources", {})
 	var paid := 0
+	# Debt is paid only from primary-faction available resources; generic capacity
+	# is deliberately not eligible.
 	if resources.has(primary) and resources[primary] is Dictionary:
 		var available := int(resources[primary].get("available", 0))
 		paid = mini(available, debt)
@@ -55,10 +57,12 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 
 static func refresh_resources(player: Dictionary) -> void:
 	var resources: Dictionary = player.get("resources", {})
-	for faction_id in GameStateScript.FACTION_IDS:
-		if not resources.has(faction_id):
-			resources[faction_id] = {"capacity": 0, "available": 0}
-		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+	# Refresh every pool, including the neutral generic capacity pool (starts at 0
+	# capacity and only grows through generic capacity effects).
+	for resource_id in GameStateScript.RESOURCE_IDS:
+		if not resources.has(resource_id):
+			resources[resource_id] = {"capacity": 0, "available": 0}
+		resources[resource_id]["available"] = int(resources[resource_id].get("capacity", 0))
 
 
 static func ready_battlefield_cards(engine, player: Dictionary) -> void:
@@ -99,14 +103,20 @@ static func clear_while_source_temporary_effects(engine, source_instance_id: int
 	StatEffects.recompute(engine)
 
 
-static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, events: Array, reason: String) -> void:
+static func destroy_or_sacrifice_leader(
+	engine, seat: int, instance_id: int, events: Array, reason: String, source: String = "effect"
+) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
 		return
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty():
 		return
-	engine._remove_from_zone(player, "battlefield", instance_id)
+	if reason == "destroyed" and ExileHelper.has_exile_on_death(engine, card):
+		ExileHelper.exile_card(engine, seat, instance_id, events, "exile_on_death")
+		return
+	engine._remove_from_zone(player, "battlefield", instance_id, events)
+	ExileHelper.clear_battlefield_statuses(card)
 	engine._add_to_zone(player, "leader_zone", instance_id)
 	card["ready"] = false
 	card["committed"] = false
@@ -114,6 +124,8 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 	card["damage"] = 0
 	var leader: Dictionary = player.get("leader", {})
 	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
+	var card_id := str(card.get("card_id", ""))
+	var owner_seat := int(card.get("owner_seat", seat))
 	(
 		engine
 		. _append_event(
@@ -122,13 +134,13 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 			seat,
 			{
 				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
+				"card_id": card_id,
 				"reason": reason,
 				"new_tax_generic": int(leader.get("tax_generic", 0)),
 			},
 		)
 	)
-	if reason == "destroyed" or reason == "sacrificed":
+	if reason == "destroyed":
 		(
 			engine
 			. _queue_trigger_events(
@@ -138,6 +150,25 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 						"seat": seat,
 						"context": {"destroyed_instance_id": instance_id, "reason": reason},
 					}
+				]
+			)
+		)
+	elif reason == "sacrificed":
+		var context := {
+			"sacrificed_instance_id": instance_id,
+			"card_id": card_id,
+			"kind": "leader",
+			"source": source,
+			"sacrificed_token": false,
+			"controller_seat": seat,
+			"owner_seat": owner_seat,
+		}
+		(
+			engine
+			. _queue_trigger_events(
+				[
+					{"trigger": "leader_sacrificed", "seat": seat, "context": context.duplicate(true)},
+					{"trigger": "permanent_sacrificed", "seat": seat, "context": context.duplicate(true)},
 				]
 			)
 		)

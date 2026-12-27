@@ -81,6 +81,7 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 		"cost": _cost(def.get("cost", {})),
 		"effects": [],
 		"trigger": "",
+		"condition": "",
 		"may": false,
 		"abilities": [],
 	}
@@ -94,6 +95,7 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	elif kind == "operation":
 		var op_ability := _first_triggered_ability(abilities)
 		out["trigger"] = str(op_ability.get("trigger", "")) if not op_ability.is_empty() else ""
+		out["condition"] = (str(op_ability.get("condition", "")) if op_ability.get("condition", null) != null else "")
 		out["effects"] = _effects(op_ability.get("effects", [])) if not op_ability.is_empty() else []
 	else:
 		var runtime_abilities := _keyword_abilities(def, keywords_by_id)
@@ -222,7 +224,7 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 	var timing := ""
 	if ab.get("timing", null) != null:
 		timing = str(ab.get("timing", ""))
-	return {
+	var mapped := {
 		"kind": str(ab.get("kind", "")),
 		"name": str(ab.get("name", "")),
 		"trigger": trigger,
@@ -232,6 +234,14 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": timing,
 	}
+	# Default battlefield source abilities omit the key so existing runtime state
+	# (and golden replay hashes) stays byte-for-byte unchanged.
+	var raw_source_zone = ab.get("source_zone", null)
+	if raw_source_zone != null:
+		var source_zone := str(raw_source_zone)
+		if source_zone != "" and source_zone != "battlefield":
+			mapped["source_zone"] = source_zone
+	return mapped
 
 
 static func _cost(raw) -> Dictionary:

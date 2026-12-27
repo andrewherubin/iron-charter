@@ -90,6 +90,35 @@ python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot random
 godot --headless --path . --script res://tools/run_sim.gd -- --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1200
 ```
 
+Balance reporting now emits provenance metadata (`schema_version`, content/engine/bot/harness hashes) and per-game records (`games.jsonl` or `--games-out PATH`; use `--skip-games-jsonl` to disable), end-reason/deck-out and turn/action distribution telemetry. Analysis helpers:
+
+```bash
+# Statistical helpers (stdlib only) + tests
+python tools/balance_stats.py --help
+python tools/balance_diff.py --before reports/old/balance-report.json --after reports/new/balance-report.json
+python -m unittest discover -s tools/tests -v
+```
+
+`tools/balance_diff.py` compares reports with CI-aware deltas, flags metadata mismatches, supports paired JSONL McNemar deltas and `--fail-on-regression`; see `docs/BALANCE_FRAMEWORK.md` for the Proposed profiles, seed-bank, gate-mode, deck-space, and bot-validation roadmap.
+
+Deck-space utility (`src/sim/deck_space.gd` + `DeckStarters`/`DeckSearch`/`DeckEvaluator`, CLI `tools/deck_space.py`; Proposed thresholds/archetypes in `data/sim/deck-space-requirements.json` and `data/sim/deck-archetypes.json`):
+
+```bash
+# Exact legal deck-space census / deterministic sampling / features
+python tools/deck_space.py counts --format standard,solo_starter,solo --out reports/deckspace/counts.json
+python tools/deck_space.py sample --format solo --faction industry --count 3 --seed 7
+python tools/deck_space.py features --deck data/decks/industry_standard.json
+
+# Starter candidate selection (exhaustive or sampled; opt-in bounded simulation evaluation)
+python tools/deck_space.py starter --format solo_starter --evaluate simulation --max-evaluations 20 --games-per-opponent 1 --out reports/starter.json
+
+# Unfair/degenerate deck audit (bounded deterministic search; simulation opt-in; reproducible by hash)
+python tools/deck_space.py audit --format standard --evaluator synthetic --budget-evaluations 4 --out reports/audit.json
+python tools/deck_space.py audit --format solo --evaluator simulation --budget-evaluations 2 --games-per-opponent 1 --out reports/audit-sim.json
+```
+
+The Proposed `solo` format is injected in memory only (DS-U3 unresolved); rules validation always goes through `DeckValidation`/`MatchSetup`; unavailable ops/scopes/thresholds remain Proposed in `DECISIONS.md`/`docs/BALANCE_FRAMEWORK.md`.
+
 `BatchRunner` (`src/sim/batch_runner.gd`) runs seeded matches through the same validated action protocol and checks invariants each action. `--bot heuristic` uses `src/ai/heuristic_bot.gd` when present (falls back to random-legal for smoke).
 
 Balance and scenario suite (available; M3/M5 bridge):
@@ -239,7 +268,7 @@ Never tune solely against a single bot or a single seed sample. If a change alte
 Every release candidate must pass the balance gate, enforced by `.github/workflows/balance-gate.yml` on published releases and `v*` tags (and runnable locally with `python tools/balance_gate.py`). The gate runs the seeded release profile plus scenario probe for **1v1, 2v2, 3v3, and 3-6 player FFA (ffa3-ffa6)** and evaluates `data/sim/release-requirements.json`:
 
 - simulation integrity: all scheduled 1v1, 2v2, 3v3, and ffa3-ffa6 matches complete with no engine/setup errors or unfinished games, and scenario probes pass;
-- content coverage: every card (50), Leader (10), Doctrine (10), ability, effect op, trigger, target scope, and duration is exercised and measured by scenario probes;
+- content coverage: every card (56), Leader (10), Doctrine (10), ability, effect op, trigger, target scope, and duration is exercised and measured by scenario probes;
 - minimum sample: release profile completes at least 200 matches total, including at least 40 matches in each of 2v2 and 3v3 and at least 20 in each FFA size;
 - 1v1 release health bands (broader than the provisional P-12 investigation targets): faction non-mirror win rate 40-60%; no cross-faction matchup outside 30-70%; first-player win rate 45-55% overall and 40-60% in mirrors; average game length 8-16 turns; every Leader and Doctrine win rate 30-70%; no starter-deck card with sufficient played sample outside 25-75% controller win rate, with at least 10 eligible cards;
 - 2v2/3v3 release health bands: each faction seat win rate 40-60%; every two- or three-faction team composition win rate 30-70% with at least 6 decided games; first-player team win rate 40-60%; average game length 4-12 full rounds; every faction Leader and Doctrine (rotated across team seats in the format matrix) win rate 30-70% with sufficient sample; and the same starter-deck card win-rate band with at least 10 eligible cards;

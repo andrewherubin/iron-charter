@@ -241,7 +241,9 @@ func test_blocker_order_and_payment_allocation_helpers() -> void:
 	assert_false(CombatUI.blocker_order_required(single_block))
 	assert_eq(UiCopy.friendly_payment({"industry": 2}), "2 Industry")
 	assert_eq(UiCopy.friendly_payment({"industry": 1, "military": 1}), "1 Industry + 1 Military")
+	assert_eq(UiCopy.friendly_payment({"industry": 1, "generic": 1}), "1 Industry + 1 Generic")
 	assert_eq(UiCopy.friendly_payment({}), "Free")
+	assert_eq(UiPresenter.faction_color("generic"), Color(0.78, 0.74, 0.64, 1), "generic has a neutral chip color")
 	var plan := {"generic": 2, "spare": {"industry": 1, "military": 2}}
 	assert_eq(UiChoiceModals.extra_total({"industry": 1}), 1)
 	assert_eq(UiChoiceModals.extra_total({}), 0)
@@ -430,6 +432,81 @@ func test_ui_motion_plan_feedback_from_engine_events() -> void:
 	UiMotion.pulse(detached)
 	UiMotion.beam(detached, Vector2.ZERO, Vector2.ONE, Color.RED)
 	detached.free()
+
+
+func _arena_resource_view() -> Dictionary:
+	var p0 := {
+		"seat": 0,
+		"name": "You",
+		"status": 0,
+		"primary_faction": "industry",
+		"secondary_faction": "",
+		"life": 30,
+		"shield": 0,
+		"debt": 0,
+		"resources":
+		{
+			"industry": {"capacity": 2, "available": 1},
+			"generic": {"capacity": 2, "available": 1},
+		},
+		"turn": {"has_processed": false, "doctrine_activated": false},
+		"leader": {"instance_id": -1},
+		"doctrine": {"id": ""},
+		"zones":
+		{
+			"deck": {"count": 0, "cards": []},
+			"hand": {"count": 0, "cards": []},
+			"battlefield": {"count": 0, "cards": []},
+			"processing_zone": {"count": 0, "cards": []},
+			"operation_zone": {"count": 0, "cards": []},
+			"graveyard": {"count": 0, "cards": []},
+			"leader_zone": {"count": 0, "cards": []},
+		},
+	}
+	var p1 := p0.duplicate(true)
+	p1["seat"] = 1
+	p1["name"] = "AI"
+	p1["primary_faction"] = "military"
+	p1["resources"] = {"military": {"capacity": 1, "available": 1}}
+	return {
+		"viewer_seat": 0,
+		"active_seat": 0,
+		"phase": 3,
+		"turn_number": 1,
+		"game_over": false,
+		"pending_decision": {},
+		"players": [p0, p1],
+		"you": p0,
+	}
+
+
+func test_arena_resources_rail_shows_generic_chip_with_neutral_tooltip() -> void:
+	var arena := UiArenaView.new()
+	arena.update_view(_arena_resource_view(), {}, {}, 0, -1, -1, [], {}, {}, false)
+	var section: Dictionary = arena._section_for(arena._player, "resources")
+	var labels: Array[String] = []
+	var tooltips: Array[String] = []
+	for child in (section["content"] as BoxContainer).get_children():
+		if child is Control:
+			tooltips.append(str((child as Control).tooltip_text))
+		for grandchild in child.get_children():
+			if grandchild is Label:
+				labels.append((grandchild as Label).text)
+	assert_true(labels.has("IND  1/2"), "colored chip uses available/capacity")
+	assert_true(labels.has("GEN  1/2"), "generic chip uses GEN available/capacity")
+	var generic_tooltip := ""
+	for tip in tooltips:
+		if tip.begins_with("Generic:"):
+			generic_tooltip = tip
+	assert_true(generic_tooltip.contains("Pays generic costs only"), "generic tooltip explains its restriction")
+	assert_true(generic_tooltip.contains("cannot pay colored pips"), "generic tooltip mentions colored pips")
+	assert_false(generic_tooltip.contains("process"), "generic chip does not offer processing")
+	var industry_tooltip := ""
+	for tip in tooltips:
+		if tip.begins_with("Industry:"):
+			industry_tooltip = tip
+	assert_true(industry_tooltip.contains("Pays generic costs and Industry pips"))
+	arena.free()
 
 
 func test_arena_minimized_decision_shows_reopen_button_and_prompt() -> void:
@@ -637,6 +714,8 @@ func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 	assert_true(combined.contains("Click a card or Doctrine to act"))
 	assert_true(combined.contains("single available action"))
 	assert_true(combined.contains("Only Unit cards"))
+	assert_true(combined.contains("GEN"))
+	assert_true(combined.contains("generic capacity"))
 	assert_true(combined.contains("LIFE bar"))
 	assert_true(combined.contains("Esc"))
 	assert_true(combined.contains("ask for confirmation"))

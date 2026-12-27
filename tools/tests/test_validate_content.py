@@ -74,6 +74,8 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(errors, [])
         self.assertEqual(stats["generations"], 1)
         self.assertEqual(stats["factions"], 5)
+        self.assertEqual(stats["formats"], 2)
+        self.assertEqual(stats["decks"], 10)
         self.assertEqual(stats["valid_fixtures"], len(SCHEMA_NAMES))
         self.assertEqual(stats["invalid_fixtures"], len(SCHEMA_NAMES))
 
@@ -109,6 +111,61 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
                     self.assertIsNone(error)
                     self.assertEqual(validator.validate_schema(schema_name, value), [])
 
+    def test_exile_ops_and_scopes_are_schema_valid(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_exile_schema")
+        card["type"] = "directive"
+        card["stats"] = None
+        card["cost"] = {"generic": 0, "pips": {}}
+        card["rules_text"] = "Exercise the exile vocabulary."
+        card["abilities"] = [
+            {
+                "kind": "activated",
+                "timing": "any",
+                "effects": [
+                    {"op": "exile", "target": {"scope": "any_permanent"}},
+                    {"op": "exile", "target": {"scope": "own_graveyard_card"}},
+                    {"op": "blink", "target": {"scope": "friendly_permanent"}},
+                    {
+                        "op": "exile_on_death",
+                        "target": {"scope": "friendly_unit"},
+                        "duration": "permanent",
+                    },
+                    {"op": "return_from_exile", "target": {"scope": "own_exile_card"}},
+                ],
+            }
+        ]
+        self.assertEqual(validator.validate_schema("card", card), [])
+
+        for scope in (
+            "friendly_permanent",
+            "own_graveyard_card",
+            "opponent_graveyard_card",
+            "any_graveyard_card",
+            "own_exile_card",
+            "opponent_exile_card",
+            "any_exile_card",
+        ):
+            probe = dict(card)
+            probe["abilities"] = [
+                {
+                    "kind": "activated",
+                    "timing": "any",
+                    "effects": [{"op": "exile", "target": {"scope": scope}}],
+                }
+            ]
+            self.assertEqual(validator.validate_schema("card", probe), [], scope)
+
+        bad = dict(card)
+        bad["abilities"] = [
+            {
+                "kind": "activated",
+                "timing": "any",
+                "effects": [{"op": "banish", "target": {"scope": "any_permanent"}}],
+            }
+        ]
+        self.assertTrue(validator.validate_schema("card", bad), "unknown op should be rejected")
+
     def test_cli_returns_zero_for_repository(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()
@@ -128,6 +185,17 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
         shutil.copytree(REPO_ROOT / "data" / "generations", root / "data" / "generations")
         return temp_dir, root
+
+    def _make_content_root(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
+        temp_dir, root = self._make_temp_root()
+        shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
+        shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
+        return temp_dir, root
+
+    def _edit_json(self, path: Path, mutate) -> None:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        mutate(value)
+        path.write_text(json.dumps(value, indent=2), encoding="utf-8")
 
     def _write_cards(self, root: Path, cards: list[dict[str, object]]) -> None:
         cards_dir = root / "data" / "generations" / "gen-01" / "cards"
@@ -226,6 +294,63 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
+    def test_sacrifice_effect_and_trigger_vocabulary_is_accepted(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_sacrifice_unit")
+            card["rules_text"] = "Whenever you sacrifice a non-token unit, sacrifice a unit."
+            card["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Sacrifice Engine",
+                    "trigger": "unit_sacrificed",
+                    "condition": "sacrificed_nontoken",
+                    "effects": [
+                        {
+                            "op": "sacrifice",
+                            "target": {"scope": "friendly_permanent"},
+                        }
+                    ],
+                }
+            ]
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertEqual(errors, [])
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
+    def test_sacrifice_effect_rejects_non_permanent_scope(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_bad_sacrifice")
+            card["rules_text"] = "Development: Sacrifice an opponent? No."
+            card["abilities"] = [
+                {
+                    "kind": "activated",
+                    "name": "Bad Sacrifice",
+                    "timing": "development",
+                    "cost": {"generic": 0, "pips": {}},
+                    "effects": [
+                        {
+                            "op": "sacrifice",
+                            "target": {"scope": "any_opponent"},
+                        }
+                    ],
+                }
+            ]
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("sacrifice requires a permanent card target scope" in error for error in errors),
+                errors,
+            )
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
     def test_unknown_tier_reference_is_rejected(self) -> None:
         temp_dir, root = self._make_temp_root()
         try:
@@ -280,6 +405,378 @@ class ContentValidatorRejectionTests(unittest.TestCase):
             self.assertTrue(
                 any("data/generations: directory not found" in error for error in errors),
                 errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_deck_format_semantics_reject_tier_2_in_solo_starter(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                deck["cards"] = [
+                    {"card": "ind_card_01", "count": 8},
+                    {"card": "ind_card_02", "count": 8},
+                    {"card": "ind_card_03", "count": 8},
+                    {"card": "ind_card_04", "count": 8},
+                    {"card": "ind_card_05", "count": 4},
+                    {"card": "ind_card_06", "count": 4},
+                ]
+
+            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("industry_starter.json" in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_deck_format_semantics_reject_more_than_8_copies_in_solo_starter(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                cards = deck["cards"]
+                assert isinstance(cards, list)
+                cards[0]["count"] = 9
+                cards[4]["count"] = 7
+
+            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("industry_starter.json" in error and "TOO_MANY_COPIES" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_standard_preset_still_rejects_standard_copy_violation(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                cards = deck["cards"]
+                assert isinstance(cards, list)
+                cards[0]["count"] = 5
+                cards[9]["count"] = 3
+
+            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("industry_standard.json" in error and "TOO_MANY_COPIES" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_standard_preset_with_wrong_size_is_rejected(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                cards = deck["cards"]
+                assert isinstance(cards, list)
+                deck["cards"] = cards[:-1]
+
+            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("industry_standard.json" in error and "WRONG_DECK_SIZE" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_unknown_deck_format_is_rejected(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                deck["format"] = "mystery_format"
+
+            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("unknown format 'mystery_format'" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_standard_preset_declared_as_solo_starter_is_rejected(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(deck: dict[str, object]) -> None:
+                deck["format"] = "solo_starter"
+
+            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("industry_standard.json" in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_format_allowed_tiers_must_reference_known_tier(self) -> None:
+        temp_dir, root = self._make_content_root()
+        try:
+            def mutate(format_def: dict[str, object]) -> None:
+                deck = format_def["deck"]
+                assert isinstance(deck, dict)
+                deck["allowed_tiers"] = ["tier_99"]
+
+            self._edit_json(root / "data" / "formats" / "solo_starter.json", mutate)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("allowed_tiers references unknown tier 'tier_99'" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_schema_accepts_graveyard_source_triggered_ability_and_another_card_condition(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_grave_watcher")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Grave Watcher",
+                "trigger": "card_entered_graveyard",
+                "condition": "another_card",
+                "source_zone": "graveyard",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        self.assertEqual(validator.validate_schema("card", card), [])
+        explicit = json.loads(json.dumps(card))
+        explicit["abilities"][0]["source_zone"] = "battlefield"
+        explicit["abilities"][0]["condition"] = None
+        self.assertEqual(validator.validate_schema("card", explicit), [])
+
+    def test_schema_rejects_unknown_source_zone_and_condition(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_bad_source_zone")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Bad Zone",
+                "trigger": "turn_started",
+                "source_zone": "hand",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("source_zone" in error for error in errors), errors)
+        card["abilities"][0]["source_zone"] = "graveyard"
+        card["abilities"][0]["condition"] = "unknown_condition"
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("condition" in error for error in errors), errors)
+
+    def test_schema_rejects_graveyard_source_zone_on_non_triggered_ability(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_bad_grave_activated")
+        card["abilities"] = [
+            {
+                "kind": "activated",
+                "name": "Bad Activation",
+                "timing": "development",
+                "source_zone": "graveyard",
+                "cost": {"generic": 0, "pips": {}},
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(errors, "graveyard source_zone is only valid on triggered abilities")
+
+    def test_validator_accepts_graveyard_source_zone_on_unit_and_infrastructure(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            unit = _unit_card("ind_grave_unit")
+            unit["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Unit",
+                    "trigger": "unit_destroyed",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            infra = _unit_card("ind_grave_infra")
+            infra["type"] = "infrastructure"
+            infra["stats"] = None
+            infra["rules_text"] = "While in your graveyard, watch."
+            infra["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Infra",
+                    "trigger": "card_entered_graveyard",
+                    "condition": "another_card",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            self._write_cards(root, [unit, infra])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertEqual(errors, [])
+            self.assertEqual(stats["cards"], 2)
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_graveyard_source_zone_on_operation_and_directive(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            operation = _unit_card("ind_grave_op")
+            operation["type"] = "operation"
+            operation["stats"] = None
+            operation["rules_text"] = "Graveyard source on an operation is unsupported."
+            operation["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Op",
+                    "trigger": "card_entered_graveyard",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            directive = _unit_card("ind_grave_dir")
+            directive["type"] = "directive"
+            directive["stats"] = None
+            directive["rules_text"] = "Graveyard source on a directive is unsupported."
+            directive["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Dir",
+                    "trigger": "card_entered_graveyard",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            self._write_cards(root, [operation, directive])
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("ind_grave_op" in error and "not supported on operation" in error for error in errors),
+                errors,
+            )
+            self.assertTrue(
+                any("ind_grave_dir" in error and "not supported on directive" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_graveyard_source_zone_on_leaders_and_tokens(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            grave_ability = {
+                "kind": "triggered",
+                "name": "Grave Ability",
+                "trigger": "turn_started",
+                "source_zone": "graveyard",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+
+            def add_leader_ability(leaders: list[dict[str, object]]) -> None:
+                leaders[0]["abilities"].append(grave_ability)
+
+            def add_token_ability(tokens: list[dict[str, object]]) -> None:
+                tokens[0]["abilities"].append(grave_ability)
+
+            self._edit_json(root / "data" / "generations" / "gen-01" / "leaders.json", add_leader_ability)
+            self._edit_json(root / "data" / "generations" / "gen-01" / "tokens.json", add_token_ability)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("leader" in error and "Graveyard" in error for error in errors),
+                errors,
+            )
+            self.assertTrue(
+                any("token" in error and "Graveyard" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_leader_referencing_graveyard_source_keyword(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            def make_grave_keyword(keywords: list[dict[str, object]]) -> None:
+                template = keywords[0]["ability_template"]
+                assert isinstance(template, dict)
+                template["source_zone"] = "graveyard"
+
+            def add_keyword_to_leader(leaders: list[dict[str, object]]) -> None:
+                keywords = leaders[0].get("keywords", [])
+                assert isinstance(keywords, list)
+                keywords.append({"id": "overclock", "amount": 1})
+
+            self._edit_json(root / "data" / "generations" / "gen-01" / "keywords.json", make_grave_keyword)
+            self._edit_json(root / "data" / "generations" / "gen-01" / "leaders.json", add_keyword_to_leader)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("leaders cannot use graveyard-source keyword" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_generic_capacity_effect_allowed_and_unknown_resource_rejected(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            directive = {
+                "schema_version": 1,
+                "id": "ind_generic_cap",
+                "name": "Generic Capacity",
+                "generation": "gen-01",
+                "factions": ["industry"],
+                "tier": "tier_1",
+                "type": "directive",
+                "cost": {"generic": 0, "pips": {}},
+                "stats": None,
+                "rules_text": "Gain 1 generic capacity.",
+                "abilities": [
+                    {
+                        "kind": "activated",
+                        "name": "Ramp",
+                        "timing": "development",
+                        "cost": {"generic": 0, "pips": {}},
+                        "effects": [
+                            {"op": "gain_resource_capacity", "faction": "generic", "amount": 1}
+                        ],
+                    }
+                ],
+                "tags": ["test"],
+            }
+            self._write_cards(root, [directive])
+            validator = ContentValidator(root)
+            self.assertEqual(
+                validator.validate_schema("card", directive),
+                [],
+                "generic must be accepted as a resource reference",
+            )
+            errors, _stats = validator.validate_all()
+            self.assertFalse(
+                any("ind_generic_cap" in error for error in errors),
+                f"generic capacity directive should validate: {errors}",
+            )
+            bad = json.loads(json.dumps(directive))
+            bad["id"] = "ind_bogus_cap"
+            bad["abilities"][0]["effects"][0]["faction"] = "bogus"
+            self.assertTrue(
+                validator.validate_schema("card", bad),
+                "unknown resource must be rejected by schema",
+            )
+            self._write_cards(root, [bad])
+            errors2, _stats2 = ContentValidator(root).validate_all()
+            self.assertTrue(
+                any("'bogus' is not one of" in error for error in errors2),
+                errors2,
             )
         finally:
             temp_dir.cleanup()

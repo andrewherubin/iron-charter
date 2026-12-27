@@ -77,6 +77,44 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 100
+        },
+        "mono_faction": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, decks in this format may not declare a secondary faction."
+        },
+        "allowed_tiers": {
+          "type": "array",
+          "items": {
+            "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "description": "Optional allowlist of non-leader card tiers usable in this format. Omit to allow every tier."
+        },
+        "tier_copy_limits": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": "Optional per-tier overrides for the shared tier copy limit from tiers.json."
+        },
+        "tier_max_copies": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/id"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10
+          },
+          "description": "Optional per-tier overrides for the per-card copy limit; falls back to max_copies."
         }
       }
     },

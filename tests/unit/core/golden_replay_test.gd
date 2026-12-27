@@ -228,4 +228,5 @@ func test_golden_replay_expected_state() -> void:
 	# Updated for M3 ability/trigger state fields (base stats, abilities, trigger queues).
 	# Updated for renaming the discard pile zone to graveyard (designer directive P-15).
 	# Updated for new core mechanics state fields (player shield/debt).
-	assert_eq(e.state.state_hash(), "b47edd375f2f5480af2c652eabf1c5d5a65a7ae27e9f10f53abae8024713391b")
+	# Updated for Exile zone + SCHEMA_VERSION 2 and neutral generic resource pool.
+	assert_eq(e.state.state_hash(), "9cc040779f5be11515dd7449b1e37a916a288de99eda818642917c3767579430")

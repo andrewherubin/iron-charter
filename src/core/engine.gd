@@ -158,8 +158,8 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 	var secondary_raw: Variant = config.get("secondary_faction", null)
 	var secondary_faction: String = "" if secondary_raw == null else str(secondary_raw)
 	var resources: Dictionary = {}
-	for faction_id in GameState.FACTION_IDS:
-		resources[faction_id] = {"capacity": 0, "available": 0}
+	for resource_id in GameState.RESOURCE_IDS:
+		resources[resource_id] = {"capacity": 0, "available": 0}
 	if resources.has(primary_faction):
 		resources[primary_faction] = {"capacity": 1, "available": 1}
 	return {
@@ -181,6 +181,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 			"processing_zone": [],
 			"operation_zone": [],
 			"graveyard": [],
+			"exile": [],
 			"leader_zone": [],
 		},
 		"turn":
@@ -612,6 +613,9 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"damage": 0,
 		"processed_faction": "",
 	}
+	if config.has("condition"):
+		var raw_condition = config.get("condition", "")
+		card["condition"] = "" if raw_condition == null else str(raw_condition)
 	state.card_instances[str(instance_id)] = card
 	return instance_id
 
@@ -634,25 +638,8 @@ func _draw_one_card(player: Dictionary) -> Dictionary:
 	return {"ok": true, "instance_id": instance_id}
 
 
-func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) -> bool:
-	var zone: Array = player.get("zones", {}).get(zone_name, [])
-	var idx := zone.find(instance_id)
-	if idx == -1:
-		return false
-	zone.remove_at(idx)
-	if zone_name == "battlefield":
-		var leaving: Dictionary = state.card_instances.get(str(instance_id), {})
-		if not leaving.is_empty():
-			leaving.erase("pinned")
-		_clear_while_source_temporary_effects(instance_id)
-		var remaining: Array = []
-		for eff in state.temporary_effects:
-			if eff is Dictionary and int(eff.get("target_instance_id", -1)) == instance_id:
-				continue
-			remaining.append(eff)
-		state.temporary_effects = remaining
-		StatEffects.recompute(self)
-	return true
+func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int, events: Array = []) -> bool:
+	return ZoneRules.remove_from_zone(self, player, zone_name, instance_id, events)
 
 
 func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> void:
@@ -723,7 +710,7 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 	if factions.size() == 1:
 		chosen = str(factions[0])
 
-	_remove_from_zone(player, "hand", instance_id)
+	_remove_from_zone(player, "hand", instance_id, events)
 	_add_to_zone(player, "processing_zone", instance_id)
 	card["face_up"] = true
 	card["processed_faction"] = chosen
@@ -809,8 +796,8 @@ func _rng_next_int(min_value: int, max_value: int) -> int:
 	return Checkpoint.next_random_int(self, min_value, max_value)
 
 
-func _destroy_or_sacrifice_leader(seat: int, instance_id: int, events: Array, reason: String) -> void:
-	TurnFlowScript.destroy_or_sacrifice_leader(self, seat, instance_id, events, reason)
+func _destroy_or_sacrifice_leader(seat: int, iid: int, events: Array, reason: String, src: String = "effect") -> void:
+	TurnFlowScript.destroy_or_sacrifice_leader(self, seat, iid, events, reason, src)
 
 
 func _begin_draw_phase(seat: int, events: Array) -> void:
@@ -830,6 +817,7 @@ func _card_cost(card: Dictionary) -> Dictionary:
 
 
 func _validate_payment(player: Dictionary, cost: Dictionary, payment: Dictionary) -> Dictionary:
+	# Payment keys are resource ids; generic pays only the generic portion, never colored pips.
 	var resources: Dictionary = player.get("resources", {})
 	var generic := int(cost.get("generic", 0))
 	var pips: Dictionary = cost.get("pips", {})
@@ -883,7 +871,7 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 	var card: Dictionary = state.card_instances[str(instance_id)]
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "hand", instance_id)
+	_remove_from_zone(player, "hand", instance_id, events)
 	_add_to_zone(player, "battlefield", instance_id)
 	card["face_up"] = true
 	card["ready"] = true
@@ -915,7 +903,7 @@ func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
 	var player := state.get_player(actor)
 	var leader: Dictionary = player.get("leader", {})
 	var instance_id := int(leader.get("instance_id", -1))
-	if instance_id < 0:
+	if instance_id < 0 or str(state.card_instances.get(str(instance_id), {}).get("zone", "")) == "exile":
 		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
 	if not _remove_peek(player, "leader_zone", instance_id):
 		return _err(ERROR_CODES.LEADER_ALREADY_DEPLOYED)
@@ -937,7 +925,7 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 	var payload: Dictionary = action.get("payload", {})
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "leader_zone", instance_id)
+	_remove_from_zone(player, "leader_zone", instance_id, events)
 	_add_to_zone(player, "battlefield", instance_id)
 	card["face_up"] = true
 	card["ready"] = true

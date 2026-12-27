@@ -61,6 +61,58 @@ func _leader_def(faction: String) -> Dictionary:
 	}
 
 
+func _operation_def(card_id: String, trigger: String, effects: Array) -> Dictionary:
+	return {
+		"card_id": card_id,
+		"name": card_id,
+		"kind": "operation",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"trigger": trigger,
+		"may": true,
+		"effects": effects,
+	}
+
+
+func _directive_def(card_id: String, effects: Array) -> Dictionary:
+	return {
+		"card_id": card_id,
+		"name": card_id,
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"effects": effects,
+	}
+
+
+func _three_player_config(p1_card: Dictionary, p1_count: int) -> Dictionary:
+	return {
+		"match_id": "mechanic_ai",
+		"seed": 13,
+		"players":
+		[
+			{
+				"name": "P1",
+				"primary_faction": "industry",
+				"deck_config": _deck_of(p1_card, p1_count),
+				"leader_config": _leader_def("industry"),
+			},
+			{
+				"name": "P2",
+				"primary_faction": "military",
+				"deck_config": _filler_deck("military", 20),
+				"leader_config": _leader_def("military"),
+			},
+			{
+				"name": "P3",
+				"primary_faction": "commerce",
+				"deck_config": _filler_deck("commerce", 20),
+				"leader_config": _leader_def("commerce"),
+			},
+		],
+	}
+
+
 func _base_config(p1_deck: Array, p2_deck: Array) -> Dictionary:
 	return {
 		"match_id": "ai_test",
@@ -133,6 +185,8 @@ func _acting_seat(engine: GameEngineScript) -> int:
 	var pending_type := str(pending.get("type", ""))
 	if pending_type == "operation_trigger" or pending_type == "ability_trigger":
 		return int(pending.get("seat", -1))
+	if pending_type == "trigger_order":
+		return int(pending.get("seat", engine.state.active_seat))
 	if pending_type == "combat":
 		if str(pending.get("step", "")) == "blocks":
 			var defenders: Array = pending.get("pending_defenders", [])
@@ -177,6 +231,13 @@ func _inject_battlefield_unit(
 		instance_id, seat, power, toughness, "u%d" % instance_id, abilities
 	)
 	engine.state.get_player(seat)["zones"]["battlefield"].append(instance_id)
+
+
+func _inject_graveyard_unit(engine: GameEngineScript, seat: int, instance_id: int) -> void:
+	var card := _unit_instance(instance_id, seat, 1, 1, "gy%d" % instance_id)
+	card["zone"] = "graveyard"
+	engine.state.card_instances[str(instance_id)] = card
+	engine.state.get_player(seat)["zones"]["graveyard"].append(instance_id)
 
 
 func _attack_action(attacker_id: int) -> Dictionary:
@@ -529,6 +590,265 @@ func test_heuristic_resolves_ability_trigger_toward_opposing_attacker() -> void:
 	assert_true(resolved.get("ok", false), "resolving trigger should succeed: %s" % str(resolved))
 	assert_false(engine.state.get_player(0)["zones"]["battlefield"].has(800))
 	assert_true(engine.state.get_player(0)["zones"]["graveyard"].has(800))
+
+
+func test_heuristic_scores_core_mechanics_extensions() -> void:
+	_check_token_only_operations()
+	_check_shield_scoring()
+	_check_targeted_debt()
+	_check_each_debt()
+	_check_pin_targets()
+	_check_graveyard_recovery()
+
+
+func _check_token_only_operations() -> void:
+	var spare_parts := _operation_def(
+		"spare_parts_test", "unit_destroyed", [{"op": "create_token", "token": "ind_worker_token", "count": 1}]
+	)
+	var counterattack := _operation_def(
+		"counterattack_test", "attacked", [{"op": "create_token", "token": "mil_recruit_token", "count": 2}]
+	)
+	for card_def in [spare_parts, counterattack]:
+		var engine := _started_engine([card_def], [])
+		_to_development(engine)
+		var picked := _choose_for(engine, 0)
+		var chosen: Dictionary = picked["action"]
+		assert_true((picked["legal"] as Array).has(chosen))
+		assert_eq(
+			str(chosen.get("type", "")),
+			"set_operation",
+			"token-only operation %s should be set" % str(card_def.get("card_id", ""))
+		)
+		var payload: Dictionary = chosen.get("payload", {})
+		var set_card: Dictionary = engine.state.card_instances.get(str(int(payload.get("instance_id", -1))), {})
+		assert_eq(str(set_card.get("card_id", "")), str(card_def.get("card_id", "")))
+	var both := _started_engine([spare_parts, counterattack], [])
+	_to_development(both)
+	var picked_both := _choose_for(both, 0)
+	var chosen_both: Dictionary = picked_both["action"]
+	assert_true((picked_both["legal"] as Array).has(chosen_both))
+	assert_eq(str(chosen_both.get("type", "")), "set_operation")
+	var both_payload: Dictionary = chosen_both.get("payload", {})
+	var chosen_card: Dictionary = both.state.card_instances.get(str(int(both_payload.get("instance_id", -1))), {})
+	assert_eq(
+		str(chosen_card.get("card_id", "")),
+		"counterattack_test",
+		"two-token Counterattack should outrank one-token Spare Parts"
+	)
+
+
+func _check_shield_scoring() -> void:
+	var directive := _directive_def("shield_test", [{"op": "gain_shield", "amount": 2}])
+	var engine := _started_engine([directive], [])
+	_to_development(engine)
+	var picked := _choose_for(engine, 0)
+	var chosen: Dictionary = picked["action"]
+	assert_true((picked["legal"] as Array).has(chosen))
+	assert_eq(str(chosen.get("type", "")), "play_directive", "bot should play a Shield directive")
+	var effect: Dictionary = {"op": "gain_shield", "amount": 1}
+	var high_view := engine.get_player_view(0)
+	high_view["players"][0]["life"] = 30
+	high_view["players"][0]["shield"] = 0
+	high_view["you"]["life"] = 30
+	high_view["you"]["shield"] = 0
+	var low_view := high_view.duplicate(true)
+	low_view["players"][0]["life"] = 5
+	low_view["you"]["life"] = 5
+	var shielded_view := high_view.duplicate(true)
+	shielded_view["players"][0]["shield"] = 30
+	shielded_view["you"]["shield"] = 30
+	var high_score: int = HeuristicBotScript._score_effect(high_view, 0, effect, {})
+	var low_score: int = HeuristicBotScript._score_effect(low_view, 0, effect, {})
+	var shielded_score: int = HeuristicBotScript._score_effect(shielded_view, 0, effect, {})
+	assert_greater(low_score, high_score, "Shield should be worth more at low life")
+	assert_greater(high_score, 0, "Shield should have positive defensive value")
+	assert_greater(high_score, shielded_score, "large existing Shield should reduce marginal value")
+
+
+func _check_targeted_debt() -> void:
+	var op := _operation_def(
+		"debt_raid",
+		"turn_started",
+		[
+			{
+				"op": "add_debt",
+				"amount": 2,
+				"target":
+				{
+					"scope": "any_opponent",
+					"min": 1,
+					"max": 1,
+					"optional": false,
+					"restrictions": [],
+				},
+			}
+		]
+	)
+	var engine = GameEngineScript.create_match(_three_player_config(op, 20))
+	var started = engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	assert_true(started.get("ok", false), "three-player match should start: %s" % str(started))
+	engine.state.get_player(1)["resources"]["military"] = {"capacity": 3, "available": 3}
+	engine.state.get_player(2)["resources"]["commerce"] = {"capacity": 1, "available": 1}
+	_to_development(engine)
+	var op_id := int(engine.state.get_player(0)["zones"]["hand"][0])
+	var set_result = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "set_operation",
+				"payload": {"instance_id": op_id, "payment": {}},
+			}
+		)
+	)
+	assert_true(set_result.get("ok", false), "setting operation should succeed: %s" % str(set_result))
+	for _i in range(13):
+		_end_phase(engine, int(engine.state.active_seat))
+	assert_eq(int(engine.state.active_seat), 0)
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
+	var picked := _choose_for(engine, 0)
+	var chosen: Dictionary = picked["action"]
+	assert_true((picked["legal"] as Array).has(chosen))
+	assert_eq(str(chosen.get("type", "")), "resolve_operation")
+	var targets: Array = chosen.get("payload", {}).get("targets", [])
+	assert_eq(targets.size(), 1)
+	assert_eq(
+		int(targets[0].get("seat", -1)), 1, "bot should add Debt to the opponent with more payable primary capacity"
+	)
+	var resolved = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "resolve_operation",
+				"payload": {"targets": targets},
+			}
+		)
+	)
+	assert_true(resolved.get("ok", false), "resolving Debt operation should succeed: %s" % str(resolved))
+	assert_eq(int(engine.state.get_player(1)["debt"]), 2)
+	assert_eq(int(engine.state.get_player(1)["life"]), 30, "Debt is not direct life damage")
+	assert_eq(int(engine.state.get_player(2)["debt"]), 0)
+
+
+func _check_each_debt() -> void:
+	var directive := _directive_def(
+		"debt_spread",
+		[
+			{
+				"op": "add_debt",
+				"amount": 1,
+				"target":
+				{
+					"scope": "any_opponent",
+					"min": 0,
+					"max": 6,
+					"optional": false,
+					"restrictions": [],
+				},
+				"each": true,
+			}
+		]
+	)
+	var engine = GameEngineScript.create_match(_three_player_config(directive, 5))
+	var started = engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
+	assert_true(started.get("ok", false), "three-player match should start: %s" % str(started))
+	_to_development(engine)
+	var picked := _choose_for(engine, 0)
+	var chosen: Dictionary = picked["action"]
+	assert_true((picked["legal"] as Array).has(chosen))
+	assert_eq(str(chosen.get("type", "")), "play_directive", "each Debt directive should be played")
+	var submitted = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": str(chosen.get("type", "")),
+				"payload": chosen.get("payload", {}),
+			}
+		)
+	)
+	assert_true(submitted.get("ok", false), "each Debt directive should resolve: %s" % str(submitted))
+	assert_eq(int(engine.state.get_player(0)["debt"]), 0)
+	assert_eq(int(engine.state.get_player(1)["debt"]), 1)
+	assert_eq(int(engine.state.get_player(2)["debt"]), 1)
+
+
+func _check_pin_targets() -> void:
+	var directive := _directive_def(
+		"pin_test",
+		[
+			{
+				"op": "pin_unit",
+				"target":
+				{
+					"scope": "any_unit",
+					"min": 1,
+					"max": 1,
+					"optional": false,
+					"restrictions": [],
+				},
+			}
+		]
+	)
+	var engine := _started_engine([directive], [])
+	_inject_battlefield_unit(engine, 0, 800, 4, 4)
+	_inject_battlefield_unit(engine, 1, 900, 3, 3)
+	_inject_battlefield_unit(engine, 1, 901, 1, 1)
+	_to_development(engine)
+	var picked := _choose_for(engine, 0)
+	var chosen: Dictionary = picked["action"]
+	assert_true((picked["legal"] as Array).has(chosen))
+	assert_eq(str(chosen.get("type", "")), "play_directive")
+	var targets: Array = chosen.get("payload", {}).get("targets", [])
+	assert_eq(targets.size(), 1)
+	assert_eq(int(targets[0].get("instance_id", -1)), 900, "bot should pin the strongest opposing unit")
+	engine.state.card_instances["900"]["pinned"] = true
+	var picked_after := _choose_for(engine, 0)
+	var chosen_after: Dictionary = picked_after["action"]
+	assert_true((picked_after["legal"] as Array).has(chosen_after))
+	assert_eq(str(chosen_after.get("type", "")), "play_directive")
+	var targets_after: Array = chosen_after.get("payload", {}).get("targets", [])
+	assert_eq(targets_after.size(), 1)
+	assert_eq(
+		int(targets_after[0].get("instance_id", -1)),
+		901,
+		"bot should skip an already pinned target for an unpinned opposing unit"
+	)
+
+
+func _check_graveyard_recovery() -> void:
+	var directive := _directive_def("recover_test", [{"op": "recover_unit", "count": 1}])
+	var engine := _started_engine([directive], [])
+	_to_development(engine)
+	var empty_picked := _choose_for(engine, 0)
+	var empty_chosen: Dictionary = empty_picked["action"]
+	assert_true((empty_picked["legal"] as Array).has(empty_chosen))
+	assert_eq(
+		str(empty_chosen.get("type", "")), "end_phase", "bot should not play recovery with no Unit in the graveyard"
+	)
+	_inject_graveyard_unit(engine, 0, 700)
+	var filled_picked := _choose_for(engine, 0)
+	var filled_chosen: Dictionary = filled_picked["action"]
+	assert_true((filled_picked["legal"] as Array).has(filled_chosen))
+	assert_eq(str(filled_chosen.get("type", "")), "play_directive", "bot should recover a Unit from the graveyard")
+	var submitted = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": str(filled_chosen.get("type", "")),
+				"payload": filled_chosen.get("payload", {}),
+			}
+		)
+	)
+	assert_true(submitted.get("ok", false), "recovery directive should resolve: %s" % str(submitted))
+	assert_true(engine.state.get_player(0)["zones"]["hand"].has(700))
+	assert_false(engine.state.get_player(0)["zones"]["graveyard"].has(700))
 
 
 func test_heuristic_never_concedes_when_another_action_exists() -> void:

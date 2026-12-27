@@ -92,7 +92,7 @@ func _assert_invariants(engine) -> bool:
 			ok = false
 	# resources non-negative
 	for p in state.players:
-		for fid in state.FACTION_IDS:
+		for fid in state.RESOURCE_IDS:
 			var r = p.get("resources", {}).get(fid, {})
 			if int(r.get("capacity", 0)) < 0 or int(r.get("available", 0)) < 0:
 				ok = false

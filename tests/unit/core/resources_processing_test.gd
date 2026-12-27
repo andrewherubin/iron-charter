@@ -340,7 +340,7 @@ func test_elimination_clears_player_zones_and_resources() -> void:
 	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
 	for z in GameStateScript.ZONE_NAMES:
 		assert_eq((p2["zones"][z] as Array).size(), 0, "zone %s should be cleared" % z)
-	for fid in GameStateScript.FACTION_IDS:
+	for fid in GameStateScript.RESOURCE_IDS:
 		assert_eq(int(p2["resources"][fid]["capacity"]), 0)
 		assert_eq(int(p2["resources"][fid]["available"]), 0)
 

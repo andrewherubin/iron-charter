@@ -265,7 +265,14 @@ static func render_payment(host) -> void:
 	if cost_text != "":
 		body.add_child(UiTheme.wrap_label("Cost: %s" % cost_text, 12, UiTheme.TEXT_MUTED))
 	body.add_child(
-		UiTheme.wrap_label("Choose how to pay the generic cost. Colored pips are required.", 11, UiTheme.TEXT_DIM)
+		UiTheme.wrap_label(
+			(
+				"Choose how to pay the generic cost. Colored pips are required; "
+				+ "generic capacity (GEN) pays only generic costs."
+			),
+			11,
+			UiTheme.TEXT_DIM
+		)
 	)
 	body.add_child(UiTheme.divider())
 	var raw_available = plan.get("available", {})
@@ -273,7 +280,7 @@ static func render_payment(host) -> void:
 	var raw_spare = plan.get("spare", {})
 	var spare: Dictionary = raw_spare if raw_spare is Dictionary else {}
 	var generic := int(plan.get("generic", 0))
-	var raw_factions = plan.get("factions", [])
+	var raw_factions = plan.get("resources", plan.get("factions", []))
 	var factions: Array = raw_factions if raw_factions is Array else []
 	for raw_faction in factions:
 		var faction_id := str(raw_faction)

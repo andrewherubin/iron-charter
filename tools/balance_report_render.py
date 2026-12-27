@@ -2,18 +2,14 @@
 
 from __future__ import annotations
 
-import math
 from typing import Any
+
+import balance_stats
 
 
 def wilson(wins: int, n: int, z: float = 1.96) -> tuple[float, float]:
-    if n <= 0:
-        return (0.0, 1.0)
-    p = wins / n
-    denom = 1.0 + z * z / n
-    center = (p + z * z / (2 * n)) / denom
-    half = z * math.sqrt((p * (1 - p) + z * z / (4 * n)) / n) / denom
-    return (max(0.0, center - half), min(1.0, center + half))
+    """Backward-compatible alias for balance_stats.wilson_interval."""
+    return balance_stats.wilson_interval(wins, n, z)
 
 
 def pct(wins: int, n: int) -> str:
@@ -160,13 +156,16 @@ def _format_flags(format_id: str, section: dict) -> list[str]:
                     m2 = matchups.get(f"{b}_vs_{a}", {})
                     if not isinstance(m1, dict) or not isinstance(m2, dict):
                         continue
-                    n = int(m1.get("games", 0) or 0) + int(m2.get("games", 0) or 0)
-                    if n >= 8:
-                        a_wins = int(m1.get("seat0_wins", 0) or 0) + int(m2.get("seat1_wins", 0) or 0)
-                        wr = frac(a_wins, n)
+                    a_wins = int(m1.get("seat0_wins", 0) or 0) + int(m2.get("seat1_wins", 0) or 0)
+                    b_wins = int(m1.get("seat1_wins", 0) or 0) + int(m2.get("seat0_wins", 0) or 0)
+                    # Win-rate denominator is decided games, not games including draws.
+                    decided = a_wins + b_wins
+                    if decided >= 8:
+                        wr = frac(a_wins, decided)
                         if wr < 0.35 or wr > 0.65:
                             flags.append(
-                                f"Matchup **{a} vs {b}** looks skewed: {a} {100 * wr:.1f}% ({a_wins}/{n})."
+                                f"Matchup **{a} vs {b}** looks skewed: {a} {100 * wr:.1f}% "
+                                f"({a_wins}/{decided})."
                             )
     elif is_team:
         teams = fm.get("teams", {})
@@ -399,6 +398,59 @@ def _append_scenario_probe(lines: list[str], scenario: dict) -> None:
     add("")
 
 
+def _metadata_lines(report: dict) -> list[str]:
+    lines: list[str] = []
+    if report.get("schema_version") is not None or report.get("content_hash"):
+        lines.append("## Provenance and report schema")
+        lines.append("")
+        if report.get("schema_version") is not None:
+            lines.append(f"- Report schema version: **{report.get('schema_version')}** (`{report.get('tool_version', '')}`)")
+        if report.get("profile"):
+            lines.append(f"- Profile: `{report.get('profile')}`")
+        if isinstance(report.get("seed_bank"), dict):
+            bank = report["seed_bank"]
+            lines.append(
+                f"- Seed bank: `{bank.get('id', 'default')}` master seed `{bank.get('master_seed', '')}` "
+                f"(derivation `{bank.get('derivation', '')}`)"
+            )
+        if isinstance(report.get("bot_policy"), dict):
+            policy = report["bot_policy"]
+            lines.append(
+                f"- Bot policy: `{policy.get('id', '')}` / `{policy.get('version', '')}` "
+                f"(hash `{str(policy.get('hash', ''))[:23]}`)"
+            )
+        if report.get("content_hash"):
+            lines.append(f"- Content hash: `{report.get('content_hash')}`")
+        if report.get("engine_hash"):
+            lines.append(f"- Engine hash: `{report.get('engine_hash')}`")
+        if report.get("games_file"):
+            lines.append(f"- Per-game records: `{report.get('games_file')}` ({report.get('games_count', '?')} games)")
+        lines.append("")
+    return lines
+
+
+def _end_reason_line(fm: dict) -> str:
+    end_reasons = fm.get("end_reasons")
+    if not isinstance(end_reasons, dict) or not end_reasons:
+        return ""
+    parts = ", ".join(f"{k}={int(v)}" for k, v in sorted(end_reasons.items()))
+    completed = int(fm.get("games_completed", 0) or 0)
+    deck_out = int(fm.get("deck_out_games", 0) or 0)
+    rate = (100.0 * deck_out / completed) if completed else 0.0
+    return f"- End reasons ({completed} games): {parts}; deck-out games: {deck_out} ({rate:.1f}%)"
+
+
+def _turn_stats_line(fm: dict) -> str:
+    stats = fm.get("turn_stats")
+    if not isinstance(stats, dict) or not stats or int(stats.get("count", 0) or 0) == 0:
+        return ""
+    return (
+        f"- Game length distribution: mean {float(stats.get('mean', 0)):.1f}, "
+        f"median {float(stats.get('median', 0)):.1f}, p90 {float(stats.get('p90', 0)):.1f}, "
+        f"max {float(stats.get('max', 0)):.0f}, stdev {float(stats.get('stdev', 0)):.1f}"
+    )
+
+
 def build_markdown(report: dict, meta: dict) -> str:
     formats = _format_sections(report)
     scenario = report.get("scenario_probe", {})
@@ -418,6 +470,7 @@ def build_markdown(report: dict, meta: dict) -> str:
         "`TESTING.md` §7)."
     )
     add("")
+    lines.extend(_metadata_lines(report))
     add("## Run summary")
     add("")
     total_games = sum(_section_games(section) for section in formats.values())
@@ -436,6 +489,12 @@ def build_markdown(report: dict, meta: dict) -> str:
             f"{fm.get('draws', 0)} draws, {fm.get('unfinished', 0)} unfinished), "
             f"average {turns:.1f} turns / {rounds:.1f} rounds"
         )
+        end_line = _end_reason_line(fm)
+        if end_line:
+            add("  " + end_line)
+        stats_line = _turn_stats_line(fm)
+        if stats_line:
+            add("  " + stats_line)
     if scenario:
         sm = scenario.get("mechanics", {})
         add(
@@ -471,6 +530,9 @@ def build_markdown(report: dict, meta: dict) -> str:
             f"{avg(fm.get('total_turns', 0), fm.get('games_completed', 0)) / max(1, players):.1f} rounds "
             f"({avg(fm.get('total_actions', 0), fm.get('games_completed', 0)):.1f} actions)"
         )
+        for extra_line in (_turn_stats_line(fm), _end_reason_line(fm)):
+            if extra_line:
+                add(extra_line)
         add("")
 
         add(f"### First-player effect ({format_id})")
@@ -822,8 +884,9 @@ def build_markdown(report: dict, meta: dict) -> str:
         add("")
         add(
             "Simulation-only indicators from format matches. `Games played` counts games where at least "
-            "one copy was played/set/deployed; win% is the controller's result in those games. Small per-card "
-            "samples are noisy."
+            "one copy was played/set/deployed; win% is the controller's result in those games. `Games drawn`/"
+            "`Play rate` are intent-to-treat diagnostics (selection-biased win% alone is not causal). Small "
+            "per-card samples are noisy."
         )
         add("")
         rows = []
@@ -833,6 +896,9 @@ def build_markdown(report: dict, meta: dict) -> str:
         ):
             gp = int(c.get("games_played", 0))
             decided = int(c.get("wins_when_played", 0)) + int(c.get("losses_when_played", 0))
+            games_drawn = int(c.get("games_drawn", 0) or 0)
+            play_rate = f"{100.0 * gp / games_drawn:.0f}%" if games_drawn else "n/a"
+            drawn_decided = int(c.get("wins_when_drawn", 0)) + int(c.get("losses_when_drawn", 0))
             rows.append(
                 [
                     cid,
@@ -845,7 +911,10 @@ def build_markdown(report: dict, meta: dict) -> str:
                     str(c.get("abilities_activated", 0)),
                     str(c.get("triggers_resolved", 0)),
                     str(gp),
+                    str(games_drawn),
+                    play_rate,
                     rate_ci(int(c.get("wins_when_played", 0)), decided),
+                    rate_ci(int(c.get("wins_when_drawn", 0)), drawn_decided) if drawn_decided else "n/a",
                 ]
             )
         lines.extend(
@@ -861,7 +930,10 @@ def build_markdown(report: dict, meta: dict) -> str:
                     "Abilities",
                     "Triggers",
                     "Games played",
+                    "Games drawn",
+                    "Play rate",
                     "Win% when played [CI]",
+                    "Win% when drawn [CI]",
                 ],
                 rows,
             )

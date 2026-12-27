@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "name": "Vanguard Standard",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": null,
+  "leader": "mil_leader_1",
+  "doctrine": "mil_doctrine_1",
+  "cards": [
+    {
+      "card": "mil_card_01",
+      "count": 4
+    },
+    {
+      "card": "mil_card_02",
+      "count": 4
+    },
+    {
+      "card": "mil_card_03",
+      "count": 4
+    },
+    {
+      "card": "mil_card_04",
+      "count": 4
+    },
+    {
+      "card": "mil_card_05",
+      "count": 4
+    },
+    {
+      "card": "mil_card_06",
+      "count": 4
+    },
+    {
+      "card": "mil_card_07",
+      "count": 4
+    },
+    {
+      "card": "mil_card_08",
+      "count": 4
+    },
+    {
+      "card": "mil_card_09",
+      "count": 4
+    },
+    {
+      "card": "mil_card_10",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "standard",
+    "preset",
+    "military",
+    "gen01",
+    "alpha"
+  ]
+}
