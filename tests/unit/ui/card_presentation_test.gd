@@ -61,6 +61,23 @@ func test_cost_parts_orders_pips_and_handles_unknown_factions() -> void:
 	assert_eq(UiCardPresentation.cost_parts(null).get("pips", [1]), [])
 
 
+func test_cost_parts_and_cost_text_handle_multi_pip_and_multicolor_costs() -> void:
+	var multi := UiCardPresentation.cost_parts({"generic": 1, "pips": {"industry": 2}})
+	assert_eq(int(multi.get("generic", -1)), 1)
+	assert_eq(multi.get("pips", []), ["industry", "industry"])
+	assert_eq(UiPresenter.friendly_cost({"generic": 1, "pips": {"industry": 2}}), "1 generic + 2 Industry")
+	assert_eq(UiPresenter.friendly_cost({"generic": 0, "pips": {"industry": 2}}), "2 Industry")
+	assert_eq(UiPresenter.cost_summary({"generic": 1, "pips": {"industry": 2}}), "G1,IND2")
+	var dual := UiCardPresentation.cost_parts({"generic": 0, "pips": {"industry": 1, "commerce": 1}})
+	assert_eq(dual.get("pips", []), ["industry", "commerce"])
+	assert_eq(
+		UiPresenter.friendly_cost({"generic": 1, "pips": {"industry": 1, "commerce": 2}}),
+		"1 generic + 2 Commerce + 1 Industry"
+	)
+	assert_eq(UiCardPresentation.cost_parts({"pips": {"industry": 8}}).get("pips", []).size(), 8)
+	assert_eq(UiCardPresentation.cost_parts({"pips": {"industry": 99}}).get("pips", []).size(), 8)
+
+
 func test_unit_like_and_power_toughness_colors() -> void:
 	assert_true(UiCardPresentation.is_unit_like({"kind": "unit"}))
 	assert_true(UiCardPresentation.is_unit_like({"kind": "leader"}))

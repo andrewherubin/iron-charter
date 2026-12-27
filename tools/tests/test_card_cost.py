@@ -69,7 +69,7 @@ class CardCostModelTests(unittest.TestCase):
             card_cost.suggested_ability_cost(
                 [{"op": "draw_cards", "count": 2}], "industry", model
             ),
-            {"generic": 1, "pips": {"industry": 1}},
+            {"generic": 0, "pips": {"industry": 2}},
         )
         self.assertEqual(card_cost.mana_value({"generic": 2, "pips": {"industry": 1}}), 3)
 
