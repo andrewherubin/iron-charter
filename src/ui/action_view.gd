@@ -40,7 +40,7 @@ static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> 
 	if pending.is_empty():
 		return active_seat
 	var ptype := str(pending.get("type", ""))
-	if ptype in ["operation_trigger", "ability_trigger"]:
+	if ptype in ["operation_trigger", "ability_trigger", "trigger_order"]:
 		return int(pending.get("seat", active_seat))
 	if ptype == "combat":
 		var defenders = pending.get("pending_defenders", [])
@@ -204,21 +204,24 @@ static func _matches_instance_id(entry: Dictionary, selected_instance_id: int) -
 static func _base_label(
 	t: String, payload: Dictionary, cards: Dictionary, content: Dictionary, pending: Dictionary
 ) -> String:
+	var label_text := ""
 	if t == "activate_ability":
 		var iid := int(payload.get("instance_id", -1))
 		var idx := int(payload.get("ability_index", -1))
 		var ab_name := _ability_name(cards, content, iid, idx)
-		return "activate_ability %s / %s (#%d)" % [card_name(cards, iid), ab_name, idx]
-	if t == "resolve_trigger":
-		return _trigger_label(cards, content, pending)
-	if t == "resolve_operation":
+		label_text = "activate_ability %s / %s (#%d)" % [card_name(cards, iid), ab_name, idx]
+	elif t == "resolve_trigger":
+		label_text = _trigger_label(cards, content, pending)
+	elif t == "order_triggers":
+		label_text = _order_trigger_label(payload, cards, content, pending)
+	elif t == "resolve_operation":
 		var op_id := int(pending.get("instance_id", -1))
-		if op_id < 0:
-			return "resolve_operation"
-		return "resolve_operation %s" % card_name(cards, op_id)
-	if t in ["decline_operation", "concede"]:
-		return t
-	return _default_action_label(t, payload, cards)
+		label_text = ("resolve_operation" if op_id < 0 else "resolve_operation %s" % card_name(cards, op_id))
+	elif t in ["decline_operation", "concede"]:
+		label_text = t
+	else:
+		label_text = _default_action_label(t, payload, cards)
+	return label_text
 
 
 static func _trigger_label(cards: Dictionary, content: Dictionary, pending: Dictionary) -> String:
@@ -231,6 +234,26 @@ static func _trigger_label(cards: Dictionary, content: Dictionary, pending: Dict
 		return "resolve_trigger %s" % src
 	var ab_name := _ability_name(cards, content, source_id, ability_index)
 	return "resolve_trigger %s / %s (#%d)" % [src, ab_name, ability_index]
+
+
+static func _order_trigger_label(
+	payload: Dictionary, cards: Dictionary, content: Dictionary, pending: Dictionary
+) -> String:
+	var index := int(payload.get("trigger_index", -1))
+	var info: Dictionary = {}
+	for raw in pending.get("triggers", []):
+		if raw is Dictionary and int((raw as Dictionary).get("index", -1)) == index:
+			info = raw
+			break
+	if info.is_empty():
+		return "order_triggers #%d" % index
+	var trigger_raw := str(info.get("trigger", ""))
+	var trigger_text := trigger_raw.replace("_", " ")
+	var source_id := int(info.get("source_instance_id", -1))
+	if str(info.get("source_kind", "")) == "operation":
+		return "Resolve next: Operation %s (%s)" % [card_name(cards, source_id), trigger_text]
+	var ab_name := _ability_name(cards, content, source_id, int(info.get("ability_index", -1)))
+	return "Resolve next: %s - %s (%s)" % [card_name(cards, source_id), ab_name, trigger_text]
 
 
 static func _default_action_label(t: String, payload: Dictionary, cards: Dictionary) -> String:

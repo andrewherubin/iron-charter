@@ -7,6 +7,7 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 func test_pending_prompts_cover_new_decision_types() -> void:
 	assert_eq(UiPresenter.pending_prompt({"type": "ability_trigger"}), "Prompt: resolve triggered ability")
 	assert_eq(UiPresenter.pending_prompt({"type": "operation_trigger"}), "Prompt: resolve triggered operation")
+	assert_eq(UiPresenter.pending_prompt({"type": "trigger_order"}), "Prompt: order your triggers")
 	assert_eq(UiPresenter.pending_prompt({"type": "combat", "step": "blocks"}), "Prompt: assign blockers or skip")
 	assert_eq(UiPresenter.pending_prompt({"type": "combat", "step": "resolve"}), "Prompt: resolve combat")
 	assert_eq(UiPresenter.pending_prompt({"type": "combat", "step": "declare_attackers"}), "Prompt: declare attackers")
@@ -21,6 +22,8 @@ func test_prompt_text_reads_engine_pending_and_phase() -> void:
 	assert_eq(UiPresenter.prompt_text(engine), "Prompt: resolve triggered ability")
 	engine.state.pending_decision = {"type": "operation_trigger"}
 	assert_eq(UiPresenter.prompt_text(engine), "Prompt: resolve triggered operation")
+	engine.state.pending_decision = {"type": "trigger_order"}
+	assert_eq(UiPresenter.prompt_text(engine), "Prompt: order your triggers")
 	engine.state.pending_decision = {"type": "combat", "step": "blocks"}
 	assert_eq(UiPresenter.prompt_text(engine), "Prompt: assign blockers or skip")
 	engine.state.pending_decision = {}
@@ -33,6 +36,8 @@ func test_prompt_text_reads_engine_pending_and_phase() -> void:
 func test_action_categories_and_primary_for_new_types() -> void:
 	assert_eq(UiPresenter.action_category("activate_ability"), "ability")
 	assert_eq(UiPresenter.action_category("resolve_trigger"), "trigger")
+	assert_eq(UiPresenter.action_category("order_triggers"), "trigger")
+	assert_true(UiPresenter.is_primary_action("order_triggers"))
 	assert_eq(UiPresenter.action_category("resolve_operation"), "operation")
 	assert_eq(UiPresenter.action_category("decline_operation"), "operation")
 	assert_eq(UiPresenter.action_category("concede"), "end")
@@ -60,6 +65,7 @@ func test_action_categories_and_primary_for_new_types() -> void:
 		"resolve_operation",
 		"decline_operation",
 		"resolve_trigger",
+		"order_triggers",
 		"end_phase",
 		"concede",
 	]

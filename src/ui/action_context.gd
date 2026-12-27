@@ -62,14 +62,14 @@ static func friendly_label(
 		else:
 			label_text = "Process %s" % card_title
 	elif action_type == "deploy_unit":
-		label_text = "Deploy %s" % UiActionView.card_name(cards, int(payload.get("instance_id", -1)))
+		label_text = ("Deploy %s" % UiActionView.card_name(cards, int(payload.get("instance_id", -1))))
 	elif action_type == "deploy_infrastructure":
 		label_text = "Build %s" % UiActionView.card_name(cards, int(payload.get("instance_id", -1)))
 	elif action_type == "play_directive":
 		var directive_name := UiActionView.card_name(cards, int(payload.get("instance_id", -1)))
 		label_text = "Play Directive %s%s" % [directive_name, _target_suffix(payload, cards)]
 	elif action_type == "set_operation":
-		label_text = "Set Operation %s" % UiActionView.card_name(cards, int(payload.get("instance_id", -1)))
+		label_text = ("Set Operation %s" % UiActionView.card_name(cards, int(payload.get("instance_id", -1))))
 	elif action_type == "deploy_leader":
 		var leader_name := _leader_name(view, cards, actor)
 		label_text = ("Deploy Leader %s" % leader_name) if leader_name != "" else "Deploy Leader"
@@ -99,6 +99,10 @@ static func friendly_label(
 		label_text = "Decline Operation"
 	elif action_type == "resolve_trigger":
 		label_text = "Resolve Trigger" + _target_suffix(payload, cards)
+	elif action_type == "order_triggers":
+		var pending_raw = view.get("pending_decision", {})
+		var pending_order: Dictionary = pending_raw if pending_raw is Dictionary else {}
+		label_text = UiActionView.action_label(action, cards, content, pending_order)
 	elif action_type == "skip_blocks":
 		label_text = "Skip Blocks"
 	elif action_type == "resolve_combat":
@@ -139,6 +143,8 @@ static func primary_label(
 		label_text = "Decline Operation"
 	elif action_type == "resolve_trigger":
 		label_text = "Resolve Trigger" + _target_suffix(payload, cards)
+	elif action_type == "order_triggers":
+		label_text = UiActionView.action_label(action, cards, content, pending)
 	else:
 		label_text = friendly_label(action, cards, content, view_stub)
 	return label_text

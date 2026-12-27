@@ -537,7 +537,7 @@ func _sync_decision_modal(human_legal: Array) -> void:
 		var pending := _pending()
 		var pending_type := str(pending.get("type", ""))
 		if (
-			pending_type in ["operation_trigger", "ability_trigger"]
+			pending_type in ["operation_trigger", "ability_trigger", "trigger_order"]
 			and UiActionView.deciding_seat_for_view(_view) == _human_seat
 		):
 			var choices: Array = []
@@ -546,7 +546,12 @@ func _sync_decision_modal(human_legal: Array) -> void:
 					action is Dictionary
 					and (
 						str((action as Dictionary).get("type", ""))
-						in ["resolve_operation", "resolve_trigger", "decline_operation"]
+						in [
+							"resolve_operation",
+							"resolve_trigger",
+							"decline_operation",
+							"order_triggers",
+						]
 					)
 				):
 					choices.append(action)

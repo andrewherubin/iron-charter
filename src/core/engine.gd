@@ -23,6 +23,7 @@ const ACTION_TYPES := {
 	"ACTIVATE_ABILITY": "activate_ability",
 	"RESOLVE_OPERATION": "resolve_operation",
 	"RESOLVE_TRIGGER": "resolve_trigger",
+	"ORDER_TRIGGERS": "order_triggers",
 	"DECLINE_OPERATION": "decline_operation",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
@@ -74,6 +75,8 @@ const ERROR_CODES := {
 	"ABILITY_ALREADY_USED": "ABILITY_ALREADY_USED",
 	"INVALID_ABILITY_TIMING": "INVALID_ABILITY_TIMING",
 	"NO_PENDING_TRIGGER": "NO_PENDING_TRIGGER",
+	"NO_PENDING_TRIGGER_ORDER": "NO_PENDING_TRIGGER_ORDER",
+	"INVALID_TRIGGER_ORDER": "INVALID_TRIGGER_ORDER",
 }
 
 var state: GameState
@@ -278,6 +281,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = CardPlayActions.validate_resolve_operation(self, actor, action)
 				ACTION_TYPES.RESOLVE_TRIGGER:
 					result = CardPlayActions.validate_resolve_trigger(self, actor, action)
+				ACTION_TYPES.ORDER_TRIGGERS:
+					result = TriggerSystem.validate_trigger_order(self, actor, action)
 				ACTION_TYPES.DECLINE_OPERATION:
 					result = CardPlayActions.validate_decline_operation(self, actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
@@ -332,6 +337,8 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			CardPlayActions.apply_resolve_operation(self, actor, action, events)
 		ACTION_TYPES.RESOLVE_TRIGGER:
 			CardPlayActions.apply_resolve_trigger(self, actor, action, events)
+		ACTION_TYPES.ORDER_TRIGGERS:
+			TriggerSystem.apply_trigger_order(self, actor, action, events)
 		ACTION_TYPES.DECLINE_OPERATION:
 			CardPlayActions.apply_decline_operation(self, actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
@@ -350,7 +357,7 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 		var active := state.get_player(state.active_seat)
 		if (
 			not active.is_empty()
-			and int(active.get("status", GameState.PlayerStatus.ALIVE)) != GameState.PlayerStatus.ALIVE
+			and (int(active.get("status", GameState.PlayerStatus.ALIVE)) != GameState.PlayerStatus.ALIVE)
 		):
 			_advance_to_next_turn(events)
 
@@ -361,13 +368,16 @@ func _is_action_allowed_while_pending(action_type: String) -> bool:
 		return true
 	if action_type == ACTION_TYPES.CONCEDE:
 		return true
+	var allowed := false
 	match ptype:
 		"operation_trigger":
-			return action_type in [ACTION_TYPES.RESOLVE_OPERATION, ACTION_TYPES.DECLINE_OPERATION]
+			allowed = action_type in [ACTION_TYPES.RESOLVE_OPERATION, ACTION_TYPES.DECLINE_OPERATION]
 		"ability_trigger":
-			return action_type == ACTION_TYPES.RESOLVE_TRIGGER
+			allowed = action_type == ACTION_TYPES.RESOLVE_TRIGGER
+		"trigger_order":
+			allowed = action_type == ACTION_TYPES.ORDER_TRIGGERS
 		"combat":
-			return (
+			allowed = (
 				action_type
 				in [
 					ACTION_TYPES.ASSIGN_BLOCKERS,
@@ -377,7 +387,8 @@ func _is_action_allowed_while_pending(action_type: String) -> bool:
 				]
 			)
 		_:
-			return false
+			allowed = false
+	return allowed
 
 
 func _validate_start_match(_actor: int) -> Dictionary:
