@@ -16,6 +16,7 @@ signal submit_blocks_requested
 signal clear_combat_selection_requested
 signal attack_stage_requested(instance_id: int, target_seat: int)
 signal block_stage_requested(blocker_id: int, attacker_id: int)
+signal decision_reopen_requested
 
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
@@ -26,6 +27,7 @@ const UiDragDrop = preload("res://src/ui/drag_drop.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
 const UiArenaLayout = preload("res://src/ui/arena_layout.gd")
 const UiArenaPiles = preload("res://src/ui/arena_piles.gd")
+const UiArenaFeedback = preload("res://src/ui/arena_feedback.gd")
 const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
@@ -48,6 +50,7 @@ var _attack_targets: Dictionary = {}
 var _blocking: Dictionary = {}
 var _attack_selection: Dictionary = {}
 var _block_selection: Dictionary = {}
+var _decision_minimized: bool = false
 var _interactive: bool = false
 var _drop_feedback: String = ""
 var _ui_scale: float = 1.0
@@ -66,6 +69,10 @@ var _primary_box: HBoxContainer
 var _play_zone: UiDropZone
 var _play_zone_label: Label
 var _step_nodes: Array[Dictionary] = []
+var _fx_layer: Control
+var _card_widgets: Dictionary = {}
+var _doctrine_widgets: Dictionary = {}
+var _prev_widget_centers: Dictionary = {}
 var _zoom_widget: UiCardWidget
 var _gameover_layer: Control
 var _gameover_title: Label
@@ -102,7 +109,7 @@ func _apply_resize() -> void:
 	var new_scale := _compute_ui_scale()
 	if absf(new_scale - _ui_scale) > 0.005:
 		_ui_scale = new_scale
-		if _last_update_args.size() == 9:
+		if _last_update_args.size() == 10:
 			update_view(
 				_last_update_args[0],
 				_last_update_args[1],
@@ -112,7 +119,8 @@ func _apply_resize() -> void:
 				int(_last_update_args[5]),
 				_last_update_args[6],
 				_last_update_args[7],
-				_last_update_args[8]
+				_last_update_args[8],
+				bool(_last_update_args[9])
 			)
 			return
 	_place_zoom()
@@ -131,8 +139,10 @@ func update_view(
 	selected_doctrine: int,
 	legal_actions: Array,
 	attack_selection: Dictionary,
-	block_selection: Dictionary
+	block_selection: Dictionary,
+	decision_minimized: bool = false
 ) -> void:
+	UiArenaFeedback.capture_previous(self)
 	_zoom_widget.visible = false
 	_drop_feedback = ""
 	_last_update_args = [
@@ -145,6 +155,7 @@ func update_view(
 		legal_actions,
 		attack_selection,
 		block_selection,
+		decision_minimized,
 	]
 	_ui_scale = _compute_ui_scale()
 	_view = view if view is Dictionary else {}
@@ -156,6 +167,7 @@ func update_view(
 	_selected_doctrine_seat = selected_doctrine
 	_attack_selection = attack_selection
 	_block_selection = block_selection
+	_decision_minimized = decision_minimized
 	var raw_pending = _view.get("pending_decision", {})
 	var deciding := UiActionView.deciding_seat_for_view(_view)
 	_interactive = (
@@ -191,6 +203,13 @@ func reset_for_new_match() -> void:
 	_gameover_layer.visible = false
 	_zoom_widget.visible = false
 	_drop_feedback = ""
+	UiArenaFeedback.clear(self)
+	if _fx_layer != null:
+		_clear(_fx_layer)
+
+
+func play_action_feedback(events: Array) -> void:
+	UiArenaFeedback.play(self, events)
 
 
 func _build_layout() -> void:
@@ -386,6 +405,7 @@ func _update_doctrine_section(
 	widget.clicked.connect(_on_widget_clicked.bind(seat))
 	widget.hover_changed.connect(_on_widget_hover.bind(fake_card, doctrine_def, false))
 	widget.dropped_on.connect(_on_card_dropped)
+	_doctrine_widgets[seat] = widget
 	section["hint"].text = "used" if used else ("drag to activate" if is_human else "ready")
 	section["content"].add_child(widget)
 
@@ -565,6 +585,8 @@ func _make_card_widget(card: Dictionary, card_def: Dictionary, mode: int, seat: 
 	widget.clicked.connect(_on_widget_clicked.bind(-1))
 	widget.hover_changed.connect(_on_widget_hover.bind(card, card_def, false))
 	widget.dropped_on.connect(_on_card_dropped)
+	if iid >= 0:
+		_card_widgets[str(iid)] = widget
 	return widget
 
 
@@ -618,7 +640,11 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 		if deciding != human_seat:
 			status_text = "Opponent is acting - %s" % UiPresenter.phase_name(phase).capitalize()
 		elif not pending.is_empty():
-			status_text = UiPresenter.pending_prompt(pending)
+			if _decision_minimized:
+				status_text = "Decision pending - open it from the center bar to answer"
+				status_color = UiTheme.AMBER_BRIGHT
+			else:
+				status_text = UiPresenter.pending_prompt(pending)
 		else:
 			status_text = _phase_hint(phase)
 	if _drop_feedback == "" and not bool(view.get("game_over", false)):
@@ -651,6 +677,12 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
 	var pending_type := str(pending.get("type", ""))
 	if pending_type in ["operation_trigger", "ability_trigger"]:
+		if _decision_minimized:
+			var reopen_button := UiTheme.button("Open Decision", "PrimaryButton")
+			reopen_button.add_theme_font_size_override("font_size", 13)
+			reopen_button.tooltip_text = "Reopen the pending decision prompt"
+			reopen_button.pressed.connect(func(): decision_reopen_requested.emit())
+			_primary_box.add_child(reopen_button)
 		return
 	if not _attack_selection.is_empty():
 		var declare_button := UiTheme.button("Declare Attack (%d)" % _attack_selection.size(), "PrimaryButton")

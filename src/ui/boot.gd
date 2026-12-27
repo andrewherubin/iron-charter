@@ -40,6 +40,7 @@ var _attack_selection := {}
 var _block_selection := {}
 var _setup_open := true
 var _auto_phase_scheduled := false
+var _decision_minimized := false
 
 var _content_holder: Control
 var _arena
@@ -109,6 +110,7 @@ func _build_ui() -> void:
 	_arena.clear_combat_selection_requested.connect(_clear_combat_selection)
 	_arena.attack_stage_requested.connect(_on_attack_stage_requested)
 	_arena.block_stage_requested.connect(_on_block_stage_requested)
+	_arena.decision_reopen_requested.connect(_reopen_decision_modal)
 	_setup_screen.start_requested.connect(_on_setup_start_requested)
 	_setup_screen.cancel_requested.connect(_on_setup_cancel_requested)
 
@@ -181,9 +183,11 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("ui_cancel"):
 		return
 	if _modal_layer != null and _modal_layer.visible:
-		if _modal_kind != "decision":
+		if _modal_kind == "decision":
+			_minimize_decision_modal()
+		else:
 			_on_modal_close_pressed()
-			get_viewport().set_input_as_handled()
+		get_viewport().set_input_as_handled()
 		return
 	if _setup_open and _engine != null:
 		_on_setup_cancel_requested()
@@ -305,6 +309,7 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	_attack_selection = {}
 	_block_selection = {}
 	_setup_open = false
+	_decision_minimized = false
 	_setup_screen.close_setup()
 	_setup_button.disabled = false
 	_close_modal()
@@ -353,7 +358,8 @@ func _render_actions() -> void:
 		_selected_doctrine_seat,
 		human_legal,
 		_attack_selection,
-		_block_selection
+		_block_selection,
+		_decision_minimized
 	)
 	_sync_decision_modal(human_legal)
 	_schedule_auto_phase()
@@ -563,21 +569,47 @@ func _sync_decision_modal(human_legal: Array) -> void:
 				):
 					choices.append(action)
 			if not choices.is_empty():
-				_show_decision_modal(pending, choices)
 				required = true
-	if not required and _modal_kind == "decision":
-		_close_modal()
+				if not _decision_minimized:
+					_show_decision_modal(pending, choices)
+	if not required:
+		_decision_minimized = false
+		if _modal_kind == "decision":
+			_close_modal()
 
 
 func _show_decision_modal(pending: Dictionary, choices: Array) -> void:
-	_open_modal("decision", "DECISION REQUIRED", false)
+	_open_modal("decision", "DECISION REQUIRED", true)
+	_modal_close.text = "Minimize"
 	var prompt := UiPresenter.pending_prompt(pending).replace("Prompt: ", "").capitalize()
 	_modal_body.add_child(UiTheme.wrap_label(prompt, 15, UiTheme.AMBER_BRIGHT))
 	var lines := UiBoardView.pending_lines(pending, _view, _human_seat)
 	if not lines.is_empty():
 		_modal_body.add_child(UiTheme.wrap_label("\n".join(lines), 12, Color(0.95, 0.88, 0.76, 1)))
+	_modal_body.add_child(
+		UiTheme.wrap_label(
+			"You can minimize this prompt (or press Esc) to inspect the board; it stays pending until you answer.",
+			10,
+			UiTheme.TEXT_DIM
+		)
+	)
 	_modal_body.add_child(UiTheme.divider())
 	_add_action_buttons(choices, _view)
+
+
+func _minimize_decision_modal() -> void:
+	if _modal_kind != "decision":
+		return
+	_decision_minimized = true
+	_close_modal()
+	_render_actions()
+
+
+func _reopen_decision_modal() -> void:
+	if _engine == null or _setup_open or bool(_view.get("game_over", false)):
+		return
+	_decision_minimized = false
+	_refresh_ui()
 
 
 func _open_actions_modal() -> void:
@@ -700,6 +732,7 @@ func _populate_log_modal() -> void:
 func _open_modal(kind: String, title: String, closable: bool) -> void:
 	_modal_kind = kind
 	_modal_title.text = title
+	_modal_close.text = "Close"
 	_modal_close.visible = closable
 	_clear_children(_modal_body)
 	if _modal_scroll != null:
@@ -717,9 +750,11 @@ func _close_modal() -> void:
 
 
 func _on_modal_close_pressed() -> void:
-	if _modal_kind != "decision":
-		_close_modal()
-		_schedule_auto_phase()
+	if _modal_kind == "decision":
+		_minimize_decision_modal()
+		return
+	_close_modal()
+	_schedule_auto_phase()
 
 
 func _open_confirm_modal(
@@ -765,6 +800,7 @@ func _on_modal_action_pressed(action: Dictionary) -> void:
 
 func _execute_modal_action(action: Dictionary, was_decision: bool) -> void:
 	_close_modal()
+	_decision_minimized = false
 	if _busy or _engine == null or _setup_open or bool(_view.get("game_over", false)):
 		return
 	if int(action.get("actor", -1)) != _human_seat:
@@ -860,7 +896,10 @@ func _submit_action(action: Dictionary) -> void:
 		_selected_instance_id = -1
 		_selected_doctrine_seat = -1
 	_append_log("P%d: %s" % [int(a.get("actor", -1)), label])
+	var raw_events = res.get("events", [])
 	_refresh_ui()
+	if raw_events is Array:
+		_arena.play_action_feedback(raw_events)
 	if bool(_view.get("game_over", false)):
 		var result := UiPresenter.game_over_short(
 			bool(_view.get("is_draw", false)), int(_view.get("winner_seat", -1)), _human_seat

@@ -132,7 +132,8 @@ static func help_sections() -> Array[Dictionary]:
 				"When you have no action other than ending the phase, the game advances automatically after a short pause.",
 				(
 					"Click the center-bar button to end a phase early or resolve a prompt. "
-					+ "Pending triggers open a required decision dialog."
+					+ "Pending trigger decisions open a dialog that you can minimize "
+					+ "(or press Esc) to inspect the board; it stays pending until answered."
 				),
 				(
 					"Press Esc to close an open dialog or cancel Match Setup. "

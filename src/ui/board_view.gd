@@ -509,10 +509,11 @@ static func _card_detail(card: Dictionary, content: Dictionary) -> String:
 		var stats: Dictionary = raw_stats if raw_stats is Dictionary else {}
 		var power := int(round(float(card.get("power", stats.get("power", 0)))))
 		var toughness := int(round(float(card.get("toughness", stats.get("toughness", 0)))))
-		lines.append("P/T: %d/%d" % [power, toughness])
-		var damage := int(card.get("damage", 0))
+		var damage := maxi(0, int(card.get("damage", 0)))
+		var remaining := maxi(0, toughness - damage)
+		lines.append("P/T: %d/%d" % [power, remaining])
 		if damage > 0:
-			lines.append("Damage: %d" % damage)
+			lines.append("Damage: %d (toughness %d/%d)" % [damage, remaining, toughness])
 	var status := _card_status_line(card)
 	if status != "":
 		lines.append("Status: %s" % status)
