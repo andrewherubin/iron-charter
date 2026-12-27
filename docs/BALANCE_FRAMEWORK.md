@@ -38,7 +38,11 @@ presets use I-50 `solo_starter`/standard formats. The first bounded baseline
 certification/audit of this cut (starter candidates, static census, unfair/
 degenerate audit screens, utility bug fixes, and Proposed next steps) is
 recorded in `docs/balance-spikes/certification-baseline.md` (branch
-`feat/balance-certification-runs`; content hash `336b7e98...`). Everything else
+`feat/balance-certification-runs`; content hash `336b7e98...`). A fresh
+read-only balance check on the post-I-56/I-60 cut (`c7fc82d`) — general
+balance report, starter re-certification, Standard/solo audits, and current
+utility/telemetry observations — is recorded in
+`docs/balance-spikes/balance-check-current.md`. Everything else
 below remains **Proposed**; the `solo` format is synthetic in-memory only
 (DS-U3), and gate/profile/bot-tier/seed-bank roadmap items remain deferred
 (U-18).
