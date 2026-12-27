@@ -14,7 +14,7 @@ func test_content_db_loads_generation_and_starter_decks() -> void:
 	assert_eq((content["factions"] as Array).size(), 5)
 	assert_eq((content["leaders"] as Array).size(), 10, "two leaders per faction expected")
 	assert_eq((content["doctrines"] as Array).size(), 10, "two doctrines per faction expected")
-	assert_eq((content["cards"] as Array).size(), 50, "ten cards per faction expected")
+	assert_eq((content["cards"] as Array).size(), 56, "50 base cards plus 6 mechanics showcase cards expected")
 	assert_eq((content["cards_by_id"] as Dictionary).size(), (content["cards"] as Array).size())
 	assert_eq((content["tiers"] as Array).size(), 4, "three tiers plus leader tier expected")
 	assert_eq((content["tiers_by_id"] as Dictionary).size(), 4)
