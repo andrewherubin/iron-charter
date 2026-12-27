@@ -191,6 +191,54 @@ func test_deciding_seat_helpers_for_pending_and_view() -> void:
 	)
 
 
+func test_combat_status_prompts_cover_blocks_and_resolve() -> void:
+	var cards := {
+		"1": {"instance_id": 1, "name": "Guard"},
+		"2": {"instance_id": 2, "name": "Raider"},
+	}
+	var blocks_view := {
+		"game_over": false,
+		"pending_decision":
+		{
+			"type": "combat",
+			"step": "blocks",
+			"attacker_seat": 1,
+			"pending_defenders": [0],
+		},
+	}
+	var defend_prompt := CombatUI.combat_status(blocks_view, cards, 0, {})
+	assert_true(bool(defend_prompt.get("active", false)))
+	assert_true(str(defend_prompt.get("text", "")).contains("Drag a ready unit onto an attacker"))
+	assert_true(str(defend_prompt.get("text", "")).contains("Skip Blocks"))
+	var staged_block := CombatUI.combat_status(blocks_view, cards, 0, {"1": 2})
+	assert_true(bool(staged_block.get("active", false)))
+	assert_true(str(staged_block.get("text", "")).contains("Guard blocks Raider"))
+	assert_true(str(staged_block.get("text", "")).contains("Assign Blocks"))
+	var attacker_wait := CombatUI.combat_status(blocks_view, cards, 1, {})
+	assert_false(bool(attacker_wait.get("active", true)))
+	assert_true(str(attacker_wait.get("text", "")).contains("Opponent is choosing blockers"))
+	var resolve_view := {
+		"game_over": false,
+		"pending_decision":
+		{
+			"type": "combat",
+			"step": "resolve",
+			"attacker_seat": 0,
+			"pending_defenders": [],
+		},
+	}
+	var resolve_prompt := CombatUI.combat_status(resolve_view, cards, 0, {})
+	assert_true(bool(resolve_prompt.get("active", false)))
+	assert_true(str(resolve_prompt.get("text", "")).contains("Resolve Combat"))
+	var waiting_resolve := CombatUI.combat_status(resolve_view, cards, 1, {})
+	assert_false(bool(waiting_resolve.get("active", true)))
+	assert_true(str(waiting_resolve.get("text", "")).contains("Waiting for combat"))
+	assert_true(CombatUI.combat_status({"game_over": false, "pending_decision": {}}, cards, 0, {}).is_empty())
+	assert_true(
+		CombatUI.combat_status({"game_over": true, "pending_decision": {"type": "combat"}}, cards, 0, {}).is_empty()
+	)
+
+
 func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 	assert_eq(UiPresenter.friendly_cost({}), "")
 	assert_eq(
@@ -221,11 +269,28 @@ func test_ui_presenter_friendly_cost_confirm_and_help_helpers() -> void:
 		for raw_line in section.get("lines", []):
 			combined += str(raw_line) + "\n"
 	assert_true(combined.contains("Drag cards"))
-	assert_true(combined.contains("Click any card"))
+	assert_true(combined.contains("Click a card or Doctrine to act"))
+	assert_true(combined.contains("single available action"))
 	assert_true(combined.contains("Only Unit cards"))
 	assert_true(combined.contains("LIFE bar"))
 	assert_true(combined.contains("Esc"))
 	assert_true(combined.contains("ask for confirmation"))
+	assert_eq(UiCopy.modal_body_min_height("info"), 210.0)
+	assert_eq(UiCopy.inspect_note({}, 0), "")
+	assert_eq(UiCopy.inspect_note({"game_over": true, "active_seat": 0}, 0), "Match complete.")
+	assert_true(
+		UiCopy.inspect_note({"game_over": false, "active_seat": 0, "pending_decision": {"type": "combat"}}, 0).contains(
+			"decision prompt"
+		)
+	)
+	assert_eq(
+		UiCopy.inspect_note({"game_over": false, "active_seat": 1, "pending_decision": {}}, 0), "Wait for your turn."
+	)
+	assert_true(
+		UiCopy.inspect_note({"game_over": false, "active_seat": 0, "pending_decision": {}}, 0).contains(
+			"No legal actions"
+		)
+	)
 
 
 func test_pile_stack_and_presenter_pile_helpers() -> void:

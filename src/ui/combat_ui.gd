@@ -137,6 +137,48 @@ static func combat_summary(
 	return ""
 
 
+## Concise center-bar instruction for pending combat steps, or {} when no
+## combat decision is active. Rotates between human and opponent turns.
+static func combat_status(
+	view: Dictionary, cards: Dictionary, human_seat: int, block_selection: Dictionary
+) -> Dictionary:
+	var result := {}
+	if view.is_empty() or bool(view.get("game_over", false)):
+		return result
+	var raw_pending = view.get("pending_decision", {})
+	if not (raw_pending is Dictionary) or (raw_pending as Dictionary).is_empty():
+		return result
+	var pending: Dictionary = raw_pending
+	var step := str(pending.get("step", ""))
+	if str(pending.get("type", "")) != "combat" or step not in ["blocks", "resolve", "damage"]:
+		return result
+	var attacker_seat := int(pending.get("attacker_seat", -1))
+	var deciding := attacker_seat
+	if step == "blocks":
+		var defenders = pending.get("pending_defenders", [])
+		if defenders is Array and not (defenders as Array).is_empty():
+			deciding = int((defenders as Array)[0])
+	if deciding == human_seat:
+		if step == "blocks":
+			if block_selection.is_empty():
+				result = {
+					"text": "Drag a ready unit onto an attacker to block, or click Skip Blocks",
+					"active": true,
+				}
+			else:
+				result = {
+					"text": "Staged - %s - click Assign Blocks" % block_summary(block_selection, cards),
+					"active": true,
+				}
+		else:
+			result = {"text": "Combat is ready - click Resolve Combat to apply damage", "active": true}
+	elif step == "blocks":
+		result = {"text": "Opponent is choosing blockers...", "active": false}
+	else:
+		result = {"text": "Waiting for combat to resolve...", "active": false}
+	return result
+
+
 static func render_attack_builder(ui, declare_actions: Array, parent: Node = null) -> void:
 	var box := _container(ui, parent)
 	var targets_by_attacker := attacker_targets(declare_actions)

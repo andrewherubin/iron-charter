@@ -14,6 +14,19 @@ const PLAY_CARD_TYPES: Array[String] = [
 	"activate_ability",
 ]
 const MATCH_KEYS: Array[String] = ["instance_id", "blocker_instance_id", "attacker_instance_id"]
+const SOURCE_ACTION_PRIORITY := {
+	"deploy_unit": 0,
+	"deploy_infrastructure": 1,
+	"play_directive": 2,
+	"set_operation": 3,
+	"deploy_leader": 4,
+	"activate_ability": 5,
+	"declare_attackers": 6,
+	"assign_blockers": 7,
+	"resolve_operation": 8,
+	"resolve_trigger": 8,
+	"process_card": 10,
+}
 
 
 static func primary_actions(legal: Array) -> Array:
@@ -172,6 +185,7 @@ static func auto_end_phase_action(legal: Array, view: Dictionary, human_seat: in
 
 ## Actions where the clicked card is the source (play/process/activate/attack/block),
 ## excluding actions that merely target that card. Used for click-to-act popups.
+## Ordered with the common play actions first and processing choices last.
 static func source_actions_for_card(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Array:
 	if instance_id < 0:
 		return []
@@ -214,7 +228,30 @@ static func source_actions_for_card(legal: Array, view: Dictionary, cards: Dicti
 				if int(assignment.get("blocker_instance_id", -1)) == instance_id:
 					out.append(a)
 			continue
-	return out
+	if out.size() <= 1:
+		return out
+	var ordered: Array = []
+	for priority in range(11):
+		for raw_action in out:
+			if (
+				raw_action is Dictionary
+				and _source_priority(str((raw_action as Dictionary).get("type", ""))) == priority
+			):
+				ordered.append(raw_action)
+	return ordered
+
+
+## Returns the only legal source action for a card when unambiguous, else {}.
+static func direct_source_action(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Dictionary:
+	var actions := source_actions_for_card(legal, view, cards, instance_id)
+	if actions.size() != 1:
+		return {}
+	var only = actions[0]
+	return only if only is Dictionary else {}
+
+
+static func _source_priority(action_type: String) -> int:
+	return int(SOURCE_ACTION_PRIORITY.get(action_type, 9))
 
 
 static func actions_for_card(legal: Array, view: Dictionary, cards: Dictionary, instance_id: int) -> Array:
