@@ -1,5 +1,7 @@
 # Iron Charter — Current Gen-1 Balance Check (post-I-56 / I-60)
 
+
+> **Historical snapshot:** measurements below predate the I-61 rebalance pass (`DECISIONS.md` I-61), which moved pooled starter/Standard faction spreads into 40-60% bands in two-seed heuristic probes. See `docs/CARD_SYSTEM.md` §6/§7 for current provisional tuning notes; this report remains the pre-I-61 audit baseline.
 Status: **Read-only measurement/audit snapshot + Proposed recommendations.**
 This report does not change content, decks, formats, framework thresholds, or
 code. It is a fresh deterministic check of the current Gen-1 cut (56 cards,

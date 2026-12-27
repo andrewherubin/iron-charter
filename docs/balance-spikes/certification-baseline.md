@@ -1,5 +1,7 @@
 # Iron Charter — Baseline Balance Certification / Audit (Gen-1)
 
+
+> **Historical snapshot:** measurements below predate the I-61 rebalance pass (`DECISIONS.md` I-61), which moved pooled starter/Standard faction spreads into 40-60% bands in two-seed heuristic probes. See `docs/CARD_SYSTEM.md` §6/§7 for current provisional tuning notes; this report remains the pre-I-61 audit baseline.
 Status: **Baseline certification/audit snapshot — Measured facts + Proposed
 recommendations.** This report does not change content, decks, formats, or
 configured thresholds. It is a bounded baseline for the current Gen-1 tree, not
