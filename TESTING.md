@@ -45,7 +45,16 @@ python tools/validate_content.py
 # Includes expected-failure schema fixtures
 python tools/validate_content.py --fixtures
 
-# Python validator tests (stdlib unittest)
+# Deterministic card/keyword cost-model check (also in tools/ci.py)
+python tools/card_cost.py --check
+python tools/card_cost.py --explain ind_card_01
+python tools/card_cost.py --suggest 2.5
+
+# Regenerate/check the static GitHub Pages card list from content data
+python tools/build_site_cards.py
+python tools/build_site_cards.py --check
+
+# Python validator/cost-model tests (stdlib unittest)
 python -m unittest discover -s tools/tests -v
 
 # Formatting / lint (gdtoolkit 4.8.0; configs in .gdformatrc and .gdlintrc)

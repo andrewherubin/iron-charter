@@ -75,6 +75,20 @@
     },
     "tags": {
       "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/tags"
+    },
+    "keywords": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/common.schema.json#/$defs/keyword_ref"
+      },
+      "maxItems": 4,
+      "description": "Keyword effects expanded into runtime abilities; see keywords.json and docs/CARD_SYSTEM.md."
+    },
+    "mana_value": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 30,
+      "description": "Total mana value (generic + pips), validated against tools/card_cost.py."
     }
   },
   "allOf": [
@@ -109,7 +123,6 @@
         "properties": {
           "type": {
             "enum": [
-              "infrastructure",
               "directive",
               "operation"
             ]
@@ -128,6 +141,47 @@
             "minItems": 1
           }
         }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "infrastructure"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "rules_text": {
+            "minLength": 1
+          }
+        },
+        "anyOf": [
+          {
+            "required": [
+              "abilities"
+            ],
+            "properties": {
+              "abilities": {
+                "minItems": 1
+              }
+            }
+          },
+          {
+            "required": [
+              "keywords"
+            ],
+            "properties": {
+              "keywords": {
+                "minItems": 1
+              }
+            }
+          }
+        ]
       }
     }
   ]

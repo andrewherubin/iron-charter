@@ -1,0 +1,173 @@
+[
+  {
+    "schema_version": 1,
+    "id": "overclock",
+    "name": "Overclock",
+    "generation": "gen-01",
+    "description": "At the start of your turn, gain {amount} Industry capacity.",
+    "cost_points_per_amount": 1.0,
+    "ability_template": {
+      "kind": "triggered",
+      "name": "Overclock {amount}",
+      "trigger": "turn_started",
+      "condition": null,
+      "cost": null,
+      "targets": [],
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "industry",
+          "amount": "{amount}"
+        }
+      ],
+      "once_per_turn": false,
+      "timing": null
+    },
+    "tags": [
+      "keyword",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "formation",
+    "name": "Formation",
+    "generation": "gen-01",
+    "description": "Whenever you attack, friendly units get +{amount} power until end of turn.",
+    "cost_points_per_amount": 1.25,
+    "ability_template": {
+      "kind": "triggered",
+      "name": "Formation {amount}",
+      "trigger": "attack_declared",
+      "condition": null,
+      "cost": null,
+      "targets": [],
+      "effects": [
+        {
+          "op": "modify_stats",
+          "each": true,
+          "target": {
+            "scope": "friendly_unit",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "power": "{amount}",
+          "toughness": 0,
+          "duration": "until_end_of_turn"
+        }
+      ],
+      "once_per_turn": false,
+      "timing": null
+    },
+    "tags": [
+      "keyword",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "dividend",
+    "name": "Dividend",
+    "generation": "gen-01",
+    "description": "Whenever you deploy a unit, gain {amount} life.",
+    "cost_points_per_amount": 0.85,
+    "ability_template": {
+      "kind": "triggered",
+      "name": "Dividend {amount}",
+      "trigger": "unit_deployed",
+      "condition": null,
+      "cost": null,
+      "targets": [],
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": "{amount}"
+        }
+      ],
+      "once_per_turn": false,
+      "timing": null
+    },
+    "tags": [
+      "keyword",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "levy",
+    "name": "Levy",
+    "generation": "gen-01",
+    "description": "When you are attacked, each opponent loses {amount} life.",
+    "cost_points_per_amount": 1.0,
+    "ability_template": {
+      "kind": "triggered",
+      "name": "Levy {amount}",
+      "trigger": "attacked",
+      "condition": null,
+      "cost": null,
+      "targets": [],
+      "effects": [
+        {
+          "op": "deal_damage_to_player",
+          "each": true,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "amount": "{amount}"
+        }
+      ],
+      "once_per_turn": false,
+      "timing": null
+    },
+    "tags": [
+      "keyword",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 1,
+    "id": "exploit",
+    "name": "Exploit",
+    "generation": "gen-01",
+    "description": "Development: Lose {amount} life: draw a card (once each turn).",
+    "cost_points_per_amount": 1.15,
+    "ability_template": {
+      "kind": "activated",
+      "name": "Exploit {amount}",
+      "trigger": null,
+      "condition": null,
+      "cost": {
+        "generic": 0,
+        "pips": {}
+      },
+      "targets": [],
+      "effects": [
+        {
+          "op": "lose_life",
+          "amount": "{amount}"
+        },
+        {
+          "op": "draw_cards",
+          "count": 1
+        }
+      ],
+      "once_per_turn": true,
+      "timing": "development"
+    },
+    "tags": [
+      "keyword",
+      "underworld",
+      "gen01"
+    ]
+  }
+]

@@ -414,6 +414,239 @@
       "maxItems": 12,
       "uniqueItems": true,
       "description": "Free-form design/collection tags for tooling. Removed or expanded when collection metadata is decided."
+    },
+    "keyword_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "amount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5,
+          "default": 1
+        }
+      }
+    },
+    "keyword_amount": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 99
+        },
+        {
+          "type": "string",
+          "const": "{amount}"
+        }
+      ],
+      "description": "Fixed integer or the {amount} placeholder substituted from a card keyword reference."
+    },
+    "keyword_effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/effect_op"
+        },
+        "target": {
+          "$ref": "#/$defs/target_spec"
+        },
+        "each": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true, the effect applies to every legal target matching its scope instead of requiring target selection."
+        },
+        "amount": {
+          "$ref": "#/$defs/keyword_amount"
+        },
+        "count": {
+          "$ref": "#/$defs/keyword_amount"
+        },
+        "faction": {
+          "$ref": "#/$defs/faction_id"
+        },
+        "token": {
+          "$ref": "#/$defs/id"
+        },
+        "power": {
+          "$ref": "#/$defs/keyword_amount"
+        },
+        "toughness": {
+          "$ref": "#/$defs/keyword_amount"
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "handler": {
+          "$ref": "#/$defs/id",
+          "description": "Named, reviewed handler used only with op=custom."
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "custom"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "handler"
+            ]
+          }
+        }
+      ],
+      "description": "Keyword ability template effect; numeric parameters may use the {amount} placeholder."
+    },
+    "keyword_ability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "effects"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "static",
+            "triggered",
+            "activated"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "trigger": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/trigger_event"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Registered, parameter-free condition id for the draft schema."
+        },
+        "cost": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "targets": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/target_spec"
+          },
+          "maxItems": 6
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/keyword_effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "once_per_turn": {
+          "type": "boolean",
+          "default": false
+        },
+        "timing": {
+          "enum": [
+            "development",
+            "combat",
+            "any",
+            null
+          ],
+          "description": "Activated-ability timing window. Null or omitted for static/triggered abilities."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "triggered"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "trigger"
+            ],
+            "properties": {
+              "trigger": {
+                "$ref": "#/$defs/trigger_event"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "activated"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "timing"
+            ],
+            "properties": {
+              "timing": {
+                "enum": [
+                  "development",
+                  "combat",
+                  "any"
+                ]
+              }
+            }
+          }
+        }
+      ],
+      "description": "Keyword ability template; expanded with a keyword reference amount at runtime."
     }
   }
 }

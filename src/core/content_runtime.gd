@@ -5,7 +5,73 @@ extends RefCounted
 ## activated abilities map into runtime ability dictionaries consumed by GameEngine.
 
 
-static func card_def_to_runtime(def: Dictionary) -> Dictionary:
+static func expand_keyword_ability(keyword_def: Dictionary, amount: int) -> Dictionary:
+	var template = keyword_def.get("ability_template", {})
+	if not (template is Dictionary):
+		return {}
+	var expanded = _substitute_amount(template, amount)
+	return expanded if expanded is Dictionary else {}
+
+
+static func _substitute_amount(value: Variant, amount: int) -> Variant:
+	if value is String:
+		var text := str(value)
+		if text == "{amount}":
+			return amount
+		return text.replace("{amount}", str(amount))
+	if value is Array:
+		var out: Array = []
+		for item in value:
+			out.append(_substitute_amount(item, amount))
+		return out
+	if value is Dictionary:
+		var out_dict: Dictionary = {}
+		for key in value.keys():
+			out_dict[key] = _substitute_amount(value[key], amount)
+		return out_dict
+	return value
+
+
+static func _keyword_raw_abilities(def: Dictionary, keywords_by_id: Dictionary) -> Array:
+	var out: Array = []
+	var refs = def.get("keywords", [])
+	if not (refs is Array):
+		return out
+	for ref in refs:
+		if not (ref is Dictionary):
+			continue
+		var ref_dict: Dictionary = ref
+		var keyword_id := str(ref_dict.get("id", ""))
+		var keyword_def = keywords_by_id.get(keyword_id, null)
+		if not (keyword_def is Dictionary):
+			continue
+		var amount := int(ref_dict.get("amount", 1))
+		if amount < 1:
+			amount = 1
+		var expanded := expand_keyword_ability(keyword_def, amount)
+		if not expanded.is_empty():
+			out.append(expanded)
+	return out
+
+
+static func definition_abilities(def: Dictionary, keywords_by_id: Dictionary = {}) -> Array:
+	var out: Array = _keyword_raw_abilities(def, keywords_by_id)
+	var abilities = def.get("abilities", [])
+	if abilities is Array:
+		for ability in abilities:
+			if ability is Dictionary:
+				out.append(ability)
+	return out
+
+
+static func _keyword_abilities(def: Dictionary, keywords_by_id: Dictionary) -> Array:
+	var out: Array = []
+	for raw_ability in _keyword_raw_abilities(def, keywords_by_id):
+		out.append(_map_ability(raw_ability))
+	return out
+
+
+static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}) -> Dictionary:
 	var kind := str(def.get("type", ""))
 	var out := {
 		"card_id": str(def.get("id", "")),
@@ -30,7 +96,7 @@ static func card_def_to_runtime(def: Dictionary) -> Dictionary:
 		out["trigger"] = str(op_ability.get("trigger", "")) if not op_ability.is_empty() else ""
 		out["effects"] = _effects(op_ability.get("effects", [])) if not op_ability.is_empty() else []
 	else:
-		var runtime_abilities: Array = []
+		var runtime_abilities := _keyword_abilities(def, keywords_by_id)
 		for ab in abilities:
 			if ab is Dictionary:
 				runtime_abilities.append(_map_ability(ab))
@@ -38,11 +104,11 @@ static func card_def_to_runtime(def: Dictionary) -> Dictionary:
 	return out
 
 
-static func leader_def_to_runtime(def: Dictionary) -> Dictionary:
+static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}) -> Dictionary:
 	var stats: Dictionary = def.get("stats", {}) if def.get("stats", {}) is Dictionary else {}
 	var faction := str(def.get("faction", ""))
 	var abilities: Array = def.get("abilities", [])
-	var runtime_abilities: Array = []
+	var runtime_abilities := _keyword_abilities(def, keywords_by_id)
 	for ab in abilities:
 		if ab is Dictionary:
 			runtime_abilities.append(_map_ability(ab))
@@ -78,7 +144,9 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 	}
 
 
-static func deck_def_to_runtime_deck_config(deck_def: Dictionary, cards_by_id: Dictionary) -> Array:
+static func deck_def_to_runtime_deck_config(
+	deck_def: Dictionary, cards_by_id: Dictionary, keywords_by_id: Dictionary = {}
+) -> Array:
 	var out: Array = []
 	for entry in deck_def.get("cards", []):
 		if not (entry is Dictionary):
@@ -89,7 +157,7 @@ static func deck_def_to_runtime_deck_config(deck_def: Dictionary, cards_by_id: D
 		if not (def is Dictionary):
 			continue
 		for _i in range(count):
-			out.append(card_def_to_runtime(def))
+			out.append(card_def_to_runtime(def, keywords_by_id))
 	return out
 
 

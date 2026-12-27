@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "name": "Iron Charter deterministic card cost model v1",
+  "points_per_mana": 2.0,
+  "card_base_points": 1.0,
+  "unit_stat_weights": {
+    "power": 1.0,
+    "toughness": 1.0
+  },
+  "eligible_min_mana": 1,
+  "effect_points": {
+    "deal_damage_per_point": 1.0,
+    "deal_damage_to_player_per_point": 0.7,
+    "draw_cards_per_card": 1.4,
+    "gain_life_per_point": 0.35,
+    "lose_life_per_point": -0.25,
+    "gain_resource_capacity_per_point": 1.2,
+    "spend_resource_per_point": -0.5,
+    "modify_stats_per_point": 0.55,
+    "destroy_permanent": 2.5,
+    "return_to_hand": 1.8,
+    "discard_random": 1.8,
+    "extra_processing": 1.0,
+    "extra_activation": 1.0
+  },
+  "duration_multipliers": {
+    "until_end_of_turn": 0.75,
+    "while_source_on_battlefield": 1.0,
+    "permanent": 1.25
+  },
+  "scope_multipliers": {
+    "self": 0.8,
+    "friendly_unit": 1.0,
+    "friendly_leader": 0.9,
+    "opposing_unit": 1.0,
+    "any_unit": 1.1,
+    "friendly_infrastructure": 1.0,
+    "opposing_infrastructure": 1.0,
+    "any_infrastructure": 1.05,
+    "any_permanent": 1.1,
+    "any_player": 1.0,
+    "any_opponent": 1.0,
+    "specific_opponent": 0.9,
+    "teammate": 0.8,
+    "active_player": 0.9,
+    "defending_player": 0.9,
+    "own_operation": 0.9,
+    "opponent_operation": 0.9
+  },
+  "each_multiplier": 1.25,
+  "trigger_multipliers": {
+    "turn_started": 0.85,
+    "turn_ended": 0.65,
+    "attacked": 0.8,
+    "attack_declared": 0.85,
+    "unit_deployed": 0.8,
+    "leader_deployed": 0.75,
+    "leader_destroyed": 0.5,
+    "unit_destroyed": 0.55
+  },
+  "activated_ability": {
+    "multiplier": 0.65,
+    "once_per_turn_multiplier": 0.85,
+    "minimum_points": 0.5,
+    "ability_cost_credit_per_mana": 0.9
+  },
+  "static_ability": {
+    "multiplier": 0.85
+  }
+}

@@ -21,6 +21,7 @@ static func build_player(entry: Dictionary, content: Dictionary, format_def: Dic
 	var cards_by_id: Dictionary = content.get("cards_by_id", {})
 	var leaders_by_id: Dictionary = content.get("leaders_by_id", {})
 	var doctrines_by_id: Dictionary = content.get("doctrines_by_id", {})
+	var keywords_by_id: Dictionary = content.get("keywords_by_id", {})
 	var leader_def: Dictionary = leaders_by_id.get(str(deck_def.get("leader", "")), {})
 	var doctrine_def: Dictionary = doctrines_by_id.get(str(deck_def.get("doctrine", "")), {})
 	var player := {
@@ -28,8 +29,8 @@ static func build_player(entry: Dictionary, content: Dictionary, format_def: Dic
 		"team": str(entry.get("team", "")),
 		"primary_faction": str(deck_def.get("primary_faction", "")),
 		"secondary_faction": deck_def.get("secondary_faction", null),
-		"deck_config": ContentRuntime.deck_def_to_runtime_deck_config(deck_def, cards_by_id),
-		"leader_config": ContentRuntime.leader_def_to_runtime(leader_def),
+		"deck_config": ContentRuntime.deck_def_to_runtime_deck_config(deck_def, cards_by_id, keywords_by_id),
+		"leader_config": ContentRuntime.leader_def_to_runtime(leader_def, keywords_by_id),
 		"doctrine_id": str(deck_def.get("doctrine", "")),
 		"doctrine_config": ContentRuntime.doctrine_def_to_runtime(doctrine_def),
 	}

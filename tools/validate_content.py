@@ -27,6 +27,7 @@ SCHEMA_NAMES: tuple[str, ...] = (
     "card",
     "leader",
     "doctrine",
+    "keyword",
     "token",
     "faction",
     "generation",
@@ -208,6 +209,7 @@ class ContentValidator:
             "factions": 0,
             "leaders": 0,
             "doctrines": 0,
+            "keywords": 0,
             "tokens": 0,
             "cards": 0,
             "formats": 0,
@@ -263,6 +265,10 @@ class ContentValidator:
                 generation_dir, manifest, "tokens.json", "token", errors, stats, definition_ids
             )
             token_ids = {str(item["id"]) for item in tokens}
+            keywords = self._validate_named_definitions(
+                generation_dir, manifest, "keywords.json", "keyword", errors, stats, definition_ids
+            )
+            keyword_ids = {str(item["id"]) for item in keywords}
 
             leaders = self._validate_named_definitions(
                 generation_dir, manifest, "leaders.json", "leader", errors, stats, definition_ids
@@ -271,6 +277,9 @@ class ContentValidator:
                 generation_dir, manifest, "doctrines.json", "doctrine", errors, stats, definition_ids
             )
             cards = self._validate_cards(generation_dir, manifest, errors, stats, definition_ids)
+            self._validate_keyword_references(
+                generation_dir, [*cards, *leaders], keyword_ids, errors
+            )
             self._validate_token_references(
                 generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
             )
@@ -342,6 +351,9 @@ class ContentValidator:
             if schema_name == "token":
                 bad_factions = sorted(set(item["factions"]) - gen_factions)
                 faction_list = list(item["factions"])
+            elif schema_name == "keyword":
+                bad_factions = []
+                faction_list = []
             else:
                 faction = str(item["faction"])
                 bad_factions = [faction] if faction not in gen_factions else []
@@ -398,6 +410,36 @@ class ContentValidator:
                 accepted.append(card)
                 stats["cards"] += 1
         return accepted
+
+    def _validate_keyword_references(
+        self,
+        generation_dir: Path,
+        definitions: list[dict[str, Any]],
+        keyword_ids: set[str],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        for definition in definitions:
+            keywords = definition.get("keywords", [])
+            if not isinstance(keywords, list):
+                continue
+            card_type = str(definition.get("type", "leader"))
+            if keywords and card_type in ("directive", "operation"):
+                errors.append(
+                    f"{rel}/{definition['id']}: keywords are only supported on units, infrastructure, and leaders"
+                )
+            seen_keywords: set[str] = set()
+            for keyword in keywords:
+                if not isinstance(keyword, dict):
+                    continue
+                keyword_id = str(keyword.get("id", ""))
+                if keyword_id in seen_keywords:
+                    errors.append(f"{rel}/{definition['id']}: duplicate keyword '{keyword_id}'")
+                seen_keywords.add(keyword_id)
+                if keyword_id not in keyword_ids:
+                    errors.append(
+                        f"{rel}/{definition['id']}: unknown keyword '{keyword_id}' in {str(definition.get('generation', ''))}"
+                    )
 
     def _validate_token_references(
         self,
@@ -536,7 +578,7 @@ def main(argv: list[str] | None = None) -> int:
     summary = (
         f"{stats['generations']} generation(s), {stats['factions']} faction(s), "
         f"{stats['leaders']} leader(s), {stats['doctrines']} doctrine(s), "
-        f"{stats['tokens']} token(s), {stats['cards']} card(s), "
+        f"{stats['keywords']} keyword(s), {stats['tokens']} token(s), {stats['cards']} card(s), "
         f"{stats['formats']} format(s), {stats['decks']} deck(s)"
     )
     if args.fixtures:

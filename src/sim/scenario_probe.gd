@@ -99,7 +99,7 @@ static func _collect_probe(
 static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary:
 	var card_id := str(card_def.get("id", ""))
 	var kind := str(card_def.get("type", ""))
-	var runtime: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def)
+	var runtime: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def, content.get("keywords_by_id", {}))
 	var engine = _new_probe_engine(runtime, content)
 	var target_id := _find_hand_card(engine, PLAYER_SEAT, card_id)
 	if target_id < 0:
@@ -117,8 +117,9 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		return _probe_failure(card_id, "card", "PLAY_REJECTED:%s" % str(play_result.get("error", "")))
 	var abilities: Array = []
 	var ability_errors: Array = []
-	for idx in range(card_def.get("abilities", []).size()):
-		var raw_ab = card_def.get("abilities", [])[idx]
+	var probe_abilities := ContentRuntimeScript.definition_abilities(card_def, content.get("keywords_by_id", {}))
+	for idx in range(probe_abilities.size()):
+		var raw_ab = probe_abilities[idx]
 		if not (raw_ab is Dictionary):
 			continue
 		var ab: Dictionary = raw_ab
@@ -176,7 +177,7 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictionary:
 	var leader_id := str(leader_def.get("id", ""))
 	var faction := str(leader_def.get("faction", "industry"))
-	var runtime := ContentRuntimeScript.leader_def_to_runtime(leader_def)
+	var runtime := ContentRuntimeScript.leader_def_to_runtime(leader_def, content.get("keywords_by_id", {}))
 	var placeholder := _filler_definition(faction)
 	var engine = _new_probe_engine(
 		ContentRuntimeScript.card_def_to_runtime(placeholder),
@@ -196,8 +197,9 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		return _probe_failure(leader_id, "leader", "DEPLOY_REJECTED:%s" % str(deploy_result.get("error", "")))
 	var abilities: Array = []
 	var ability_errors: Array = []
-	for idx in range(leader_def.get("abilities", []).size()):
-		var raw_ab = leader_def.get("abilities", [])[idx]
+	var probe_abilities := ContentRuntimeScript.definition_abilities(leader_def, content.get("keywords_by_id", {}))
+	for idx in range(probe_abilities.size()):
+		var raw_ab = probe_abilities[idx]
 		if not (raw_ab is Dictionary):
 			continue
 		var ab: Dictionary = raw_ab
@@ -822,7 +824,7 @@ static func _mechanics_summary(
 		if not (raw is Dictionary):
 			continue
 		_scan_effect_vocab(
-			(raw as Dictionary).get("abilities", []),
+			ContentRuntimeScript.definition_abilities(raw, content.get("keywords_by_id", {})),
 			ops_defined,
 			triggers_defined,
 			scopes_defined,
@@ -832,7 +834,7 @@ static func _mechanics_summary(
 	for raw2 in content.get("leaders", []):
 		if raw2 is Dictionary:
 			_scan_effect_vocab(
-				(raw2 as Dictionary).get("abilities", []),
+				ContentRuntimeScript.definition_abilities(raw2, content.get("keywords_by_id", {})),
 				ops_defined,
 				triggers_defined,
 				scopes_defined,
@@ -859,13 +861,19 @@ static func _mechanics_summary(
 		var source_def = content.get("cards_by_id", {})[source_key]
 		if source_def is Dictionary and _source_measured(str(source_key), "card", abilities):
 			_add_ability_list_vocab(
-				source_def.get("abilities", []), ops_exercised, scopes_exercised, durations_exercised
+				ContentRuntimeScript.definition_abilities(source_def, content.get("keywords_by_id", {})),
+				ops_exercised,
+				scopes_exercised,
+				durations_exercised
 			)
 	for source_key2 in content.get("leaders_by_id", {}).keys():
 		var leader_def = content.get("leaders_by_id", {})[source_key2]
 		if leader_def is Dictionary and _source_measured(str(source_key2), "leader", abilities):
 			_add_ability_list_vocab(
-				leader_def.get("abilities", []), ops_exercised, scopes_exercised, durations_exercised
+				ContentRuntimeScript.definition_abilities(leader_def, content.get("keywords_by_id", {})),
+				ops_exercised,
+				scopes_exercised,
+				durations_exercised
 			)
 	for source_key3 in content.get("doctrines_by_id", {}).keys():
 		var doc_def = content.get("doctrines_by_id", {})[source_key3]

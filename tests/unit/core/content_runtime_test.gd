@@ -29,6 +29,65 @@ func test_card_def_to_runtime_maps_supported_fields() -> void:
 	assert_eq(str(rt["effects"][0].get("op", "")), "deal_damage_to_player")
 
 
+func test_keyword_refs_expand_into_runtime_abilities() -> void:
+	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
+	assert_true(defs is Array and keywords is Array)
+	var keywords_by_id := {}
+	for kw in keywords:
+		keywords_by_id[str(kw.get("id", ""))] = kw
+	var found = null
+	for d in defs:
+		if str(d.get("id", "")) == "ind_card_01":
+			found = d
+			break
+	assert_true(found is Dictionary)
+	assert_eq((found.get("abilities", []) as Array).size(), 0, "keyword card stores no duplicated ability")
+	var rt = ContentRuntimeScript.card_def_to_runtime(found, keywords_by_id)
+	var abilities: Array = rt.get("abilities", [])
+	assert_eq(abilities.size(), 1, "keyword expands into one runtime ability")
+	var ability: Dictionary = abilities[0]
+	assert_eq(str(ability.get("kind", "")), "triggered")
+	assert_eq(str(ability.get("trigger", "")), "turn_started")
+	assert_eq(str(ability.get("name", "")), "Overclock 1")
+	var effects: Array = ability.get("effects", [])
+	assert_eq(effects.size(), 1)
+	assert_eq(str((effects[0] as Dictionary).get("op", "")), "gain_resource_capacity")
+	assert_eq(int((effects[0] as Dictionary).get("amount", 0)), 1)
+	assert_eq(str((effects[0] as Dictionary).get("faction", "")), "industry")
+
+
+func test_keyword_amount_substitution_and_leader_expansion() -> void:
+	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
+	var leaders = _load_json("res://data/generations/gen-01/leaders.json")
+	var keywords = _load_json("res://data/generations/gen-01/keywords.json")
+	var keywords_by_id := {}
+	for kw in keywords:
+		keywords_by_id[str(kw.get("id", ""))] = kw
+	var card = null
+	for d in defs:
+		if str(d.get("id", "")) == "ind_card_09":
+			card = d
+			break
+	assert_true(card is Dictionary)
+	var rt = ContentRuntimeScript.card_def_to_runtime(card, keywords_by_id)
+	var abilities: Array = rt.get("abilities", [])
+	assert_eq(abilities.size(), 1)
+	var effects: Array = (abilities[0] as Dictionary).get("effects", [])
+	assert_eq(str((abilities[0] as Dictionary).get("name", "")), "Overclock 2")
+	assert_eq(int((effects[0] as Dictionary).get("amount", 0)), 2, "amount placeholder substituted")
+	var leader = null
+	for l in leaders:
+		if str(l.get("id", "")) == "ind_leader_2":
+			leader = l
+			break
+	assert_true(leader is Dictionary)
+	var leader_rt = ContentRuntimeScript.leader_def_to_runtime(leader, keywords_by_id)
+	var leader_abilities: Array = leader_rt.get("abilities", [])
+	assert_eq(leader_abilities.size(), 1, "leader keyword expands at runtime")
+	assert_eq(str((leader_abilities[0] as Dictionary).get("trigger", "")), "turn_started")
+
+
 func test_deck_def_to_runtime_builds_40_cards() -> void:
 	var deck = _load_json("res://data/decks/industry_starter.json")
 	var defs = _load_json("res://data/generations/gen-01/cards/cards.json")
