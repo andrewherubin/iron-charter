@@ -200,7 +200,9 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def _write_cards(self, root: Path, cards: list[dict[str, object]]) -> None:
         cards_dir = root / "data" / "generations" / "gen-01" / "cards"
         cards_dir.mkdir(parents=True, exist_ok=True)
-        (cards_dir / "cards.json").write_text(json.dumps(cards), encoding="utf-8")
+        for existing in cards_dir.glob("*.json"):
+            existing.unlink()
+        (cards_dir / "industry.json").write_text(json.dumps(cards), encoding="utf-8")
 
     def test_unknown_token_reference_is_rejected(self) -> None:
         temp_dir, root = self._make_temp_root()
@@ -242,7 +244,10 @@ class ContentValidatorRejectionTests(unittest.TestCase):
             errors, stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("duplicate definition id 'ind_duplicate'" in error for error in errors),
+                any(
+                    "duplicate card id 'ind_duplicate'" in error and "industry.json" in error
+                    for error in errors
+                ),
                 errors,
             )
             self.assertEqual(stats["cards"], 1)

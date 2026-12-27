@@ -38,18 +38,23 @@ import sys
 from pathlib import Path
 from typing import Any
 
+import content_io
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MODEL_PATH = REPO_ROOT / "data" / "sim" / "card-cost-model.json"
 GENERATION_DIR = REPO_ROOT / "data" / "generations" / "gen-01"
 KEYWORDS_PATH = GENERATION_DIR / "keywords.json"
 TIERS_PATH = GENERATION_DIR / "tiers.json"
-CARDS_PATH = GENERATION_DIR / "cards" / "cards.json"
 LEADERS_PATH = GENERATION_DIR / "leaders.json"
 DOCTRINES_PATH = GENERATION_DIR / "doctrines.json"
 
 
 def load_json(path: Path) -> Any:
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_cards(root: Path = REPO_ROOT) -> list[dict[str, Any]]:
+    return content_io.load_cards(root / "data" / "generations" / "gen-01")
 
 
 def save_json(path: Path, value: Any) -> None:
@@ -597,7 +602,7 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
     tiers = load_json(generation_dir / "tiers.json")
     tiers_by_id = {str(tier["id"]): tier for tier in tiers}
-    cards = load_json(generation_dir / "cards" / "cards.json")
+    cards = content_io.load_cards(generation_dir)
     leaders = load_json(generation_dir / "leaders.json")
     doctrines = load_json(generation_dir / "doctrines.json")
 
@@ -680,10 +685,10 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
     tiers = load_json(generation_dir / "tiers.json")
     tiers_by_id = {str(tier["id"]): tier for tier in tiers}
-    cards_path = generation_dir / "cards" / "cards.json"
+    card_groups = content_io.load_card_groups(generation_dir)
+    cards = [card for _path, group in card_groups for card in group]
     leaders_path = generation_dir / "leaders.json"
     doctrines_path = generation_dir / "doctrines.json"
-    cards = load_json(cards_path)
     leaders = load_json(leaders_path)
     doctrines = load_json(doctrines_path)
     changed = 0
@@ -721,7 +726,8 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
                 changed += 1
             activated["cost"] = new_cost
 
-    save_json(cards_path, cards)
+    for path, group in card_groups:
+        content_io.write_json(path, group)
     save_json(leaders_path, leaders)
     save_json(doctrines_path, doctrines)
     return changed
@@ -772,7 +778,7 @@ def main(argv: list[str] | None = None) -> int:
         keywords_by_id = {str(kw["id"]): kw for kw in keywords}
         tiers = load_tiers()
         tiers_by_id = {str(tier["id"]): tier for tier in tiers}
-        defs = [*load_json(CARDS_PATH), *load_json(LEADERS_PATH)]
+        defs = [*load_cards(), *load_json(LEADERS_PATH)]
         found = next((d for d in defs if str(d.get("id", "")) == args.explain), None)
         if found is None:
             print(f"ERROR: card or leader not found: {args.explain}", file=sys.stderr)
@@ -791,7 +797,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"  - {error}", file=sys.stderr)
             return 1
         model = load_model()
-        cards = load_json(CARDS_PATH)
+        cards = load_cards()
         leaders = load_json(LEADERS_PATH)
         doctrines = load_json(DOCTRINES_PATH)
         print(
