@@ -114,6 +114,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md) | Gen-1 tiered alpha card system: faction pillars, fifteen keyword templates, tiers/deck limits, Directives, and deterministic cost model |
 | [`docs/playtest-guide.md`](docs/playtest-guide.md) | Alpha playtest guide: setup, controls, known limitations, and provisional observations |
 | [`docs/singleplayer-progression-design.md`](docs/singleplayer-progression-design.md) | **Proposed, not implemented:** single-player starter-deck progression, unlocks, and coalition starter-deck design package |
+| [`docs/starter-deck-balance-analysis.md`](docs/starter-deck-balance-analysis.md) | **Proposed:** starter-deck balance analysis, simulations, and tier_1-only starter package recommendation |
 
 ## Current plan in one line
 

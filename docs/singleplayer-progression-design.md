@@ -693,7 +693,7 @@ cards per pair).
 
 ## 10. Balance invariants (D5)
 
-The separate starter-balance analysis document owns measurements and tuning
+The separate starter-balance analysis (`docs/starter-deck-balance-analysis.md`) owns measurements and tuning
 targets; this section defines the invariants this design depends on.
 
 ### 10.1 Structural invariants (content/validation tests, must always hold)
