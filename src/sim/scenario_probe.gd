@@ -72,7 +72,7 @@ static func _collect_probe(
 	for raw_ability in result.get("abilities", []):
 		if raw_ability is Dictionary:
 			var ability: Dictionary = raw_ability
-			abilities_out[str(ability.get("id", ""))] = {
+			var ability_out := {
 				"id": str(ability.get("id", "")),
 				"source_id": str(ability.get("source_id", "")),
 				"source_kind": str(ability.get("source_kind", "")),
@@ -84,6 +84,9 @@ static func _collect_probe(
 				"measured": bool(ability.get("measured", false)),
 				"error": str(ability.get("error", "")),
 			}
+			if ability.has("source_zone"):
+				ability_out["source_zone"] = str(ability.get("source_zone", "battlefield"))
+			abilities_out[str(ability.get("id", ""))] = ability_out
 	var counters = result.get("counters", {})
 	if counters is Dictionary:
 		for key in BalanceMetricsScript.COUNTER_KEYS:
@@ -127,27 +130,26 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		var kind_ab := str(ab.get("kind", ""))
 		var trigger := str(ab.get("trigger", "")) if ab.get("trigger", null) != null else ""
 		var timing := str(ab.get("timing", "")) if ab.get("timing", null) != null else ""
-		var measurement := _exercise_ability(engine, target_id, kind_ab, trigger, timing, preferred)
+		var source_zone := _ability_source_zone(ab)
+		var measurement := _exercise_ability(engine, target_id, kind_ab, trigger, timing, preferred, source_zone)
 		if kind == "directive":
 			# Directive effects resolve as part of the play_directive action.
 			measurement = {"measured": true, "error": ""}
-		(
-			abilities
-			. append(
-				{
-					"id": _ability_key(card_id, idx),
-					"source_id": card_id,
-					"source_kind": "card",
-					"ability_index": idx,
-					"kind": kind_ab,
-					"trigger": trigger,
-					"timing": timing,
-					"effects": _ability_effect_ops(ab),
-					"measured": bool(measurement.get("measured", false)),
-					"error": str(measurement.get("error", "")),
-				}
-			)
-		)
+		var ability_entry := {
+			"id": _ability_key(card_id, idx),
+			"source_id": card_id,
+			"source_kind": "card",
+			"ability_index": idx,
+			"kind": kind_ab,
+			"trigger": trigger,
+			"timing": timing,
+			"effects": _ability_effect_ops(ab),
+			"measured": bool(measurement.get("measured", false)),
+			"error": str(measurement.get("error", "")),
+		}
+		if source_zone != "battlefield":
+			ability_entry["source_zone"] = source_zone
+		abilities.append(ability_entry)
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
 	var after := ScenarioMetricsScript.snapshot(engine)
@@ -208,24 +210,23 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		var kind_ab := str(ab.get("kind", ""))
 		var trigger := str(ab.get("trigger", "")) if ab.get("trigger", null) != null else ""
 		var timing := str(ab.get("timing", "")) if ab.get("timing", null) != null else ""
-		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred)
-		(
-			abilities
-			. append(
-				{
-					"id": _ability_key(leader_id, idx),
-					"source_id": leader_id,
-					"source_kind": "leader",
-					"ability_index": idx,
-					"kind": kind_ab,
-					"trigger": trigger,
-					"timing": timing,
-					"effects": _ability_effect_ops(ab),
-					"measured": bool(measurement.get("measured", false)),
-					"error": str(measurement.get("error", "")),
-				}
-			)
-		)
+		var source_zone := _ability_source_zone(ab)
+		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred, source_zone)
+		var leader_ability_entry := {
+			"id": _ability_key(leader_id, idx),
+			"source_id": leader_id,
+			"source_kind": "leader",
+			"ability_index": idx,
+			"kind": kind_ab,
+			"trigger": trigger,
+			"timing": timing,
+			"effects": _ability_effect_ops(ab),
+			"measured": bool(measurement.get("measured", false)),
+			"error": str(measurement.get("error", "")),
+		}
+		if source_zone != "battlefield":
+			leader_ability_entry["source_zone"] = source_zone
+		abilities.append(leader_ability_entry)
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
 	var after := ScenarioMetricsScript.snapshot(engine)
@@ -329,7 +330,13 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 
 
 static func _exercise_ability(
-	engine, card_instance_id: int, kind: String, trigger: String, timing: String, preferred_side: String = ""
+	engine,
+	card_instance_id: int,
+	kind: String,
+	trigger: String,
+	timing: String,
+	preferred_side: String = "",
+	source_zone: String = "battlefield"
 ) -> Dictionary:
 	var outcome := {"measured": false, "error": "UNKNOWN_ABILITY_KIND"}
 	if kind == "static":
@@ -337,8 +344,16 @@ static func _exercise_ability(
 	elif kind == "activated":
 		outcome = _exercise_activated(engine, card_instance_id, timing, preferred_side)
 	elif kind == "triggered":
-		outcome = _exercise_triggered(engine, trigger)
+		outcome = _exercise_triggered(engine, card_instance_id, trigger, source_zone)
 	return outcome
+
+
+static func _ability_source_zone(ability: Dictionary) -> String:
+	var raw = ability.get("source_zone", null)
+	if raw == null:
+		return "battlefield"
+	var zone := str(raw)
+	return "battlefield" if zone == "" else zone
 
 
 static func _exercise_activated(engine, card_instance_id: int, _timing: String, preferred_side: String) -> Dictionary:
@@ -355,12 +370,20 @@ static func _exercise_activated(engine, card_instance_id: int, _timing: String, 
 	return {"measured": true, "error": ""}
 
 
-static func _exercise_triggered(engine, trigger: String) -> Dictionary:
+static func _exercise_triggered(
+	engine, card_instance_id: int, trigger: String, source_zone: String = "battlefield"
+) -> Dictionary:
 	if trigger == "":
 		return {"measured": false, "error": "MISSING_TRIGGER_NAME"}
+	var source_id := card_instance_id
+	if source_zone == "graveyard":
+		source_id = _spawn_probe_graveyard_copy(engine, card_instance_id)
+		if source_id < 0:
+			return {"measured": false, "error": "NO_GRAVEYARD_SOURCE"}
 	var events: Array = []
 	var baseline: int = engine.event_log.size()
-	engine._trigger_event(trigger, [PLAYER_SEAT], {}, events)
+	var context := _trigger_probe_context(engine, trigger, source_id)
+	engine._trigger_event(trigger, [PLAYER_SEAT], context, events)
 	_drain_pending(engine)
 	var probe_events: Array = _events_since(engine, baseline)
 	for raw_event in probe_events:
@@ -369,6 +392,59 @@ static func _exercise_triggered(engine, trigger: String) -> Dictionary:
 			if event_type in ["ability_trigger_resolved", "operation_resolved"]:
 				return {"measured": true, "error": ""}
 	return {"measured": false, "error": "TRIGGER_DID_NOT_RESOLVE"}
+
+
+static func _spawn_probe_graveyard_copy(engine, source_instance_id: int) -> int:
+	var source: Dictionary = engine.state.card_instances.get(str(source_instance_id), {})
+	if source.is_empty():
+		return -1
+	var copy_id: int = engine._create_card_instance(PLAYER_SEAT, source.duplicate(true), "graveyard")
+	var card: Dictionary = engine.state.card_instances[str(copy_id)]
+	card["face_up"] = true
+	card["ready"] = false
+	card["committed"] = false
+	card["summoning_sick"] = false
+	card["damage"] = 0
+	engine.state.get_player(PLAYER_SEAT)["zones"]["graveyard"].append(copy_id)
+	return copy_id
+
+
+static func _trigger_probe_context(engine, trigger: String, source_id: int) -> Dictionary:
+	if trigger == "card_entered_graveyard":
+		var entered := _other_probe_instance_id(engine, source_id)
+		var entered_card: Dictionary = engine.state.card_instances.get(str(entered), {})
+		return {
+			"entered_instance_id": entered,
+			"card_id": str(entered_card.get("card_id", "")),
+			"card_type": str(entered_card.get("kind", "")),
+			"from_zone": "battlefield",
+			"graveyard_seat": PLAYER_SEAT,
+			"owner_seat": PLAYER_SEAT,
+			"source": "probe",
+			"entered_token": false,
+		}
+	if trigger in ["unit_destroyed", "leader_destroyed"]:
+		return {
+			"destroyed_instance_id": _other_probe_instance_id(engine, source_id),
+			"source": "probe",
+			"destroyed_token": false,
+		}
+	return {}
+
+
+static func _other_probe_instance_id(engine, source_id: int) -> int:
+	var ids: Array = []
+	for key in engine.state.card_instances.keys():
+		ids.append(int(str(key)))
+	ids.sort()
+	for raw_id in ids:
+		var iid := int(raw_id)
+		if iid == source_id:
+			continue
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		if not card.is_empty() and not bool(card.get("is_token", false)):
+			return iid
+	return -1
 
 
 static func _new_probe_engine(

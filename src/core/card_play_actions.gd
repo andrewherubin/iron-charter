@@ -111,6 +111,7 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 			},
 		)
 	)
+	Checkpoint.notify_card_entered_graveyard(engine, actor, instance_id, "hand", "directive_played", events)
 
 
 static func validate_activate_doctrine(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
@@ -349,6 +350,9 @@ static func apply_resolve_trigger(engine: GameEngine, actor: int, action: Dictio
 		"effects": _effects_copy(pending.get("effects", [])),
 		"context": context,
 	}
+	var source_zone := str(pending.get("source_zone", "battlefield"))
+	if source_zone != "battlefield":
+		entry["source_zone"] = source_zone
 	engine._resolve_trigger_entry(entry, action.get("payload", {}).get("targets", []), events)
 	engine._resolve_pending_triggers(events)
 

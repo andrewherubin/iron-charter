@@ -154,7 +154,9 @@ def ability_points(ability: dict[str, Any], model: dict[str, Any]) -> float:
         return points * float(model["static_ability"]["multiplier"])
     if kind == "triggered":
         trigger = str(ability.get("trigger", ""))
-        return points * float(model["trigger_multipliers"].get(trigger, 1.0))
+        zone = str(ability.get("source_zone", "battlefield") or "battlefield")
+        zone_multiplier = float(model.get("source_zone_multipliers", {}).get(zone, 1.0))
+        return points * float(model["trigger_multipliers"].get(trigger, 1.0)) * zone_multiplier
     if kind == "activated":
         config = model["activated_ability"]
         value = points * float(config["multiplier"])

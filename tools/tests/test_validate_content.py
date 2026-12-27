@@ -426,6 +426,194 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
+    def test_schema_accepts_graveyard_source_triggered_ability_and_another_card_condition(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_grave_watcher")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Grave Watcher",
+                "trigger": "card_entered_graveyard",
+                "condition": "another_card",
+                "source_zone": "graveyard",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        self.assertEqual(validator.validate_schema("card", card), [])
+        explicit = json.loads(json.dumps(card))
+        explicit["abilities"][0]["source_zone"] = "battlefield"
+        explicit["abilities"][0]["condition"] = None
+        self.assertEqual(validator.validate_schema("card", explicit), [])
+
+    def test_schema_rejects_unknown_source_zone_and_condition(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_bad_source_zone")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Bad Zone",
+                "trigger": "turn_started",
+                "source_zone": "hand",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("source_zone" in error for error in errors), errors)
+        card["abilities"][0]["source_zone"] = "graveyard"
+        card["abilities"][0]["condition"] = "unknown_condition"
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("condition" in error for error in errors), errors)
+
+    def test_schema_rejects_graveyard_source_zone_on_non_triggered_ability(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_bad_grave_activated")
+        card["abilities"] = [
+            {
+                "kind": "activated",
+                "name": "Bad Activation",
+                "timing": "development",
+                "source_zone": "graveyard",
+                "cost": {"generic": 0, "pips": {}},
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(errors, "graveyard source_zone is only valid on triggered abilities")
+
+    def test_validator_accepts_graveyard_source_zone_on_unit_and_infrastructure(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            unit = _unit_card("ind_grave_unit")
+            unit["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Unit",
+                    "trigger": "unit_destroyed",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            infra = _unit_card("ind_grave_infra")
+            infra["type"] = "infrastructure"
+            infra["stats"] = None
+            infra["rules_text"] = "While in your graveyard, watch."
+            infra["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Infra",
+                    "trigger": "card_entered_graveyard",
+                    "condition": "another_card",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            self._write_cards(root, [unit, infra])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertEqual(errors, [])
+            self.assertEqual(stats["cards"], 2)
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_graveyard_source_zone_on_operation_and_directive(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            operation = _unit_card("ind_grave_op")
+            operation["type"] = "operation"
+            operation["stats"] = None
+            operation["rules_text"] = "Graveyard source on an operation is unsupported."
+            operation["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Op",
+                    "trigger": "card_entered_graveyard",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            directive = _unit_card("ind_grave_dir")
+            directive["type"] = "directive"
+            directive["stats"] = None
+            directive["rules_text"] = "Graveyard source on a directive is unsupported."
+            directive["abilities"] = [
+                {
+                    "kind": "triggered",
+                    "name": "Grave Dir",
+                    "trigger": "card_entered_graveyard",
+                    "source_zone": "graveyard",
+                    "effects": [{"op": "gain_life", "amount": 1}],
+                }
+            ]
+            self._write_cards(root, [operation, directive])
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("ind_grave_op" in error and "not supported on operation" in error for error in errors),
+                errors,
+            )
+            self.assertTrue(
+                any("ind_grave_dir" in error and "not supported on directive" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_graveyard_source_zone_on_leaders_and_tokens(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            grave_ability = {
+                "kind": "triggered",
+                "name": "Grave Ability",
+                "trigger": "turn_started",
+                "source_zone": "graveyard",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+
+            def add_leader_ability(leaders: list[dict[str, object]]) -> None:
+                leaders[0]["abilities"].append(grave_ability)
+
+            def add_token_ability(tokens: list[dict[str, object]]) -> None:
+                tokens[0]["abilities"].append(grave_ability)
+
+            self._edit_json(root / "data" / "generations" / "gen-01" / "leaders.json", add_leader_ability)
+            self._edit_json(root / "data" / "generations" / "gen-01" / "tokens.json", add_token_ability)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("leader" in error and "Graveyard" in error for error in errors),
+                errors,
+            )
+            self.assertTrue(
+                any("token" in error and "Graveyard" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_rejects_leader_referencing_graveyard_source_keyword(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            def make_grave_keyword(keywords: list[dict[str, object]]) -> None:
+                template = keywords[0]["ability_template"]
+                assert isinstance(template, dict)
+                template["source_zone"] = "graveyard"
+
+            def add_keyword_to_leader(leaders: list[dict[str, object]]) -> None:
+                keywords = leaders[0].get("keywords", [])
+                assert isinstance(keywords, list)
+                keywords.append({"id": "overclock", "amount": 1})
+
+            self._edit_json(root / "data" / "generations" / "gen-01" / "keywords.json", make_grave_keyword)
+            self._edit_json(root / "data" / "generations" / "gen-01" / "leaders.json", add_keyword_to_leader)
+            errors, _stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("leaders cannot use graveyard-source keyword" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
 
 if __name__ == "__main__":
     unittest.main()

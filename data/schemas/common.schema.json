@@ -158,6 +158,7 @@
         "unit_deployed",
         "infrastructure_deployed",
         "unit_destroyed",
+        "card_entered_graveyard",
         "leader_deployed",
         "leader_destroyed",
         "attack_declared",
@@ -319,11 +320,21 @@
           ],
           "enum": [
             "destroyed_nontoken",
+            "another_card",
             null
           ],
           "minLength": 1,
           "maxLength": 120,
           "description": "Registered, parameter-free condition id evaluated against the trigger event; null always passes."
+        },
+        "source_zone": {
+          "type": "string",
+          "enum": [
+            "battlefield",
+            "graveyard"
+          ],
+          "default": "battlefield",
+          "description": "Zone in which this ability functions. Omitted or battlefield is the existing default; graveyard makes a triggered ability active while its source card is in its owner's Graveyard. Only triggered abilities may use graveyard."
         },
         "cost": {
           "oneOf": [
@@ -409,6 +420,25 @@
                   "combat",
                   "any"
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_zone": {
+                "const": "graveyard"
+              }
+            },
+            "required": [
+              "source_zone"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "triggered"
               }
             }
           }
@@ -564,11 +594,21 @@
           ],
           "enum": [
             "destroyed_nontoken",
+            "another_card",
             null
           ],
           "minLength": 1,
           "maxLength": 120,
           "description": "Registered, parameter-free condition id evaluated against the trigger event; null always passes."
+        },
+        "source_zone": {
+          "type": "string",
+          "enum": [
+            "battlefield",
+            "graveyard"
+          ],
+          "default": "battlefield",
+          "description": "Zone in which this ability functions. Omitted or battlefield is the existing default; graveyard makes a triggered ability active while its source card is in its owner's Graveyard. Only triggered abilities may use graveyard."
         },
         "cost": {
           "oneOf": [
@@ -654,6 +694,25 @@
                   "combat",
                   "any"
                 ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_zone": {
+                "const": "graveyard"
+              }
+            },
+            "required": [
+              "source_zone"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "triggered"
               }
             }
           }

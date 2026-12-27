@@ -36,7 +36,10 @@ const TRIGGERS := [
 	"leader_deployed",
 	"leader_destroyed",
 	"unit_destroyed",
+	"card_entered_graveyard",
 ]
+const SOURCE_ZONES := ["battlefield", "graveyard"]
+const CONDITIONS := ["destroyed_nontoken", "another_card"]
 const OPS := [
 	"deal_damage",
 	"deal_damage_to_player",
@@ -199,6 +202,18 @@ func _validate_ability(errors: Array, where: String, ability: Dictionary, owner_
 	var kind := str(ability.get("kind", ""))
 	if not ABILITY_KINDS.has(kind):
 		errors.append("%s: unsupported ability kind '%s'" % [where, kind])
+	var condition = ability.get("condition", null)
+	if condition != null and str(condition) != "" and not CONDITIONS.has(str(condition)):
+		errors.append("%s: unsupported condition '%s'" % [where, str(condition)])
+	var source_zone = ability.get("source_zone", null)
+	if source_zone != null:
+		if not SOURCE_ZONES.has(str(source_zone)):
+			errors.append("%s: unsupported source_zone '%s'" % [where, str(source_zone)])
+		elif str(source_zone) == "graveyard":
+			if kind != "triggered":
+				errors.append("%s: graveyard source_zone requires a triggered ability" % where)
+			if owner_kind in ["leader", "token", "directive", "operation"]:
+				errors.append("%s: %s cannot use graveyard source_zone" % [where, owner_kind])
 	var effects: Array = ability.get("effects", [])
 	if effects.is_empty():
 		errors.append("%s: ability has no effects" % where)

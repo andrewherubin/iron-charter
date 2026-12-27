@@ -224,7 +224,7 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 	var timing := ""
 	if ab.get("timing", null) != null:
 		timing = str(ab.get("timing", ""))
-	return {
+	var mapped := {
 		"kind": str(ab.get("kind", "")),
 		"name": str(ab.get("name", "")),
 		"trigger": trigger,
@@ -234,6 +234,14 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": timing,
 	}
+	# Default battlefield source abilities omit the key so existing runtime state
+	# (and golden replay hashes) stays byte-for-byte unchanged.
+	var raw_source_zone = ab.get("source_zone", null)
+	if raw_source_zone != null:
+		var source_zone := str(raw_source_zone)
+		if source_zone != "" and source_zone != "battlefield":
+			mapped["source_zone"] = source_zone
+	return mapped
 
 
 static func _cost(raw) -> Dictionary:

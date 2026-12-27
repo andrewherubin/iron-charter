@@ -283,8 +283,12 @@ class ContentValidator:
                 generation_dir, manifest, "doctrines.json", "doctrine", errors, stats, definition_ids
             )
             cards = self._validate_cards(generation_dir, manifest, errors, stats, definition_ids)
+            keywords_by_id = {str(item["id"]): item for item in keywords}
+            self._validate_source_zone_usage(
+                generation_dir, tokens, leaders, cards, keywords_by_id, errors
+            )
             self._validate_keyword_references(
-                generation_dir, [*cards, *leaders], keyword_ids, errors
+                generation_dir, [*cards, *leaders], keyword_ids, errors, keywords_by_id
             )
             self._validate_tier_references(generation_dir, tiers, cards, leaders, errors)
             self._validate_token_references(
@@ -466,12 +470,87 @@ class ContentValidator:
             elif tier_id == "leader":
                 errors.append(f"{rel}/{card['id']}: only Leaders may use the 'leader' tier")
 
+    def _validate_source_zone_usage(
+        self,
+        generation_dir: Path,
+        tokens: list[dict[str, Any]],
+        leaders: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
+        keywords_by_id: dict[str, dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        for token in tokens:
+            self._check_graveyard_source_abilities(
+                f"{rel}/{token['id']}", token.get("abilities", []), "token", errors
+            )
+            for keyword_ref in token.get("keywords", []):
+                if not isinstance(keyword_ref, dict):
+                    continue
+                keyword_def = keywords_by_id.get(str(keyword_ref.get("id", "")), {})
+                template = keyword_def.get("ability_template", {})
+                if isinstance(template, dict) and _source_zone(template) == "graveyard":
+                    errors.append(
+                        f"{rel}/{token['id']}: tokens cannot use graveyard-source keyword "
+                        f"'{str(keyword_ref.get('id', ''))}'"
+                    )
+        for leader in leaders:
+            self._check_graveyard_source_abilities(
+                f"{rel}/{leader['id']}", leader.get("abilities", []), "leader", errors
+            )
+            for keyword_ref in leader.get("keywords", []):
+                if not isinstance(keyword_ref, dict):
+                    continue
+                keyword_def = keywords_by_id.get(str(keyword_ref.get("id", "")), {})
+                template = keyword_def.get("ability_template", {})
+                if isinstance(template, dict) and _source_zone(template) == "graveyard":
+                    errors.append(
+                        f"{rel}/{leader['id']}: leaders cannot use graveyard-source keyword "
+                        f"'{str(keyword_ref.get('id', ''))}'"
+                    )
+        for card in cards:
+            card_type = str(card.get("type", ""))
+            self._check_graveyard_source_abilities(
+                f"{rel}/{card['id']}", card.get("abilities", []), card_type, errors
+            )
+        for keyword in keywords_by_id.values():
+            template = keyword.get("ability_template", {})
+            if not isinstance(template, dict):
+                continue
+            self._check_graveyard_source_abilities(
+                f"{rel}/{keyword['id']}", [template], "keyword", errors
+            )
+
+    def _check_graveyard_source_abilities(
+        self,
+        where: str,
+        abilities: Any,
+        owner_kind: str,
+        errors: list[str],
+    ) -> None:
+        if not isinstance(abilities, list):
+            return
+        for ability in abilities:
+            if not isinstance(ability, dict) or _source_zone(ability) != "graveyard":
+                continue
+            if str(ability.get("kind", "")) != "triggered":
+                errors.append(f"{where}: source_zone 'graveyard' requires a triggered ability")
+            if owner_kind in ("leader", "token"):
+                errors.append(
+                    f"{where}: {owner_kind}s never exist in a Graveyard and cannot use source_zone 'graveyard'"
+                )
+            elif owner_kind in ("directive", "operation"):
+                errors.append(
+                    f"{where}: source_zone 'graveyard' is not supported on {owner_kind} cards"
+                )
+
     def _validate_keyword_references(
         self,
         generation_dir: Path,
         definitions: list[dict[str, Any]],
         keyword_ids: set[str],
         errors: list[str],
+        keywords_by_id: dict[str, dict[str, Any]] | None = None,
     ) -> None:
         rel = self._rel(generation_dir)
         for definition in definitions:
@@ -495,6 +574,12 @@ class ContentValidator:
                     errors.append(
                         f"{rel}/{definition['id']}: unknown keyword '{keyword_id}' in {str(definition.get('generation', ''))}"
                     )
+                elif keywords_by_id is not None and card_type == "leader":
+                    template = keywords_by_id.get(keyword_id, {}).get("ability_template", {})
+                    if isinstance(template, dict) and _source_zone(template) == "graveyard":
+                        errors.append(
+                            f"{rel}/{definition['id']}: leaders cannot use graveyard-source keyword '{keyword_id}'"
+                        )
 
     def _validate_token_references(
         self,
@@ -751,6 +836,11 @@ def _validate_deck_semantics(
     if dual_count > int(fmt_deck.get("max_dual_faction", 8)):
         return "DUAL_FACTION_MAX"
     return ""
+
+
+def _source_zone(ability: dict[str, Any]) -> str:
+    raw = ability.get("source_zone", None)
+    return "battlefield" if raw is None else str(raw)
 
 
 def _token_references(value: Any) -> Iterable[str]:

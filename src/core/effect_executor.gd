@@ -557,6 +557,7 @@ static func _discard_random(
 			{"seat": seat, "instance_id": chosen, "card_id": str(card.get("card_id", ""))},
 		)
 	)
+	Checkpoint.notify_card_entered_graveyard(engine, seat, chosen, "hand", "discard_random", events)
 	return {"ok": true}
 
 
@@ -617,6 +618,9 @@ static func _destroy_permanent(
 		card["ready"] = false
 		card["committed"] = false
 		engine._append_event(events, "operation_destroyed", actor, {"instance_id": iid})
+		Checkpoint.notify_card_entered_graveyard(
+			engine, int(owner.get("seat", -1)), iid, "operation_zone", "operation_destroyed", events
+		)
 		engine._run_checkpoint(events)
 		return {"ok": true}
 	var owner_seat := int(card.get("controller_seat", -1))

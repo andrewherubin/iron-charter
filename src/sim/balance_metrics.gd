@@ -38,6 +38,8 @@ const COUNTER_KEYS: Array[String] = [
 	"debt_added",
 	"units_pinned",
 	"cards_recovered",
+	"cards_entered_graveyard",
+	"graveyard_triggers_resolved",
 ]
 
 
@@ -117,6 +119,8 @@ static func summarize(engine) -> Dictionary:
 				_count(counters, counters_by_seat, actor, "units_pinned")
 			"card_recovered":
 				_count(counters, counters_by_seat, actor, "cards_recovered")
+			"card_entered_graveyard":
+				_count(counters, counters_by_seat, actor, "cards_entered_graveyard")
 			"resource_capacity_gained":
 				_count(counters, counters_by_seat, actor, "capacity_gained", int(payload.get("amount", 0)))
 			"operation_resolved":
@@ -133,6 +137,8 @@ static func summarize(engine) -> Dictionary:
 				_ability_add(ability_stats_by_seat, actor, payload, "activated")
 			"ability_trigger_resolved":
 				_count(counters, counters_by_seat, actor, "triggers_resolved")
+				if str(payload.get("source_zone", "")) == "graveyard":
+					_count(counters, counters_by_seat, actor, "graveyard_triggers_resolved")
 				_trigger_count(trigger_counts_by_seat, actor, str(payload.get("trigger", "")))
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "triggers_resolved")
 				_ability_add(ability_stats_by_seat, actor, payload, "triggered")

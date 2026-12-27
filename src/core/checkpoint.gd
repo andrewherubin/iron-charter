@@ -73,7 +73,56 @@ static func destroy_nonleader(
 		)
 	if is_token:
 		engine.state.card_instances.erase(str(instance_id))
+	else:
+		notify_card_entered_graveyard(engine, seat, instance_id, "battlefield", source, events)
 	return true
+
+
+static func notify_card_entered_graveyard(
+	engine, seat: int, instance_id: int, from_zone: String, source: String, events: Array
+) -> void:
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty() or str(card.get("zone", "")) != "graveyard":
+		return
+	if bool(card.get("is_token", false)):
+		return
+	var card_id := str(card.get("card_id", ""))
+	var card_type := str(card.get("kind", ""))
+	var owner := int(card.get("owner_seat", -1))
+	var payload := {
+		"instance_id": instance_id,
+		"card_id": card_id,
+		"card_type": card_type,
+		"from_zone": from_zone,
+		"to_zone": "graveyard",
+		"graveyard_seat": seat,
+		"owner_seat": owner,
+		"source": source,
+	}
+	engine._append_event(events, "card_entered_graveyard", seat, payload)
+	(
+		TriggerSystem
+		. queue_events(
+			engine,
+			[
+				{
+					"trigger": "card_entered_graveyard",
+					"seat": seat,
+					"context":
+					{
+						"entered_instance_id": instance_id,
+						"card_id": card_id,
+						"card_type": card_type,
+						"from_zone": from_zone,
+						"graveyard_seat": seat,
+						"owner_seat": owner,
+						"source": source,
+						"entered_token": false,
+					},
+				}
+			]
+		)
+	)
 
 
 static func apply_persistent_doctrine_effects(engine) -> void:

@@ -100,6 +100,30 @@ class CardCostModelTests(unittest.TestCase):
             2.0 * float(weights["recover_unit"]) * float(scopes["any_unit"]),
         )
 
+    def test_graveyard_source_zone_and_entry_trigger_weights(self) -> None:
+        model = card_cost.load_model()
+        base = {
+            "kind": "triggered",
+            "trigger": "turn_started",
+            "effects": [{"op": "gain_life", "amount": 2}],
+        }
+        graveyard = dict(base, source_zone="graveyard")
+        base_points = card_cost.ability_points(base, model)
+        graveyard_points = card_cost.ability_points(graveyard, model)
+        self.assertAlmostEqual(
+            graveyard_points,
+            base_points * float(model["source_zone_multipliers"]["graveyard"]),
+        )
+        entry = {
+            "kind": "triggered",
+            "trigger": "card_entered_graveyard",
+            "effects": [{"op": "gain_life", "amount": 2}],
+        }
+        expected_entry = card_cost.effects_points(entry["effects"], model) * float(
+            model["trigger_multipliers"]["card_entered_graveyard"]
+        )
+        self.assertAlmostEqual(card_cost.ability_points(entry, model), expected_entry)
+
 
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
