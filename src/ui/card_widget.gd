@@ -660,16 +660,18 @@ func _draw_pt_badge(font: Font, inner: Rect2, pad: float, scale: float) -> float
 		inner.position.x + inner.size.x - pad - pt_w, inner.position.y + inner.size.y - pad - pt_h, pt_w, pt_h
 	)
 	var pt_color := UiCardPresentation.pt_color(card)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.03, 0.04, 0.055, 0.94)
+	var pt_style := StyleBoxFlat.new()
+	pt_style.bg_color = (
+		Color(0.2, 0.055, 0.05, 0.96) if bool(stats.get("damaged", false)) else Color(0.03, 0.04, 0.055, 0.94)
+	)
 	if bool(stats["damaged"]):
-		style.border_color = pt_color
+		pt_style.border_color = pt_color
 	else:
-		style.border_color = Color(pt_color.r, pt_color.g, pt_color.b, 0.6)
-	style.set_border_width_all(maxi(1, int(round(1.2 * scale))))
-	style.set_corner_radius_all(maxi(2, int(round(4.0 * scale))))
-	style.anti_aliasing = true
-	draw_style_box(style, pt_rect)
+		pt_style.border_color = Color(pt_color.r, pt_color.g, pt_color.b, 0.6)
+	pt_style.set_border_width_all(maxi(1, int(round(1.2 * scale))))
+	pt_style.set_corner_radius_all(maxi(2, int(round(4.0 * scale))))
+	pt_style.anti_aliasing = true
+	draw_style_box(pt_style, pt_rect)
 	var baseline := pt_rect.position.y + (pt_rect.size.y - font.get_height(pt_size)) * 0.5 + font.get_ascent(pt_size)
 	draw_string(
 		font,

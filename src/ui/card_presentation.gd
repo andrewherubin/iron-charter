@@ -119,14 +119,17 @@ static func power_toughness(card: Dictionary) -> Dictionary:
 	var power := int(card.get("power", 0))
 	var toughness := int(card.get("toughness", 0))
 	var damage := maxi(0, int(card.get("damage", 0)))
+	var remaining := maxi(0, toughness - damage)
 	return {
 		"power": power,
 		"toughness": toughness,
+		"remaining_toughness": remaining,
 		"damage": damage,
-		"text": "%d/%d" % [power, toughness],
+		"text": "%d/%d" % [power, remaining],
+		"printed_text": "%d/%d" % [power, toughness],
 		"damaged": damage > 0,
 		"lethal": toughness > 0 and damage >= toughness,
-		"toughness_left": toughness - damage,
+		"toughness_left": remaining,
 	}
 
 

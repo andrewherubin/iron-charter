@@ -86,10 +86,14 @@ func test_unit_like_and_power_toughness_colors() -> void:
 	var damaged_stats := UiCardPresentation.power_toughness(damaged)
 	assert_true(bool(damaged_stats.get("damaged", false)))
 	assert_false(bool(damaged_stats.get("lethal", true)))
+	assert_eq(str(damaged_stats.get("text", "")), "2/1", "damage should reduce displayed toughness")
+	assert_eq(int(damaged_stats.get("remaining_toughness", 0)), 1)
+	assert_eq(str(damaged_stats.get("printed_text", "")), "2/2")
 	assert_eq(UiCardPresentation.pt_color(damaged), Color(1.0, 0.62, 0.4, 1))
 	var lethal := fresh.duplicate(true)
 	lethal["damage"] = 2
 	assert_true(bool(UiCardPresentation.power_toughness(lethal).get("lethal", false)))
+	assert_eq(str(UiCardPresentation.power_toughness(lethal).get("text", "")), "2/0")
 	assert_eq(UiCardPresentation.pt_color(lethal), Color(1.0, 0.35, 0.32, 1))
 	var buffed := fresh.duplicate(true)
 	buffed["power"] = 3

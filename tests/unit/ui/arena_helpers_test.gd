@@ -8,6 +8,8 @@ const UiActionView = preload("res://src/ui/action_view.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiPileStack = preload("res://src/ui/pile_stack.gd")
+const UiMotion = preload("res://src/ui/ui_motion.gd")
+const UiArenaView = preload("res://src/ui/arena_view.gd")
 
 
 func test_phase_step_states_mark_done_active_and_upcoming() -> void:
@@ -189,6 +191,119 @@ func test_deciding_seat_helpers_for_pending_and_view() -> void:
 		),
 		0
 	)
+
+
+func test_ui_motion_plan_feedback_from_engine_events() -> void:
+	var events := [
+		{"type": "unit_deployed", "actor": 0, "payload": {"instance_id": 12}},
+		{
+			"type": "attackers_declared",
+			"actor": 0,
+			"payload": {"declarations": [{"instance_id": 12, "target_seat": 1}]},
+		},
+		{
+			"type": "blockers_assigned",
+			"actor": 1,
+			"payload": {"assignments": [{"blocker_instance_id": 22, "attacker_instance_id": 12}]},
+		},
+		{
+			"type": "combat_damage_to_unit",
+			"actor": 0,
+			"payload": {"source_instance_id": 12, "target_instance_id": 22, "damage": 3},
+		},
+		{
+			"type": "combat_damage_to_player",
+			"actor": 0,
+			"payload": {"attacker_instance_id": 12, "target_seat": 1, "damage": 2, "life_before": 30},
+		},
+		{"type": "unit_destroyed", "actor": 1, "payload": {"instance_id": 22}},
+		{"type": "card_processed", "actor": 0, "payload": {"instance_id": 11, "resource_faction": "industry"}},
+		{"type": "directive_played", "actor": 0, "payload": {"instance_id": 13}},
+		{"type": "operation_set", "actor": 0, "payload": {"instance_id": 14}},
+		{"type": "card_drawn", "actor": 0, "payload": {"instance_id": 15}},
+		{"type": "doctrine_activated", "actor": 0, "payload": {}},
+		{"type": "ability_activated", "actor": 0, "payload": {"instance_id": 12, "ability_name": "Refine"}},
+		{"type": "life_gained", "actor": 0, "payload": {"amount": 2}},
+		{"type": "life_lost", "actor": 1, "payload": {"amount": 1}},
+		{"type": "resource_capacity_gained", "actor": 0, "payload": {"faction": "industry", "amount": 1}},
+		{"type": "phase_changed", "actor": 0, "payload": {"from_phase": 3, "to_phase": 4}},
+		{"type": "unrelated_event", "actor": 0, "payload": {}},
+	]
+	var plan := UiMotion.plan_feedback(events, 0)
+	assert_eq(plan.size(), 16)
+	var kinds: Array = []
+	for item in plan:
+		kinds.append(str((item as Dictionary).get("kind", "")))
+	assert_eq(kinds[0], "spawn")
+	assert_eq(kinds[1], "attack")
+	assert_eq(kinds[2], "block")
+	assert_eq(kinds[3], "damage_unit")
+	assert_eq(kinds[4], "damage_player")
+	assert_eq(kinds[5], "destroyed")
+	assert_eq(kinds[6], "processed")
+	assert_eq(kinds[7], "move")
+	assert_eq(kinds[8], "move")
+	assert_eq(kinds[9], "draw")
+	assert_eq(kinds[10], "doctrine")
+	assert_eq(kinds[11], "ability")
+	assert_eq(kinds[12], "life")
+	assert_eq(kinds[13], "life")
+	assert_eq(kinds[14], "resource_capacity")
+	assert_eq(kinds[15], "phase")
+	assert_eq(int(plan[0].get("instance_id", -1)), 12)
+	assert_eq(int(plan[1].get("target_seat", -1)), 1)
+	assert_eq(int(plan[2].get("blocker_id", -1)), 22)
+	assert_eq(int(plan[3].get("amount", 0)), 3)
+	assert_eq(int(plan[4].get("seat", -1)), 1)
+	assert_eq(str(plan[7].get("target", "")), "graveyard")
+	assert_eq(str(plan[8].get("target", "")), "operations")
+	assert_eq(str(plan[11].get("name", "")), "Refine")
+	assert_eq(int(plan[12].get("amount", 0)), 2)
+	assert_eq(int(plan[13].get("amount", 0)), -1)
+	assert_eq(int(plan[15].get("to_phase", -1)), 4)
+	# Primitive guards must be safe on null/out-of-tree controls (headless tests).
+	UiMotion.pop_in(null)
+	UiMotion.pulse(null)
+	UiMotion.flash(null, Color.RED)
+	UiMotion.shake(null)
+	UiMotion.float_text(null, Vector2.ZERO, "x", Color.RED)
+	UiMotion.beam(null, Vector2.ZERO, Vector2.ONE, Color.RED)
+	var detached := Control.new()
+	UiMotion.pulse(detached)
+	UiMotion.beam(detached, Vector2.ZERO, Vector2.ONE, Color.RED)
+	detached.free()
+
+
+func test_arena_minimized_decision_shows_reopen_button_and_prompt() -> void:
+	var arena = UiArenaView.new()
+	var view := {
+		"active_seat": 0,
+		"phase": 3,
+		"turn_number": 1,
+		"game_over": false,
+		"players": [],
+		"pending_decision":
+		{
+			"type": "operation_trigger",
+			"seat": 0,
+			"instance_id": 5,
+			"trigger": "attacked",
+		},
+	}
+	var legal := [{"actor": 0, "type": "resolve_operation", "payload": {"targets": []}}]
+	arena.update_view(view, {}, {}, 0, -1, -1, legal, {}, {}, true)
+	assert_true(arena._center_status.text.contains("Decision pending"))
+	assert_eq(arena._primary_box.get_child_count(), 1)
+	var reopen = arena._primary_box.get_child(0)
+	assert_true(reopen is Button)
+	assert_eq((reopen as Button).text, "Open Decision")
+	var reopened := [false]
+	arena.decision_reopen_requested.connect(func(): reopened[0] = true)
+	(reopen as Button).pressed.emit()
+	assert_true(reopened[0], "Open Decision button should emit reopen signal")
+	arena.update_view(view, {}, {}, 0, -1, -1, legal, {}, {}, false)
+	assert_eq(arena._primary_box.get_child_count(), 0, "open decision modal should not show reopen button")
+	arena.free()
 
 
 func test_combat_status_prompts_cover_blocks_and_resolve() -> void:

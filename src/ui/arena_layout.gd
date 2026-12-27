@@ -36,8 +36,18 @@ static func build_root(arena) -> void:
 	root_box.add_child(arena._player["area"])
 	root_box.add_child(arena._player["bar"])
 	root_box.add_child(build_hand_panel(arena))
+	build_fx_layer(arena)
 	build_zoom(arena)
 	build_gameover_layer(arena)
+
+
+static func build_fx_layer(arena) -> void:
+	var layer := Control.new()
+	layer.set_anchors_preset(Control.PRESET_FULL_RECT)
+	layer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	layer.z_index = 50
+	arena.add_child(layer)
+	arena._fx_layer = layer
 
 
 static func build_side(arena, role_text: String, _seat: int, is_human: bool) -> Dictionary:
