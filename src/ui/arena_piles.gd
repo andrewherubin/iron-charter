@@ -1,6 +1,6 @@
 class_name UiArenaPiles
 extends RefCounted
-## UI-only rendering helpers for the Arena graveyard/processed/deck/hand pile tiles.
+## UI-only rendering helpers for the Arena graveyard/exile/processed/deck/hand pile tiles.
 
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiCopy = preload("res://src/ui/ui_copy.gd")
@@ -9,10 +9,12 @@ const UiCardWidget = preload("res://src/ui/card_widget.gd")
 
 const NODE_ZONES := {
 	"graveyard": "graveyard",
+	"exile": "exile",
 	"processed": "processing_zone",
 	"deck": "deck",
 	"hand": "hand",
 }
+const FACE_UP_PILE_ZONES: Array[String] = ["graveyard", "exile", "processing_zone"]
 
 
 static func update_tiles(arena, nodes: Dictionary, zones: Dictionary, is_human: bool, content: Dictionary) -> void:
@@ -28,24 +30,20 @@ static func update_tiles(arena, nodes: Dictionary, zones: Dictionary, is_human: 
 		var top_name := ""
 		var face_up := false
 		var accent := _zone_accent(zone_name)
-		match zone_name:
-			"graveyard":
-				top_name = top_card_label(cards) if count > 0 else ""
-				face_up = count > 0
-			"processing_zone":
-				top_name = top_card_label(cards) if count > 0 else ""
-				face_up = count > 0
-			"deck":
-				top_text = "Order hidden" if count > 0 else ""
-			"hand":
-				face_up = is_human
-				top_text = ("Shown below" if is_human else "Hidden") if count > 0 else ""
-		(tile["title"] as Label).text = UiCopy.pile_title(zone_name)
+		if zone_name in FACE_UP_PILE_ZONES:
+			top_name = top_card_label(cards) if count > 0 else ""
+			face_up = count > 0
+		elif zone_name == "deck":
+			top_text = "Order hidden" if count > 0 else ""
+		elif zone_name == "hand":
+			face_up = is_human
+			top_text = ("Shown below" if is_human else "Hidden") if count > 0 else ""
+		(tile["title"] as Label).text = UiCopy.pile_short_title(zone_name)
 		(tile["title"] as Label).add_theme_color_override("font_color", accent.lightened(0.18))
 		(tile["count"] as Label).text = count_text
 		(tile["count"] as Label).add_theme_color_override("font_color", UiTheme.TEXT if count > 0 else UiTheme.TEXT_DIM)
 		(tile["top"] as Label).text = top_text
-		if zone_name in ["graveyard", "processing_zone"]:
+		if zone_name in FACE_UP_PILE_ZONES:
 			_build_card_preview(tile, cards, accent, ui_scale, content)
 		else:
 			_build_back_preview(tile, count, face_up, accent, ui_scale)
@@ -70,11 +68,11 @@ static func reset_tiles(arena, side: Dictionary) -> void:
 static func apply_text_scale(arena, nodes: Dictionary, ui_scale: float) -> void:
 	for node_key in NODE_ZONES.keys():
 		var tile: Dictionary = arena._section_for(nodes, str(node_key))
-		(tile["title"] as Label).add_theme_font_size_override("font_size", maxi(8, int(round(8.0 * ui_scale))))
-		(tile["count"] as Label).add_theme_font_size_override("font_size", maxi(10, int(round(10.0 * ui_scale))))
-		(tile["top"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(8.0 * ui_scale))))
+		(tile["title"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(7.5 * ui_scale))))
+		(tile["count"] as Label).add_theme_font_size_override("font_size", maxi(9, int(round(10.0 * ui_scale))))
+		(tile["top"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(7.5 * ui_scale))))
 		(tile["panel"] as Control).custom_minimum_size = Vector2(0, maxf(48.0, 48.0 * ui_scale))
-		(tile["preview"] as Control).custom_minimum_size = Vector2(48.0, 48.0) * ui_scale
+		(tile["preview"] as Control).custom_minimum_size = Vector2(34.0, 38.0) * ui_scale
 
 
 static func top_card_label(cards: Array) -> String:
@@ -91,6 +89,8 @@ static func _zone_accent(zone_name: String) -> Color:
 	match zone_name:
 		"graveyard":
 			return Color(0.66, 0.7, 0.78, 1)
+		"exile":
+			return Color(0.78, 0.58, 0.95, 1)
 		"processing_zone":
 			return UiTheme.AMBER
 		"deck":
@@ -116,14 +116,14 @@ static func _build_card_preview(
 	if shown.is_empty():
 		_add_stack(preview, 0, true, accent, ui_scale)
 		return
-	var base_x := 4.0 if shown.size() == 1 else 0.0
+	var card_scale := ui_scale * 0.75
 	for i in range(shown.size()):
 		var card: Dictionary = shown[i]
 		var widget := UiCardWidget.new()
 		widget.configure(
-			card, _card_def(card, content), -1, UiCardWidget.Mode.PILE, {"clickable": false, "scale": ui_scale}
+			card, _card_def(card, content), -1, UiCardWidget.Mode.PILE, {"clickable": false, "scale": card_scale}
 		)
-		widget.position = Vector2((base_x + float(i) * 8.0) * ui_scale, 0.0)
+		widget.position = Vector2((2.0 + float(i) * 5.0) * ui_scale, 0.0)
 		widget.size = widget.custom_minimum_size
 		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		preview.add_child(widget)
@@ -144,8 +144,8 @@ static func _build_empty_preview(tile: Dictionary, accent: Color, ui_scale: floa
 static func _add_stack(preview: Control, count: int, face_up: bool, accent: Color, ui_scale: float) -> void:
 	var stack := UiPileStack.new()
 	stack.configure(count, face_up, accent)
-	stack.position = Vector2(6.0 * ui_scale, 3.0 * ui_scale)
-	stack.size = Vector2(36.0 * ui_scale, 42.0 * ui_scale)
+	stack.position = Vector2(3.0 * ui_scale, 1.0 * ui_scale)
+	stack.size = Vector2(28.0 * ui_scale, 34.0 * ui_scale)
 	preview.add_child(stack)
 
 

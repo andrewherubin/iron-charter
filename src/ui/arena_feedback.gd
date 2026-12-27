@@ -57,8 +57,30 @@ static func _execute(arena, spec: Dictionary) -> void:
 			_play_damage_player(arena, spec)
 		"destroyed":
 			_play_destroyed(arena, spec)
+		"sacrificed":
+			_play_sacrificed(arena, spec)
 		"leader_left":
 			_play_leader_left(arena, spec)
+		"exile":
+			_play_exile(arena, spec)
+		"return_from_exile":
+			_play_return_from_exile(arena, spec)
+		"exile_on_death":
+			_play_exile_on_death(arena, spec)
+		"reclaimed":
+			_play_reclaimed(arena, spec)
+		"processing_left":
+			_play_processing_left(arena, spec)
+		"resource_capacity_lost":
+			_play_resource_capacity_lost(arena, spec)
+		"token_removed":
+			_play_token_removed(arena, spec)
+		"pinned":
+			_play_pinned(arena, spec)
+		"shield":
+			_play_shield(arena, spec)
+		"debt":
+			_play_debt(arena, spec)
 		"doctrine":
 			var doctrine_widget = arena._doctrine_widgets.get(int(spec.get("seat", -1)), null)
 			if doctrine_widget is Control:
@@ -242,15 +264,185 @@ static func _play_destroyed(arena, spec: Dictionary) -> void:
 		UiMotion.flash(grave, Color(1, 0.72, 0.65, 0.85), 0.3)
 
 
+static func _play_sacrificed(arena, spec: Dictionary) -> void:
+	var iid := int(spec.get("instance_id", -1))
+	var center := _center_or_zero(arena, iid)
+	if center == Vector2.ZERO:
+		var grave := _section_panel(arena, int(spec.get("seat", -1)), "graveyard")
+		if grave != null:
+			center = grave.get_global_rect().get_center()
+	if center != Vector2.ZERO:
+		_float(arena, center + Vector2(0, 24), "SACRIFICED", Color(0.82, 0.62, 0.98, 1), 12, 14.0, 0.95)
+	if not bool(spec.get("token", false)):
+		var grave_tile := _section_panel(arena, int(spec.get("seat", -1)), "graveyard")
+		if grave_tile != null:
+			UiMotion.flash(grave_tile, Color(0.82, 0.62, 0.98, 0.85), 0.3)
+
+
 static func _play_leader_left(arena, spec: Dictionary) -> void:
 	var seat := int(spec.get("seat", -1))
+	var reason := str(spec.get("reason", ""))
+	var text := "LEADER RETURNED"
+	var tint := UiTheme.AMBER_BRIGHT
+	if reason == "sacrificed":
+		text = "LEADER SACRIFICED"
+		tint = Color(0.82, 0.62, 0.98, 1)
+	elif reason == "exiled":
+		text = "LEADER EXILED"
+		tint = Color(0.78, 0.62, 0.98, 1)
 	var center := _center_or_zero(arena, int(spec.get("instance_id", -1)))
 	if center != Vector2.ZERO:
-		_float(arena, center, "LEADER RETURNED", UiTheme.AMBER_BRIGHT, 13, 26.0, 0.95)
+		_float(arena, center, text, tint, 13, 26.0, 0.95)
 	var leader_panel := _section_panel(arena, seat, "leader")
 	if leader_panel != null:
 		UiMotion.pulse(leader_panel, 0.08, 0.3)
 		UiMotion.flash(leader_panel, Color(1, 0.86, 0.55, 1), 0.32)
+
+
+static func _play_exile(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var iid := int(spec.get("instance_id", -1))
+	var is_token := bool(spec.get("token", false))
+	var to_exile := bool(spec.get("to_exile", not is_token))
+	var center := _center_or_zero(arena, iid)
+	var target := _section_panel(arena, seat, "exile")
+	if target != null:
+		UiMotion.pulse(target, 0.08, 0.3)
+		UiMotion.flash(target, Color(0.82, 0.62, 0.98, 0.95), 0.34)
+		if center != Vector2.ZERO and to_exile:
+			_beam(arena, center, target.get_global_rect().get_center(), Color(0.78, 0.58, 0.95, 1), 3.0, 0.34)
+	if center != Vector2.ZERO:
+		var text := "EXILED" if to_exile else "REMOVED"
+		_float(arena, center + Vector2(0, 24), text, Color(0.82, 0.68, 1, 1), 12, 16.0, 0.95)
+
+
+static func _play_return_from_exile(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var iid := int(spec.get("instance_id", -1))
+	var to_zone := str(spec.get("to_zone", ""))
+	var target_key := "hand"
+	if to_zone == "leader_zone":
+		target_key = "leader"
+	elif to_zone == "battlefield":
+		target_key = "units"
+	var target := _section_panel(arena, seat, target_key)
+	if target != null:
+		UiMotion.pulse(target, 0.08, 0.3)
+		UiMotion.flash(target, Color(0.82, 0.68, 1, 0.95), 0.34)
+	var center := _center_or_zero(arena, iid)
+	if target != null and center != Vector2.ZERO:
+		_beam(arena, center, target.get_global_rect().get_center(), Color(0.82, 0.68, 1, 1), 2.8, 0.32)
+	if target != null:
+		_float(arena, target.get_global_rect().get_center(), "RETURNED", Color(0.82, 0.68, 1, 1), 12, 18.0, 0.9)
+
+
+static func _play_exile_on_death(arena, spec: Dictionary) -> void:
+	var center := _center_or_zero(arena, int(spec.get("instance_id", -1)))
+	var widget := _widget_for(arena, int(spec.get("instance_id", -1)))
+	if widget != null:
+		UiMotion.pulse(widget, 0.12, 0.3)
+		UiMotion.flash(widget, Color(0.82, 0.62, 0.98, 1), 0.34)
+	if center != Vector2.ZERO:
+		_float(arena, center, "EXILE ON DEATH", Color(0.82, 0.68, 1, 1), 11, 22.0, 0.9)
+
+
+static func _play_reclaimed(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var iid := int(spec.get("instance_id", -1))
+	var destination := str(spec.get("target", "hand"))
+	var target_key := "hand"
+	if destination == "graveyard":
+		target_key = "graveyard"
+	elif destination == "battlefield":
+		target_key = "units"
+	elif destination == "deck_top":
+		target_key = "deck"
+	var target := _section_panel(arena, seat, target_key)
+	if target != null:
+		UiMotion.pulse(target, 0.07, 0.28)
+		UiMotion.flash(target, Color(1, 0.88, 0.6, 0.9), 0.3)
+		var from := _center_or_zero(arena, iid)
+		if from != Vector2.ZERO:
+			_beam(arena, from, target.get_global_rect().get_center(), UiTheme.AMBER, 2.8, 0.3)
+		_float(arena, target.get_global_rect().get_center(), "RECLAIMED", UiTheme.AMBER_BRIGHT, 12, 18.0, 0.9)
+
+
+static func _play_processing_left(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var processed := _section_panel(arena, seat, "processed")
+	if processed != null:
+		UiMotion.pulse(processed, 0.08, 0.28)
+		UiMotion.flash(processed, Color(1, 0.78, 0.45, 0.9), 0.3)
+
+
+static func _play_resource_capacity_lost(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var faction := str(spec.get("faction", ""))
+	var amount := int(spec.get("amount", 1))
+	var resources := _section_panel(arena, seat, "resources")
+	if resources == null or amount <= 0:
+		return
+	UiMotion.pulse(resources, 0.06, 0.28)
+	UiMotion.flash(resources, Color(1, 0.58, 0.52, 0.9), 0.32)
+	var label := "-%d" % amount
+	if faction != "":
+		label += " %s" % faction.capitalize()
+	_float(arena, resources.get_global_rect().get_center(), label, Color(1, 0.55, 0.5, 1), 15, 26.0, 0.9)
+
+
+static func _play_token_removed(arena, spec: Dictionary) -> void:
+	var center := _center_or_zero(arena, int(spec.get("instance_id", -1)))
+	if center != Vector2.ZERO:
+		_float(arena, center + Vector2(0, 24), "REMOVED", Color(0.8, 0.82, 0.88, 1), 12, 16.0, 0.9)
+
+
+static func _play_pinned(arena, spec: Dictionary) -> void:
+	var iid := int(spec.get("instance_id", -1))
+	var widget := _widget_for(arena, iid)
+	if widget != null:
+		UiMotion.pulse(widget, 0.12, 0.3)
+		UiMotion.flash(widget, Color(0.85, 0.55, 0.85, 1), 0.34)
+	var center := _center_or_zero(arena, iid)
+	if center != Vector2.ZERO:
+		_float(arena, center, "PINNED", Color(0.85, 0.55, 0.85, 1), 12, 20.0, 0.9)
+
+
+static func _play_shield(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var amount := int(spec.get("amount", 0))
+	var bar = _bar_for_seat(arena, seat)
+	if bar is Control:
+		UiMotion.pulse(bar as Control, 0.03, 0.28)
+	var shield_label = _side_for_seat(arena, seat).get("shield", null)
+	var anchor: Control = null
+	if shield_label is Control:
+		anchor = shield_label as Control
+	elif bar is Control:
+		anchor = bar as Control
+	if anchor == null:
+		return
+	UiMotion.flash(anchor, Color(0.65, 0.95, 0.92, 1), 0.32)
+	if amount > 0:
+		_float(arena, anchor.get_global_rect().get_center(), "+%d SHIELD" % amount, UiTheme.TEAL, 14, 24.0, 0.9)
+
+
+static func _play_debt(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var amount := int(spec.get("amount", 0))
+	var bar = _bar_for_seat(arena, seat)
+	if bar is Control:
+		UiMotion.pulse(bar as Control, 0.03, 0.28)
+	var debt_label = _side_for_seat(arena, seat).get("debt", null)
+	var anchor: Control = null
+	if debt_label is Control:
+		anchor = debt_label as Control
+	elif bar is Control:
+		anchor = bar as Control
+	if anchor == null:
+		return
+	UiMotion.flash(anchor, Color(1, 0.82, 0.46, 1), 0.32)
+	if amount > 0:
+		_float(arena, anchor.get_global_rect().get_center(), "+%d DEBT" % amount, UiTheme.AMBER_BRIGHT, 14, 24.0, 0.9)
 
 
 static func _play_life(arena, spec: Dictionary) -> void:

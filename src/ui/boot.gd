@@ -648,42 +648,7 @@ func _open_help_modal() -> void:
 
 
 func _open_pile_modal(seat: int, zone_name: String) -> void:
-	var report := UiBoardView.pile_report(_view, _content, seat, zone_name, _human_seat)
-	_open_modal("pile", str(report.get("title", "PILE")), true)
-	var subtitle := str(report.get("subtitle", ""))
-	if subtitle != "":
-		_modal_body.add_child(UiTheme.wrap_label(subtitle, 11, UiTheme.TEXT_DIM))
-	var raw_entries = report.get("entries", [])
-	var entries: Array = raw_entries if raw_entries is Array else []
-	var note := str(report.get("note", ""))
-	if note != "":
-		_modal_body.add_child(UiTheme.label(note, 11, UiTheme.AMBER_BRIGHT if entries.is_empty() else UiTheme.TEXT_DIM))
-	if not entries.is_empty():
-		_modal_body.add_child(UiTheme.divider())
-		var raw_card_ids = report.get("cards", [])
-		var card_ids: Array = raw_card_ids if raw_card_ids is Array else []
-		var lookup := UiBoardView.card_lookup(_view)
-		for i in range(entries.size()):
-			if i > 0:
-				_modal_body.add_child(UiTheme.divider())
-			var row := HBoxContainer.new()
-			row.add_theme_constant_override("separation", 10)
-			row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			_modal_body.add_child(row)
-			var raw_card = lookup.get(str(int(card_ids[i])), null) if i < card_ids.size() else null
-			if raw_card is Dictionary:
-				var card: Dictionary = raw_card
-				var preview := UiCardWidget.new()
-				preview.configure(
-					card, _card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false, "scale": 0.9}
-				)
-				preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-				preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-				row.add_child(preview)
-			var detail_label := UiTheme.wrap_label(str(entries[i]), 12, UiTheme.TEXT)
-			detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			detail_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			row.add_child(detail_label)
+	UiChoiceModals.open_pile_modal(self, seat, zone_name, Callable(self, "_human_legal_actions"))
 
 
 func _card_def_for(card: Dictionary) -> Dictionary:

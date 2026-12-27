@@ -152,7 +152,12 @@ static func draw_compact_details(
 	canvas.draw_style_box(style, rect)
 	var pad_x := maxf(2.5, 3.0 * scale)
 	var pad_y := maxf(1.5, 2.0 * scale)
-	var labels := UiCardPresentation.keyword_labels(card_def if not card_def.is_empty() else card)
+	var labels: Array[String] = []
+	for keyword_label in UiCardPresentation.keyword_labels(card_def if not card_def.is_empty() else card):
+		labels.append(keyword_label)
+	for zone_hint in UiCardPresentation.source_zone_hints(card, card_def):
+		if not labels.has(zone_hint):
+			labels.append(zone_hint)
 	if not labels.is_empty():
 		var font_size := maxi(6, int(round(7.4 * scale)))
 		var chip_h := minf(rect.size.y - pad_y * 2.0, font.get_height(font_size) + maxf(2.0, 2.0 * scale))

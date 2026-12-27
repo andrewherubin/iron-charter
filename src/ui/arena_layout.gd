@@ -8,6 +8,7 @@ const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
+const UiPileButton = preload("res://src/ui/pile_button.gd")
 const ZOOM_SIZE := Vector2(330, 462)
 const SECTION_HEIGHT := 152.0
 const TIER2_HEIGHT := 56.0
@@ -187,7 +188,7 @@ static func build_side_area(arena, prefix: String) -> PanelContainer:
 	strip.add_child(tier2)
 	var resources := make_section(arena, "%s_resources" % prefix, "RESOURCES", "drop Unit to process", 0.0, false, true)
 	resources["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	resources["panel"].size_flags_stretch_ratio = 1.15
+	resources["panel"].size_flags_stretch_ratio = 1.0
 	resources["panel"].size_flags_vertical = Control.SIZE_EXPAND_FILL
 	(resources["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
 	tier2.add_child(resources["panel"])
@@ -195,9 +196,10 @@ static func build_side_area(arena, prefix: String) -> PanelContainer:
 	var piles := HBoxContainer.new()
 	piles.add_theme_constant_override("separation", 4)
 	piles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	piles.size_flags_stretch_ratio = 1.15
 	piles.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tier2.add_child(piles)
-	for zone_name in ["graveyard", "processing_zone", "deck", "hand"]:
+	for zone_name in ["graveyard", "exile", "processing_zone", "deck", "hand"]:
 		var pile := build_pile_tile(arena, prefix, zone_name)
 		piles.add_child(pile["panel"])
 		nodes[_pile_node_key(zone_name)] = pile
@@ -213,7 +215,9 @@ static func build_side_area(arena, prefix: String) -> PanelContainer:
 
 
 static func build_pile_tile(arena, prefix: String, zone_name: String) -> Dictionary:
-	var button := Button.new()
+	var button := UiPileButton.new()
+	button.configure("%s_%s" % [prefix, zone_name], Callable(arena, "_validate_drop_zone"))
+	button.payload_dropped.connect(arena._on_zone_dropped)
 	button.theme_type_variation = "PileButton"
 	button.focus_mode = Control.FOCUS_NONE
 	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -221,21 +225,23 @@ static func build_pile_tile(arena, prefix: String, zone_name: String) -> Diction
 	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	button.tooltip_text = (
-		"%s - %s Click to inspect." % [UiCopy.pile_title(zone_name), UiCopy.pile_description(zone_name)]
+		"%s - %s Click to inspect; drop a targeting card here to choose a card in this pile."
+		% [UiCopy.pile_title(zone_name), UiCopy.pile_description(zone_name)]
 	)
 	button.pressed.connect(Callable(arena, "_on_pile_pressed").bind(zone_name, prefix))
 	var row := HBoxContainer.new()
 	row.set_anchors_preset(Control.PRESET_FULL_RECT)
-	row.offset_left = 5
-	row.offset_right = -5
+	row.offset_left = 4
+	row.offset_right = -4
 	row.offset_top = 3
 	row.offset_bottom = -3
-	row.add_theme_constant_override("separation", 6)
+	row.add_theme_constant_override("separation", 4)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	button.add_child(row)
 	var preview := Control.new()
-	preview.custom_minimum_size = Vector2(48, 48)
+	preview.custom_minimum_size = Vector2(34, 38)
 	preview.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	preview.clip_contents = true
 	preview.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(preview)
 	var labels := VBoxContainer.new()
@@ -244,7 +250,8 @@ static func build_pile_tile(arena, prefix: String, zone_name: String) -> Diction
 	labels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(labels)
-	var title := UiTheme.label(UiCopy.pile_title(zone_name), 8, UiTheme.AMBER)
+	var title := UiTheme.label(UiCopy.pile_short_title(zone_name), 8, UiTheme.AMBER)
+	title.clip_text = true
 	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	labels.add_child(title)
 	var count := UiTheme.label("0", 11, UiTheme.TEXT_MUTED)
@@ -270,6 +277,8 @@ static func _pile_node_key(zone_name: String) -> String:
 			return "processed"
 		"graveyard":
 			return "graveyard"
+		"exile":
+			return "exile"
 		"deck":
 			return "deck"
 		"hand":

@@ -395,3 +395,123 @@ static func open_card_info(host, instance_id: int) -> void:
 	text_column.add_child(
 		UiTheme.wrap_label(UiCopy.inspect_note(host._view, int(host._human_seat)), 11, UiTheme.TEXT_DIM)
 	)
+
+
+## ---- Pile inspection / target selection ----------------------------------
+
+
+static func open_pile_modal(host, seat: int, zone_name: String, legal_provider: Callable = Callable()) -> void:
+	var report := UiBoardView.pile_report(host._view, host._content, seat, zone_name, int(host._human_seat))
+	host._open_modal("pile", str(report.get("title", "PILE")), true)
+	var subtitle := str(report.get("subtitle", ""))
+	if subtitle != "":
+		host._modal_body.add_child(UiTheme.wrap_label(subtitle, 11, UiTheme.TEXT_DIM))
+	var raw_entries = report.get("entries", [])
+	var entries: Array = raw_entries if raw_entries is Array else []
+	var note := str(report.get("note", ""))
+	if note != "":
+		host._modal_body.add_child(
+			UiTheme.label(note, 11, UiTheme.AMBER_BRIGHT if entries.is_empty() else UiTheme.TEXT_DIM)
+		)
+	if entries.is_empty():
+		return
+	var can_act := (
+		not bool(host._busy)
+		and host._engine != null
+		and not bool(host._view.get("game_over", false))
+		and UiActionView.deciding_seat_for_view(host._view) == int(host._human_seat)
+		and legal_provider.is_valid()
+	)
+	var legal: Array = legal_provider.call() if can_act else []
+	var targetable: Dictionary = UiActionContext.targetable_cards(legal) if can_act else {}
+	host._modal_body.add_child(UiTheme.divider())
+	var raw_card_ids = report.get("cards", [])
+	var card_ids: Array = raw_card_ids if raw_card_ids is Array else []
+	var lookup := UiBoardView.card_lookup(host._view)
+	var any_targetable := false
+	for i in range(entries.size()):
+		if i > 0:
+			host._modal_body.add_child(UiTheme.divider())
+		var card_id := int(card_ids[i]) if i < card_ids.size() else -1
+		var raw_actions = targetable.get(str(card_id), [])
+		var target_actions: Array = raw_actions if raw_actions is Array else []
+		var acted := _pile_row(host, lookup, card_id, str(entries[i]), target_actions)
+		any_targetable = any_targetable or acted
+	if any_targetable:
+		host._modal_body.add_child(UiTheme.divider())
+		host._modal_body.add_child(
+			UiTheme.wrap_label("Select Target on a card to use a legal action that targets it.", 11, UiTheme.AMBER)
+		)
+
+
+static func _pile_row(host, lookup: Dictionary, card_id: int, detail: String, target_actions: Array) -> bool:
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	host._modal_body.add_child(row)
+	var raw_card = lookup.get(str(card_id), null) if card_id >= 0 else null
+	if raw_card is Dictionary:
+		var card: Dictionary = raw_card
+		var preview := UiCardWidget.new()
+		preview.configure(
+			card, host._card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false, "scale": 0.9}
+		)
+		preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+		row.add_child(preview)
+	var detail_label := UiTheme.wrap_label(detail, 12, UiTheme.TEXT)
+	detail_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	detail_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(detail_label)
+	if target_actions.is_empty():
+		return false
+	var select_button := UiTheme.button("Select Target", "PrimaryButton")
+	select_button.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var labels: Array[String] = []
+	for raw_action in target_actions:
+		if raw_action is Dictionary:
+			labels.append(
+				UiActionContext.friendly_label(raw_action as Dictionary, host._view_cards, host._content, host._view)
+			)
+	select_button.tooltip_text = "\n".join(labels)
+	select_button.pressed.connect(_on_pile_target_pressed.bind(host, card_id, target_actions))
+	row.add_child(select_button)
+	return true
+
+
+static func _on_pile_target_pressed(host, instance_id: int, actions: Array) -> void:
+	if actions.size() == 1 and actions[0] is Dictionary:
+		host._close_modal()
+		host._submit_human_action(actions[0] as Dictionary)
+		return
+	open_target_actions_menu(host, instance_id, actions)
+
+
+static func open_target_actions_menu(host, instance_id: int, actions: Array) -> void:
+	var card: Dictionary = host._view_cards.get(str(instance_id), {})
+	var title := "CHOOSE TARGET - %s" % str(card.get("name", "#%d" % instance_id))
+	host._open_modal("card_menu", title, true)
+	host._modal_body.add_child(
+		UiTheme.wrap_label(
+			UiBoardView.detail_text(host._view, host._view_cards, host._content, instance_id, -1),
+			11,
+			UiTheme.TEXT_MUTED
+		)
+	)
+	host._modal_body.add_child(UiTheme.divider())
+	var shown := 0
+	for raw_action in actions:
+		if not (raw_action is Dictionary):
+			continue
+		var action: Dictionary = raw_action
+		var variation := "PrimaryButton" if shown == 0 else "ActionButton"
+		var button := UiTheme.button(
+			UiActionContext.friendly_label(action, host._view_cards, host._content, host._view), variation
+		)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(host._on_modal_action_pressed.bind(action))
+		host._modal_body.add_child(button)
+		shown += 1
+	if shown == 0:
+		host._modal_body.add_child(UiTheme.wrap_label("No legal actions right now.", 12, UiTheme.TEXT_DIM))

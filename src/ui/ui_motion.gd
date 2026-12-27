@@ -125,7 +125,7 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 						}
 					)
 				)
-			"unit_destroyed", "permanent_destroyed", "operation_destroyed", "unit_sacrificed", "permanent_sacrificed":
+			"unit_destroyed", "permanent_destroyed", "operation_destroyed":
 				(
 					out
 					. append(
@@ -133,6 +133,19 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 							"kind": "destroyed",
 							"instance_id": int(payload.get("instance_id", -1)),
 							"seat": actor,
+						}
+					)
+				)
+			"unit_sacrificed", "permanent_sacrificed", "leader_sacrificed":
+				(
+					out
+					. append(
+						{
+							"kind": "sacrificed",
+							"instance_id": int(payload.get("instance_id", -1)),
+							"seat": actor,
+							"card_kind": str(payload.get("kind", "")),
+							"token": bool(payload.get("token", false)),
 						}
 					)
 				)
@@ -145,6 +158,130 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 							"instance_id": int(payload.get("instance_id", -1)),
 							"seat": actor,
 							"reason": str(payload.get("reason", "")),
+						}
+					)
+				)
+			"card_exiled":
+				(
+					out
+					. append(
+						{
+							"kind": "exile",
+							"instance_id": int(payload.get("instance_id", -1)),
+							"seat": int(payload.get("owner_seat", actor)),
+							"from_zone": str(payload.get("from_zone", "")),
+							"reason": str(payload.get("reason", "")),
+							"token": bool(payload.get("token", false)),
+							"to_exile": bool(payload.get("to_exile", true)),
+						}
+					)
+				)
+			"card_returned_from_exile":
+				(
+					out
+					. append(
+						{
+							"kind": "return_from_exile",
+							"instance_id": int(payload.get("instance_id", -1)),
+							"seat": int(payload.get("owner_seat", actor)),
+							"to_zone": str(payload.get("to_zone", "")),
+							"reason": str(payload.get("reason", "")),
+						}
+					)
+				)
+			"exile_on_death_granted":
+				(
+					out
+					. append(
+						{
+							"kind": "exile_on_death",
+							"instance_id": int(payload.get("target_instance_id", payload.get("instance_id", -1))),
+							"seat": actor,
+							"duration": str(payload.get("duration", "")),
+						}
+					)
+				)
+			"card_reclaimed":
+				(
+					out
+					. append(
+						{
+							"kind": "reclaimed",
+							"instance_id": int(payload.get("instance_id", -1)),
+							"seat": int(payload.get("owner_seat", actor)),
+							"target": str(payload.get("destination", "hand")),
+							"resource_faction": str(payload.get("resource_faction", "")),
+						}
+					)
+				)
+			"processing_left":
+				(
+					out
+					. append(
+						{
+							"kind": "processing_left",
+							"instance_id": int(payload.get("instance_id", -1)),
+							"seat": int(payload.get("owner_seat", actor)),
+							"resource_faction": str(payload.get("resource_faction", "")),
+							"capacity_lost": int(payload.get("capacity_lost", 0)),
+						}
+					)
+				)
+			"resource_capacity_lost":
+				(
+					out
+					. append(
+						{
+							"kind": "resource_capacity_lost",
+							"seat": actor,
+							"faction": str(payload.get("faction", "")),
+							"amount": absi(int(payload.get("amount", 1))),
+						}
+					)
+				)
+			"token_removed":
+				(
+					out
+					. append(
+						{
+							"kind": "token_removed",
+							"instance_id": int(payload.get("target_instance_id", payload.get("instance_id", -1))),
+							"seat": actor,
+						}
+					)
+				)
+			"unit_pinned":
+				(
+					out
+					. append(
+						{
+							"kind": "pinned",
+							"instance_id": int(payload.get("target_instance_id", payload.get("instance_id", -1))),
+							"seat": actor,
+						}
+					)
+				)
+			"shield_gained":
+				(
+					out
+					. append(
+						{
+							"kind": "shield",
+							"seat": actor,
+							"amount": absi(int(payload.get("amount", 0))),
+							"total": int(payload.get("shield", 0)),
+						}
+					)
+				)
+			"debt_added":
+				(
+					out
+					. append(
+						{
+							"kind": "debt",
+							"seat": int(payload.get("target_seat", actor)),
+							"amount": absi(int(payload.get("amount", 0))),
+							"total": int(payload.get("debt", 0)),
 						}
 					)
 				)

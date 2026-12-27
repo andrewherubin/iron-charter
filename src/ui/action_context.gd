@@ -301,6 +301,78 @@ static func actions_for_doctrine(legal: Array, seat: int) -> Array:
 	return out
 
 
+## Legal actions whose chosen target includes this card (works for any zone,
+## including Graveyard/Exile/Processed cards selected through pile modals).
+static func actions_targeting_card(legal: Array, instance_id: int) -> Array:
+	var out: Array = []
+	if instance_id < 0:
+		return out
+	for action in legal:
+		if not (action is Dictionary):
+			continue
+		var a: Dictionary = action
+		var raw_payload = a.get("payload", {})
+		if not (raw_payload is Dictionary):
+			continue
+		var targets = (raw_payload as Dictionary).get("targets", [])
+		if not (targets is Array):
+			continue
+		for entry in targets:
+			if (
+				entry is Dictionary
+				and (entry as Dictionary).has("instance_id")
+				and int((entry as Dictionary).get("instance_id", -999999)) == instance_id
+			):
+				out.append(a)
+				break
+	return out
+
+
+## Map of str(instance_id) -> legal actions targeting that card instance.
+static func targetable_cards(legal: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for action in legal:
+		if not (action is Dictionary):
+			continue
+		var a: Dictionary = action
+		var raw_payload = a.get("payload", {})
+		if not (raw_payload is Dictionary):
+			continue
+		var targets = (raw_payload as Dictionary).get("targets", [])
+		if not (targets is Array):
+			continue
+		for entry in targets:
+			if not (entry is Dictionary) or not (entry as Dictionary).has("instance_id"):
+				continue
+			var iid := int((entry as Dictionary).get("instance_id", -1))
+			if iid < 0:
+				continue
+			var key := str(iid)
+			if not out.has(key):
+				out[key] = []
+			var actions: Array = out[key]
+			if not actions.has(a):
+				actions.append(a)
+	return out
+
+
+static func targetable_card_ids(legal: Array) -> Array[int]:
+	var ids: Array[int] = []
+	for key in targetable_cards(legal).keys():
+		ids.append(int(str(key)))
+	ids.sort()
+	return ids
+
+
+## Returns the only legal action targeting a card when unambiguous, else {}.
+static func direct_target_action(legal: Array, instance_id: int) -> Dictionary:
+	var actions := actions_targeting_card(legal, instance_id)
+	if actions.size() != 1:
+		return {}
+	var only = actions[0]
+	return only if only is Dictionary else {}
+
+
 static func actions_for_selection(
 	legal: Array, view: Dictionary, cards: Dictionary, instance_id: int, doctrine_seat: int
 ) -> Array:

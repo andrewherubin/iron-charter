@@ -11,6 +11,7 @@ const VISIBLE_CARD_ZONES: Array[String] = [
 	"leader_zone",
 	"processing_zone",
 	"graveyard",
+	"exile",
 	"hand",
 	"operation_zone",
 ]
@@ -90,6 +91,10 @@ static func card_status_markers(card: Dictionary) -> String:
 		markers.append("SS")
 	if bool(card.get("pinned", false)):
 		markers.append("pinned")
+	if bool(card.get("exile_on_death", false)):
+		markers.append("exile on death")
+	if bool(card.get("is_token", false)):
+		markers.append("token")
 	var dmg := int(card.get("damage", 0))
 	if dmg > 0:
 		markers.append("dmg:%d" % dmg)
@@ -121,6 +126,11 @@ static func ability_text(ab: Dictionary) -> String:
 	var trigger := _optional_text(ab, "trigger")
 	if trigger != "":
 		meta.append("when %s" % _friendly_trigger(trigger))
+	if _optional_text(ab, "source_zone") == "graveyard":
+		meta.append("while in Graveyard")
+	var condition := _friendly_condition(_optional_text(ab, "condition"))
+	if condition != "":
+		meta.append("if %s" % condition)
 	var cost_text := UiPresenter.friendly_cost(ab.get("cost", null))
 	if cost_text != "":
 		meta.append("cost: %s" % cost_text)
@@ -139,6 +149,10 @@ static func _optional_text(source: Dictionary, key: String) -> String:
 	return str(raw).strip_edges()
 
 
+static func friendly_trigger(trigger: String) -> String:
+	return _friendly_trigger(trigger)
+
+
 static func _friendly_trigger(trigger: String) -> String:
 	var labels := {
 		"turn_started": "turn starts",
@@ -146,15 +160,28 @@ static func _friendly_trigger(trigger: String) -> String:
 		"attacked": "attacked",
 		"attack_declared": "attack declared",
 		"unit_deployed": "a unit is deployed",
+		"infrastructure_deployed": "an Infrastructure is deployed",
 		"leader_deployed": "a Leader is deployed",
 		"leader_destroyed": "a Leader is destroyed",
 		"leader_sacrificed": "a Leader is sacrificed",
 		"unit_destroyed": "a unit is destroyed",
+		"card_entered_graveyard": "a card enters a Graveyard",
 		"processing_left": "a card leaves the Processing Zone",
 		"unit_sacrificed": "a unit is sacrificed",
 		"permanent_sacrificed": "a permanent is sacrificed",
 	}
 	return str(labels.get(trigger, trigger.replace("_", " ")))
+
+
+static func _friendly_condition(condition: String) -> String:
+	var labels := {
+		"another_card": "another card",
+		"destroyed_nontoken": "the card is not a token",
+		"sacrificed_nontoken": "the card is not a token",
+	}
+	if labels.has(condition):
+		return str(labels[condition])
+	return condition.replace("_", " ")
 
 
 static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int) -> Array[String]:
@@ -250,7 +277,7 @@ static func pile_report(
 			result["note"] = ("Your hand is shown at the bottom of the board (%d %s)." % [count, card_word])
 		else:
 			result["note"] = "Opponent's hand is hidden (%d %s)." % [count, card_word]
-	elif zone_name != "graveyard" and zone_name != "processing_zone":
+	elif zone_name not in ["graveyard", "processing_zone", "exile"]:
 		result["note"] = "No cards to show."
 	else:
 		var cards := _zone_cards(zones, zone_name)
@@ -354,11 +381,12 @@ static func _render_player(
 	box.add_child(hdr)
 	var stats := _mk_label(
 		(
-			"Res: %s | Deck %d | Graveyard %d | Ops %d | Processing %d | Hand %d"
+			"Res: %s | Deck %d | Graveyard %d | Exile %d | Ops %d | Processing %d | Hand %d"
 			% [
 				resource_summary(p),
 				_zone_count(zones, "deck"),
 				_zone_count(zones, "graveyard"),
+				_zone_count(zones, "exile"),
 				_zone_count(zones, "operation_zone"),
 				_zone_count(zones, "processing_zone"),
 				_zone_count(zones, "hand"),
@@ -389,6 +417,7 @@ static func _render_player(
 		box.add_child(_mk_label("Operation Zone: %d hidden (face-down)" % hidden_ops, Color(0.6, 0.62, 0.66, 1), 13))
 	_add_zone_row(ui, box, "Processing", _zone_cards(zones, "processing_zone"))
 	_add_zone_row(ui, box, "Graveyard", _zone_cards(zones, "graveyard"))
+	_add_zone_row(ui, box, "Exile", _zone_cards(zones, "exile"))
 	box.add_child(HSeparator.new())
 
 
@@ -530,6 +559,8 @@ static func _card_detail(card: Dictionary, content: Dictionary) -> String:
 	lines.append(cname)
 	var type_parts: Array[String] = []
 	var kind_text := kind
+	if bool(card.get("is_token", false)):
+		kind_text = "token"
 	if kind_text == "" and def is Dictionary:
 		kind_text = str(def.get("type", ""))
 	if kind_text != "":
@@ -567,12 +598,29 @@ static func _card_detail(card: Dictionary, content: Dictionary) -> String:
 	var abilities: Variant = def_abilities
 	if not (abilities is Array) or (abilities as Array).is_empty():
 		abilities = card.get("abilities", [])
+	if _has_graveyard_source_abilities(abilities):
+		lines.append("While in Graveyard: this card's Graveyard abilities are active.")
 	if abilities is Array and not (abilities as Array).is_empty():
 		lines.append("Abilities:")
 		for ab_raw in abilities:
 			if ab_raw is Dictionary:
 				lines.append("  • " + ability_text(ab_raw as Dictionary))
 	return "\n".join(lines)
+
+
+static func _has_graveyard_source_abilities(abilities: Variant) -> bool:
+	if not (abilities is Array):
+		return false
+	for ab_raw in abilities:
+		if ab_raw is Dictionary and str((ab_raw as Dictionary).get("source_zone", "")).strip_edges() == "graveyard":
+			return true
+	return false
+
+
+static func has_graveyard_source_abilities(card: Dictionary, def: Dictionary = {}) -> bool:
+	if def is Dictionary and _has_graveyard_source_abilities(def.get("abilities", [])):
+		return true
+	return _has_graveyard_source_abilities(card.get("abilities", []))
 
 
 static func _faction_names(card: Dictionary, def: Dictionary) -> Array[String]:
@@ -616,8 +664,14 @@ static func _card_status_line(card: Dictionary) -> String:
 			)
 		"graveyard":
 			parts.append("Graveyard")
+		"exile":
+			parts.append("Exiled")
 		"deck":
 			parts.append("In deck")
+	if bool(card.get("is_token", false)):
+		parts.append("Token (ceases to exist when it leaves the battlefield)")
+	if bool(card.get("exile_on_death", false)):
+		parts.append("Exile on death (destroyed: exile instead)")
 	if bool(card.get("committed", false)):
 		parts.append("Committed")
 	elif bool(card.get("ready", false)):

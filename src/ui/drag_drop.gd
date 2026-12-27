@@ -381,6 +381,8 @@ static func _find_targeted_action(candidates: Array, target: Dictionary, cards: 
 			continue
 		var all_match := true
 		for entry in targets:
+			if entry is Dictionary and (entry as Dictionary).is_empty():
+				continue
 			if not (entry is Dictionary) or not _entry_matches_target(entry as Dictionary, target, cards):
 				all_match = false
 				break
@@ -465,6 +467,9 @@ static func _seat_matches_target(entry_seat: int, target: Dictionary) -> bool:
 			"resources",
 			"resource",
 			"operations",
+			"graveyard",
+			"exile",
+			"processing_zone",
 		]
 	)
 
@@ -472,22 +477,29 @@ static func _seat_matches_target(entry_seat: int, target: Dictionary) -> bool:
 static func _card_matches_section(card: Dictionary, target: Dictionary) -> bool:
 	var target_seat := int(target.get("seat", -1))
 	var card_seat := int(card.get("controller_seat", card.get("owner_seat", -1)))
-	if target_seat >= 0 and card_seat != target_seat:
-		return false
 	var section := str(target.get("section", ""))
 	var card_zone := str(card.get("zone", ""))
 	var card_kind := str(card.get("kind", ""))
-	match section:
-		"units":
-			return card_zone == "battlefield" and card_kind in ["unit", "leader"]
-		"infrastructure":
-			return card_zone == "battlefield" and card_kind == "infrastructure"
-		"leader":
-			return card_kind == "leader" and card_zone != "battlefield"
-		"operations":
-			return card_zone == "operation_zone" and card_kind == "operation"
-		_:
-			return false
+	var matched := false
+	if target_seat < 0 or card_seat == target_seat:
+		match section:
+			"units":
+				matched = card_zone == "battlefield" and card_kind in ["unit", "leader"]
+			"infrastructure":
+				matched = card_zone == "battlefield" and card_kind == "infrastructure"
+			"leader":
+				matched = card_kind == "leader" and card_zone != "battlefield"
+			"operations":
+				matched = card_zone == "operation_zone" and card_kind == "operation"
+			"graveyard":
+				matched = card_zone == "graveyard"
+			"exile":
+				matched = card_zone == "exile"
+			"processing_zone":
+				matched = card_zone == "processing_zone"
+			_:
+				matched = false
+	return matched
 
 
 static func _failure_message(payload: Dictionary, target: Dictionary) -> String:
@@ -553,6 +565,9 @@ static func _zone_label(prefix: String, rest: String) -> String:
 		"doctrine": owner_text + "Doctrine section",
 		"resources": owner_text + "Resources",
 		"piles": owner_text + "Zones",
+		"graveyard": owner_text + "Graveyard",
+		"exile": owner_text + "Exile",
+		"processing_zone": owner_text + "Processed",
 		"operations": owner_text + "Operations",
 		"units": owner_text + "Units",
 		"infrastructure": owner_text + "Infrastructure",
