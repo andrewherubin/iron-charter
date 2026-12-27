@@ -56,9 +56,9 @@ Fifteen keywords are defined, three per faction:
 
 | Keyword | Faction | Template | Effect | Cost points / amount |
 | --- | --- | --- | --- | --- |
-| **Overclock** | Industry | Triggered, `turn_started` | Gain `{amount}` Industry capacity. | 3.00 |
+| **Overclock** | Industry | Triggered, `turn_started` | Gain `{amount}` generic capacity. | 3.00 |
 | **Retrofit** | Industry | Activated, Development, once/turn, pay 1 Industry | Friendly unit gets `+{amount}/+{amount}` permanently. | 2.00 |
-| **Salvage** | Industry | Triggered, `unit_destroyed` | Whenever another friendly unit is destroyed, gain `{amount}` Industry capacity and each opponent loses 1 life. | 2.50 |
+| **Salvage** | Industry | Triggered, `unit_destroyed` | Whenever another friendly unit is destroyed, gain `{amount}` generic capacity and each opponent loses 1 life. | 2.50 |
 | **Formation** | Military | Triggered, `attack_declared` | Friendly units get `+{amount}/+{amount}` until end of turn (`each` friendly scope). | 3.50 |
 | **Ambush** | Military | Triggered, `attacked` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 2.50 |
 | **Barrage** | Military | Triggered, `attack_declared` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 3.00 |
@@ -73,7 +73,7 @@ Fifteen keywords are defined, three per faction:
 | **Poison** | Underworld | Triggered, `attack_declared` | Each opponent loses `{amount}` life (`each` opponent scope). | 1.00 |
 
 Keyword rules text is shown on card faces as, for example,
-`Overclock 2 (At the start of your turn, gain 2 Industry capacity.)`.
+`Overclock 2 (At the start of your turn, gain 2 generic capacity.)`.
 All keyword effects are built from the existing closed vocabulary; there is no
 per-card script or eval hook. Salvage triggers only while its source unit is on
 the battlefield, so it triggers when *another* friendly unit is destroyed.
@@ -203,16 +203,56 @@ core-mechanics package:
   (Combined Arms Command). `PlayerView` exposes `shield` and `debt`, and cards
   expose `pinned`/`is_token` metadata to the UI. This package is **Proposed**
   pending designer confirmation; numbers/costs are provisional tuning values.
+- **Processed-pile reclaim (`GAME_RULES.md` §10.6b, I-51):** any card leaving
+  Processing Zone removes the +1 capacity it granted (chosen faction for
+  dual-faction), clamps available, clears `processed_faction`, and emits
+  `resource_capacity_lost` + `processing_left`. `reclaim_processed` (deterministic
+  own pile, count/faction filter) and `move_from_processing` (targeted
+  `own_processed`/`opposing_processed`/`any_processed`, `each`) move cards to
+  `hand`, `graveyard`, `battlefield`, or `deck_top` with destination cleanup.
+  Current content does not use these ops yet.
+- **Exile/blink/death prevention (`GAME_RULES.md` §10.6a, I-52):** per-player
+  public face-up Exile zone (`GameState` SCHEMA_VERSION 2, PlayerView public,
+  serialized/replay); `exile`, `blink`, `exile_on_death`, and `return_from_exile`
+  ops; new `friendly_permanent`, graveyard-card, and exile-card scopes. Exiling
+  is not destruction/death, tokens vanish, Leaders do not pay tax, and exiled
+  cards cannot be recovered/revived by Graveyard effects. `blink` returns with
+  summoning sickness and deployment triggers (`via: blink`); `exile_on_death`
+  replaces destruction only. UI Exile pile is pending.
+- **Graveyard-source triggers (`GAME_RULES.md` §10.6c, I-53):** optional ability
+  `source_zone: graveyard` (triggered abilities on Units/Infrastructure only;
+  rejected on Leaders/Operations/Directives/Tokens) and trigger event
+  `card_entered_graveyard`; graveyard-source abilities trigger from public
+  Graveyard with APNAP/player ordering, fizzle if source leaves before
+  resolution, and support `another_card` anti-recursion condition.
+- **Sacrifice (`GAME_RULES.md` §10.6d, I-54):** `sacrifice` op with friendly,
+  forced/opposing, and `each` permanent scopes; not destruction (no
+  `*_destroyed` events/triggers), tokens vanish, Leaders to Leader Zone +2 tax;
+  new trigger events `unit_sacrificed`, `permanent_sacrificed`,
+  `leader_sacrificed` routed to the sacrificing/controller player; condition
+  `sacrificed_nontoken`; true sacrifice-as-resource-cost deferred.
+- **Generic resource pool (`GAME_RULES.md` §10.6e, I-55):** neutral `generic`
+  resource in `GameState.RESOURCE_IDS`/`resources`, refresh/no carry-over,
+  PlayerView/UI `GEN` chip, payment/default priority, `gain_resource_capacity`
+  `faction: generic`, and conversion of current capacity-gain effects
+  (Overclock, Salvage, Halden, Assembly Line, Rolling Overtime) to generic;
+  processing stays colored; Debt remains primary-faction only.
 
 **Trigger conditions.** Triggered abilities and Operations may declare a
 schema-validated parameter-free `condition` id evaluated against the trigger
 context; null/empty always passes and unknown ids fail closed. Gen-1 defines
-`destroyed_nontoken` (used by Spare Parts) so only non-token destroyed units
-trigger it; `Checkpoint.destroy_nonleader` supplies `destroyed_token` in the
-`unit_destroyed` context and `TriggerSystem` filters queued triggers.
+`destroyed_nontoken` (used by Spare Parts), `another_card` (graveyard-entry
+anti-self-recursion), and `sacrificed_nontoken`.
 
-Unsupported concepts are deliberately avoided: search, exile, cost reductions,
-and triggered static effects are not implemented.
+**Trigger events.** Baseline plus `infrastructure_deployed`,
+`card_entered_graveyard` (non-token cards entering a player's Graveyard,
+owner-scoped), `processing_left` (card leaves owner's Processing Zone),
+`unit_sacrificed`, `permanent_sacrificed`, and `leader_sacrificed`.
+
+Unsupported/deferred concepts: search, cost reductions, full replacement-effect
+stacks (only `exile_on_death` on destruction is implemented), sacrifice-as-cost
+target selection before resource payment, Exile pile UI, and showcase cards for
+processed/exile/graveyard/sacrifice mechanics (engine coverage is in place).
 
 ## 6. Deterministic cost model
 
@@ -250,7 +290,11 @@ ability cost = (ability mana - 1) generic + 1 faction pip
 Directive abilities keep `cost: null` because the printed Directive card cost
 is paid when the card is played. Core-mechanics effects are priced by the model
 (`create_token` 1.5/count, `gain_shield` 0.6/amount, `add_debt` 0.9/amount,
-`pin_unit` 2.0 flat, `recover_unit` 1.4/count), all provisional tuning values. Keyword templates with fixed activation costs
+`pin_unit` 2.0 flat, `recover_unit` 1.4/count, `reclaim_processed`/
+`move_from_processing` 1.4 base with destination multipliers, `sacrifice` 1.5
+signed by friendly/forced scope, `exile` 2.7, `blink` 2.0, `exile_on_death` 1.8
+with duration multipliers, `return_from_exile` 1.2), all provisional tuning
+values. Generic capacity uses a provisional `generic_capacity_multiplier` 0.95. Keyword templates with fixed activation costs
 (Retrofit: 1 Industry; Brokerage: 1 Commerce; Exploit: no resource cost) carry
 those costs in `keywords.json`; `card_cost.py` prices keyword cards from
 `cost_points_per_amount`, while keyword template activation costs are

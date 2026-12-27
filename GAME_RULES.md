@@ -20,7 +20,7 @@ This document is the normative rules description for implemented behavior. Durin
 - Teams: a team loses when all of its players are eliminated; the opposing team wins.
 - If all remaining players or teams are eliminated simultaneously, the match is a draw.
 
-1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, Graveyard, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn. Any pending combat or decision belonging to the ended turn is discarded; the new turn starts cleanly in its Start Phase.
+1.5 **Elimination (Established):** when a player is eliminated, all of their battlefield cards and set Operations leave active play, their Leader and Doctrine stop functioning, and their hand, deck, Processing Zone, Graveyard, Exile, and resources are removed from active play. Assets are not transferred to teammates. Eliminated players are skipped in turn order. If the active player is eliminated during their own turn, their turn ends immediately and the next living player in turn order begins a turn. Any pending combat or decision belonging to the ended turn is discarded; the new turn starts cleanly in its Start Phase.
 
 1.6 **Empty deck (Accepted, P-10):** if a player must draw a card and their deck is empty, that player loses the game and is eliminated. This is a loss condition, not damage.
 
@@ -62,26 +62,28 @@ A **mono-faction** organization has no secondary faction. A **coalition** has on
 
 ## 3. Resources and Processing
 
-3.1 **Factions and resources (Accepted, P-01):** there are five resource types, one per faction. A player's resources are represented by **capacity** and **available** counts per faction:
-- Capacity is the maximum available in that faction.
+3.1 **Factions and resources (Accepted, P-01; generic pool added 2026-12-27 as Proposed, I-55):** there are five faction resource types plus a neutral **generic** resource pool. A player's resources are represented by **capacity** and **available** counts per resource:
+- Capacity is the maximum available in that resource.
 - Spending moves available resources to spent. Capacity is not reduced by spending.
 - Unspent available resources do not carry over; at the Start Phase all resources refresh to capacity.
+- Generic resources are a neutral pool with no faction identity; they start at 0 capacity/available and may be increased by `gain_resource_capacity` effects with `faction: "generic"`. Generic capacity can pay only generic cost portions; it can never pay colored pips.
 
-3.2 **Starting resources (Accepted, P-01):** each player begins with capacity 1 in their primary faction and 0 in all other factions, all available.
+3.2 **Starting resources (Accepted, P-01):** each player begins with capacity 1 in their primary faction, 0 in all other faction resources, and 0 generic capacity, all available.
 
-3.3 **Costs (Accepted, P-01):** a card or ability cost has:
-- a **generic** amount, payable with available resources of any faction; and
+3.3 **Costs (Accepted, P-01; generic-pool addition Proposed, I-55):** a card or ability cost has:
+- a **generic** amount, payable with available generic resources and/or available resources of any faction; and
 - **colored pips**, each payable only with an available resource of that faction.
 
-A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid. Players choose which resources pay generic costs. An explicit payment must total exactly the generic amount plus all colored pips (no underpay or overpay), and each colored pip must come from its own faction. In the digital prototype, when more than one resource allocation is legal for a generic cost, the player is prompted to choose the allocation (colored pips remain fixed). All costs are non-negative integers.
+A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid, with colored pips paid only from their own factions. Generic resources may pay only generic portions. Players choose which resources pay generic costs. An explicit payment must total exactly the generic amount plus all colored pips (no underpay or overpay). In the digital prototype, automatic/default payment satisfies colored pips first, then uses generic resources for the generic portion before faction resources (implementation choice to preserve colored flexibility), and when more than one resource allocation is legal for a generic cost the player is prompted to choose (colored pips remain fixed). All costs are non-negative integers.
 
 3.4 **Processing (Accepted, P-01; amended by designer directive, P-14, 2026-12-26):**
 - Once during their Development Phase, the active player may process one **Unit** card from their hand. Effects may allow additional processing.
 - Only **Unit** cards can be processed. Infrastructure, Directive, Operation, Leader, and other card types cannot be processed or used to generate resources this way.
-- The Unit is moved face-up from hand to that player's **Processing Zone** (displayed as the Processed pile) and is public information. It stays there for the rest of the match.
+- The Unit is moved face-up from hand to that player's **Processing Zone** (displayed as the Processed pile) and is public information. It remains there unless a card effect moves it out.
 - A processed mono-faction Unit increases the controller's capacity in its faction by 1.
-- A processed dual-faction Unit increases the controller's capacity in **one** of its factions, chosen by the controller when processing. This choice is permanent for that card.
-- A processed card is not destroyed or sacrificed. It does not trigger "destroyed", "sacrificed", "dies", or "leaves the battlefield" abilities, and it cannot be returned to hand, deployed, or otherwise used as a card by ordinary means.
+- A processed dual-faction Unit increases the controller's capacity in **one** of its factions, chosen by the controller when processing. This choice is permanent for that card until it leaves the Processing Zone.
+- A processed card is not destroyed or sacrificed. Processing itself does not trigger "destroyed", "sacrificed", "dies", or "leaves the battlefield" abilities. A processed card cannot be processed again or deployed/played from the Processing Zone by ordinary means; only explicit card effects (`reclaim_processed`, `move_from_processing`; §10.6b) can move it out.
+- **Leaving the Processing Zone (Proposed, I-51):** when a processed card leaves the Processing Zone by any effect, the owner loses exactly 1 capacity in the resource faction recorded for that card (the chosen faction on a dual-faction card) and available resources in that pool clamp to the new capacity (never below 0); the card's processed-faction marker clears. A `processing_left` trigger event fires for that owner. The moved card goes to the destination named by the effect (hand, graveyard, battlefield, or top of deck) with the state cleanup defined in §10.6b.
 - Processing is not spending a resource and does not require the Unit to be playable.
 
 3.5 Capacity has no maximum by default. Resource capacity, Processing Zone contents, and spent/available state are public.
@@ -90,7 +92,7 @@ A cost is payable only if enough total resources remain to cover the generic amo
 
 ## 4. Cards and zones
 
-4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Graveyard, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it. Token definitions live in `data/generations/gen-01/tokens.json` (Gen-1 alpha: 1/1 Foundry Worker for Industry and 1/1 Recruit for Military). A token created on the battlefield enters ready with summoning sickness, is not a card in any deck or hand, counts as a Unit while on the battlefield, and is removed from the game rather than put into a Graveyard or returned to a hand when it leaves the battlefield. See §10.6.
+4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Graveyard, Leader Zone, and Exile (Proposed, I-52; each player has a public face-up Exile zone). A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it. Token definitions live in `data/generations/gen-01/tokens.json` (Gen-1 alpha: 1/1 Foundry Worker for Industry and 1/1 Recruit for Military). A token created on the battlefield enters ready with summoning sickness, is not a card in any deck or hand, counts as a Unit while on the battlefield, and is removed from the game rather than put into a Graveyard or returned to a hand when it leaves the battlefield. See §10.6.
 
 4.2 **Card types (Accepted, P-02):**
 - **Leader** — the organization's leader. Lives in the Leader Zone until deployed; becomes a unit on the battlefield while deployed.
@@ -103,9 +105,9 @@ Doctrines are not cards and never enter a zone.
 
 4.3 **Accepted simplification (P-02):** the handoff's separate "Order" (instant-like) card type is **not** used in the baseline. All proactive one-shot effects are Directives played during the controller's Development Phase; reactive play happens through Operations and triggered abilities. Reintroduce Orders only if playtesting demonstrates a need.
 
-4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's Graveyard unless the effect says otherwise. A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7).
+4.4 **Leaving the battlefield:** a unit that is destroyed, sacrificed, or otherwise leaves the battlefield goes to its owner's Graveyard unless the effect says otherwise (for example, Exile or return to hand). A Leader that would be destroyed or sacrificed is placed in the Leader Zone instead and its redeployment tax increases (§7), unless it is exiled instead or an effect says otherwise. Tokens cease to exist whenever they leave the battlefield. Sacrifice is distinct from destruction (§10.6d); exiling is not destruction (§10.6a).
 
-4.5 **Information (Accepted, P-01/P-09):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, resources, battlefield, Processing Zone, Graveyards, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
+4.5 **Information (Accepted, P-01/P-09; Exile public per I-52):** hands, deck order, and the identity of face-down Operations are hidden. Deck size, hand size, life, Shield, Debt, resources (including generic), battlefield, Processing Zone, Graveyards, Exile zones, and the number of set Operations are public. Face-down Operations are visible as objects to all players; only their controller knows which Operation each is.
 
 4.6 **Card tiers (Designer directive P-16, 2026-12-27; updated 2026-12-27):** every card and Leader carries a tier id from `data/generations/gen-01/tiers.json`; **non-Unit cards (Infrastructure, Directive, Operation) are tiered as well as Units**. Tiers define (1) the shared copy limit across all cards of that tier in a deck and (2) the mana-worth-to-cost ratio used by the deterministic card cost model (`mana value = ceil(points / (points_per_mana * tier.mana_worth_ratio))`). Tier ranks ascend from `tier_1` through `tier_3`; the highest rank is the `leader` tier, which only Leaders may use. Current provisional ratios are `tier_1` 1.0x, `tier_2` 1.2x, `tier_3` 1.4x, and `leader` 1.6x; shared copy limits are 20/12/8/1. The exact tier names, shared caps, and ratios remain provisional content values pending playtest/designer review (`DECISIONS.md` U-13). Tiers are content metadata, not a new in-match card property; the engine rules do not otherwise change based on tier.
 
@@ -247,7 +249,9 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 10.2 **Target scopes (Accepted, E-19/P-05):** every effect declares its scope, relative to the effect's controller at the time it resolves:
 - `self`, `friendly_unit`, `friendly_leader`, `opposing_unit`, `any_unit`;
-- `friendly_infrastructure`, `opposing_infrastructure`, `any_infrastructure`, `any_permanent`;
+- `friendly_infrastructure`, `opposing_infrastructure`, `any_infrastructure`, `any_permanent`, `friendly_permanent`;
+- `own_processed`, `opposing_processed`, `any_processed` (Processing Zone card scopes, I-51);
+- `own_graveyard_card`, `opponent_graveyard_card`, `any_graveyard_card`, `own_exile_card`, `opponent_exile_card`, `any_exile_card` (I-52);
 - `any_player`, `any_opponent`, `specific_opponent`, `teammate`, `defending_player`, `active_player`;
 - `own_operation`, `opponent_operation` (identity restrictions apply; hidden Operations cannot be inspected by an opponent unless the effect explicitly reveals them), `any_card_in_zone` with a named zone.
 
@@ -259,9 +263,9 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses fifteen schema-validated content keywords, three per faction (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
 
-- **Overclock N (Industry):** At the start of your turn, gain N Industry capacity.
+- **Overclock N (Industry):** At the start of your turn, gain N generic capacity.
 - **Retrofit N (Industry):** Development: Pay 1 Industry: Give a friendly unit +N/+N permanently (once each turn).
-- **Salvage N (Industry):** Whenever another friendly unit is destroyed, gain N Industry capacity and each opponent loses 1 life.
+- **Salvage N (Industry):** Whenever another friendly unit is destroyed, gain N generic capacity and each opponent loses 1 life.
 - **Formation N (Military):** Whenever you attack, friendly units get +N/+N until end of turn.
 - **Ambush N (Military):** When you are attacked, deal N damage to each opposing unit.
 - **Barrage N (Military):** Whenever you attack, deal N damage to each opposing unit.
@@ -279,7 +283,13 @@ The infrastructure-deployed trigger window (`infrastructure_deployed`) fires for
 
 Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
 
-10.5a **Parameter-free trigger conditions:** triggered abilities and Operations may declare a schema-validated condition id evaluated against the trigger context. A null/empty condition always passes. Gen-1 defines `destroyed_nontoken`, which applies only to `unit_destroyed` and passes only when the destroyed card was not a token (used by **Spare Parts** so a dying Foundry Worker cannot retrigger itself into another token). Unknown condition ids fail closed (the trigger does not fire). Conditions cannot read hidden information.
+10.5a **Parameter-free trigger conditions (Proposed, I-49/I-53/I-54):** triggered abilities and Operations may declare a schema-validated condition id evaluated against the trigger context. A null/empty condition always passes. Gen-1 defines:
+- `destroyed_nontoken`: passes only for `unit_destroyed` when the destroyed card was not a token (used by **Spare Parts** so a dying Foundry Worker cannot retrigger itself).
+- `another_card`: passes only when the trigger's subject card (`entered_instance_id` or `destroyed_instance_id`) is not the ability's own source card (used to prevent self-recursion on graveyard-entry triggers).
+- `sacrificed_nontoken`: passes only for `unit_sacrificed`/`permanent_sacrificed`/`leader_sacrificed` when the sacrificed card was not a token.
+Unknown condition ids fail closed (the trigger does not fire). Conditions cannot read hidden information.
+
+10.5b **Trigger events (Proposed extensions):** in addition to the baseline events (`turn_started`, `turn_ended`, `attacked`, `attack_declared`, `unit_deployed`, `infrastructure_deployed`, `leader_deployed`, `leader_destroyed`, `unit_destroyed`), Gen-1 now supports `card_entered_graveyard` (once whenever a non-token card enters a player's Graveyard, scoped to that Graveyard's owner), `processing_left` (owner's card leaves Processing Zone), `unit_sacrificed`, `permanent_sacrificed`, and `leader_sacrificed` (I-53/I-54). Exact context/eligibility is described in §10.6b-§10.6d.
 
 10.6 **Gen-1 core-mechanics extension (Proposed, pending designer confirmation; implemented in engine, DECISIONS I-48):** to differentiate factions beyond capacity ramp, the closed effect vocabulary adds `create_token`, `gain_shield`, `add_debt`, `pin_unit`, and `recover_unit` (validated by schema/validator and priced in `data/sim/card-cost-model.json`). These are deterministic, public unless noted, and use no new randomness.
 
@@ -290,6 +300,16 @@ Keywords are reusable closed-vocabulary ability templates with a numeric `amount
 - **Graveyard recovery:** `recover_unit` moves the topmost Unit card (the most recently added Unit card) from the effect controller's Graveyard to their hand, skipping non-Unit cards; if no Unit is in the Graveyard the effect does nothing. The recovered card returns face-down in hand with ready/committed/summoning-sickness/damage cleared. Tokens never enter the Graveyard and cannot be recovered.
 
 These five mechanics are **Proposed** as durable core rules and are currently tuned as provisional Gen-1 alpha content; exact card assignments, costs, and Debt-unpaid behavior remain open to designer feedback and playtest/simulation tuning.
+
+10.6a **Exile, blink, death prevention, and return (Proposed, I-52):** each player has a public, face-up **Exile** zone (outside all other zones; included in canonical state/replay). `exile` moves a target battlefield permanent or Graveyard card to its owner's Exile; tokens cease to exist instead; hidden face-down Operations cannot be targeted; exiling is never destruction/death and emits no destruction/death triggers, and an exiled Leader does not increase its redeployment tax. Exiled cards cannot be recovered, returned, or revived by ordinary Graveyard/hand effects; only exile-specific effects can move them. `blink` exiles a friendly battlefield permanent and immediately returns that same card to the battlefield face-up, ready with summoning sickness, reset damage/commit/pin/temporary effects while preserving permanent stat modifications and `exile_on_death`; it emits leave/enter/deployment events for trigger purposes (`via: blink`) and blinking a token removes it permanently. `exile_on_death` (duration `permanent`, `until_end_of_turn`, or `while_source_on_battlefield`) marks a permanent so destruction effects/lethal damage exile it instead (no Graveyard, no destruction triggers, no Leader tax; sacrifice and return are unaffected). `return_from_exile` moves an exiled card to its owner's hand (Leader: Leader Zone) with that owner's normal cleanup; it is not a deployment trigger. Exile is public in PlayerView.
+
+10.6b **Processed-pile reclaim and movement (Proposed, I-51):** `reclaim_processed` deterministically moves up to `count` cards from the acting player's Processing Zone (topmost/newest first; optional `faction` filter) to `hand` (default), `graveyard`, `battlefield` (enters ready with summoning sickness), or `deck_top`. `move_from_processing` is a targeted version (`own_processed` default, `opposing_processed`, `any_processed`; `each` moves all matching) with the same destinations. Both remove the processed card's granted capacity via §3.4, clear `processed_faction`/damage/commit/pin, and emit `card_reclaimed`; leaving Processing Zone queues `processing_left` for the pile owner. Destination cleanup: hand face-down normal; Graveyard face-up; battlefield normal deploy state; deck top face-down at front of deck. Tokens somehow in Processing Zone vanish on the way out (except battlefield). A card left in Processing Zone stays there indefinitely unless explicitly moved.
+
+10.6c **Graveyard-source triggers and graveyard-entry events (Proposed, I-53):** a triggered ability may declare `source_zone: graveyard` (default battlefield; valid only on triggered abilities of Units/Infrastructure, not Leaders/Operations/Directives/Tokens). Such an ability functions only while its card is in its owner's public Graveyard; it is collected in normal trigger windows after Operations/battlefield abilities in deterministic per-seat order, with APNAP and player-chosen `trigger_order`, and triggers `once_per_turn` when applicable. If the source leaves the Graveyard before resolution, the trigger fizzles. `card_entered_graveyard` fires once whenever a non-token card enters a player's Graveyard (destroyed/played/discarded/resolved/consumed paths), scoped to that Graveyard's owner; it excludes tokens and cards leaving Graveyard, and a card's own graveyard-source ability sees its own entry unless it declares `condition: another_card`.
+
+10.6d **Sacrifice (Proposed, I-54):** `sacrifice` moves a legal permanent from the battlefield without destruction. Scopes include controller-side (`self`, `friendly_unit`, `friendly_leader`, `friendly_infrastructure`, `friendly_permanent`) and forced/opponent-side (`opposing_unit`, `opposing_infrastructure`, `any_unit`, `any_infrastructure`, `any_permanent`), plus `each`. Tokens cease to exist (never enter Graveyard); non-Leader non-tokens go to their owner's Graveyard; a sacrificed Leader goes to its controller's Leader Zone with +2 generic tax. Sacrifice is not destruction: it emits `unit_sacrificed` (units/token units), `permanent_sacrificed` (infrastructure/other non-Leader permanents), and `leader_sacrificed` + `permanent_sacrificed` (Leaders), with context for sacrificed instance/token/controller/owner; the sacrificing/controller player receives those triggers (including forced-sacrifice victims), and destroy-only triggers/effects do not fire. Sacrificed permanents are removed before trigger collection so they cannot trigger themselves. `sacrificed_nontoken` condition filters token sacrifices. True sacrifice-as-resource-cost (target chosen before payment) is deferred; abilities may include `sacrifice` as an effect and legal-action validation ensures targets exist.
+
+10.6e **Generic resource pool (Proposed, I-55):** as in §3.1-§3.3, every player has a neutral generic resource (`capacity`/`available`); added-capacity effects currently used by Gen-1 content (Overclock, Salvage, Foreman Halden, Assembly Line, Rolling Overtime) grant generic capacity instead of faction capacity; processing still grants colored faction capacity. Generic capacity pays only generic cost portions; colored pips still require their faction resource; Debt is paid only from primary-faction available resources. `ResourceIds` include `generic`; deck/faction validation and card cost pips remain restricted to the five real factions.
 
 ---
 
