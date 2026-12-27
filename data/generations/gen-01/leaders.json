@@ -508,7 +508,7 @@
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, draw a card, then lose 1 life.",
+    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, draw a card, then each opponent loses 1 life.",
     "flavor_text": "He has heard this conversation before.",
     "abilities": [
       {
@@ -524,8 +524,16 @@
             "count": 1
           },
           {
-            "op": "lose_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -561,7 +569,7 @@
     },
     "stats": {
       "power": 3,
-      "toughness": 2
+      "toughness": 3
     },
     "rules_text": "Hit 1 (Whenever you attack, deal 1 damage to an opposing unit.)\nPoison 1 (Whenever you attack, each opponent loses 1 life.)\nDevelopment: Pay 1 Underworld and lose 2 life: deal 2 damage to an opposing unit (once each turn).",
     "flavor_text": "Every new recruit is a new pressure point.",
