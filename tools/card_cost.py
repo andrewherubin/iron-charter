@@ -92,11 +92,18 @@ def _effect_scope(effect: dict[str, Any]) -> str:
     op = str(effect.get("op", ""))
     if op in ("deal_damage_to_player", "discard_random", "add_debt"):
         return "any_opponent"
-    if op in ("gain_resource_capacity", "spend_resource", "gain_shield"):
+    if op in ("gain_resource_capacity", "spend_resource", "gain_shield", "reclaim_processed"):
         return "self"
     if op == "pin_unit":
         return "opposing_unit"
+    if op == "move_from_processing":
+        return "own_processed"
     return "any_unit"
+
+
+def _destination_multiplier(effect: dict[str, Any], model: dict[str, Any]) -> float:
+    destination = str(effect.get("destination", "hand"))
+    return float(model.get("destination_multipliers", {}).get(destination, 1.0))
 
 
 def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
@@ -130,6 +137,14 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = float(effect.get("amount", 0)) * float(weights["add_debt"])
     elif op == "recover_unit":
         points = float(effect.get("count", 1)) * float(weights["recover_unit"])
+    elif op == "reclaim_processed":
+        points = (
+            float(effect.get("count", 1))
+            * float(weights["reclaim_processed"])
+            * _destination_multiplier(effect, model)
+        )
+    elif op == "move_from_processing":
+        points = float(weights["move_from_processing"]) * _destination_multiplier(effect, model)
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)

@@ -106,7 +106,7 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty():
 		return
-	engine._remove_from_zone(player, "battlefield", instance_id)
+	engine._remove_from_zone(player, "battlefield", instance_id, events)
 	engine._add_to_zone(player, "leader_zone", instance_id)
 	card["ready"] = false
 	card["committed"] = false

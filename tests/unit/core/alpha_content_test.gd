@@ -36,6 +36,7 @@ const TRIGGERS := [
 	"leader_deployed",
 	"leader_destroyed",
 	"unit_destroyed",
+	"processing_left",
 ]
 const OPS := [
 	"deal_damage",
@@ -56,6 +57,8 @@ const OPS := [
 	"add_debt",
 	"pin_unit",
 	"recover_unit",
+	"reclaim_processed",
+	"move_from_processing",
 ]
 const TARGETED_OPS := [
 	"deal_damage",
@@ -66,6 +69,7 @@ const TARGETED_OPS := [
 	"discard_random",
 	"add_debt",
 	"pin_unit",
+	"move_from_processing",
 ]
 const CARD_SCOPES := [
 	"self",
@@ -79,6 +83,9 @@ const CARD_SCOPES := [
 	"any_permanent",
 	"own_operation",
 	"opponent_operation",
+	"own_processed",
+	"opposing_processed",
+	"any_processed",
 ]
 const PLAYER_SCOPES := [
 	"any_player",
@@ -106,7 +113,11 @@ const SCOPES := [
 	"active_player",
 	"own_operation",
 	"opponent_operation",
+	"own_processed",
+	"opposing_processed",
+	"any_processed",
 ]
+const PROCESSING_DESTINATIONS := ["hand", "graveyard", "battlefield", "deck_top"]
 const DURATIONS := ["until_end_of_turn", "while_source_on_battlefield", "permanent"]
 const TIMINGS := ["development", "combat", "any"]
 
@@ -178,6 +189,14 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	elif op == "recover_unit":
 		if int(effect.get("count", 1)) <= 0:
 			errors.append("%s: recover_unit needs a positive count" % where)
+	elif op == "reclaim_processed":
+		if int(effect.get("count", 1)) <= 0:
+			errors.append("%s: reclaim_processed needs a positive count" % where)
+		if not PROCESSING_DESTINATIONS.has(str(effect.get("destination", "hand"))):
+			errors.append("%s: reclaim_processed needs a supported destination" % where)
+	elif op == "move_from_processing":
+		if not PROCESSING_DESTINATIONS.has(str(effect.get("destination", "hand"))):
+			errors.append("%s: move_from_processing needs a supported destination" % where)
 	elif op == "modify_stats":
 		var power := int(effect.get("power", 0))
 		var toughness := int(effect.get("toughness", 0))
@@ -190,7 +209,13 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	elif op == "deal_damage_to_player" or op == "discard_random" or op == "add_debt":
 		if not PLAYER_SCOPES.has(scope):
 			errors.append("%s: %s needs a player scope" % [where, op])
-	elif op == "deal_damage" or op == "destroy_permanent" or op == "return_to_hand" or op == "pin_unit":
+	elif (
+		op == "deal_damage"
+		or op == "destroy_permanent"
+		or op == "return_to_hand"
+		or op == "pin_unit"
+		or op == "move_from_processing"
+	):
 		if not CARD_SCOPES.has(scope):
 			errors.append("%s: %s needs a card scope" % [where, op])
 

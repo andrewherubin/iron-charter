@@ -46,7 +46,7 @@ static func apply_play_from_hand(
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
 	var payment: Dictionary = payload.get("payment", {})
 	engine._apply_payment(player, payment)
-	engine._remove_from_zone(player, "hand", instance_id)
+	engine._remove_from_zone(player, "hand", instance_id, events)
 	engine._add_to_zone(player, target_zone, instance_id)
 	card["face_up"] = face_up
 	card["ready"] = true
@@ -82,7 +82,7 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
 	var payment: Dictionary = payload.get("payment", {})
 	engine._apply_payment(player, payment)
-	engine._remove_from_zone(player, "hand", instance_id)
+	engine._remove_from_zone(player, "hand", instance_id, events)
 	var fx: Array = card.get("effects", [])
 	if not fx.is_empty():
 		var targets: Array = payload.get("targets", [])

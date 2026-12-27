@@ -108,7 +108,10 @@
         "defending_player",
         "active_player",
         "own_operation",
-        "opponent_operation"
+        "opponent_operation",
+        "own_processed",
+        "opposing_processed",
+        "any_processed"
       ],
       "description": "Machine-readable target scope relative to the effect's controller. See GAME_RULES.md section 10.2."
     },
@@ -164,7 +167,8 @@
         "attacked",
         "block_declared",
         "damage_dealt",
-        "operation_triggered"
+        "operation_triggered",
+        "processing_left"
       ],
       "description": "Draft trigger vocabulary; the content compiler must recognize every used value."
     },
@@ -189,6 +193,8 @@
         "extra_processing",
         "extra_activation",
         "recover_unit",
+        "reclaim_processed",
+        "move_from_processing",
         "pin_unit",
         "add_debt",
         "gain_shield",
@@ -203,6 +209,16 @@
         "while_source_on_battlefield",
         "permanent"
       ]
+    },
+    "processing_destination": {
+      "type": "string",
+      "enum": [
+        "hand",
+        "graveyard",
+        "battlefield",
+        "deck_top"
+      ],
+      "description": "Destination for a card moved out of the Processing Zone; defaults to hand when omitted."
     },
     "effect": {
       "type": "object",
@@ -250,6 +266,9 @@
         },
         "duration": {
           "$ref": "#/$defs/duration"
+        },
+        "destination": {
+          "$ref": "#/$defs/processing_destination"
         },
         "handler": {
           "$ref": "#/$defs/id",
@@ -494,6 +513,9 @@
         },
         "duration": {
           "$ref": "#/$defs/duration"
+        },
+        "destination": {
+          "$ref": "#/$defs/processing_destination"
         },
         "handler": {
           "$ref": "#/$defs/id",

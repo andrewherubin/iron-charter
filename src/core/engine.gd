@@ -637,25 +637,8 @@ func _draw_one_card(player: Dictionary) -> Dictionary:
 	return {"ok": true, "instance_id": instance_id}
 
 
-func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) -> bool:
-	var zone: Array = player.get("zones", {}).get(zone_name, [])
-	var idx := zone.find(instance_id)
-	if idx == -1:
-		return false
-	zone.remove_at(idx)
-	if zone_name == "battlefield":
-		var leaving: Dictionary = state.card_instances.get(str(instance_id), {})
-		if not leaving.is_empty():
-			leaving.erase("pinned")
-		_clear_while_source_temporary_effects(instance_id)
-		var remaining: Array = []
-		for eff in state.temporary_effects:
-			if eff is Dictionary and int(eff.get("target_instance_id", -1)) == instance_id:
-				continue
-			remaining.append(eff)
-		state.temporary_effects = remaining
-		StatEffects.recompute(self)
-	return true
+func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int, events: Array = []) -> bool:
+	return ZoneRules.remove_from_zone(self, player, zone_name, instance_id, events)
 
 
 func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> void:
@@ -726,7 +709,7 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 	if factions.size() == 1:
 		chosen = str(factions[0])
 
-	_remove_from_zone(player, "hand", instance_id)
+	_remove_from_zone(player, "hand", instance_id, events)
 	_add_to_zone(player, "processing_zone", instance_id)
 	card["face_up"] = true
 	card["processed_faction"] = chosen
@@ -886,7 +869,7 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 	var card: Dictionary = state.card_instances[str(instance_id)]
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "hand", instance_id)
+	_remove_from_zone(player, "hand", instance_id, events)
 	_add_to_zone(player, "battlefield", instance_id)
 	card["face_up"] = true
 	card["ready"] = true
@@ -940,7 +923,7 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 	var payload: Dictionary = action.get("payload", {})
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "leader_zone", instance_id)
+	_remove_from_zone(player, "leader_zone", instance_id, events)
 	_add_to_zone(player, "battlefield", instance_id)
 	card["face_up"] = true
 	card["ready"] = true

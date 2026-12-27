@@ -27,7 +27,15 @@
     "gain_shield": 0.6,
     "add_debt": 0.9,
     "pin_unit": 2.0,
-    "recover_unit": 1.4
+    "recover_unit": 1.4,
+    "reclaim_processed": 1.4,
+    "move_from_processing": 1.4
+  },
+  "destination_multipliers": {
+    "hand": 1.0,
+    "graveyard": 0.5,
+    "battlefield": 1.6,
+    "deck_top": 0.7
   },
   "duration_multipliers": {
     "until_end_of_turn": 0.75,
@@ -51,7 +59,10 @@
     "active_player": 0.9,
     "defending_player": 0.9,
     "own_operation": 0.9,
-    "opponent_operation": 0.9
+    "opponent_operation": 0.9,
+    "own_processed": 0.8,
+    "opposing_processed": 1.0,
+    "any_processed": 1.1
   },
   "each_multiplier": 1.25,
   "trigger_multipliers": {
@@ -63,7 +74,8 @@
     "leader_deployed": 0.75,
     "leader_destroyed": 0.5,
     "unit_destroyed": 0.55,
-    "infrastructure_deployed": 0.8
+    "infrastructure_deployed": 0.8,
+    "processing_left": 0.7
   },
   "activated_ability": {
     "multiplier": 0.65,
