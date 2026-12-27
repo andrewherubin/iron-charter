@@ -90,6 +90,17 @@ python tools/sim.py --games 20 --seed 1 --p1 industry --p2 military --bot random
 godot --headless --path . --script res://tools/run_sim.gd -- --games 20 --seed 1 --p1 industry --p2 military --bot heuristic --max_actions 1200
 ```
 
+Balance reporting now emits provenance metadata (`schema_version`, content/engine/bot/harness hashes) and per-game records (`games.jsonl` or `--games-out PATH`; use `--skip-games-jsonl` to disable), end-reason/deck-out and turn/action distribution telemetry. Analysis helpers:
+
+```bash
+# Statistical helpers (stdlib only) + tests
+python tools/balance_stats.py --help
+python tools/balance_diff.py --before reports/old/balance-report.json --after reports/new/balance-report.json
+python -m unittest discover -s tools/tests -v
+```
+
+`tools/balance_diff.py` compares reports with CI-aware deltas, flags metadata mismatches, supports paired JSONL McNemar deltas and `--fail-on-regression`; see `docs/BALANCE_FRAMEWORK.md` for the Proposed profiles, seed-bank, gate-mode, deck-space, and bot-validation roadmap.
+
 `BatchRunner` (`src/sim/batch_runner.gd`) runs seeded matches through the same validated action protocol and checks invariants each action. `--bot heuristic` uses `src/ai/heuristic_bot.gd` when present (falls back to random-legal for smoke).
 
 Balance and scenario suite (available; M3/M5 bridge):
