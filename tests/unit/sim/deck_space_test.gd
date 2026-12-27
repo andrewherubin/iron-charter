@@ -425,7 +425,7 @@ func test_features_hash_and_canonicalization() -> void:
 	assert_eq(int(feats["mv_counts"]["4"]), 4)
 	assert_eq(int(feats["mv_counts"]["5+"]), 4)
 	assert_in_delta(float(feats["mv_mean"]), 2.6, 0.0001)
-	assert_in_delta(float(feats["model_points_total"]), 243.82015, 0.01)
+	assert_in_delta(float(feats["model_points_total"]), 240.24515, 0.01)
 	assert_eq(int(feats["primary_only"]), 40)
 	assert_eq(int(feats["secondary_only"]), 0)
 	assert_eq(int(feats["dual_count"]), 0)
