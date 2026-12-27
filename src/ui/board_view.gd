@@ -61,6 +61,12 @@ static func resource_summary(player: Dictionary) -> String:
 		var avail := int(r.get("available", 0))
 		if cap > 0 or avail > 0:
 			parts.append("%s %d/%d" % [fid.substr(0, 3).to_upper(), avail, cap])
+	var shield := int(player.get("shield", 0))
+	if shield > 0:
+		parts.append("Shield %d" % shield)
+	var debt := int(player.get("debt", 0))
+	if debt > 0:
+		parts.append("Debt %d" % debt)
 	var turn_raw = player.get("turn", {})
 	var turn: Dictionary = turn_raw if turn_raw is Dictionary else {}
 	var flags: Array[String] = []
@@ -82,6 +88,8 @@ static func card_status_markers(card: Dictionary) -> String:
 		markers.append("committed")
 	if bool(card.get("summoning_sick", false)):
 		markers.append("SS")
+	if bool(card.get("pinned", false)):
+		markers.append("pinned")
 	var dmg := int(card.get("damage", 0))
 	if dmg > 0:
 		markers.append("dmg:%d" % dmg)
@@ -612,6 +620,8 @@ static func _card_status_line(card: Dictionary) -> String:
 		parts.append("Ready")
 	if bool(card.get("summoning_sick", false)):
 		parts.append("Summoning sick")
+	if bool(card.get("pinned", false)):
+		parts.append("Pinned (cannot attack or block until next turn)")
 	return ", ".join(parts)
 
 

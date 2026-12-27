@@ -44,6 +44,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		"doctrines_by_id": _by_id(doctrines),
 		"keywords_by_id": _by_id(keywords),
 		"tiers_by_id": _by_id(tiers),
+		"tokens_by_id": _by_id(tokens),
 	}
 
 

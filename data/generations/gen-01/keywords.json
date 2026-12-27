@@ -269,8 +269,8 @@
     "id": "brokerage",
     "name": "Brokerage",
     "generation": "gen-01",
-    "description": "Development: Pay 1 Commerce: Draw a card and each opponent loses {amount} life (once each turn).",
-    "cost_points_per_amount": 1.5,
+    "description": "Development: Pay 1 Commerce: Draw a card and each opponent gains {amount} Debt (once each turn).",
+    "cost_points_per_amount": 2.0,
     "ability_template": {
       "kind": "activated",
       "name": "Brokerage {amount}",
@@ -289,12 +289,12 @@
           "count": 1
         },
         {
-          "op": "deal_damage_to_player",
+          "op": "add_debt",
           "amount": "{amount}",
           "target": {
             "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
+            "min": 0,
+            "max": 6,
             "optional": false,
             "restrictions": []
           },
@@ -352,7 +352,7 @@
     "id": "levy",
     "name": "Levy",
     "generation": "gen-01",
-    "description": "When you are attacked, each opponent loses {amount} life and you gain 1 Government capacity.",
+    "description": "When you are attacked, each opponent loses {amount} life and you gain 1 Shield.",
     "cost_points_per_amount": 3.0,
     "ability_template": {
       "kind": "triggered",
@@ -375,8 +375,7 @@
           "each": true
         },
         {
-          "op": "gain_resource_capacity",
-          "faction": "government",
+          "op": "gain_shield",
           "amount": 1
         }
       ],
@@ -430,22 +429,21 @@
   },
   {
     "schema_version": 1,
-    "id": "bureaucracy",
-    "name": "Bureaucracy",
+    "id": "fortify",
+    "name": "Fortify",
     "generation": "gen-01",
-    "description": "Whenever you deploy an infrastructure, gain {amount} Government capacity.",
+    "description": "Whenever you deploy an infrastructure, gain {amount} Shield.",
     "cost_points_per_amount": 2.5,
     "ability_template": {
       "kind": "triggered",
-      "name": "Bureaucracy {amount}",
+      "name": "Fortify {amount}",
       "trigger": "infrastructure_deployed",
       "condition": null,
       "cost": null,
       "targets": [],
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "government",
+          "op": "gain_shield",
           "amount": "{amount}"
         }
       ],

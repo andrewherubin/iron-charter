@@ -280,6 +280,9 @@ func test_resource_summary_markers_and_button_text() -> void:
 	assert_eq(UiBoardView.resource_summary({"resources": {"industry": {"capacity": 0, "available": 0}}}), "(none)")
 	var card := {"ready": true, "committed": true, "summoning_sick": true, "damage": 2}
 	assert_eq(UiBoardView.card_status_markers(card), "ready committed SS dmg:2")
+	assert_eq(UiBoardView.card_status_markers({"pinned": true}), "pinned")
+	var shielded := {"resources": {"industry": {"capacity": 1, "available": 1}}, "shield": 3, "debt": 2}
+	assert_eq(UiBoardView.resource_summary(shielded), "IND 1/1, Shield 3, Debt 2")
 	assert_eq(UiBoardView.card_status_markers({}), "")
 	assert_eq(UiBoardView.card_status_markers({"committed": true}), "committed")
 	var unit := _unit(2, "unit_a", "Forge Unit", "battlefield")

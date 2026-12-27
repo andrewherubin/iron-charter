@@ -46,7 +46,7 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 				if not bool(card.get("ready", false)) or bool(card.get("committed", false)):
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
-				if bool(card.get("summoning_sick", false)):
+				if bool(card.get("summoning_sick", false)) or bool(card.get("pinned", false)):
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
 				if not _is_valid_attack_target(state, actor, target):
@@ -161,7 +161,11 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 			if str(blocker.get("kind", "")) not in ["unit", "leader"]:
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
-			if not bool(blocker.get("ready", false)) or bool(blocker.get("committed", false)):
+			if (
+				not bool(blocker.get("ready", false))
+				or bool(blocker.get("committed", false))
+				or bool(blocker.get("pinned", false))
+			):
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
 			var declaration := _find_declaration(pending, attacker_id)
@@ -345,10 +349,10 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 		var target_seat := int(item.get("target_seat", -1))
 		if target_seat < 0 or target_seat >= engine.state.players.size():
 			continue
-		var target_player := engine.state.get_player(target_seat)
-		var before := int(target_player.get("life", 0))
-		var after: int = maxi(0, before - int(item.get("damage", 0)))
-		target_player["life"] = after
+		var applied := EffectExecutor.apply_damage_to_player(
+			engine, actor, target_seat, int(item.get("damage", 0)), events
+		)
+		var after := int(applied.get("life_after", 0))
 		(
 			engine
 			. _append_event(
@@ -359,8 +363,10 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 					"attacker_instance_id": int(item.get("attacker_instance_id", -1)),
 					"target_seat": target_seat,
 					"damage": int(item.get("damage", 0)),
-					"life_before": before,
+					"life_before": int(applied.get("life_before", 0)),
 					"life_after": after,
+					"shield_absorbed": int(applied.get("absorbed", 0)),
+					"damage_dealt": int(applied.get("damage", 0)),
 				},
 			)
 		)

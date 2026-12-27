@@ -90,10 +90,12 @@ def _effect_scope(effect: dict[str, Any]) -> str:
     if isinstance(target, dict) and target.get("scope"):
         return str(target["scope"])
     op = str(effect.get("op", ""))
-    if op in ("deal_damage_to_player", "discard_random"):
+    if op in ("deal_damage_to_player", "discard_random", "add_debt"):
         return "any_opponent"
-    if op in ("gain_resource_capacity", "spend_resource"):
+    if op in ("gain_resource_capacity", "spend_resource", "gain_shield"):
         return "self"
+    if op == "pin_unit":
+        return "opposing_unit"
     return "any_unit"
 
 
@@ -120,6 +122,14 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         duration = str(effect.get("duration", "until_end_of_turn"))
         multiplier = float(model["duration_multipliers"].get(duration, 1.0))
         points = raw * float(weights["modify_stats_per_point"]) * multiplier
+    elif op == "create_token":
+        points = float(effect.get("count", 1)) * float(weights["create_token"])
+    elif op == "gain_shield":
+        points = float(effect.get("amount", 0)) * float(weights["gain_shield"])
+    elif op == "add_debt":
+        points = float(effect.get("amount", 0)) * float(weights["add_debt"])
+    elif op == "recover_unit":
+        points = float(effect.get("count", 1)) * float(weights["recover_unit"])
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)

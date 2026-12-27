@@ -33,6 +33,11 @@ const COUNTER_KEYS: Array[String] = [
 	"triggers_resolved",
 	"doctrines_activated",
 	"eliminations",
+	"tokens_created",
+	"shield_gained",
+	"debt_added",
+	"units_pinned",
+	"cards_recovered",
 ]
 
 
@@ -102,6 +107,16 @@ static func summarize(engine) -> Dictionary:
 				_count(counters, counters_by_seat, actor, "life_gained", int(payload.get("amount", 0)))
 			"life_lost":
 				_count(counters, counters_by_seat, actor, "life_lost", int(payload.get("amount", 0)))
+			"tokens_created":
+				_count(counters, counters_by_seat, actor, "tokens_created", int(payload.get("count", 0)))
+			"shield_gained":
+				_count(counters, counters_by_seat, actor, "shield_gained", int(payload.get("amount", 0)))
+			"debt_added":
+				_count(counters, counters_by_seat, actor, "debt_added", int(payload.get("amount", 0)))
+			"unit_pinned":
+				_count(counters, counters_by_seat, actor, "units_pinned")
+			"card_recovered":
+				_count(counters, counters_by_seat, actor, "cards_recovered")
 			"resource_capacity_gained":
 				_count(counters, counters_by_seat, actor, "capacity_gained", int(payload.get("amount", 0)))
 			"operation_resolved":

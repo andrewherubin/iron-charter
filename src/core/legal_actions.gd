@@ -508,6 +508,7 @@ static func _is_combat_capable(card: Dictionary, actor: int) -> bool:
 		and str(card.get("kind", "")) in ["unit", "leader"]
 		and bool(card.get("ready", false))
 		and not bool(card.get("committed", false))
+		and not bool(card.get("pinned", false))
 	)
 
 

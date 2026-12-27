@@ -22,7 +22,12 @@
     "return_to_hand": 2.6,
     "discard_random": 2.5,
     "extra_processing": 1.0,
-    "extra_activation": 1.0
+    "extra_activation": 1.0,
+    "create_token": 1.5,
+    "gain_shield": 0.6,
+    "add_debt": 0.9,
+    "pin_unit": 2.0,
+    "recover_unit": 1.4
   },
   "duration_multipliers": {
     "until_end_of_turn": 0.75,

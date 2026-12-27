@@ -349,7 +349,7 @@
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent loses 1 life (once each turn).)\nWhenever you deploy a unit, each opponent loses 1 life and you gain 1 life.",
+    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)\nWhenever you deploy a unit, each opponent loses 1 life and you gain 1 life.",
     "flavor_text": "The deal is done before the other side sits down.",
     "abilities": [
       {
@@ -412,7 +412,7 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Government capacity.)\nOpposing units get -1 power.",
+    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Shield.)\nOpposing units get -1 power.",
     "flavor_text": "The law is a wall that walks.",
     "abilities": [
       {
@@ -472,7 +472,7 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Bureaucracy 1 (Whenever you deploy an infrastructure, gain 1 Government capacity.)\nGarrison 2 (When you are attacked, friendly units get +2/+2 until end of turn.)\nWhenever you deploy an infrastructure, each opponent loses 1 life.",
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)\nGarrison 2 (When you are attacked, friendly units get +2/+2 until end of turn.)\nWhenever you deploy an infrastructure, each opponent loses 1 life.",
     "flavor_text": "A city is a promise poured in stone.",
     "abilities": [
       {
@@ -508,7 +508,7 @@
     ],
     "keywords": [
       {
-        "id": "bureaucracy",
+        "id": "fortify",
         "amount": 1
       },
       {

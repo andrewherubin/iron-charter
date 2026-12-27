@@ -4,7 +4,7 @@ Status: **Provisional Gen-1 alpha content and tooling.** The tiered 50-card
 pool, 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
 and cost weights are implementation choices authored by the coding agent under
 delegated card-design authority (`DECISIONS.md` I-25, I-43, I-44, I-45, I-46,
-I-47, P-16). They live in content data and are intentionally tunable from
+I-47, I-48, P-16). They live in content data and are intentionally tunable from
 simulation reports. The designer-requested direction is established: all cards
 including non-Units are tiered, tier efficiency rises with tier, each faction
 has its own playstyle, and Leaders/Doctrines are powerful strategy-defining
@@ -18,11 +18,11 @@ the redesigns; the integrated set below is the current implemented baseline.
 
 | Faction | Keywords | Primary loop | Signature Directives | Leader / Doctrine plan | Tradeoff / weakness |
 | --- | --- | --- | --- | --- | --- |
-| Industry | **Overclock**, **Retrofit**, **Salvage** | Compound permanent capacity into permanent stats, extra processing, and a wide/tall board | **Rolling Overtime** (capacity + extra processing), **Mass Production** (team permanent buff + chosen unit extra buff + draw) | **Foreman Halden** wide deploy refunds + team aura; **Artificer Prime** Overclock/Retrofit tall engine; **Assembly Line** power aura + card/process engine; **Industrial Consolidation** toughness aura + permanent fortification | Slower setup, fragile infrastructure, limited interaction, needs board + cards |
-| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks | **Tactical Strike** (AoE + team power), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/attrition; **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** capacity + team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
-| Commerce | **Dividend**, **Brokerage**, **Tariff** | Turn deploy/upkeep volume and Commerce mana into cards and life drain, then leverage tempo and removal | **Hostile Takeover** (bounce + draw + drain), **Leveraged Buyout** (destroy any permanent + draw 2 + drain) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage value; **Open Ledger** setup draw + self-resetting card/drain activation; **Venture Capital** capacity/life buffer + repeatable bounce/drain | Low raw stats, mana-hungry engines, board-dependent assets |
-| Government | **Levy**, **Garrison**, **Bureaucracy** | Tax attacks and infrastructure, fortify the board, and grind with capacity/card advantage | **Regulatory Writ** (any-permanent removal + drain + capacity), **State of Emergency** (discard/drain + capacity + extra Doctrine activation) | **High Magistrate** Levy tax + opposing power debuff; **Chancellor of Works** Bureaucracy/Garrison infrastructure engine; **Civic Administration** double starting capacity + capacity/draw/drain engine; **Civil Defense** toughness aura + permanent fortification + drain | Slow proactive clock, dependent on opponent attacks or infrastructure; weak when ignored |
-| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, and bleed opponents out | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss) | **The Spymaster** deploy cantrip paying life + Exploit; **The Crime Lord** Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine; **Assassin's Guild** power aura + reach/draw | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
+| Industry | **Overclock**, **Retrofit**, **Salvage** | Compound Industry capacity into permanent stats, extra processing, tokens, and a wide/tall board; the only faction with deliberate capacity ramp | **Rolling Overtime** (capacity + Foundry Worker token + extra processing), **Mass Production** (team permanent buff + chosen unit extra buff + draw) | **Foreman Halden** wide deploy refunds + team aura; **Artificer Prime** Overclock/Retrofit tall engine; **Assembly Line** power aura + card/process engine; **Industrial Consolidation** toughness aura + permanent fortification | Slower setup, fragile infrastructure, limited interaction, needs board + cards |
+| Military | **Formation**, **Ambush**, **Barrage** | Attack early and often; attacks buff the team and clear blockers before blocks; go wide with Recruit tokens and pin key blockers | **Tactical Strike** (pin an opposing unit + draw), **Coordinated Push** (team combat buff + AoE + draw) | **Marshal Vance** defensive sniper/attrition; **Captain of the Vanguard** tempo draw + team pump; **Combined Arms Command** setup Recruit token + team pump/draw; **Fire Superiority** power aura + AoE/pump | Board-dependent, no life gain or noncombat reach, vulnerable to removal/bounce |
+| Commerce | **Dividend**, **Brokerage**, **Tariff** | Drain and card flow through deploy/upkeep triggers, then tax the opponent's next turn with Debt and leverage tempo/removal | **Hostile Takeover** (bounce + draw + Debt), **Leveraged Buyout** (destroy any permanent + draw 2 + Debt) | **Chief Factor Marlow** Dividend 2 + team aura go-wide; **Trade Magnate** deploy drain/life + Brokerage Debt; **Open Ledger** setup draw + self-resetting card/Debt activation; **Venture Capital** life buffer + repeatable bounce/Debt | Low raw stats, mana-hungry engines, board-dependent assets |
+| Government | **Levy**, **Garrison**, **Fortify** | Tax attacks, fortify the board with Shield, and grind with card flow, removal, and discard | **Regulatory Writ** (any-permanent removal + drain + Shield), **State of Emergency** (discard/drain + Shield + extra Doctrine activation) | **High Magistrate** Levy tax + opposing power debuff; **Chancellor of Works** Fortify/Garrison infrastructure engine; **Civic Administration** setup Shield + Shield/draw/drain engine; **Civil Defense** toughness aura + permanent fortification + drain | Slow proactive clock, dependent on opponent attacks or infrastructure; weak when ignored |
+| Underworld | **Exploit**, **Hit**, **Poison** | Pay life for cards and tempo, ping blockers on attack, bleed opponents out, and recycle destroyed Units from the Graveyard | **Shakedown** (mass discard + drain + draw), **Extortion** (heavy drain + draw with life loss); **Street Tax** and **Assassin's Guild** recover Units | **The Spymaster** deploy cantrip paying life + Exploit; **The Crime Lord** Hit/Poison attack pressure + paid removal; **Black Market** setup draw + card/drain engine; **Assassin's Guild** power aura + Graveyard recovery/drain | Fragile low-toughness bodies, self-damage, no life gain, can deck itself |
 
 The proposed exile/next-Draw-Phase-return "Council" dream card remains deferred
 and is not part of this set. The engine does not yet implement an Exile zone or
@@ -63,11 +63,11 @@ Fifteen keywords are defined, three per faction:
 | **Ambush** | Military | Triggered, `attacked` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 2.50 |
 | **Barrage** | Military | Triggered, `attack_declared` | Deal `{amount}` damage to each opposing unit (`each` opposing-unit scope). | 3.00 |
 | **Dividend** | Commerce | Triggered, `unit_deployed` | Each opponent loses `{amount}` life (`each` opponent scope). | 1.00 |
-| **Brokerage** | Commerce | Activated, Development, once/turn, pay 1 Commerce | Draw a card and each opponent loses `{amount}` life. | 1.50 |
+| **Brokerage** | Commerce | Activated, Development, once/turn, pay 1 Commerce | Draw a card and each opponent gains `{amount}` Debt. | 2.00 |
 | **Tariff** | Commerce | Triggered, `turn_started` | Each opponent loses `{amount}` life (`each` opponent scope). | 2.50 |
-| **Levy** | Government | Triggered, `attacked` | Each opponent loses `{amount}` life and you gain 1 Government capacity. | 3.00 |
+| **Levy** | Government | Triggered, `attacked` | Each opponent loses `{amount}` life and you gain 1 Shield. | 3.00 |
 | **Garrison** | Government | Triggered, `attacked` | Friendly units get `+{amount}/+{amount}` until end of turn (`each` friendly scope). | 2.50 |
-| **Bureaucracy** | Government | Triggered, `infrastructure_deployed` | Gain `{amount}` Government capacity. | 2.50 |
+| **Fortify** | Government | Triggered, `infrastructure_deployed` | Whenever you deploy an infrastructure, gain `{amount}` Shield. | 2.50 |
 | **Exploit** | Underworld | Activated, Development, once/turn, no resource cost | Lose `{amount}` life, draw that many cards, and each opponent loses 1 life. | 2.00 |
 | **Hit** | Underworld | Triggered, `attack_declared` | Deal `{amount}` damage to an opposing unit (single target). | 2.25 |
 | **Poison** | Underworld | Triggered, `attack_declared` | Each opponent loses `{amount}` life (`each` opponent scope). | 1.00 |
@@ -78,10 +78,11 @@ All keyword effects are built from the existing closed vocabulary; there is no
 per-card script or eval hook. Salvage triggers only while its source unit is on
 the battlefield, so it triggers when *another* friendly unit is destroyed.
 Retrofit's template has a fixed 1-Industry activation cost and is used at amount
-1 in Gen-1 alpha content. Bureaucracy triggers from the new
-`infrastructure_deployed` event for the deploying player after the
-infrastructure enters the battlefield, so a Bureaucracy infrastructure triggers
-itself and any friendly Bureaucracy/Chancellor sources.
+1 in Gen-1 alpha content. Fortify triggers from the `infrastructure_deployed`
+event for the deploying player after the infrastructure enters the battlefield,
+so a Fortify infrastructure triggers itself and any friendly Fortify/Chancellor
+sources. Brokerage adds Debt and Levy/Fortify grant Shield through the
+core-mechanics extension (`GAME_RULES.md` §10.6, `DECISIONS.md` I-48).
 
 ## 3. Tiers and deckbuilding
 
@@ -131,23 +132,24 @@ are provisional content tuning values (`DECISIONS.md` U-13).
   build-around engines rather than stat-only bodies. Examples: Artificer Prime
   combines Overclock 2 with Retrofit 1; Captain of the Vanguard turns spare
   mana into cards and a team power swing; Chancellor of Works turns
-  infrastructure deployment into capacity and drain; The Crime Lord turns
+  infrastructure deployment into Shield and drain; The Crime Lord turns
   attacks into targeted removal and board pressure.
 - **10 Doctrines** (2 per faction). Each has a persistent starting/continuous
-  effect and a once-per-turn Development ability. New continuous auras and
-  setup draws make Doctrines true strategy engines: Assembly Line and Fire
-  Superiority/A assassin's Guild/Civil Defense change every friendly unit;
+  effect and a once-per-turn Development ability. Continuous auras and setup
+  effects make Doctrines true strategy engines: Assembly Line and Fire
+  Superiority/Assassin's Guild/Civil Defense change every friendly unit;
   Industrial Consolidation and Civil Defense concentrate permanent stats;
-  Combined Arms Command, Civic Administration, and Black Market provide
-  repeatable card/capacity/drain; Open Ledger can reset its own once-per-turn
-  activation with `extra_activation` while mana lasts; Venture Capital bounces
-  a unit every turn.
+  Combined Arms Command starts with a Recruit token; Civic Administration starts
+  with 3 Shield; Black Market and Open Ledger provide setup draw and repeatable
+  card/drain/Debt value; Assassin's Guild recovers Graveyard Units; Venture
+  Capital bounces a unit and adds Debt every turn; Open Ledger can reset its own
+  once-per-turn activation with `extra_activation` while mana lasts.
 - **10 Directives** (2 per faction) are one-shot Development spells tailored to
   each strategy: Rolling Overtime and Mass Production for Industry's engine,
-  Tactical Strike and Coordinated Push for Military's combat math, Hostile
-  Takeover and Leveraged Buyout for Commerce's leverage, Regulatory Writ and
-  State of Emergency for Government's authority, Shakedown and Extortion for
-  Underworld's attrition/reach.
+  Tactical Strike (Pin + draw) and Coordinated Push for Military's combat math,
+  Hostile Takeover and Leveraged Buyout for Commerce's leverage and Debt,
+  Regulatory Writ and State of Emergency for Government's removal/Shield,
+  Shakedown and Extortion for Underworld's attrition/reach.
 - **5 mono starter decks** (40 cards each). Each starter deck contains 4 copies
   of all 10 cards of its faction (20 `tier_1` + 12 `tier_2` + 8 `tier_3`),
   plus its primary-faction Leader and Doctrine.
@@ -155,11 +157,12 @@ are provisional content tuning values (`DECISIONS.md` U-13).
 Gen-1 content is still mono-faction only. Dual-faction cards, ordered-coalition
 cards, and deckbuilding presets remain M4 scope (P-11 remains Proposed).
 
-## 5. Doctrine and trigger semantics
+## 5. Doctrine, trigger, and core-mechanics semantics
 
 The closed vocabulary remains authoritative; no per-card scripts, hidden
-information, stack, or new randomness is introduced. Two minimal deterministic
-engine extensions support the redesigned Doctrines and keywords:
+information, stack, or new randomness is introduced. Deterministic engine
+extensions support the redesigned Doctrines, keywords, and the 2026-12-27
+core-mechanics package:
 
 - **Continuous Doctrine stat auras.** `persistent_effect.effects` may contain
   `modify_stats` with scope `friendly_unit`/`friendly_leader`, non-zero
@@ -175,15 +178,28 @@ engine extensions support the redesigned Doctrines and keywords:
 - **`infrastructure_deployed` trigger window.** Schema-validated
   `trigger_event` value emitted for the deploying player after an
   Infrastructure enters the battlefield under their control. Used by
-  Bureaucracy and infrastructure-matters Leaders/Doctrines.
+  Fortify and infrastructure-matters Leaders/Doctrines.
 - `extra_processing` and `extra_activation` reset the existing per-turn
   Processing/Doctrine flags, enabling explicit extra uses described by cards
   such as Rolling Overtime/Assembly Line and Open Ledger/State of Emergency.
   They do not reset other allowances.
+- **Core-mechanics vocabulary (`GAME_RULES.md` §10.6, I-48):** `create_token`
+  creates 1/1 token Units from `tokens.json` (Foundry Worker for Industry,
+  Recruit for Military) which vanish when they leave the battlefield;
+  `gain_shield` grants player-level Shield that absorbs the next damage to that
+  player (combat or effect damage; `lose_life` bypasses it); `add_debt` gives
+  opponents Debt paid from primary-faction available resources at their next
+  Start Phase; `pin_unit` stops an opposing Unit/Leader from attacking or
+  blocking until its controller's next Start Phase; and `recover_unit` returns
+  the topmost Unit card from the Graveyard to hand. Setup persistent effects
+  also support `gain_shield` (Civic Administration) and `create_token`
+  (Combined Arms Command). `PlayerView` exposes `shield` and `debt`, and cards
+  expose `pinned`/`is_token` metadata to the UI. This package is **Proposed**
+  pending designer confirmation; numbers/costs are provisional tuning values.
 
 Unsupported concepts are deliberately avoided: ability `condition` evaluation
-is schema-only and not used by Gen-1 content; tokens, search, exile, cost
-reductions, and triggered static effects are not implemented.
+is schema-only and not used by Gen-1 content; search, exile, cost reductions,
+and triggered static effects are not implemented.
 
 ## 6. Deterministic cost model
 
@@ -219,7 +235,9 @@ ability cost = (ability mana - 1) generic + 1 faction pip
 ```
 
 Directive abilities keep `cost: null` because the printed Directive card cost
-is paid when the card is played. Keyword templates with fixed activation costs
+is paid when the card is played. Core-mechanics effects are priced by the model
+(`create_token` 1.5/count, `gain_shield` 0.6/amount, `add_debt` 0.9/amount,
+`pin_unit` 2.0 flat, `recover_unit` 1.4/count), all provisional tuning values. Keyword templates with fixed activation costs
 (Retrofit: 1 Industry; Brokerage: 1 Commerce; Exploit: no resource cost) carry
 those costs in `keywords.json`; `card_cost.py` prices keyword cards from
 `cost_points_per_amount`, while keyword template activation costs are
@@ -259,6 +277,17 @@ completed with 0 errors; 1v1 averaged 11.5 turns, the scenario probe measured
 Industry 4-6, Military 4-6, Underworld 1-9; first player 17/25). The full
 release-balance residual flags remain follow-up items and the release gate is
 not waived or re-baselined.
+
+After the I-48 core-mechanics pass, a fresh `--profile quick` seed `20261227` run
+over 150 matches across seven formats again completed with 0 errors: 1v1 averaged
+14.6 turns, the scenario probe measured 50 cards / 10 Leaders / 10 Doctrines /
+91 abilities and 17 effect ops, and capacity gain happened only for Industry
+(12.8 per 1v1 game; all other factions 0.0), confirming ramp is now concentrated.
+The small 25-game 1v1 faction matrix was Commerce 9-1, Industry 7-3, Military 5-5,
+Government 3-7, Underworld 1-9 (first player 15/25), and telemetry recorded
+Shield, Debt, tokens, and Pinning in real matches. These samples are noisy and
+directional only; faction/card tuning (particularly Underworld and Government)
+and full release-gate certification remain follow-up work.
 
 ## 7. Published card list
 

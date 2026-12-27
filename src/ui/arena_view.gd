@@ -277,6 +277,14 @@ func _update_side(
 	var life := int(player.get("life", 0))
 	nodes["life"].text = str(life)
 	nodes["life"].add_theme_color_override("font_color", UiTheme.RED if life <= 5 else UiTheme.TEXT)
+	if nodes.has("shield"):
+		var shield := int(player.get("shield", 0))
+		(nodes["shield"] as Label).text = "SHD %d" % shield if shield > 0 else ""
+		(nodes["shield"] as Label).visible = shield > 0
+	if nodes.has("debt"):
+		var debt := int(player.get("debt", 0))
+		(nodes["debt"] as Label).text = "DEBT %d" % debt if debt > 0 else ""
+		(nodes["debt"] as Label).visible = debt > 0
 	var active_seat := int(view.get("active_seat", -1))
 	var deciding := UiActionView.deciding_seat_for_view(view)
 	var raw_pending = view.get("pending_decision", {})

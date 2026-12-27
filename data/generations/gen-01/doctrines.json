@@ -132,15 +132,15 @@
     "name": "Combined Arms Command",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 generic and 1 Military: Coordinate Fire - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
+    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 1 generic and 1 Military: Coordinate Fire - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
     "flavor_text": "One plan, many hands.",
     "persistent_effect": {
-      "description": "Start with 1 additional Military capacity.",
+      "description": "Start with a 1/1 Recruit token on the battlefield.",
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "military",
-          "amount": 1
+          "op": "create_token",
+          "token": "mil_recruit_token",
+          "count": 1
         }
       ]
     },
@@ -266,16 +266,11 @@
     "name": "Open Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 1 additional Commerce capacity and draw 1 additional card during setup.\nDevelopment: Pay 2 generic and 1 Commerce: Audit the Books - draw 2 cards, each opponent loses 2 life, and you may activate this Doctrine an additional time this turn (once each turn).",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 generic and 1 Commerce: Audit the Books - draw 2 cards, each opponent gains 1 Debt, and you may activate this Doctrine an additional time this turn (once each turn).",
     "flavor_text": "Every entry is an opportunity.",
     "persistent_effect": {
-      "description": "Start with 1 additional Commerce capacity and draw 1 additional card during setup.",
+      "description": "Draw 1 additional card during setup.",
       "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "commerce",
-          "amount": 1
-        },
         {
           "op": "draw_cards",
           "count": 1
@@ -300,12 +295,12 @@
           "count": 2
         },
         {
-          "op": "deal_damage_to_player",
-          "amount": 2,
+          "op": "add_debt",
+          "amount": 1,
           "target": {
             "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
+            "min": 0,
+            "max": 6,
             "optional": false,
             "restrictions": []
           },
@@ -330,16 +325,11 @@
     "name": "Venture Capital",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 1 additional Commerce capacity and 3 additional life.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Acquisition - return an opposing unit to its owner's hand and each opponent loses 1 life (once each turn).",
+    "rules_text": "Start with 3 additional life.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Acquisition - return an opposing unit to its owner's hand and each opponent gains 1 Debt (once each turn).",
     "flavor_text": "Someone must take the first risk.",
     "persistent_effect": {
-      "description": "Start with 1 additional Commerce capacity and 3 additional life.",
+      "description": "Start with 3 additional life.",
       "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "commerce",
-          "amount": 1
-        },
         {
           "op": "gain_life",
           "amount": 3
@@ -370,12 +360,12 @@
           }
         },
         {
-          "op": "deal_damage_to_player",
+          "op": "add_debt",
           "amount": 1,
           "target": {
             "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
+            "min": 0,
+            "max": 6,
             "optional": false,
             "restrictions": []
           },
@@ -397,15 +387,14 @@
     "name": "Civic Administration",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Start with 2 additional Government capacity.\nDevelopment: Pay 2 generic and 1 Government: Collect Taxes - gain 1 Government capacity, draw a card, and each opponent loses 2 life (once each turn).",
+    "rules_text": "Start with 3 Shield.\nDevelopment: Pay 1 generic and 1 Government: Collect Taxes - gain 1 Shield, draw a card, and each opponent loses 2 life (once each turn).",
     "flavor_text": "The city runs on forms and patience.",
     "persistent_effect": {
-      "description": "Start with 2 additional Government capacity.",
+      "description": "Start with 3 Shield.",
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "government",
-          "amount": 2
+          "op": "gain_shield",
+          "amount": 3
         }
       ]
     },
@@ -415,7 +404,7 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
           "government": 1
         }
@@ -423,8 +412,7 @@
       "targets": [],
       "effects": [
         {
-          "op": "gain_resource_capacity",
-          "faction": "government",
+          "op": "gain_shield",
           "amount": 1
         },
         {
@@ -533,16 +521,11 @@
     "name": "Black Market",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Start with 1 additional Underworld capacity and draw 1 additional card during setup.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 2 life (once each turn).",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 2 life (once each turn).",
     "flavor_text": "No shelf, no tax, no questions.",
     "persistent_effect": {
-      "description": "Start with 1 additional Underworld capacity and draw 1 additional card during setup.",
+      "description": "Draw 1 additional card during setup.",
       "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "underworld",
-          "amount": 1
-        },
         {
           "op": "draw_cards",
           "count": 1
@@ -598,7 +581,7 @@
     "name": "Assassin's Guild",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 1 generic and 1 Underworld: Take the Contract - deal 3 damage to an opponent and draw a card (once each turn).",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 1 generic and 1 Underworld: Take the Contract - recover the top Unit card from your Graveyard and each opponent loses 2 life (once each turn).",
     "flavor_text": "A name on a slip. A debt settled.",
     "persistent_effect": {
       "description": "Friendly units get +1 power.",
@@ -632,19 +615,20 @@
       "targets": [],
       "effects": [
         {
+          "op": "recover_unit",
+          "count": 1
+        },
+        {
           "op": "deal_damage_to_player",
-          "amount": 3,
+          "amount": 2,
           "target": {
             "scope": "any_opponent",
             "min": 1,
             "max": 1,
             "optional": false,
             "restrictions": []
-          }
-        },
-        {
-          "op": "draw_cards",
-          "count": 1
+          },
+          "each": true
         }
       ],
       "once_per_turn": true,

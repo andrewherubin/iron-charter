@@ -8,6 +8,7 @@ const CombatActions = preload("res://src/core/combat_actions.gd")
 const EffectExecutor = preload("res://src/core/effect_executor.gd")
 const EliminationScript = preload("res://src/core/elimination.gd")
 const TurnFlowScript = preload("res://src/core/turn_flow.gd")
+const TokenHelperScript = preload("res://src/core/token_helper.gd")
 
 const ACTION_TYPES := {
 	"START_MATCH": "start_match",
@@ -82,6 +83,7 @@ const ERROR_CODES := {
 var state: GameState
 var event_log: Array = []
 var seen_action_ids: Dictionary = {}
+var token_defs: Dictionary = {}
 var _resolving_triggers := false
 
 
@@ -108,6 +110,8 @@ func _setup_state(config: Dictionary) -> void:
 	state = GameState.new()
 	state.match_id = str(config.get("match_id", "match"))
 	state.seed = int(config.get("seed", 0))
+	var raw_token_defs = config.get("token_defs", {})
+	token_defs = (raw_token_defs as Dictionary).duplicate(true) if raw_token_defs is Dictionary else {}
 	var rng := DeterministicRng.new(state.seed)
 	state.phase = GameState.Phase.SETUP
 	state.step = GameState.Step.NONE
@@ -166,6 +170,8 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		"primary_faction": primary_faction,
 		"secondary_faction": secondary_faction,
 		"life": int(config.get("life", STARTING_LIFE)),
+		"shield": 0,
+		"debt": 0,
 		"resources": resources,
 		"zones":
 		{
@@ -560,6 +566,10 @@ func _setup_player_cards(player: Dictionary, rng: DeterministicRng) -> void:
 		_draw_one_card(player)
 
 
+func create_token_instance(seat: int, token_id: String) -> int:
+	return TokenHelperScript.create_token(self, seat, token_id)
+
+
 func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var instance_id := state.next_instance_id
 	state.next_instance_id += 1
@@ -631,6 +641,9 @@ func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int) 
 		return false
 	zone.remove_at(idx)
 	if zone_name == "battlefield":
+		var leaving: Dictionary = state.card_instances.get(str(instance_id), {})
+		if not leaving.is_empty():
+			leaving.erase("pinned")
 		_clear_while_source_temporary_effects(instance_id)
 		var remaining: Array = []
 		for eff in state.temporary_effects:
@@ -648,6 +661,8 @@ func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> vo
 	if not card.is_empty():
 		card["zone"] = zone_name
 	if zone_name == "battlefield":
+		if not card.is_empty():
+			card.erase("pinned")
 		StatEffects.recompute(self)
 
 
@@ -968,6 +983,7 @@ func serialize() -> Dictionary:
 		"state": state.to_dict(),
 		"event_log": GameState.canonicalize(event_log),
 		"seen_action_ids": GameState.canonicalize(seen_action_ids),
+		"token_defs": GameState.canonicalize(token_defs),
 	}
 
 
@@ -975,4 +991,6 @@ static func deserialize(data: Dictionary) -> GameEngine:
 	var engine := GameEngine.new(GameState.from_dict(data.get("state", {})))
 	engine.event_log = GameState._deep_copy_variant(data.get("event_log", []))
 	engine.seen_action_ids = GameState._deep_copy_variant(data.get("seen_action_ids", {}))
+	var raw_token_defs = data.get("token_defs", {})
+	engine.token_defs = GameState._deep_copy_variant(raw_token_defs) if raw_token_defs is Dictionary else {}
 	return engine
