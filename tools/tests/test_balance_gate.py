@@ -90,13 +90,15 @@ def _passing_report() -> dict:
             "durations_exercised": ["permanent"],
         },
     }
-    return {
+    report = {
         "ok": True,
         "error": "",
         "errors": [],
         "scenario_probe": scenario,
         "faction_matrix": {
             "ok": True,
+            "format": "1v1",
+            "player_count": 2,
             "errors": [],
             "games_requested": 170,
             "games_completed": 170,
@@ -106,6 +108,7 @@ def _passing_report() -> dict:
             "total_turns": 170 * 11,
             "factions": {f: {"id": f, "games": 58, "wins": 28, "losses": 28, "draws": 2} for f in FACTIONS},
             "matchups": matchups,
+            "teams": {},
             "first_player": {"games": 170, "first_player_wins": 85, "second_player_wins": 85, "draws": 0},
             "mirror_first_player": {"games": 50, "first_player_wins": 25, "second_player_wins": 25, "draws": 0},
             "cards": cards,
@@ -117,6 +120,7 @@ def _passing_report() -> dict:
         },
         "leader_matrix": {
             "ok": True,
+            "format": "1v1",
             "errors": [],
             "games_completed": 80,
             "games_finished": 80,
@@ -126,6 +130,7 @@ def _passing_report() -> dict:
         },
         "doctrine_matrix": {
             "ok": True,
+            "format": "1v1",
             "errors": [],
             "games_completed": 120,
             "games_finished": 120,
@@ -134,25 +139,186 @@ def _passing_report() -> dict:
             "entries": doctrine_entries,
         },
     }
+    report["formats"] = {
+        "1v1": {
+            "format": "1v1",
+            "ok": True,
+            "error": "",
+            "errors": [],
+            "faction_matrix": report["faction_matrix"],
+            "leader_matrix": report["leader_matrix"],
+            "doctrine_matrix": report["doctrine_matrix"],
+        },
+        "2v2": _passing_team_matrix("2v2"),
+        "3v3": _passing_team_matrix("3v3"),
+    }
+    return report
+
+
+def _passing_team_matrix(format_id: str) -> dict:
+    if format_id == "2v2":
+        team_pairs = [
+            ("industry", "military"),
+            ("industry", "commerce"),
+            ("industry", "government"),
+            ("industry", "underworld"),
+            ("military", "commerce"),
+            ("military", "government"),
+            ("military", "underworld"),
+            ("commerce", "government"),
+            ("commerce", "underworld"),
+            ("government", "underworld"),
+        ]
+        players = 4
+        faction_games = 48
+        leader_games = 24
+        doctrine_games = 16
+        total_turns = 60 * 8 * players
+    else:
+        team_pairs = []
+        for i, a in enumerate(FACTIONS):
+            for j in range(i + 1, len(FACTIONS)):
+                for k in range(j + 1, len(FACTIONS)):
+                    team_pairs.append((a, FACTIONS[j], FACTIONS[k]))
+        players = 6
+        faction_games = 72
+        leader_games = 36
+        doctrine_games = 24
+        total_turns = 60 * 8 * players
+    teams = {}
+    matchups = {}
+    for idx, comp in enumerate(team_pairs):
+        key = "+".join(sorted(comp))
+        teams[key] = {
+            "id": key,
+            "factions": sorted(comp),
+            "games": 12,
+            "wins": 6,
+            "losses": 6,
+            "draws": 0,
+        }
+        opponent = "+".join(sorted(team_pairs[(idx + 1) % len(team_pairs)]))
+        matchups[f"{key}_vs_{opponent}"] = {
+            "team_0": key,
+            "team_1": opponent,
+            "games": 6,
+            "team0_wins": 3,
+            "team1_wins": 3,
+            "draws": 0,
+            "total_turns": 6 * 8 * players,
+            "total_actions": 6 * 100,
+        }
+    cards = {}
+    for i in range(75):
+        card_id = f"card_{i:02d}"
+        cards[card_id] = {
+            "id": card_id,
+            "faction": FACTIONS[i % 5],
+            "type": "unit",
+            "games_played": 20 if i < 20 else 4,
+            "wins_when_played": 10 if i < 20 else 2,
+            "losses_when_played": 10 if i < 20 else 2,
+            "draws_when_played": 0,
+        }
+    leaders = {
+        f"leader_{i}": {
+            "id": f"leader_{i}",
+            "name": f"Leader {i}",
+            "faction": FACTIONS[i % 5],
+            "games": leader_games,
+            "wins": leader_games // 2,
+            "losses": leader_games // 2,
+            "draws": 0,
+        }
+        for i in range(10)
+    }
+    doctrines = {
+        f"doctrine_{i}": {
+            "id": f"doctrine_{i}",
+            "name": f"Doctrine {i}",
+            "faction": FACTIONS[i % 5],
+            "games": doctrine_games,
+            "wins": doctrine_games // 2,
+            "losses": doctrine_games // 2,
+            "draws": 0,
+        }
+        for i in range(15)
+    }
+    return {
+        "format": format_id,
+        "ok": True,
+        "errors": [],
+        "faction_matrix": {
+            "ok": True,
+            "format": format_id,
+            "player_count": players,
+            "errors": [],
+            "games_requested": 60,
+            "games_completed": 60,
+            "games_finished": 60,
+            "unfinished": 0,
+            "draws": 0,
+            "total_turns": total_turns,
+            "factions": {
+                f: {
+                    "id": f,
+                    "games": faction_games,
+                    "wins": faction_games // 2,
+                    "losses": faction_games // 2,
+                    "draws": 0,
+                }
+                for f in FACTIONS
+            },
+            "teams": teams,
+            "matchups": matchups,
+            "leaders": leaders,
+            "doctrines": doctrines,
+            "first_player": {"games": 60, "first_player_wins": 30, "second_player_wins": 30, "draws": 0},
+            "mirror_first_player": {"games": 0, "first_player_wins": 0, "second_player_wins": 0, "draws": 0},
+            "cards": cards,
+            "coverage": {
+                "cards_total": 75,
+                "content_leaders": 10,
+                "content_doctrines": 15,
+            },
+        },
+    }
 
 
 class BalanceRequirementsConfigTests(unittest.TestCase):
     def test_repository_config_loads_expected_requirements(self) -> None:
         config = balance_gate.load_config()
         self.assertEqual(config["schema_version"], 1)
+        self.assertEqual(config["profile"]["formats"], ["1v1", "2v2", "3v3"])
         ids = {req["id"] for req in config["requirements"]}
         for expected in (
             "simulation_integrity",
             "content_coverage",
             "minimum_sample",
+            "minimum_sample_2v2",
+            "minimum_sample_3v3",
             "faction_win_rate",
+            "faction_win_rate_2v2",
+            "faction_win_rate_3v3",
+            "team_win_rate_2v2",
+            "team_win_rate_3v3",
             "matchup_win_rate",
             "first_player_win_rate",
+            "first_player_win_rate_2v2",
+            "first_player_win_rate_3v3",
             "mirror_first_player_win_rate",
             "game_length",
+            "game_length_2v2",
+            "game_length_3v3",
             "leader_win_rate",
+            "leader_win_rate_2v2",
+            "leader_win_rate_3v3",
             "doctrine_win_rate",
+            "doctrine_win_rate_2v2",
+            "doctrine_win_rate_3v3",
             "card_win_rate",
+            "card_win_rate_2v2",
+            "card_win_rate_3v3",
         ):
             self.assertIn(expected, ids)
         for req in config["requirements"]:
@@ -261,11 +427,59 @@ class BalanceGateEvaluatorTests(unittest.TestCase):
         gate2 = self._evaluate(report2)
         self.assertFalse(self._by_id(gate2, "card_win_rate")["passed"])
 
+    def test_team_format_skew_fails_team_and_faction_requirements(self) -> None:
+        report = copy.deepcopy(self.report)
+        matrix = report["formats"]["2v2"]["faction_matrix"]
+        for team in matrix["teams"].values():
+            team.update({"wins": 12, "losses": 0})
+        matrix["factions"]["industry"].update({"wins": 48, "losses": 0})
+        matrix["cards"]["card_00"].update({"wins_when_played": 20, "losses_when_played": 0})
+        gate = self._evaluate(report)
+        self.assertFalse(self._by_id(gate, "team_win_rate_2v2")["passed"])
+        self.assertFalse(self._by_id(gate, "faction_win_rate_2v2")["passed"])
+        self.assertFalse(self._by_id(gate, "card_win_rate_2v2")["passed"])
+        self.assertTrue(self._by_id(gate, "team_win_rate_3v3")["passed"])
+        self.assertTrue(self._by_id(gate, "faction_win_rate_3v3")["passed"])
+
+    def test_team_format_first_player_length_and_rosters_fail(self) -> None:
+        report = copy.deepcopy(self.report)
+        matrix = report["formats"]["2v2"]["faction_matrix"]
+        matrix["first_player"].update({"first_player_wins": 55, "second_player_wins": 5})
+        matrix["total_turns"] = 60 * 20 * 4
+        matrix["leaders"]["leader_0"].update({"wins": 24, "losses": 0})
+        matrix["doctrines"]["doctrine_0"].update({"wins": 0, "losses": 16})
+        gate = self._evaluate(report)
+        self.assertFalse(self._by_id(gate, "first_player_win_rate_2v2")["passed"])
+        self.assertFalse(self._by_id(gate, "game_length_2v2")["passed"])
+        self.assertFalse(self._by_id(gate, "leader_win_rate_2v2")["passed"])
+        self.assertFalse(self._by_id(gate, "doctrine_win_rate_2v2")["passed"])
+        self.assertTrue(self._by_id(gate, "first_player_win_rate_3v3")["passed"])
+        self.assertTrue(self._by_id(gate, "game_length_3v3")["passed"])
+
+    def test_missing_team_format_fails_integrity_and_sample(self) -> None:
+        report = copy.deepcopy(self.report)
+        report["formats"].pop("3v3")
+        gate = self._evaluate(report)
+        self.assertFalse(self._by_id(gate, "simulation_integrity")["passed"])
+        self.assertFalse(self._by_id(gate, "minimum_sample_3v3")["passed"])
+
     def test_markdown_and_cli_report_evaluation(self) -> None:
         gate = self._evaluate()
         md = balance_gate.render_gate_markdown(gate, {"profile": "release", "seed": 1, "bot": "heuristic"})
         self.assertIn("Status: **PASS**", md)
         self.assertIn("faction_win_rate", md)
+        self.assertIn("team_win_rate_2v2", md)
+        import balance_report
+
+        report_md = balance_report.build_markdown(
+            self.report,
+            {"profile": "release", "seed": 1, "bot": "heuristic", "formats": "1v1,2v2,3v3"},
+        )
+        self.assertIn("## Format: 1v1", report_md)
+        self.assertIn("## Format: 2v2", report_md)
+        self.assertIn("## Format: 3v3", report_md)
+        self.assertIn("Team composition performance (2v2)", report_md)
+        self.assertIn("Ordered team matchup details (3v3)", report_md)
         with tempfile.TemporaryDirectory() as tmp:
             tmp_path = Path(tmp)
             report_path = tmp_path / "balance-report.json"

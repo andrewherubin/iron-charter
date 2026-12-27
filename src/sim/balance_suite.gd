@@ -5,15 +5,25 @@ extends RefCounted
 
 const BatchRunnerScript = preload("res://src/sim/batch_runner.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
+const BalanceFormatsScript = preload("res://src/sim/balance_formats.gd")
 const ContentDBScript = preload("res://src/content/content_db.gd")
 
 const FACTIONS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
+const FORMATS: Array[String] = ["1v1", "2v2", "3v3"]
 
 
 static func run_all(options: Dictionary = {}) -> Dictionary:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	if not content.get("ok", false):
 		return {"ok": false, "error": "CONTENT_LOAD_FAILED", "errors": [{"error": "CONTENT_LOAD_FAILED"}]}
+	var fmt_info := BalanceFormatsScript.requested_formats(options)
+	if not fmt_info.get("ok", false):
+		return {
+			"ok": false,
+			"error": "INVALID_FORMAT",
+			"errors": [{"error": "INVALID_FORMAT", "unknown": fmt_info.get("unknown", [])}],
+		}
+	var formats: Array = fmt_info.get("formats", [])
 	var start_seed := int(options.get("seed", 1))
 	var bot := str(options.get("bot", "heuristic"))
 	var max_actions := int(options.get("max_actions", 2000))
@@ -21,19 +31,41 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 	var games_per_leader := int(options.get("games_per_leader", 1))
 	var games_per_doctrine := int(options.get("games_per_doctrine", 1))
 	var shared := {"bot": bot, "max_actions": max_actions}
-	var faction_matrix := run_faction_matrix(
-		start_seed, games_per_pairing, _merge_options(shared, {"telemetry": true}), content
-	)
-	var leader_matrix := run_leader_matrix(
-		start_seed + 100000, games_per_leader, _merge_options(shared, {"telemetry": false}), content
-	)
-	var doctrine_matrix := run_doctrine_matrix(
-		start_seed + 200000, games_per_doctrine, _merge_options(shared, {"telemetry": false}), content
-	)
+	var format_results := {}
 	var errors: Array = []
-	errors.append_array(faction_matrix.get("errors", []))
-	errors.append_array(leader_matrix.get("errors", []))
-	errors.append_array(doctrine_matrix.get("errors", []))
+	for format_index in range(formats.size()):
+		var format_id := str(formats[format_index])
+		var offset := format_index * 1000000
+		var faction_matrix := run_faction_matrix(
+			start_seed + offset, games_per_pairing, _merge_options(shared, {"telemetry": true}), content, format_id
+		)
+		var format_errors: Array = []
+		format_errors.append_array(faction_matrix.get("errors", []))
+		var format_entry := {
+			"format": format_id,
+			"ok": false,
+			"error": "",
+			"faction_matrix": faction_matrix,
+			"errors": format_errors,
+		}
+		if format_id == "1v1":
+			var leader_matrix := run_leader_matrix(
+				start_seed + offset + 100000, games_per_leader, _merge_options(shared, {"telemetry": false}), content
+			)
+			var doctrine_matrix := run_doctrine_matrix(
+				start_seed + offset + 200000, games_per_doctrine, _merge_options(shared, {"telemetry": false}), content
+			)
+			format_entry["leader_matrix"] = leader_matrix
+			format_entry["doctrine_matrix"] = doctrine_matrix
+			format_errors.append_array(leader_matrix.get("errors", []))
+			format_errors.append_array(doctrine_matrix.get("errors", []))
+		var format_ok := format_errors.is_empty()
+		format_entry["ok"] = format_ok
+		format_entry["error"] = "" if format_ok else "SIMULATION_ERRORS"
+		format_entry["errors"] = format_errors
+		format_results[format_id] = format_entry
+		errors.append_array(format_errors)
+	var base: Dictionary = format_results.get("1v1", {})
 	return {
 		"ok": errors.is_empty(),
 		"error": "" if errors.is_empty() else "SIMULATION_ERRORS",
@@ -45,10 +77,12 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 			"games_per_leader": games_per_leader,
 			"games_per_doctrine": games_per_doctrine,
 			"max_actions": max_actions,
+			"formats": formats,
 		},
-		"faction_matrix": faction_matrix,
-		"leader_matrix": leader_matrix,
-		"doctrine_matrix": doctrine_matrix,
+		"formats": format_results,
+		"faction_matrix": base.get("faction_matrix", {}),
+		"leader_matrix": base.get("leader_matrix", {}),
+		"doctrine_matrix": base.get("doctrine_matrix", {}),
 		"errors": errors,
 	}
 
@@ -61,40 +95,98 @@ static func _merge_options(base: Dictionary, extra: Dictionary) -> Dictionary:
 
 
 static func run_faction_matrix(
-	start_seed: int, games_per_pairing: int, options: Dictionary = {}, loaded_content: Dictionary = {}
+	start_seed: int,
+	games_per_pairing: int,
+	options: Dictionary = {},
+	loaded_content: Dictionary = {},
+	format_id: String = "1v1"
 ) -> Dictionary:
 	var content: Dictionary = (
 		loaded_content if not loaded_content.is_empty() else ContentDBScript.load_content("gen-01")
 	)
 	if not content.get("ok", false):
 		return {"ok": false, "error": "CONTENT_LOAD_FAILED", "errors": [{"error": "CONTENT_LOAD_FAILED"}]}
-	var out := _new_matrix_output(start_seed, games_per_pairing, options, content)
+	if not FORMATS.has(format_id):
+		return {
+			"ok": false,
+			"error": "INVALID_FORMAT",
+			"errors": [{"error": "INVALID_FORMAT", "format": format_id}],
+		}
+	var out := _new_matrix_output(start_seed, games_per_pairing, options, content, format_id)
 	var starter_decks := _starter_decks()
 	out["starter_decks"] = starter_decks
-	var pair_index := 0
-	for a in FACTIONS:
-		for b in FACTIONS:
-			var pair_key := "%s_vs_%s" % [a, b]
-			out["matchups"][pair_key] = {
-				"faction_0": a,
-				"faction_1": b,
-				"games": 0,
-				"seat0_wins": 0,
-				"seat1_wins": 0,
-				"draws": 0,
-				"total_turns": 0,
-				"total_actions": 0,
-			}
-			for g in range(maxi(0, games_per_pairing)):
-				var seed_value := start_seed + pair_index * games_per_pairing + g
-				var seats := [{"name": "P0", "faction": a}, {"name": "P1", "faction": b}]
-				var game_options := _merge_options(options, {"first_player_seat": g % 2})
-				var res: Dictionary = BatchRunnerScript.run_match(seed_value, seats, game_options, content)
-				_accumulate_matrix_game(out, res, out["matchups"][pair_key], starter_decks)
-			pair_index += 1
+	var roster_variants: Dictionary = _roster_variants(content) if format_id != "1v1" else {}
+	var leader_counts := {}
+	var doctrine_counts := {}
+	var pod_index := 0
+	for pod in BalanceFormatsScript.format_pods(format_id):
+		var team_a_key := str(pod.get("team_a_key", ""))
+		var team_b_key := str(pod.get("team_b_key", ""))
+		var matchup_key := "%s_vs_%s" % [team_a_key, team_b_key]
+		out["matchups"][matchup_key] = BalanceFormatsScript.new_matchup_entry(pod, format_id)
+		for g in range(maxi(0, games_per_pairing)):
+			var seed_value := start_seed + pod_index * games_per_pairing + g
+			var seats := BalanceFormatsScript.pod_seats(format_id, pod)
+			if format_id != "1v1":
+				seats = _assign_roster_variants(seats, roster_variants, leader_counts, doctrine_counts)
+			var game_options := _merge_options(options, {"first_player_seat": g % 2})
+			var res: Dictionary = BatchRunnerScript.run_match(seed_value, seats, game_options, content)
+			_accumulate_matrix_game(out, res, out["matchups"][matchup_key], starter_decks, format_id)
+		pod_index += 1
 	out["coverage"] = _coverage(content, out["cards"], out["mechanics"])
 	out["ok"] = (out["errors"] as Array).is_empty()
 	out["error"] = "" if out["ok"] else "SIMULATION_ERRORS"
+	return out
+
+
+static func _roster_variants(content: Dictionary) -> Dictionary:
+	var leaders := {}
+	var doctrines := {}
+	for raw_leader in content.get("leaders", []):
+		if not (raw_leader is Dictionary):
+			continue
+		var faction := str((raw_leader as Dictionary).get("faction", ""))
+		var leader_id := str((raw_leader as Dictionary).get("id", ""))
+		if faction != "" and leader_id != "":
+			if not leaders.has(faction):
+				leaders[faction] = []
+			(leaders[faction] as Array).append(leader_id)
+	for raw_doctrine in content.get("doctrines", []):
+		if not (raw_doctrine is Dictionary):
+			continue
+		var faction2 := str((raw_doctrine as Dictionary).get("faction", ""))
+		var doctrine_id := str((raw_doctrine as Dictionary).get("id", ""))
+		if faction2 != "" and doctrine_id != "":
+			if not doctrines.has(faction2):
+				doctrines[faction2] = []
+			(doctrines[faction2] as Array).append(doctrine_id)
+	for key in leaders.keys():
+		(leaders[key] as Array).sort()
+	for key in doctrines.keys():
+		(doctrines[key] as Array).sort()
+	return {"leaders": leaders, "doctrines": doctrines}
+
+
+static func _assign_roster_variants(
+	seats: Array, variants: Dictionary, leader_counts: Dictionary, doctrine_counts: Dictionary
+) -> Array:
+	var out: Array = []
+	var leaders_by_faction: Dictionary = variants.get("leaders", {})
+	var doctrines_by_faction: Dictionary = variants.get("doctrines", {})
+	for raw_seat in seats:
+		var seat: Dictionary = (raw_seat as Dictionary).duplicate(true)
+		var faction := str(seat.get("faction", ""))
+		var leaders: Array = leaders_by_faction.get(faction, [])
+		if not leaders.is_empty():
+			var leader_index := int(leader_counts.get(faction, 0))
+			seat["leader"] = str(leaders[leader_index % leaders.size()])
+			leader_counts[faction] = leader_index + 1
+		var doctrines: Array = doctrines_by_faction.get(faction, [])
+		if not doctrines.is_empty():
+			var doctrine_index := int(doctrine_counts.get(faction, 0))
+			seat["doctrine"] = str(doctrines[doctrine_index % doctrines.size()])
+			doctrine_counts[faction] = doctrine_index + 1
+		out.append(seat)
 	return out
 
 
@@ -211,21 +303,22 @@ static func _accumulate_roster_game(
 			)
 		)
 		return
+	var is_draw := bool(res.get("is_draw", false))
+	var winning_seats := _winning_seats(res)
 	var first_seat := int(res.get("first_player_seat", 0))
 	var fp: Dictionary = out["first_player"]
 	fp["games"] = int(fp.get("games", 0)) + 1
-	var winner := int(res.get("winner_seat", -1))
-	if bool(res.get("is_draw", false)):
+	if is_draw:
 		entry["draws"] = int(entry.get("draws", 0)) + 1
 		out["draws"] = int(out["draws"]) + 1
 		fp["draws"] = int(fp.get("draws", 0)) + 1
 		return
 	out["games_finished"] = int(out["games_finished"]) + 1
-	if winner == first_seat:
+	if winning_seats.has(first_seat):
 		fp["first_player_wins"] = int(fp.get("first_player_wins", 0)) + 1
 	else:
 		fp["second_player_wins"] = int(fp.get("second_player_wins", 0)) + 1
-	if winner == entry_seat:
+	if winning_seats.has(entry_seat):
 		entry["wins"] = int(entry.get("wins", 0)) + 1
 	else:
 		entry["losses"] = int(entry.get("losses", 0)) + 1
@@ -234,18 +327,30 @@ static func _accumulate_roster_game(
 		matchups[opponent] = {"games": 0, "wins": 0, "losses": 0, "draws": 0}
 	var m: Dictionary = matchups[opponent]
 	m["games"] = int(m.get("games", 0)) + 1
-	if winner == entry_seat:
+	if winning_seats.has(entry_seat):
 		m["wins"] = int(m.get("wins", 0)) + 1
 	else:
 		m["losses"] = int(m.get("losses", 0)) + 1
 
 
+static func _winning_seats(res: Dictionary) -> Array:
+	var raw = res.get("winning_seats", [])
+	var winning: Array = raw if raw is Array else []
+	if winning.is_empty() and not bool(res.get("is_draw", false)):
+		var winner_seat := int(res.get("winner_seat", -1))
+		if winner_seat >= 0:
+			winning.append(winner_seat)
+	return winning
+
+
 static func _new_matrix_output(
-	start_seed: int, games_per_pairing: int, options: Dictionary, content: Dictionary
+	start_seed: int, games_per_pairing: int, options: Dictionary, content: Dictionary, format_id: String = "1v1"
 ) -> Dictionary:
 	var out := {
 		"ok": true,
 		"error": "",
+		"format": format_id,
+		"player_count": BalanceFormatsScript.player_count(format_id),
 		"seed": start_seed,
 		"games_per_pairing": games_per_pairing,
 		"bot": str(options.get("bot", "heuristic")),
@@ -259,6 +364,7 @@ static func _new_matrix_output(
 		"errors": [],
 		"factions": {},
 		"matchups": {},
+		"teams": {},
 		"leaders": {},
 		"doctrines": {},
 		"first_player": {"games": 0, "first_player_wins": 0, "second_player_wins": 0, "draws": 0},
@@ -267,7 +373,13 @@ static func _new_matrix_output(
 		"mechanics": _new_mechanics_output(content),
 		"coverage": {},
 	}
-	out["games_requested"] = FACTIONS.size() * FACTIONS.size() * maxi(0, games_per_pairing)
+	out["games_requested"] = BalanceFormatsScript.format_pods(format_id).size() * maxi(0, games_per_pairing)
+	if format_id != "1v1":
+		for raw_pod in BalanceFormatsScript.format_pods(format_id):
+			var pod: Dictionary = raw_pod
+			for key in [str(pod.get("team_a_key", "")), str(pod.get("team_b_key", ""))]:
+				if key != "" and not out["teams"].has(key):
+					out["teams"][key] = _new_team_entry(key)
 	for faction in FACTIONS:
 		out["factions"][faction] = _new_faction_entry(faction)
 	for card in content.get("cards", []):
@@ -350,12 +462,24 @@ static func _new_faction_entry(faction: String) -> Dictionary:
 	return {"id": faction, "games": 0, "wins": 0, "losses": 0, "draws": 0}
 
 
+static func _new_team_entry(key: String) -> Dictionary:
+	return {
+		"id": key,
+		"factions": key.split("+", false),
+		"games": 0,
+		"wins": 0,
+		"losses": 0,
+		"draws": 0,
+	}
+
+
 static func _new_roster_output(
-	start_seed: int, games_per_opponent: int, options: Dictionary, roster_kind: String
+	start_seed: int, games_per_opponent: int, options: Dictionary, roster_kind: String, format_id: String = "1v1"
 ) -> Dictionary:
 	return {
 		"ok": true,
 		"error": "",
+		"format": format_id,
 		"kind": roster_kind,
 		"seed": start_seed,
 		"games_per_opponent": games_per_opponent,
@@ -425,15 +549,42 @@ static func _starter_decks() -> Dictionary:
 	return out
 
 
+static func _matchup_label(matchup: Dictionary, format_id: String) -> String:
+	if format_id == "1v1":
+		return "%s_vs_%s" % [str(matchup.get("faction_0", "")), str(matchup.get("faction_1", ""))]
+	return "%s_vs_%s" % [str(matchup.get("team_0", "")), str(matchup.get("team_1", ""))]
+
+
+static func _ensure_team(teams: Dictionary, key: String) -> Dictionary:
+	if key == "":
+		return {}
+	if not teams.has(key):
+		teams[key] = _new_team_entry(key)
+	return teams[key]
+
+
+static func _update_team(teams: Dictionary, key: String, is_draw: bool, won: bool) -> void:
+	if key == "":
+		return
+	var entry := _ensure_team(teams, key)
+	entry["games"] = int(entry.get("games", 0)) + 1
+	if is_draw:
+		entry["draws"] = int(entry.get("draws", 0)) + 1
+	elif won:
+		entry["wins"] = int(entry.get("wins", 0)) + 1
+	else:
+		entry["losses"] = int(entry.get("losses", 0)) + 1
+
+
 static func _accumulate_matrix_game(
-	out: Dictionary, res: Dictionary, matchup: Dictionary, starter_decks: Dictionary
+	out: Dictionary, res: Dictionary, matchup: Dictionary, starter_decks: Dictionary, format_id: String = "1v1"
 ) -> void:
 	if not res.get("ok", false):
 		(
 			(out["errors"] as Array)
 			. append(
 				{
-					"matchup": str(matchup.get("faction_0", "")) + "_vs_" + str(matchup.get("faction_1", "")),
+					"matchup": _matchup_label(matchup, format_id),
 					"seed": int(res.get("seed", -1)),
 					"error": str(res.get("error", "UNKNOWN")),
 					"actions": int(res.get("actions", 0)),
@@ -453,7 +604,7 @@ static func _accumulate_matrix_game(
 			(out["errors"] as Array)
 			. append(
 				{
-					"matchup": str(matchup.get("faction_0", "")) + "_vs_" + str(matchup.get("faction_1", "")),
+					"matchup": _matchup_label(matchup, format_id),
 					"seed": int(res.get("seed", -1)),
 					"error": "UNFINISHED",
 				}
@@ -464,14 +615,19 @@ static func _accumulate_matrix_game(
 	var fp: Dictionary = out["first_player"]
 	fp["games"] = int(fp.get("games", 0)) + 1
 	var roles: Array = res.get("roles", [])
-	var winner := int(res.get("winner_seat", -1))
 	var is_draw := bool(res.get("is_draw", false))
-	if str(matchup.get("faction_0", "")) == str(matchup.get("faction_1", "")):
+	var winning_seats := _winning_seats(res)
+	var is_mirror := false
+	if format_id == "1v1":
+		is_mirror = str(matchup.get("faction_0", "")) == str(matchup.get("faction_1", ""))
+	else:
+		is_mirror = str(matchup.get("team_0", "")) == str(matchup.get("team_1", ""))
+	if is_mirror:
 		var mfp: Dictionary = out["mirror_first_player"]
 		mfp["games"] = int(mfp.get("games", 0)) + 1
 		if is_draw:
 			mfp["draws"] = int(mfp.get("draws", 0)) + 1
-		elif winner == first_seat:
+		elif winning_seats.has(first_seat):
 			mfp["first_player_wins"] = int(mfp.get("first_player_wins", 0)) + 1
 		else:
 			mfp["second_player_wins"] = int(mfp.get("second_player_wins", 0)) + 1
@@ -481,21 +637,30 @@ static func _accumulate_matrix_game(
 		fp["draws"] = int(fp.get("draws", 0)) + 1
 	else:
 		out["games_finished"] = int(out["games_finished"]) + 1
-		if winner == 0:
-			matchup["seat0_wins"] = int(matchup.get("seat0_wins", 0)) + 1
-		elif winner == 1:
-			matchup["seat1_wins"] = int(matchup.get("seat1_wins", 0)) + 1
-		if winner == first_seat:
+		if winning_seats.has(first_seat):
 			fp["first_player_wins"] = int(fp.get("first_player_wins", 0)) + 1
 		else:
 			fp["second_player_wins"] = int(fp.get("second_player_wins", 0)) + 1
+		if format_id == "1v1":
+			if winning_seats.has(0):
+				matchup["seat0_wins"] = int(matchup.get("seat0_wins", 0)) + 1
+			elif winning_seats.has(1):
+				matchup["seat1_wins"] = int(matchup.get("seat1_wins", 0)) + 1
+		else:
+			if winning_seats.has(0):
+				matchup["team0_wins"] = int(matchup.get("team0_wins", 0)) + 1
+			elif winning_seats.has(1):
+				matchup["team1_wins"] = int(matchup.get("team1_wins", 0)) + 1
+	if format_id != "1v1":
+		_update_team(out["teams"], str(matchup.get("team_0", "")), is_draw, not is_draw and winning_seats.has(0))
+		_update_team(out["teams"], str(matchup.get("team_1", "")), is_draw, not is_draw and winning_seats.has(1))
 	for raw_role in roles:
 		if not (raw_role is Dictionary):
 			continue
 		var role: Dictionary = raw_role
 		var seat := int(role.get("seat", -1))
 		var faction := str(role.get("faction", ""))
-		var won := not is_draw and winner == seat
+		var won := not is_draw and winning_seats.has(seat)
 		_update_roster_role(out["factions"], faction, is_draw, won)
 		_update_roster_role(out["leaders"], str(role.get("leader", "")), is_draw, won)
 		_update_roster_role(out["doctrines"], str(role.get("doctrine", "")), is_draw, won)
@@ -516,12 +681,13 @@ static func _accumulate_matrix_game(
 		if not (per_card is Dictionary):
 			continue
 		var seat_of_cards := int(str(seat_key))
+		var seat_won := not is_draw and winning_seats.has(seat_of_cards)
 		for card_id2 in (per_card as Dictionary).keys():
 			if not out["cards"].has(str(card_id2)):
 				continue
 			var stats = (per_card as Dictionary)[card_id2]
 			if stats is Dictionary:
-				_accumulate_card_stats(out["cards"], str(card_id2), stats, seat_of_cards, winner, is_draw)
+				_accumulate_card_stats(out["cards"], str(card_id2), stats, is_draw, seat_won)
 	_accumulate_mechanics(out["mechanics"], telemetry, roles)
 
 
@@ -676,7 +842,7 @@ static func _ensure_card(cards: Dictionary, card_id: String) -> void:
 
 
 static func _accumulate_card_stats(
-	cards: Dictionary, card_id: String, stats: Dictionary, seat: int, winner: int, is_draw: bool
+	cards: Dictionary, card_id: String, stats: Dictionary, is_draw: bool, won: bool
 ) -> void:
 	if not cards.has(card_id):
 		return
@@ -687,7 +853,7 @@ static func _accumulate_card_stats(
 		c["games_played"] = int(c.get("games_played", 0)) + 1
 		if is_draw:
 			c["draws_when_played"] = int(c.get("draws_when_played", 0)) + 1
-		elif winner == seat:
+		elif won:
 			c["wins_when_played"] = int(c.get("wins_when_played", 0)) + 1
 		else:
 			c["losses_when_played"] = int(c.get("losses_when_played", 0)) + 1

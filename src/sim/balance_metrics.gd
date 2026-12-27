@@ -223,11 +223,23 @@ static func player_roles(engine) -> Array:
 		var seat := int(player.get("seat", -1))
 		var leader_id := int(player.get("leader", {}).get("instance_id", -1))
 		var leader_card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
+		if leader_card.is_empty():
+			# Elimination clears zones/leader.instance_id; recover the owner's leader
+			# card so post-match telemetry still attributes eliminated seats.
+			for raw_card in engine.state.card_instances.values():
+				if (
+					raw_card is Dictionary
+					and str((raw_card as Dictionary).get("kind", "")) == "leader"
+					and int((raw_card as Dictionary).get("owner_seat", -1)) == seat
+				):
+					leader_card = raw_card
+					break
 		(
 			roles
 			. append(
 				{
 					"seat": seat,
+					"team": str(player.get("team", "")),
 					"name": str(player.get("name", "")),
 					"faction": str(player.get("primary_faction", "")),
 					"secondary_faction": str(player.get("secondary_faction", "")),

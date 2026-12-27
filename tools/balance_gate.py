@@ -39,10 +39,49 @@ def _rate(wins: int, decided: int) -> float:
     return (float(wins) / float(decided)) if decided > 0 else 0.0
 
 
+def _matrix_keys(format_id: str) -> tuple[str, ...]:
+    if format_id == "1v1":
+        return ("faction_matrix", "leader_matrix", "doctrine_matrix")
+    return ("faction_matrix",)
+
+
+def _format_section(report: dict[str, Any], format_id: str) -> dict[str, Any]:
+    if not isinstance(report, dict):
+        return {}
+    formats = report.get("formats")
+    if isinstance(formats, dict):
+        section = formats.get(format_id)
+        if isinstance(section, dict):
+            return section
+    if format_id == "1v1":
+        return {
+            "format": "1v1",
+            "faction_matrix": report.get("faction_matrix", {}),
+            "leader_matrix": report.get("leader_matrix", {}),
+            "doctrine_matrix": report.get("doctrine_matrix", {}),
+        }
+    return {}
+
+
+def _format_matrix(report: dict[str, Any], format_id: str, key: str) -> dict[str, Any]:
+    if format_id == "1v1" and isinstance(report, dict) and isinstance(report.get(key), dict):
+        return report.get(key, {})
+    section = _format_section(report, format_id)
+    matrix = section.get(key, {}) if isinstance(section, dict) else {}
+    return matrix if isinstance(matrix, dict) else {}
+
+
+def _report_formats(report: dict[str, Any]) -> dict[str, Any]:
+    if isinstance(report, dict) and isinstance(report.get("formats"), dict) and report["formats"]:
+        return report["formats"]
+    return {"1v1": _format_section(report, "1v1")}
+
+
 def _result(req: dict[str, Any], passed: bool, summary: str, details: Any = None) -> dict[str, Any]:
     return {
         "id": str(req.get("id", "")),
         "kind": str(req.get("kind", "")),
+        "format": str(req.get("format", "")),
         "required": bool(req.get("required", True)),
         "passed": bool(passed),
         "description": str(req.get("description", "")),
@@ -56,7 +95,7 @@ def _check_range(req: dict[str, Any], value: float, min_value: float, max_value:
     return passed, f"{value:.3f} (required {min_value:.2f}-{max_value:.2f})"
 
 
-def _simulation_integrity(report: dict[str, Any], scenario: dict[str, Any]) -> dict[str, Any]:
+def _simulation_integrity(report: dict[str, Any], scenario: dict[str, Any], config: dict[str, Any] | None = None) -> dict[str, Any]:
     req = {"id": "simulation_integrity", "kind": "simulation_integrity", "required": True}
     problems: list[str] = []
     if not isinstance(report, dict):
@@ -67,27 +106,47 @@ def _simulation_integrity(report: dict[str, Any], scenario: dict[str, Any]) -> d
         errors = report.get("errors", [])
         if errors:
             problems.append(f"{len(errors)} report errors")
-        for key in ("faction_matrix", "leader_matrix", "doctrine_matrix"):
-            matrix = report.get(key, {})
-            if not isinstance(matrix, dict):
-                problems.append(f"{key} missing")
+        profile = config.get("profile", {}) if isinstance(config, dict) else {}
+        configured_formats = profile.get("formats") if isinstance(profile, dict) else None
+        if isinstance(configured_formats, list) and configured_formats:
+            format_ids = [str(fmt) for fmt in configured_formats]
+        elif isinstance(report.get("formats"), dict) and report["formats"]:
+            format_ids = [str(fmt) for fmt in report["formats"].keys()]
+        else:
+            format_ids = ["1v1"]
+        for format_id in format_ids:
+            section = _format_section(report, format_id)
+            if not isinstance(section, dict) or not section:
+                problems.append(f"format {format_id} missing")
                 continue
-            if not bool(matrix.get("ok", False)):
-                problems.append(f"{key}.ok is false")
-            if matrix.get("errors"):
-                problems.append(f"{key} has {len(matrix.get('errors', []))} errors")
-            if _int(matrix.get("unfinished", 0)) > 0:
-                problems.append(f"{key} has {matrix.get('unfinished')} unfinished games")
-            completed = _int(matrix.get("games_completed", 0))
-            finished = _int(matrix.get("games_finished", 0))
-            draws = _int(matrix.get("draws", 0))
-            if finished + draws != completed:
-                problems.append(f"{key} finished+draws ({finished + draws}) != completed ({completed})")
-        fm = report.get("faction_matrix", {}) if isinstance(report.get("faction_matrix"), dict) else {}
-        if _int(fm.get("games_requested", 0)) != _int(fm.get("games_completed", 0)):
-            problems.append(
-                f"faction_matrix completed {fm.get('games_completed')} != requested {fm.get('games_requested')}"
-            )
+            if not bool(section.get("ok", True)):
+                problems.append(f"format {format_id} ok is false")
+            if section.get("errors"):
+                problems.append(f"format {format_id} has {len(section.get('errors', []))} errors")
+            for key in _matrix_keys(format_id):
+                matrix = _format_matrix(report, format_id, key)
+                if not isinstance(matrix, dict) or not matrix:
+                    problems.append(f"{format_id}.{key} missing")
+                    continue
+                if not bool(matrix.get("ok", False)):
+                    problems.append(f"{format_id}.{key}.ok is false")
+                if matrix.get("errors"):
+                    problems.append(f"{format_id}.{key} has {len(matrix.get('errors', []))} errors")
+                if _int(matrix.get("unfinished", 0)) > 0:
+                    problems.append(f"{format_id}.{key} has {matrix.get('unfinished')} unfinished games")
+                completed = _int(matrix.get("games_completed", 0))
+                finished = _int(matrix.get("games_finished", 0))
+                draws = _int(matrix.get("draws", 0))
+                if finished + draws != completed:
+                    problems.append(
+                        f"{format_id}.{key} finished+draws ({finished + draws}) != completed ({completed})"
+                    )
+                if key == "faction_matrix":
+                    requested = matrix.get("games_requested")
+                    if _int(requested) != completed:
+                        problems.append(
+                            f"{format_id}.{key} completed {completed} != requested {requested}"
+                        )
     if not isinstance(scenario, dict) or not scenario:
         problems.append("scenario probe missing")
     elif not bool(scenario.get("ok", False)):
@@ -167,14 +226,44 @@ def _scenario_coverage(report: dict[str, Any], scenario: dict[str, Any]) -> dict
 
 def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": "faction_win_rate", **_meta(cfg)}
-    fm = report.get("faction_matrix", {}) if isinstance(report, dict) else {}
-    matchups = fm.get("matchups", {}) if isinstance(fm, dict) else {}
-    factions = sorted((fm.get("factions", {}) if isinstance(fm, dict) else {}).keys())
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
     min_games = _int(cfg.get("min_games", 1))
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1.0))
-    details: dict[str, Any] = {}
+    details: dict[str, Any] = {"format": format_id}
     failures: list[str] = []
+    if format_id != "1v1":
+        factions_raw = fm.get("factions", {}) if isinstance(fm, dict) else {}
+        if not isinstance(factions_raw, dict) or not factions_raw:
+            return _result(req, False, f"no {format_id} faction data", details)
+        for faction in sorted(factions_raw.keys()):
+            entry = factions_raw.get(faction, {})
+            if not isinstance(entry, dict):
+                failures.append(f"{faction}: invalid entry")
+                continue
+            wins = _int(entry.get("wins", 0))
+            losses = _int(entry.get("losses", 0))
+            draws = _int(entry.get("draws", 0))
+            decided = wins + losses
+            rate = _rate(wins, decided)
+            details[str(faction)] = {
+                "wins": wins,
+                "losses": losses,
+                "draws": draws,
+                "decided": decided,
+                "win_rate": rate,
+            }
+            if decided < min_games:
+                failures.append(f"{faction}: only {decided} decided games (< {min_games})")
+            elif not (low <= rate <= high):
+                failures.append(
+                    f"{faction}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+                )
+        summary = f"{format_id}: all factions within band" if not failures else "; ".join(failures[:6])
+        return _result(req, not failures, summary, details)
+    matchups = fm.get("matchups", {}) if isinstance(fm, dict) else {}
+    factions = sorted((fm.get("factions", {}) if isinstance(fm, dict) else {}).keys())
     if not factions:
         return _result(req, False, "no faction data", details)
     for faction in factions:
@@ -201,6 +290,44 @@ def _faction_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
         elif not (low <= rate <= high):
             failures.append(f"{faction}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%")
     summary = "all factions within band" if not failures else "; ".join(failures)
+    return _result(req, not failures, summary, details)
+
+
+def _team_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": "team_win_rate", **_meta(cfg)}
+    format_id = str(cfg.get("format", ""))
+    fm = _format_matrix(report, format_id, "faction_matrix")
+    teams = fm.get("teams", {}) if isinstance(fm, dict) else {}
+    low = float(cfg.get("min", 0.0))
+    high = float(cfg.get("max", 1.0))
+    min_games = _int(cfg.get("min_games", 1))
+    details: dict[str, Any] = {"format": format_id}
+    failures: list[str] = []
+    if not isinstance(teams, dict) or not teams:
+        return _result(req, False, f"no {format_id} team composition data", details)
+    for team_id, entry in sorted(teams.items()):
+        if not isinstance(entry, dict):
+            failures.append(f"{team_id}: invalid entry")
+            continue
+        wins = _int(entry.get("wins", 0))
+        losses = _int(entry.get("losses", 0))
+        draws = _int(entry.get("draws", 0))
+        decided = wins + losses
+        rate = _rate(wins, decided)
+        details[str(team_id)] = {
+            "wins": wins,
+            "losses": losses,
+            "draws": draws,
+            "decided": decided,
+            "win_rate": rate,
+        }
+        if decided < min_games:
+            failures.append(f"{team_id}: only {decided} decided games (< {min_games})")
+        elif not (low <= rate <= high):
+            failures.append(
+                f"{team_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+            )
+    summary = f"{format_id}: all team compositions within band" if not failures else "; ".join(failures[:8])
     return _result(req, not failures, summary, details)
 
 
@@ -247,7 +374,8 @@ def _matchup_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, 
 
 def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": str(cfg.get("id", "first_player_win_rate")), **_meta(cfg)}
-    fm = report.get("faction_matrix", {}) if isinstance(report, dict) else {}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
     scope = str(cfg.get("scope", "all"))
     source = fm.get("mirror_first_player", {}) if scope == "mirror" and isinstance(fm, dict) else (
         fm.get("first_player", {}) if isinstance(fm, dict) else {}
@@ -262,6 +390,7 @@ def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[
     high = float(cfg.get("max", 1.0))
     rate = _rate(wins, decided)
     details = {
+        "format": format_id,
         "scope": scope,
         "first_player_wins": wins,
         "second_player_wins": losses,
@@ -270,48 +399,64 @@ def _first_player_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[
         "win_rate": rate,
     }
     if decided < min_games:
-        return _result(req, False, f"{decided} decided games (< {min_games})", details)
+        return _result(req, False, f"{format_id}: {decided} decided games (< {min_games})", details)
     passed = low <= rate <= high
-    summary = f"{100 * rate:.1f}% ({wins}/{decided}, first player) within {100 * low:.0f}-{100 * high:.0f}%"
+    summary = (
+        f"{format_id}: {100 * rate:.1f}% ({wins}/{decided}, first player) "
+        f"within {100 * low:.0f}-{100 * high:.0f}%"
+    )
     if not passed:
-        summary = f"{100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+        summary = f"{format_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
     return _result(req, passed, summary, details)
 
 
 def _avg_turns(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": str(cfg.get("id", "game_length")), **_meta(cfg)}
-    fm = report.get("faction_matrix", {}) if isinstance(report, dict) else {}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
     fm = fm if isinstance(fm, dict) else {}
     completed = _int(fm.get("games_completed", 0))
     total_turns = _int(fm.get("total_turns", 0))
-    average = (float(total_turns) / completed) if completed else 0.0
+    unit = str(cfg.get("unit", "turns"))
+    divisor = 1
+    if unit == "rounds":
+        divisor = max(1, _int(fm.get("player_count", 2)))
+    average = (float(total_turns) / float(completed * divisor)) if completed else 0.0
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1e9))
     min_games = _int(cfg.get("min_games", 1))
-    details = {"games_completed": completed, "total_turns": total_turns, "average_turns": average}
+    details = {
+        "format": format_id,
+        "unit": unit,
+        "games_completed": completed,
+        "total_turns": total_turns,
+        "average_turns": average,
+    }
     if completed < min_games:
-        return _result(req, False, f"{completed} games (< {min_games})", details)
+        return _result(req, False, f"{format_id}: {completed} games (< {min_games})", details)
     passed = low <= average <= high
     return _result(
         req,
         passed,
-        f"average {average:.1f} turns (required {low:.0f}-{high:.0f})",
+        f"{format_id}: average {average:.1f} {unit} (required {low:.0f}-{high:.0f})",
         details,
     )
 
 
 def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": str(cfg.get("id", "roster_win_rate")), **_meta(cfg)}
+    format_id = str(cfg.get("format", "1v1"))
     matrix_key = str(cfg.get("matrix", "leader_matrix"))
-    matrix = report.get(matrix_key, {}) if isinstance(report, dict) else {}
-    entries = matrix.get("entries", {}) if isinstance(matrix, dict) else {}
+    matrix = _format_matrix(report, format_id, matrix_key)
+    entries_key = str(cfg.get("entries", "entries"))
+    entries = matrix.get(entries_key, {}) if isinstance(matrix, dict) else {}
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1.0))
     min_games = _int(cfg.get("min_games", 1))
-    details: dict[str, Any] = {}
+    details: dict[str, Any] = {"format": format_id}
     failures: list[str] = []
-    if not entries:
-        return _result(req, False, f"no {matrix_key} entries", details)
+    if not isinstance(entries, dict) or not entries:
+        return _result(req, False, f"no {format_id} {matrix_key}.{entries_key} entries", details)
     for entry_id, entry in sorted(entries.items()):
         if not isinstance(entry, dict):
             failures.append(f"{entry_id}: invalid entry")
@@ -326,13 +471,14 @@ def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
             failures.append(f"{entry_id}: only {decided} decided games (< {min_games})")
         elif not (low <= rate <= high):
             failures.append(f"{entry_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%")
-    summary = "all entries within band" if not failures else "; ".join(failures[:8])
+    summary = f"{format_id}: all entries within band" if not failures else "; ".join(failures[:8])
     return _result(req, not failures, summary, details)
 
 
 def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": "card_win_rate", **_meta(cfg)}
-    fm = report.get("faction_matrix", {}) if isinstance(report, dict) else {}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
     cards = fm.get("cards", {}) if isinstance(fm, dict) else {}
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1.0))
@@ -340,6 +486,8 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
     min_eligible = _int(cfg.get("min_eligible_cards", 0))
     eligible: dict[str, Any] = {}
     failures: list[str] = []
+    if not isinstance(cards, dict):
+        cards = {}
     for card_id, card in sorted(cards.items()):
         if not isinstance(card, dict):
             continue
@@ -355,27 +503,35 @@ def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any
     if len(eligible) < min_eligible:
         failures.append(f"only {len(eligible)} eligible cards with >= {min_games} played games (need {min_eligible})")
     summary = (
-        f"{len(eligible)} eligible cards all within band"
+        f"{format_id}: {len(eligible)} eligible cards all within band"
         if not failures
         else "; ".join(failures[:8])
     )
-    return _result(req, not failures, summary, {"eligible_cards": eligible, "failures": failures})
+    return _result(req, not failures, summary, {"format": format_id, "eligible_cards": eligible, "failures": failures})
 
 
 def _minimum_games(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": "minimum_sample", **_meta(cfg)}
+    format_id = cfg.get("format")
     total = 0
-    if isinstance(report, dict):
-        for key in ("faction_matrix", "leader_matrix", "doctrine_matrix"):
-            matrix = report.get(key, {})
+    if format_id:
+        for key in _matrix_keys(str(format_id)):
+            matrix = _format_matrix(report, str(format_id), key)
             if isinstance(matrix, dict):
                 total += _int(matrix.get("games_completed", 0))
+    else:
+        for fmt, section in _report_formats(report).items():
+            for key in _matrix_keys(str(fmt)):
+                matrix = _format_matrix(report, str(fmt), key)
+                if isinstance(matrix, dict):
+                    total += _int(matrix.get("games_completed", 0))
     min_games = _int(cfg.get("min_games", 0))
+    scope = f" ({format_id})" if format_id else ""
     return _result(
         req,
         total >= min_games,
-        f"{total} completed matches (minimum {min_games})",
-        {"total_games": total, "minimum": min_games},
+        f"{total} completed matches{scope} (minimum {min_games})",
+        {"total_games": total, "minimum": min_games, "format": str(format_id or "all")},
     )
 
 
@@ -383,6 +539,7 @@ def _meta(cfg: dict[str, Any]) -> dict[str, Any]:
     return {
         "required": bool(cfg.get("required", True)),
         "description": str(cfg.get("description", "")),
+        "format": str(cfg.get("format", "1v1")),
     }
 
 
@@ -395,13 +552,15 @@ def evaluate_requirements(report: dict[str, Any], config: dict[str, Any]) -> dic
         kind = str(raw_req.get("kind", ""))
         req = dict(raw_req)
         if kind == "simulation_integrity":
-            result = _simulation_integrity(report, scenario)
+            result = _simulation_integrity(report, scenario, config)
         elif kind == "scenario_coverage":
             result = _scenario_coverage(report, scenario)
         elif kind == "minimum_games":
             result = _minimum_games(report, req)
         elif kind == "faction_win_rate":
             result = _faction_win_rate(report, req)
+        elif kind == "team_win_rate":
+            result = _team_win_rate(report, req)
         elif kind == "matchup_win_rate":
             result = _matchup_win_rate(report, req)
         elif kind == "first_player_win_rate":
@@ -421,6 +580,7 @@ def evaluate_requirements(report: dict[str, Any], config: dict[str, Any]) -> dic
         # Preserve the configured requirement id/kind if the helper used its own defaults.
         result["id"] = str(raw_req.get("id", result.get("id", "")))
         result["kind"] = kind
+        result["format"] = str(raw_req.get("format", result.get("format", "")))
         result["required"] = bool(raw_req.get("required", True))
         result["description"] = str(raw_req.get("description", result.get("description", "")))
         results.append(result)
@@ -502,6 +662,7 @@ def main(argv: list[str] | None = None) -> int:
                 "games_per_leader": _int(profile_cfg.get("games_per_leader", 3)),
                 "games_per_doctrine": _int(profile_cfg.get("games_per_doctrine", 3)),
                 "max_actions": _int(profile_cfg.get("max_actions", 2000)),
+                "formats": ",".join(str(fmt) for fmt in profile_cfg.get("formats", ["1v1", "2v2", "3v3"])),
             }
             seed = args.seed if args.seed is not None else _int(profile_cfg.get("seed", 20261226))
             bot = args.bot if args.bot is not None else str(profile_cfg.get("bot", "heuristic"))
@@ -512,6 +673,7 @@ def main(argv: list[str] | None = None) -> int:
                 "games_per_leader": _int(profile["games_per_leader"]),
                 "games_per_doctrine": _int(profile["games_per_doctrine"]),
                 "max_actions": _int(profile["max_actions"]),
+                "formats": str(profile.get("formats", "1v1,2v2,3v3")),
             }
             seed = args.seed if args.seed is not None else 1
             bot = args.bot if args.bot is not None else "heuristic"

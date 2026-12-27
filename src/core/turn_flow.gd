@@ -159,6 +159,11 @@ static func draw_card_for_turn(engine, player: Dictionary, events: Array) -> voi
 static func advance_to_next_turn(engine, events: Array) -> void:
 	var previous_seat: int = int(engine.state.active_seat)
 	var next_seat: int = int(engine.state.get_next_living_seat(previous_seat))
+	# A new turn never inherits a pending decision or deferred combat from the
+	# previous active seat (e.g. that seat was eliminated during its attack).
+	engine.state.pending_decision = {}
+	engine.state.deferred_combat = {}
+	engine.state.step = GameStateScript.Step.NONE
 	if next_seat == -1:
 		engine.state.game_over = true
 		engine.state.is_draw = true
@@ -169,7 +174,6 @@ static func advance_to_next_turn(engine, events: Array) -> void:
 	engine.state.priority_seat = next_seat
 	engine.state.turn_number += 1
 	engine.state.phase = GameStateScript.Phase.START
-	engine.state.step = GameStateScript.Step.NONE
 	var player: Dictionary = engine.state.get_player(next_seat)
 	if not player.is_empty():
 		player["turn"] = {

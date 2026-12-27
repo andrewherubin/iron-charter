@@ -30,6 +30,7 @@ static func run_match(
 		loop["seed"] = seed
 		return loop
 	var config: Dictionary = prepared["config"]
+	var winner_info := _winner_info(engine)
 	var result := {
 		"ok": true,
 		"seed": seed,
@@ -38,6 +39,8 @@ static func run_match(
 		"first_player_seat": int(engine.state.first_player_seat),
 		"game_over": engine.state.game_over,
 		"winner_seat": int(engine.state.winner_seat),
+		"winner_team": str(winner_info.get("winner_team", "")),
+		"winning_seats": winner_info.get("winning_seats", []),
 		"is_draw": bool(engine.state.is_draw),
 		"turn_number": int(engine.state.turn_number),
 		"actions": int(loop.get("actions", 0)),
@@ -48,6 +51,37 @@ static func run_match(
 		result["telemetry"] = BalanceMetricsScript.summarize(engine)
 		result["roles"] = BalanceMetricsScript.player_roles(engine)
 	return result
+
+
+static func _winner_info(engine) -> Dictionary:
+	var winning_seats: Array = []
+	var winner_team := ""
+	if not engine.state.game_over or bool(engine.state.is_draw):
+		return {"winner_team": winner_team, "winning_seats": winning_seats}
+	var winner_seat := int(engine.state.winner_seat)
+	if winner_seat >= 0:
+		winning_seats.append(winner_seat)
+		for raw_player in engine.state.players:
+			if raw_player is Dictionary and int((raw_player as Dictionary).get("seat", -1)) == winner_seat:
+				winner_team = str((raw_player as Dictionary).get("team", ""))
+				break
+		return {"winner_team": winner_team, "winning_seats": winning_seats}
+	for i in range(engine.event_log.size() - 1, -1, -1):
+		var raw_event = engine.event_log[i]
+		if not (raw_event is Dictionary):
+			continue
+		var ev: Dictionary = raw_event
+		if str(ev.get("type", "")) != "game_won":
+			continue
+		var raw_payload = ev.get("payload", {})
+		if raw_payload is Dictionary:
+			winner_team = str((raw_payload as Dictionary).get("winner_team", ""))
+		break
+	if winner_team != "":
+		for raw_player in engine.state.players:
+			if raw_player is Dictionary and str((raw_player as Dictionary).get("team", "")) == winner_team:
+				winning_seats.append(int((raw_player as Dictionary).get("seat", -1)))
+	return {"winner_team": winner_team, "winning_seats": winning_seats}
 
 
 static func _prepare_match(
@@ -298,5 +332,17 @@ static func _invariants_hold(engine) -> bool:
 		if zone in state.ZONE_NAMES and not seen.has(str(key2)):
 			ok = false
 	if state.game_over and not state.is_draw and int(state.winner_seat) < 0:
-		ok = false
+		var has_team_win := false
+		for raw_event in engine.event_log:
+			if not (raw_event is Dictionary):
+				continue
+			var ev: Dictionary = raw_event
+			if str(ev.get("type", "")) != "game_won":
+				continue
+			var raw_payload = ev.get("payload", {})
+			if raw_payload is Dictionary and str((raw_payload as Dictionary).get("winner_team", "")) != "":
+				has_team_win = true
+				break
+		if not has_team_win:
+			ok = false
 	return ok
