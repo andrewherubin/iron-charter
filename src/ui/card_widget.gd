@@ -631,22 +631,36 @@ func _draw_rules(font: Font, rules_rect: Rect2, scale: float) -> void:
 		rules = flavor
 		text_color = Color(0.68, 0.7, 0.75, 0.78)
 	var rules_pad := maxf(2.5, 4.0 * scale)
+	var available_width := maxf(1.0, rules_rect.size.x - rules_pad * 2.0)
+	var available_height := maxf(1.0, rules_rect.size.y - rules_pad * 2.0)
 	var font_size := maxi(7, int(round(8.4 * scale)))
+	var minimum_size := maxi(6, int(round(6.5 * scale)))
+	if mode == Mode.ZOOM:
+		# Zoom cards are much wider than board cards, so scale the rules copy gently
+		# and shrink it further for long keyword/ability texts instead of clipping.
+		font_size = maxi(8, int(round(11.0 * ui_scale)))
+		minimum_size = maxi(7, int(round(7.5 * ui_scale)))
+	font_size = fit_rules_font_size(font, rules, available_width, available_height, font_size, minimum_size)
 	var line_height := font.get_height(font_size)
-	var max_lines := maxi(1, int(floor((rules_rect.size.y - rules_pad * 2.0) / maxf(1.0, line_height))))
+	var max_lines := maxi(1, int(floor(available_height / maxf(1.0, line_height))))
 	var text_pos := Vector2(
 		rules_rect.position.x + rules_pad, rules_rect.position.y + rules_pad + font.get_ascent(font_size)
 	)
 	draw_multiline_string(
-		font,
-		text_pos,
-		rules,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		rules_rect.size.x - rules_pad * 2.0,
-		font_size,
-		max_lines,
-		text_color
+		font, text_pos, rules, HORIZONTAL_ALIGNMENT_LEFT, available_width, font_size, max_lines, text_color
 	)
+
+
+static func fit_rules_font_size(
+	font: Font, text: String, max_width: float, max_height: float, desired: int, minimum: int
+) -> int:
+	var candidate := maxi(desired, minimum)
+	while candidate > minimum:
+		var measured := font.get_multiline_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, max_width, candidate)
+		if measured.y <= max_height:
+			return candidate
+		candidate -= 1
+	return minimum
 
 
 func _draw_pt_badge(font: Font, inner: Rect2, pad: float, scale: float) -> float:

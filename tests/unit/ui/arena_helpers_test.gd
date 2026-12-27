@@ -747,4 +747,20 @@ func test_theme_constructs_variations_and_widgets_configure() -> void:
 	assert_eq(widget.ui_scale, 1.5)
 	assert_true(widget.face_hidden)
 	assert_eq(widget.mouse_filter, Control.MOUSE_FILTER_IGNORE)
+	# Hover rules text uses a compact zoom font and shrinks long effects to fit.
+	var font: Font = ThemeDB.fallback_font
+	var long_rules := (
+		"Overclock 1 (At the start of your turn, gain 1 Industry capacity.)\n"
+		+ "Retrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)\n"
+		+ "Whenever you attack, each opponent loses 1 life."
+	)
+	var zoom_size := UiCardWidget.fit_rules_font_size(font, long_rules, 270.0, 126.0, 11, 8)
+	assert_true(zoom_size <= 11, "zoom rules copy should not exceed the compact 11px hover size")
+	assert_true(zoom_size >= 8, "zoom rules copy should stay readable")
+	var measured: Vector2 = font.get_multiline_string_size(long_rules, HORIZONTAL_ALIGNMENT_LEFT, 270.0, zoom_size)
+	assert_true(measured.y <= 126.0, "fitted hover rules text should fit inside the rules box")
+	var tiny := UiCardWidget.fit_rules_font_size(
+		font, long_rules + "\n" + long_rules + "\n" + long_rules, 270.0, 40.0, 11, 8
+	)
+	assert_eq(tiny, 8, "very long hover rules clamp at the readable minimum without clipping layout math")
 	widget.free()
