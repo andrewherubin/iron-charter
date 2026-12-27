@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Ledger Starter",
+  "generation": "gen-01",
+  "format": "solo_starter",
+  "primary_faction": "commerce",
+  "secondary_faction": null,
+  "leader": "com_leader_1",
+  "doctrine": "com_doctrine_1",
+  "cards": [
+    {
+      "card": "com_card_01",
+      "count": 8
+    },
+    {
+      "card": "com_card_02",
+      "count": 8
+    },
+    {
+      "card": "com_card_03",
+      "count": 8
+    },
+    {
+      "card": "com_card_04",
+      "count": 8
+    },
+    {
+      "card": "com_card_05",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter",
+    "commerce",
+    "gen01",
+    "alpha"
+  ]
+}

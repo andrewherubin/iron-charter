@@ -1,0 +1,610 @@
+[
+  {
+    "schema_version": 1,
+    "id": "gov_card_01",
+    "name": "Tax Collector",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
+    "flavor_text": "He is very sorry about the paperwork.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_02",
+    "name": "Clerk of Edicts",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Garrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The stamp is mightier than the sword.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "garrison",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_03",
+    "name": "Public Works",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
+    "flavor_text": "Roads, aqueducts, and a healthier city.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "fortify",
+        "amount": 1
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_04",
+    "name": "Curfew",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, friendly units get +1/+2 until end of turn.",
+    "flavor_text": "The streets belong to the city after dark.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Lock the Gates",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "target": {
+              "scope": "friendly_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "power": 1,
+            "toughness": 2,
+            "duration": "until_end_of_turn",
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_05",
+    "name": "Audit",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, each opponent discards a card at random and each opponent loses 1 life.",
+    "flavor_text": "The missing receipt is the first confession.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Review the Books",
+        "trigger": "attacked",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "discard_random",
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
+    "tags": [
+      "operation",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_06",
+    "name": "Magistrate",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)\nGarrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The ruling is final.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "amount": 1
+      },
+      {
+        "id": "garrison",
+        "amount": 1
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_07",
+    "name": "Tax Office",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)\nLevy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
+    "flavor_text": "A levy every quarter, a ledger every day.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "fortify",
+        "amount": 1
+      },
+      {
+        "id": "levy",
+        "amount": 1
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_08",
+    "name": "Regulatory Writ",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy any permanent. Each opponent loses 1 life and you gain 1 Shield.",
+    "flavor_text": "The permit has been revoked.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Enforce the Writ",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "target": {
+              "scope": "any_permanent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_09",
+    "name": "High Bailiff",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Shield.)\nFortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
+    "flavor_text": "He carries a warrant and a club.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "amount": 2
+      },
+      {
+        "id": "fortify",
+        "amount": 1
+      }
+    ],
+    "mana_value": 5
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_10",
+    "name": "State of Emergency",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Gain 2 Shield. You may activate your Doctrine an additional time this turn.",
+    "flavor_text": "Order is whatever the magistrate says it is today.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Declare Emergency",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "discard_random",
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "extra_activation"
+          },
+          {
+            "op": "gain_shield",
+            "amount": 2
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_11",
+    "name": "Writ of Exile",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Exile an opposing unit. Return each card from your Exile to your hand (Leaders return to the Leader Zone). Gain 1 Shield.",
+    "flavor_text": "The seals are broken. The names remain.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Seal the Writ",
+        "trigger": null,
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "exile",
+            "target": {
+              "scope": "opposing_unit",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
+          },
+          {
+            "op": "return_from_exile",
+            "target": {
+              "scope": "own_exile_card",
+              "min": 0,
+              "max": 6,
+              "optional": true,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
+          }
+        ],
+        "once_per_turn": false,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "gov_card_12",
+    "name": "Continuity Bunker",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Government: Choose a friendly permanent. While this infrastructure remains on the battlefield, that permanent is exiled instead of being destroyed (once each turn).",
+    "flavor_text": "The state survives the man. That is the point.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Seal the Bunker",
+        "trigger": null,
+        "condition": null,
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "targets": [],
+        "effects": [
+          {
+            "op": "exile_on_death",
+            "target": {
+              "scope": "friendly_permanent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            },
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  }
+]

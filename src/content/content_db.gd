@@ -15,7 +15,10 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 	var keywords = _load_json(base + "keywords.json")
 	var tiers = _load_json(base + "tiers.json")
 	var tokens = _load_json(base + "tokens.json")
-	var cards = _load_json(base + "cards/cards.json")
+	var cards_result := load_cards_dir(base + "cards")
+	if not bool(cards_result.get("ok", false)):
+		return {"ok": false, "error": str(cards_result.get("error", "CONTENT_LOAD_FAILED"))}
+	var cards: Array = cards_result.get("cards", [])
 	var formats: Dictionary = {}
 	for format_id in _format_ids():
 		var loaded_format = load_format(format_id)
@@ -87,6 +90,69 @@ static func load_standard_deck(faction_id: String) -> Variant:
 
 static func load_deck_file(deck_path: String) -> Variant:
 	return _load_json(deck_path)
+
+
+static func load_cards_dir(cards_dir: String) -> Dictionary:
+	## Load every cards/*.json file in sorted filename order.
+	## Fails fast with path/id context for missing directories, invalid JSON,
+	## malformed card entries, and duplicate card ids.
+	var dir := DirAccess.open(cards_dir)
+	if dir == null:
+		return _card_load_failure("CONTENT_CARDS_DIR_MISSING: %s" % cards_dir)
+	var file_names: Array[String] = []
+	for file_name in dir.get_files():
+		if file_name.ends_with(".json"):
+			file_names.append(file_name)
+	file_names.sort()
+	if file_names.is_empty():
+		return _card_load_failure("CONTENT_CARDS_MISSING: no *.json card files in %s" % cards_dir)
+	var cards: Array = []
+	var seen_ids: Dictionary = {}
+	for file_name in file_names:
+		var error := _append_cards_from_file(cards_dir.path_join(file_name), seen_ids, cards)
+		if not error.is_empty():
+			return _card_load_failure(error)
+	return {"ok": true, "error": "", "cards": cards}
+
+
+static func _card_load_failure(message: String) -> Dictionary:
+	return {"ok": false, "error": message, "cards": []}
+
+
+static func _append_cards_from_file(path: String, seen_ids: Dictionary, cards: Array) -> String:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return "CONTENT_CARD_READ_FAILED: %s" % path
+	var text := file.get_as_text()
+	file.close()
+	var parser := JSON.new()
+	if parser.parse(text) != OK:
+		return (
+			"CONTENT_CARD_JSON_INVALID: %s (line %d: %s)" % [path, parser.get_error_line(), parser.get_error_message()]
+		)
+	var parsed = parser.data
+	if not (parsed is Array):
+		return "CONTENT_CARD_FILE_NOT_ARRAY: %s" % path
+	var entries: Array = parsed
+	var error := ""
+	for index in entries.size():
+		var raw: Variant = entries[index]
+		if not (raw is Dictionary):
+			error = "CONTENT_CARD_NOT_OBJECT: %s[%d]" % [path, index]
+			break
+		var card: Dictionary = raw
+		var card_id := str(card.get("id", ""))
+		if card_id.is_empty():
+			error = "CONTENT_CARD_MISSING_ID: %s[%d]" % [path, index]
+			break
+		if seen_ids.has(card_id):
+			error = (
+				"CONTENT_CARD_DUPLICATE_ID: '%s' in %s already defined in %s" % [card_id, path, str(seen_ids[card_id])]
+			)
+			break
+		seen_ids[card_id] = path
+		cards.append(card)
+	return error
 
 
 static func _load_json(path: String) -> Variant:

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Shadow Starter",
+  "generation": "gen-01",
+  "format": "solo_starter",
+  "primary_faction": "underworld",
+  "secondary_faction": null,
+  "leader": "und_leader_2",
+  "doctrine": "und_doctrine_1",
+  "cards": [
+    {
+      "card": "und_card_01",
+      "count": 8
+    },
+    {
+      "card": "und_card_02",
+      "count": 8
+    },
+    {
+      "card": "und_card_03",
+      "count": 8
+    },
+    {
+      "card": "und_card_04",
+      "count": 8
+    },
+    {
+      "card": "und_card_05",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter",
+    "underworld",
+    "gen01",
+    "alpha"
+  ]
+}

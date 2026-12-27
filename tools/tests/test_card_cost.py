@@ -18,6 +18,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import card_cost  # noqa: E402
+import content_io  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -34,7 +35,7 @@ class CardCostModelTests(unittest.TestCase):
         model = card_cost.load_model()
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
         tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
-        cards = card_cost.load_json(card_cost.CARDS_PATH)
+        cards = card_cost.load_cards()
         card = _find(cards, "ind_card_01")
         breakdown = card_cost.card_breakdown(card, model, keywords, tiers)
         self.assertEqual(breakdown["tier"], "tier_1")
@@ -250,7 +251,7 @@ class CardCostModelTests(unittest.TestCase):
     def test_check_rejects_mismatched_printed_cost(self) -> None:
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "industry.json"
             cards = json.loads(cards_path.read_text(encoding="utf-8"))
             _find(cards, "ind_card_01")["mana_value"] = 99
             cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
@@ -284,20 +285,13 @@ class CardCostModelTests(unittest.TestCase):
             model["points_per_mana"] = 1.0
             model_path.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
 
-            before = json.loads(
-                (root / "data" / "generations" / "gen-01" / "cards" / "cards.json").read_text(
-                    encoding="utf-8"
-                )
-            )
+            generation_dir = root / "data" / "generations" / "gen-01"
+            before = content_io.load_cards(generation_dir)
             self.assertTrue(card_cost.check_content(root), "tuned model should invalidate old costs")
             changed = card_cost.apply_costs(root)
             self.assertGreater(changed, 0)
             self.assertEqual(card_cost.check_content(root), [])
-            after = json.loads(
-                (root / "data" / "generations" / "gen-01" / "cards" / "cards.json").read_text(
-                    encoding="utf-8"
-                )
-            )
+            after = content_io.load_cards(generation_dir)
             self.assertNotEqual(
                 card_cost.mana_value(_find(before, "ind_card_01")["cost"]),
                 card_cost.mana_value(_find(after, "ind_card_01")["cost"]),

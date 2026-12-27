@@ -798,7 +798,7 @@ func _update_gameover(view: Dictionary) -> void:
 	_gameover_title.text = title_text
 	_gameover_title.add_theme_color_override("font_color", over.get("color", UiTheme.AMBER))
 	_gameover_result.text = str(over.get("text", "GAME OVER"))
-	_gameover_subtitle.text = "Turn %d  -  Seed %d" % [turn, int(view.get("seed", 0))]
+	_gameover_subtitle.text = "Turn %d" % turn
 	_gameover_layer.visible = true
 
 
