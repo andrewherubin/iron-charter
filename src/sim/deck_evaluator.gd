@@ -221,6 +221,9 @@ static func evaluate_simulation(deck_def: Dictionary, ctx: Dictionary = {}) -> D
 	var completed := 0
 	var errors_count := 0
 	var unfinished := 0
+	var empty_deck_losses := 0
+	var deck_out_games := 0
+	var end_reasons: Dictionary = {}
 	var turns: Array = []
 	var first_player_games := 0
 	var first_player_wins := 0
@@ -279,15 +282,24 @@ static func evaluate_simulation(deck_def: Dictionary, ctx: Dictionary = {}) -> D
 			continue
 		completed += 1
 		turns.append(int(result.get("turn_number", 0)))
+		var end_reason := str(result.get("end_reason", "other"))
+		end_reasons[end_reason] = int(end_reasons.get(end_reason, 0)) + 1
+		if bool(result.get("deck_out", false)):
+			deck_out_games += 1
+		var candidate_empty_deck := _candidate_empty_deck_eliminated(result)
 		var matchup: Dictionary = matchups[opp_id2]
 		matchup["games"] = int(matchup["games"]) + 1
 		var is_draw := bool(result.get("is_draw", false))
 		if not bool(result.get("game_over", false)):
+			if candidate_empty_deck:
+				empty_deck_losses += 1
 			unfinished += 1
 			continue
 		if is_draw:
 			draws += 1
 			matchup["draws"] = int(matchup["draws"]) + 1
+			if candidate_empty_deck:
+				empty_deck_losses += 1
 			continue
 		var winning_seats: Array = []
 		var raw_winners = result.get("winning_seats", [])
@@ -314,6 +326,8 @@ static func evaluate_simulation(deck_def: Dictionary, ctx: Dictionary = {}) -> D
 		else:
 			losses += 1
 			matchup["losses"] = int(matchup["losses"]) + 1
+			if candidate_empty_deck:
+				empty_deck_losses += 1
 		if telemetry_enabled and result.get("telemetry", null) is Dictionary:
 			var tel: Dictionary = result["telemetry"]
 			var by_seat = tel.get("counters_by_seat", {})
@@ -366,7 +380,9 @@ static func evaluate_simulation(deck_def: Dictionary, ctx: Dictionary = {}) -> D
 		"errors": errors_count,
 		"unfinished": unfinished,
 		"error_details": error_details,
-		"empty_deck_losses": 0,
+		"empty_deck_losses": empty_deck_losses,
+		"deck_out_games": deck_out_games,
+		"end_reasons": end_reasons,
 		"turns": turns,
 		"avg_turns": float(total_turns) / float(turns.size()) if not turns.is_empty() else 0.0,
 		"max_turns": max_turns,
@@ -385,10 +401,25 @@ static func evaluate_simulation(deck_def: Dictionary, ctx: Dictionary = {}) -> D
 		},
 		"limitations":
 		[
-			"empty_deck_losses is not directly reported by BatchRunner and is left 0",
+			"empty_deck_losses counts candidate empty_deck/empty_deck_draw eliminations; draws count in games but not wins",
 			"heuristic bot policy is deterministic and policy-relative",
 		],
 	}
+
+
+static func _candidate_empty_deck_eliminated(result: Dictionary) -> bool:
+	var raw_seat_reasons = result.get("seat_end_reasons", {})
+	if not (raw_seat_reasons is Dictionary):
+		return false
+	var seat0: Variant = null
+	if (raw_seat_reasons as Dictionary).has("0"):
+		seat0 = (raw_seat_reasons as Dictionary)["0"]
+	elif (raw_seat_reasons as Dictionary).has(0):
+		seat0 = (raw_seat_reasons as Dictionary)[0]
+	if seat0 == null:
+		return false
+	var reason := str(seat0)
+	return reason == "empty_deck" or reason == "empty_deck_draw"
 
 
 static func evaluate_synthetic(deck_def: Dictionary, ctx: Dictionary = {}) -> Dictionary:

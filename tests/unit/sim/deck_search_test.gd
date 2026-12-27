@@ -185,6 +185,43 @@ func test_fairness_classification_thresholds_and_labels() -> void:
 	assert_eq(str(unfair_polar["label"]), "UNFAIR_FLAG")
 	assert_true(str(unfair_polar["reasons"][0]).begins_with("polarization:matchup_floor"))
 	assert_eq(str(unfair_polar["flag_types"][0]), "polarization")
+	# UNFAIR_FLAG: polarization via high matchup ceiling alone (floor stays >= watch).
+	var high_ceiling_eval := _with_eval(
+		base,
+		{
+			"matchups":
+			{
+				"a": {"games": 25, "wins": 25},
+				"b": {"games": 25, "wins": 15},
+				"c": {"games": 25, "wins": 10},
+				"d": {"games": 25, "wins": 10},
+			},
+		}
+	)
+	var unfair_ceiling: Dictionary = DeckSearchScript.classify_deck(high_ceiling_eval)
+	assert_eq(str(unfair_ceiling["label"]), "UNFAIR_FLAG")
+	assert_true(
+		(unfair_ceiling["reasons"] as Array).any(
+			func(reason): return str(reason).begins_with("polarization:matchup_ceiling")
+		),
+		"configured matchup_ceiling_flag must be enforced",
+	)
+	# WATCH: ceiling above watch but below the 0.70 flag threshold.
+	var watch_ceiling_eval := _with_eval(
+		base,
+		{
+			"matchups":
+			{
+				"a": {"games": 25, "wins": 17},
+				"b": {"games": 25, "wins": 13},
+				"c": {"games": 25, "wins": 12},
+				"d": {"games": 25, "wins": 12},
+			},
+		}
+	)
+	var watch_ceiling: Dictionary = DeckSearchScript.classify_deck(watch_ceiling_eval)
+	assert_eq(str(watch_ceiling["label"]), "WATCH")
+	assert_true(str((watch_ceiling["reasons"] as Array)[0]).begins_with("matchup_ceiling"))
 	# UNFAIR_FLAG: extreme first-player dependence (with enough first-player games).
 	var unfair_fp: Dictionary = DeckSearchScript.classify_deck(_with_eval(base, {"first_player_wins": 68}))
 	assert_eq(str(unfair_fp["label"]), "UNFAIR_FLAG")
@@ -390,6 +427,49 @@ func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 	assert_eq(str(bad_mode.get("error", "")), "UNKNOWN_EVALUATOR_MODE")
 
 
+func test_audit_exhaustive_space_flag_and_leader_doctrine_override() -> void:
+	var content := _load_content()
+	var base_opts := {
+		"seed": 17,
+		"evaluator_mode": "synthetic",
+		"evaluator_options": {"games_per_opponent": 1},
+		"budget_evaluations": 20,
+		"restarts": 0,
+		"generations": 0,
+		"include_census": true,
+	}
+	# Default sources cover only the 5 presets of the 20 legal solo_starter configs.
+	var preset_only_opts: Dictionary = base_opts.duplicate(true)
+	preset_only_opts["sources"] = ["preset"]
+	var partial: Dictionary = DeckSearchScript.run_audit(content, "solo_starter", preset_only_opts)
+	assert_true(partial.get("ok", false), str(partial.get("error", "")))
+	assert_eq(int((partial["search"] as Dictionary)["evaluations_completed"]), 5)
+	assert_eq(int((partial["census"] as Dictionary)["totals"]["total_configurations"]), 20)
+	assert_false(bool((partial["search"] as Dictionary)["exhaustive_space"]), "5/20 configs is not exhaustive")
+	# Explicit leader_doctrine source reaches all 20 configurations within budget 20.
+	var full_opts: Dictionary = base_opts.duplicate(true)
+	full_opts["sources"] = ["preset", "leader_doctrine"]
+	var full: Dictionary = DeckSearchScript.run_audit(content, "solo_starter", full_opts)
+	assert_true(full.get("ok", false), str(full.get("error", "")))
+	assert_eq(int((full["search"] as Dictionary)["evaluations_completed"]), 20)
+	assert_true(bool((full["search"] as Dictionary)["exhaustive_space"]), "20/20 configs is exhaustive")
+	# The include_leader_doctrine_variants option can enable the source even when config default is false.
+	var override_opts: Dictionary = base_opts.duplicate(true)
+	override_opts["sources"] = ["preset"]
+	override_opts["include_leader_doctrine_variants"] = true
+	var override_report: Dictionary = DeckSearchScript.run_audit(content, "solo_starter", override_opts)
+	assert_true(override_report.get("ok", false), str(override_report.get("error", "")))
+	assert_eq(int((override_report["search"] as Dictionary)["evaluations_completed"]), 20)
+	assert_true(bool((override_report["search"] as Dictionary)["exhaustive_space"]))
+	# A smaller budget cannot claim exhaustive coverage.
+	var capped_opts: Dictionary = full_opts.duplicate(true)
+	capped_opts["budget_evaluations"] = 10
+	var capped: Dictionary = DeckSearchScript.run_audit(content, "solo_starter", capped_opts)
+	assert_true(capped.get("ok", false), str(capped.get("error", "")))
+	assert_eq(int((capped["search"] as Dictionary)["evaluations_completed"]), 10)
+	assert_false(bool((capped["search"] as Dictionary)["exhaustive_space"]))
+
+
 func test_simulation_evaluator_bounded_deterministic_smoke() -> void:
 	var content := _load_content()
 	var starter_ind = ContentDBScript.load_starter_deck("industry")
@@ -419,6 +499,16 @@ func test_simulation_evaluator_bounded_deterministic_smoke() -> void:
 	assert_true((result["matchups"] as Dictionary).has("mil"))
 	assert_true((result["turns"] as Array).size() == 1)
 	assert_true(result.get("telemetry", {}) is Dictionary)
+	assert_true(result.get("end_reasons", null) is Dictionary)
+	assert_eq(int(result.get("deck_out_games", -1)), int(result.get("deck_out_games", 0)))
+	assert_eq(int(result.get("empty_deck_losses", -1)), 0)
+	# Candidate empty-deck elimination mapping (seat 0 is the candidate).
+	assert_true(DeckEvaluatorScript._candidate_empty_deck_eliminated({"seat_end_reasons": {"0": "empty_deck"}}))
+	assert_true(DeckEvaluatorScript._candidate_empty_deck_eliminated({"seat_end_reasons": {"0": "empty_deck_draw"}}))
+	assert_true(DeckEvaluatorScript._candidate_empty_deck_eliminated({"seat_end_reasons": {0: "empty_deck_draw"}}))
+	assert_false(DeckEvaluatorScript._candidate_empty_deck_eliminated({"seat_end_reasons": {"0": "life_zero"}}))
+	assert_false(DeckEvaluatorScript._candidate_empty_deck_eliminated({"seat_end_reasons": {"1": "empty_deck"}}))
+	assert_false(DeckEvaluatorScript._candidate_empty_deck_eliminated({}))
 	var result_again: Dictionary = DeckEvaluatorScript.evaluate_simulation(starter_ind, ctx)
 	assert_eq(JSON.stringify(result), JSON.stringify(result_again), "seeded simulation evaluation must repeat")
 	# Invalid candidate decks are rejected before simulation.
@@ -482,6 +572,8 @@ func test_simulation_evaluator_bounded_deterministic_smoke() -> void:
 	assert_eq((sim_audit["decks"] as Array).size(), 1)
 	var sim_deck: Dictionary = sim_audit["decks"][0]
 	assert_eq(int((sim_deck["metrics"] as Dictionary)["games"]), 1)
+	assert_true((sim_deck["metrics"] as Dictionary).has("end_reasons"))
+	assert_true((sim_deck["evaluation_meta"] as Dictionary).has("deck_out_games"))
 	assert_eq(str((sim_deck["evaluation_meta"] as Dictionary)["evaluator"]), "simulation")
 	assert_true(sim_audit.get("coverage", {}) is Dictionary)
 	assert_eq(int((sim_audit["coverage"] as Dictionary)["leaders_total"]), 10)

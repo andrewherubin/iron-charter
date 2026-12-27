@@ -304,6 +304,8 @@ static func normalize_metrics(eval_result: Dictionary, thresholds: Dictionary = 
 		"ci_high": float(ci[1]),
 		"empty_deck_losses": empty_losses,
 		"empty_deck_share": empty_share,
+		"deck_out_games": int(eval_result.get("deck_out_games", 0)),
+		"end_reasons": eval_result.get("end_reasons", {}) if eval_result.get("end_reasons", {}) is Dictionary else {},
 		"draw_rate": draw_rate,
 		"avg_turns": avg_turns,
 		"max_turns": max_turns,
@@ -442,7 +444,11 @@ static func classify_deck(
 					if spread_val > spread_watch and floor_val >= floor_watch:
 						watch.append("matchup_spread=%.3f>%.3f" % [spread_val, spread_watch])
 						watch_types.append("polarization")
-					if ceiling_val > ceiling_watch:
+					var ceiling_flag := float(th.get("matchup_ceiling_flag", 0.70))
+					if ceiling_val > ceiling_flag:
+						unfair.append("polarization:matchup_ceiling=%.3f>%.3f" % [ceiling_val, ceiling_flag])
+						unfair_types.append("polarization")
+					elif ceiling_val > ceiling_watch:
 						watch.append("matchup_ceiling=%.3f>%.3f" % [ceiling_val, ceiling_watch])
 						watch_types.append("polarization")
 			var fp_rate: Variant = m["first_player_rate"]
