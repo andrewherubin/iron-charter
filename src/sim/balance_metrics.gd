@@ -11,6 +11,7 @@ const CARD_FIELDS: Array[String] = [
 	"abilities_activated",
 	"triggers_resolved",
 	"operations_resolved",
+	"exiled",
 ]
 
 const COUNTER_KEYS: Array[String] = [
@@ -38,6 +39,11 @@ const COUNTER_KEYS: Array[String] = [
 	"debt_added",
 	"units_pinned",
 	"cards_recovered",
+	"cards_exiled",
+	"cards_blinked",
+	"cards_returned_from_exile",
+	"tokens_exiled",
+	"exile_on_death_granted",
 ]
 
 
@@ -117,6 +123,19 @@ static func summarize(engine) -> Dictionary:
 				_count(counters, counters_by_seat, actor, "units_pinned")
 			"card_recovered":
 				_count(counters, counters_by_seat, actor, "cards_recovered")
+			"card_exiled":
+				var reason := str(payload.get("reason", ""))
+				if bool(payload.get("token", false)):
+					_count(counters, counters_by_seat, actor, "tokens_exiled")
+				elif reason == "blink":
+					_count(counters, counters_by_seat, actor, "cards_blinked")
+				else:
+					_count(counters, counters_by_seat, actor, "cards_exiled")
+					_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "exiled")
+			"card_returned_from_exile":
+				_count(counters, counters_by_seat, actor, "cards_returned_from_exile")
+			"exile_on_death_granted":
+				_count(counters, counters_by_seat, actor, "exile_on_death_granted")
 			"resource_capacity_gained":
 				_count(counters, counters_by_seat, actor, "capacity_gained", int(payload.get("amount", 0)))
 			"operation_resolved":

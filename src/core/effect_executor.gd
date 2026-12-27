@@ -4,8 +4,13 @@ extends RefCounted
 ## Supports deterministic, target-scoped, and `each` (global) effects.
 
 const TARGET_CARD_OPS := ["deal_damage", "destroy_permanent", "return_to_hand", "modify_stats", "pin_unit"]
+const EXILE_CARD_OPS := ["exile", "blink", "exile_on_death", "return_from_exile"]
 const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
+
+
+static func _is_target_card_op(op: String) -> bool:
+	return op in TARGET_CARD_OPS or op in EXILE_CARD_OPS
 
 
 static func normalize_duration(raw: Variant) -> String:
@@ -23,7 +28,7 @@ static func effect_requires_target(effect: Dictionary) -> bool:
 	if bool(effect.get("each", false)):
 		return false
 	var op := str(effect.get("op", ""))
-	return op in TARGET_CARD_OPS or op in TARGET_PLAYER_OPS
+	return _is_target_card_op(op) or op in TARGET_PLAYER_OPS
 
 
 static func effects_need_target(effects: Array) -> bool:
@@ -65,7 +70,7 @@ static func _validate_single_effect(
 			var seat := int(target.get("seat", -1))
 			if not _is_valid_player_target(engine.state, actor, seat, scope, context):
 				result = {"ok": false, "error": "INVALID_TARGET"}
-	elif op in TARGET_CARD_OPS:
+	elif _is_target_card_op(op):
 		result = {"ok": true}
 		if is_each:
 			if not _has_any_card_target(engine, actor, scope, restrictions, context):
@@ -100,6 +105,9 @@ static func _default_scope(_engine: GameEngine, op: String) -> String:
 		return "self"
 	if op == "pin_unit":
 		return "opposing_unit"
+	var exile_scope := ExileHelper.default_scope(op)
+	if exile_scope != "":
+		return exile_scope
 	return "any_unit"
 
 
@@ -135,7 +143,7 @@ static func apply_effect(
 	context: Dictionary = {}
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
-	if bool(effect.get("each", false)) and (op in TARGET_CARD_OPS or op in TARGET_PLAYER_OPS):
+	if bool(effect.get("each", false)) and (_is_target_card_op(op) or op in TARGET_PLAYER_OPS):
 		return _apply_each(engine, actor, effect, source, events, context)
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
@@ -175,6 +183,8 @@ static func apply_effect(
 			result = _pin_unit(engine, actor, effect, events, target, source, context)
 		"recover_unit":
 			result = _recover_unit(engine, actor, effect, events)
+		"exile", "blink", "exile_on_death", "return_from_exile":
+			result = _apply_exile_op(engine, actor, op, effect, events, target, source, context)
 	return result
 
 
@@ -478,6 +488,7 @@ static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, ev
 		card_chosen["summoning_sick"] = false
 		card_chosen["damage"] = 0
 		card_chosen.erase("pinned")
+		ExileHelper.clear_battlefield_statuses(card_chosen)
 		(
 			engine
 			. _append_event(
@@ -491,6 +502,25 @@ static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, ev
 		if graveyard.size() <= 0:
 			break
 	return {"ok": true}
+
+
+static func _apply_exile_op(
+	engine: GameEngine,
+	actor: int,
+	op: String,
+	effect: Dictionary,
+	events: Array,
+	target: Dictionary,
+	source: Dictionary,
+	context: Dictionary
+) -> Dictionary:
+	var iid := int(target.get("instance_id", -1))
+	var spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(spec.get("scope", _default_scope(engine, op)))
+	var restrictions: Array = spec.get("restrictions", [])
+	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	return ExileHelper.apply_effect_op(engine, actor, op, effect, events, iid, source, context)
 
 
 static func _deal_damage_to_player(
@@ -683,6 +713,7 @@ static func _return_to_hand(
 	card["ready"] = false
 	card["summoning_sick"] = false
 	card.erase("pinned")
+	ExileHelper.clear_battlefield_statuses(card)
 	engine._append_event(events, "permanent_returned_to_hand", actor, {"target_instance_id": iid})
 	StatEffects.recompute(engine)
 	engine._run_checkpoint(events)
@@ -803,11 +834,13 @@ static func _is_valid_player_target(
 static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, scope: String) -> bool:
 	var state: GameState = engine.state
 	var controller := int(card.get("controller_seat", -1))
+	var owner := int(card.get("owner_seat", controller))
 	var kind := str(card.get("kind", ""))
 	var zone := str(card.get("zone", ""))
 	var is_unit_like := kind in UNIT_LIKE_KINDS
 	var is_infrastructure := kind == "infrastructure"
 	var is_opponent := _is_opponent(state, actor, controller)
+	var is_owner_opponent := _is_opponent(state, actor, owner)
 	var matched := false
 	match scope:
 		"self":
@@ -832,6 +865,20 @@ static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, s
 			matched = zone == "battlefield" and is_infrastructure
 		"any_permanent":
 			matched = zone == "battlefield" and (is_unit_like or is_infrastructure)
+		"friendly_permanent":
+			matched = zone == "battlefield" and controller == actor and (is_unit_like or is_infrastructure)
+		"own_graveyard_card":
+			matched = zone == "graveyard" and owner == actor
+		"opponent_graveyard_card":
+			matched = zone == "graveyard" and is_owner_opponent
+		"any_graveyard_card":
+			matched = zone == "graveyard"
+		"own_exile_card":
+			matched = zone == "exile" and owner == actor
+		"opponent_exile_card":
+			matched = zone == "exile" and is_owner_opponent
+		"any_exile_card":
+			matched = zone == "exile"
 		_:
 			matched = false
 	return matched
@@ -912,7 +959,7 @@ static func target_options_for_effects(
 	if op in TARGET_PLAYER_OPS:
 		for seat in get_legal_player_targets(engine.state, actor, scope, ctx):
 			candidates.append({"seat": int(seat)})
-	elif op in TARGET_CARD_OPS:
+	elif _is_target_card_op(op):
 		for tid in get_legal_card_targets(engine, actor, scope, restrictions, ctx):
 			candidates.append({"instance_id": int(tid)})
 	else:
@@ -944,7 +991,7 @@ static func has_any_legal_target(
 		if op in TARGET_PLAYER_OPS:
 			if _has_any_player_target(engine.state, actor, scope, ctx):
 				return true
-		elif op in TARGET_CARD_OPS:
+		elif _is_target_card_op(op):
 			if _has_any_card_target(engine, actor, scope, restrictions, ctx):
 				return true
 	return false

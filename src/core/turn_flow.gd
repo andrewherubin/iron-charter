@@ -106,7 +106,11 @@ static func destroy_or_sacrifice_leader(engine, seat: int, instance_id: int, eve
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty():
 		return
+	if reason == "destroyed" and ExileHelper.has_exile_on_death(engine, card):
+		ExileHelper.exile_card(engine, seat, instance_id, events, "exile_on_death")
+		return
 	engine._remove_from_zone(player, "battlefield", instance_id)
+	ExileHelper.clear_battlefield_statuses(card)
 	engine._add_to_zone(player, "leader_zone", instance_id)
 	card["ready"] = false
 	card["committed"] = false

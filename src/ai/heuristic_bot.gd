@@ -292,7 +292,7 @@ static func _score_generic_targets(view: Dictionary, seat: int, targets: Array) 
 
 
 static func _effect_needs_target(effect: Dictionary) -> bool:
-	return not bool(effect.get("each", false)) and str(effect.get("op", "")) in TARGET_OPS
+	return ExileScores.effect_needs_target(effect, TARGET_OPS)
 
 
 static func _score_effects_on_targets(view: Dictionary, seat: int, effects: Array, targets: Array) -> int:
@@ -312,6 +312,8 @@ static func _score_effects_on_targets(view: Dictionary, seat: int, effects: Arra
 
 static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, target: Dictionary) -> int:
 	var op := str(effect.get("op", ""))
+	if ExileScores.is_op(op):
+		return ExileScores.score_effect(view, seat, effect, target)
 	if bool(effect.get("each", false)) and op in TARGET_OPS:
 		return _score_each_effect(view, seat, effect)
 	var score := 0
@@ -685,8 +687,8 @@ static func _score_deploy_infrastructure(view: Dictionary, seat: int, action: Di
 				score += amount * 25 + 8 if amount > 0 else 0
 			elif op in ["deal_damage", "deal_damage_to_player", "destroy_permanent", "draw_cards"]:
 				score += 8
-			elif op in ["create_token", "gain_shield", "add_debt", "pin_unit", "recover_unit"]:
-				var is_targeted := op in TARGET_OPS and not bool(effect.get("each", false))
+			elif op in ["create_token", "gain_shield", "add_debt", "pin_unit", "recover_unit"] or ExileScores.is_op(op):
+				var is_targeted := _effect_needs_target(effect)
 				var effect_score := (
 					_score_targeted_effect_potential(effect) if is_targeted else _score_effect(view, seat, effect, {})
 				)
@@ -741,7 +743,7 @@ static func _score_targeted_effect_potential(effect: Dictionary) -> int:
 		return -8 if scope in ["self", "teammate"] else 14
 	if op == "pin_unit":
 		return -8 if scope in ["friendly_unit", "friendly_leader", "self"] else 22
-	return 0
+	return ExileScores.potential(op, scope)
 
 
 static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictionary) -> int:

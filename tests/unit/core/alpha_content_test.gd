@@ -56,6 +56,10 @@ const OPS := [
 	"add_debt",
 	"pin_unit",
 	"recover_unit",
+	"exile",
+	"blink",
+	"exile_on_death",
+	"return_from_exile",
 ]
 const TARGETED_OPS := [
 	"deal_damage",
@@ -66,6 +70,10 @@ const TARGETED_OPS := [
 	"discard_random",
 	"add_debt",
 	"pin_unit",
+	"exile",
+	"blink",
+	"exile_on_death",
+	"return_from_exile",
 ]
 const CARD_SCOPES := [
 	"self",
@@ -77,6 +85,13 @@ const CARD_SCOPES := [
 	"opposing_infrastructure",
 	"any_infrastructure",
 	"any_permanent",
+	"friendly_permanent",
+	"own_graveyard_card",
+	"opponent_graveyard_card",
+	"any_graveyard_card",
+	"own_exile_card",
+	"opponent_exile_card",
+	"any_exile_card",
 	"own_operation",
 	"opponent_operation",
 ]
@@ -98,6 +113,13 @@ const SCOPES := [
 	"opposing_infrastructure",
 	"any_infrastructure",
 	"any_permanent",
+	"friendly_permanent",
+	"own_graveyard_card",
+	"opponent_graveyard_card",
+	"any_graveyard_card",
+	"own_exile_card",
+	"opponent_exile_card",
+	"any_exile_card",
 	"any_player",
 	"any_opponent",
 	"specific_opponent",
@@ -193,6 +215,13 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	elif op == "deal_damage" or op == "destroy_permanent" or op == "return_to_hand" or op == "pin_unit":
 		if not CARD_SCOPES.has(scope):
 			errors.append("%s: %s needs a card scope" % [where, op])
+	elif op in ["exile", "blink", "exile_on_death", "return_from_exile"]:
+		if not CARD_SCOPES.has(scope):
+			errors.append("%s: %s needs a card scope" % [where, op])
+		if op == "exile_on_death":
+			var duration := str(effect.get("duration", "permanent"))
+			if not DURATIONS.has(duration):
+				errors.append("%s: exile_on_death needs a supported duration" % where)
 
 
 func _validate_ability(errors: Array, where: String, ability: Dictionary, owner_kind: String) -> void:

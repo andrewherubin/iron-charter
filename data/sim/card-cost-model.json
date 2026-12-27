@@ -27,7 +27,11 @@
     "gain_shield": 0.6,
     "add_debt": 0.9,
     "pin_unit": 2.0,
-    "recover_unit": 1.4
+    "recover_unit": 1.4,
+    "exile": 2.7,
+    "blink": 2.0,
+    "exile_on_death": 1.8,
+    "return_from_exile": 1.2
   },
   "duration_multipliers": {
     "until_end_of_turn": 0.75,
@@ -44,6 +48,13 @@
     "opposing_infrastructure": 1.0,
     "any_infrastructure": 1.05,
     "any_permanent": 1.1,
+    "friendly_permanent": 0.9,
+    "own_graveyard_card": 0.6,
+    "opponent_graveyard_card": 0.7,
+    "any_graveyard_card": 0.8,
+    "own_exile_card": 0.7,
+    "opponent_exile_card": 0.75,
+    "any_exile_card": 0.85,
     "any_player": 1.0,
     "any_opponent": 1.0,
     "specific_opponent": 0.9,

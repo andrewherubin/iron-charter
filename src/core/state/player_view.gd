@@ -59,7 +59,7 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 			view_zones[zone_name] = {"count": ids.size()}
 		elif zone_name == "operation_zone":
 			view_zones[zone_name] = _project_operations(engine_state, ids, reveal_private)
-		elif zone_name in ["battlefield", "processing_zone", "graveyard", "leader_zone"]:
+		elif zone_name in ["battlefield", "processing_zone", "graveyard", "exile", "leader_zone"]:
 			view_zones[zone_name] = _project_instances(engine_state, ids, true)
 		else:
 			view_zones[zone_name] = {"count": ids.size()}

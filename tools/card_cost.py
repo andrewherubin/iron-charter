@@ -96,6 +96,12 @@ def _effect_scope(effect: dict[str, Any]) -> str:
         return "self"
     if op == "pin_unit":
         return "opposing_unit"
+    if op == "exile":
+        return "any_permanent"
+    if op in ("blink", "exile_on_death"):
+        return "friendly_permanent"
+    if op == "return_from_exile":
+        return "own_exile_card"
     return "any_unit"
 
 
@@ -130,6 +136,10 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = float(effect.get("amount", 0)) * float(weights["add_debt"])
     elif op == "recover_unit":
         points = float(effect.get("count", 1)) * float(weights["recover_unit"])
+    elif op == "exile_on_death":
+        duration = str(effect.get("duration", "permanent"))
+        multiplier = float(model["duration_multipliers"].get(duration, 1.0))
+        points = float(weights["exile_on_death"]) * multiplier
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)

@@ -181,6 +181,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 			"processing_zone": [],
 			"operation_zone": [],
 			"graveyard": [],
+			"exile": [],
 			"leader_zone": [],
 		},
 		"turn":
@@ -918,7 +919,7 @@ func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
 	var player := state.get_player(actor)
 	var leader: Dictionary = player.get("leader", {})
 	var instance_id := int(leader.get("instance_id", -1))
-	if instance_id < 0:
+	if instance_id < 0 or str(state.card_instances.get(str(instance_id), {}).get("zone", "")) == "exile":
 		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
 	if not _remove_peek(player, "leader_zone", instance_id):
 		return _err(ERROR_CODES.LEADER_ALREADY_DEPLOYED)
