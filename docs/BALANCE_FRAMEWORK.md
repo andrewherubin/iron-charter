@@ -803,8 +803,11 @@ not shipped difficulty levels.
    Audit `PlayerView` for leaks found in spike (seed exposed to every seat;
    attacker saw defender face-down `operation_trigger` instance_id/trigger/
    context). Fix/verify before network reuse and add redaction regression tests
-   per pending type/seat. Current status: tests cover own Doctrine effects only;
-   full redaction suite is Next Phase work item, verify current tree.
+   per pending type/seat. Current status: RESET-03 removed `seed` from
+   `PlayerView` and redacts non-owner `operation_trigger`/`ability_trigger`
+   pending decisions; regression suite lives in
+   `tests/unit/core/player_view_hidden_info_test.gd`; network-payload audit
+   remains pending M6.
 5. Determinism/fuzz: same view/legal → identical action; deterministic full-seed
    replay hash identical across fresh process; random bot honors caller RNG;
    ban unseeded randomness/time in core/ai/sim via existing tests/static grep;

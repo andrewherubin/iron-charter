@@ -14,7 +14,6 @@ static func build(engine_state: GameState, seat: int) -> Dictionary:
 	return {
 		"schema_version": engine_state.schema_version,
 		"match_id": engine_state.match_id,
-		"seed": engine_state.seed,
 		"turn_number": engine_state.turn_number,
 		"active_seat": engine_state.active_seat,
 		"first_player_seat": engine_state.first_player_seat,
@@ -33,16 +32,23 @@ static func build(engine_state: GameState, seat: int) -> Dictionary:
 
 static func _project_pending(engine_state: GameState, seat: int) -> Dictionary:
 	var pending: Dictionary = engine_state.pending_decision
-	if pending.is_empty():
-		return {}
-	if str(pending.get("type", "")) == "trigger_order":
+	var projected: Dictionary = {}
+	if not pending.is_empty():
+		var pending_type := str(pending.get("type", ""))
 		var owner_seat := int(pending.get("seat", -1))
-		if owner_seat != seat:
+		if owner_seat == seat or pending_type == "combat":
+			# Owners see their decisions; combat decisions contain public data only.
+			projected = GameState.canonicalize(pending)
+		elif pending_type == "trigger_order":
 			# Opponents see that a trigger order is pending, not source identities.
 			var raw_triggers = pending.get("triggers", [])
 			var count := (raw_triggers as Array).size() if raw_triggers is Array else 0
-			return {"type": "trigger_order", "seat": owner_seat, "count": count}
-	return GameState.canonicalize(pending)
+			projected = {"type": "trigger_order", "seat": owner_seat, "count": count}
+		else:
+			# Operation/ability triggers and unknown/future types fail closed: expose
+			# only type and controlling seat, never hidden Operation identities/effects.
+			projected = {"type": pending_type, "seat": owner_seat}
+	return projected
 
 
 static func _project_player(engine_state: GameState, player: Dictionary, reveal_private: bool) -> Dictionary:
