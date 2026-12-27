@@ -10,6 +10,20 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const RngScript = preload("res://src/core/rng.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
+const FACTION_PREFIXES := {
+	"industry": "ind",
+	"military": "mil",
+	"commerce": "com",
+	"government": "gov",
+	"underworld": "und",
+}
+const STARTER_LEADERS := {
+	"industry": "ind_leader_1",
+	"military": "mil_leader_1",
+	"commerce": "com_leader_1",
+	"government": "gov_leader_1",
+	"underworld": "und_leader_2",
+}
 const CARD_TYPES := ["unit", "infrastructure", "directive", "operation"]
 const ABILITY_KINDS := ["static", "triggered", "activated"]
 const TRIGGERS := [
@@ -551,14 +565,23 @@ func _deck_errors(content: Dictionary, faction: String) -> Array:
 		errors.append("%s: starter deck failed to load" % faction)
 		return errors
 	var deck_def: Dictionary = deck
-	var format_def: Dictionary = content["format"]
-	var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, format_def)
+	var prefix := str(FACTION_PREFIXES[faction])
+	var solo_format: Dictionary = content.get("formats", {}).get("solo_starter", {})
+	if solo_format.is_empty():
+		errors.append("%s: solo_starter format missing" % faction)
+	var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, solo_format)
 	if not validation.get("ok", false):
 		errors.append("%s: deck validation failed: %s" % [faction, str(validation.get("error", ""))])
+	if str(deck_def.get("format", "")) != "solo_starter":
+		errors.append("%s: starter deck must declare solo_starter format" % faction)
 	if str(deck_def.get("primary_faction", "")) != faction:
 		errors.append("%s: primary faction mismatch" % faction)
 	if deck_def.get("secondary_faction", null) != null:
 		errors.append("%s: starter deck must be mono-faction" % faction)
+	if str(deck_def.get("leader", "")) != str(STARTER_LEADERS[faction]):
+		errors.append("%s: unexpected starter leader '%s'" % [faction, str(deck_def.get("leader", ""))])
+	if str(deck_def.get("doctrine", "")) != "%s_doctrine_1" % prefix:
+		errors.append("%s: unexpected starter doctrine '%s'" % [faction, str(deck_def.get("doctrine", ""))])
 	var leader_id := str(deck_def.get("leader", ""))
 	var doctrine_id := str(deck_def.get("doctrine", ""))
 	var leader_def = content["leaders_by_id"].get(leader_id, null)
@@ -568,31 +591,47 @@ func _deck_errors(content: Dictionary, faction: String) -> Array:
 	if not (doctrine_def is Dictionary) or str(doctrine_def.get("faction", "")) != faction:
 		errors.append("%s: doctrine reference invalid" % faction)
 	var total := 0
-	var distinct_cards := 0
+	var distinct_entries := 0
+	var card_counts := {}
 	var type_counts := {"unit": 0, "infrastructure": 0, "directive": 0, "operation": 0}
 	for entry in deck_def.get("cards", []):
 		var card_id := str(entry.get("card", ""))
 		var count := int(entry.get("count", 0))
 		total += count
-		distinct_cards += 1
+		distinct_entries += 1
+		card_counts[card_id] = int(card_counts.get(card_id, 0)) + count
 		var card_def = content["cards_by_id"].get(card_id, null)
 		if not (card_def is Dictionary):
 			errors.append("%s: unknown card '%s'" % [faction, card_id])
 			continue
 		if card_def.get("factions", []) != [faction]:
 			errors.append("%s: card '%s' is not mono-faction" % [faction, card_id])
+		if str(card_def.get("tier", "")) != "tier_1":
+			errors.append("%s: starter card '%s' must be tier_1" % [faction, card_id])
 		var ctype := str(card_def.get("type", ""))
 		if type_counts.has(ctype):
 			type_counts[ctype] += count
-		if count < 1 or count > 4:
-			errors.append("%s: invalid copy count for '%s'" % [faction, card_id])
+		if count != 8:
+			errors.append("%s: starter card '%s' must have 8 copies" % [faction, card_id])
 	if total != 40:
 		errors.append("%s: starter deck has %d cards, expected 40" % [faction, total])
-	if distinct_cards < 10:
-		errors.append("%s: starter deck is not varied enough (%d distinct cards)" % [faction, distinct_cards])
+	if distinct_entries != 5:
+		errors.append("%s: starter deck must have 5 card entries" % faction)
+	for index in range(1, 6):
+		var expected_id := "%s_card_%02d" % [prefix, index]
+		if int(card_counts.get(expected_id, 0)) != 8:
+			errors.append("%s: starter deck must contain 8 copies of '%s'" % [faction, expected_id])
+	if card_counts.size() != 5:
+		errors.append("%s: starter deck must contain exactly 5 distinct cards" % faction)
+	var expected_types := {"unit": 16, "infrastructure": 8, "directive": 0, "operation": 16}
 	for ctype in CARD_TYPES:
-		if int(type_counts[ctype]) <= 0:
-			errors.append("%s: starter deck does not include any %s" % [faction, ctype])
+		if int(type_counts[ctype]) != int(expected_types[ctype]):
+			errors.append(
+				(
+					"%s: expected %d %s cards, found %d"
+					% [faction, int(expected_types[ctype]), ctype, int(type_counts[ctype])]
+				)
+			)
 	return errors
 
 
@@ -603,6 +642,59 @@ func test_starter_decks_validate_and_showcase_mechanics() -> void:
 		errors.append_array(_deck_errors(content, faction))
 	var detail := " | ".join(errors.slice(0, 8))
 	assert_true(errors.is_empty(), "starter deck problems (%d): %s" % [errors.size(), detail])
+
+
+func test_standard_preset_decks_validate_under_standard() -> void:
+	var content := _content()
+	var formats: Dictionary = content.get("formats", {})
+	var standard_format: Dictionary = formats.get("standard", {})
+	var solo_format: Dictionary = formats.get("solo_starter", {})
+	var errors: Array = []
+	for faction in FACTIONS:
+		var prefix := str(FACTION_PREFIXES[faction])
+		var deck = ContentDBScript.load_standard_deck(faction)
+		if not (deck is Dictionary):
+			errors.append("%s: standard preset failed to load" % faction)
+			continue
+		var deck_def: Dictionary = deck
+		if str(deck_def.get("format", "")) != "standard":
+			errors.append("%s: standard preset must declare standard format" % faction)
+		var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, standard_format)
+		if not validation.get("ok", false):
+			errors.append("%s: standard preset failed validation: %s" % [faction, str(validation.get("error", ""))])
+		if str(deck_def.get("leader", "")) != "%s_leader_1" % prefix:
+			errors.append(
+				"%s: standard preset should keep leader_1, got '%s'" % [faction, str(deck_def.get("leader", ""))]
+			)
+		if str(deck_def.get("doctrine", "")) != "%s_doctrine_1" % prefix:
+			errors.append(
+				"%s: standard preset should keep doctrine_1, got '%s'" % [faction, str(deck_def.get("doctrine", ""))]
+			)
+		var card_counts := {}
+		var total := 0
+		for entry in deck_def.get("cards", []):
+			var card_id := str((entry as Dictionary).get("card", ""))
+			var count := int((entry as Dictionary).get("count", 0))
+			total += count
+			card_counts[card_id] = int(card_counts.get(card_id, 0)) + count
+			if count != 4:
+				errors.append("%s: standard card '%s' must have 4 copies" % [faction, card_id])
+		if total != 40:
+			errors.append("%s: standard preset has %d cards, expected 40" % [faction, total])
+		for index in range(1, 11):
+			var expected_id := "%s_card_%02d" % [prefix, index]
+			if int(card_counts.get(expected_id, 0)) != 4:
+				errors.append("%s: standard preset must contain 4 copies of '%s'" % [faction, expected_id])
+		var solo_validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, solo_format)
+		if str(solo_validation.get("error", "")) != "CARD_TIER_NOT_ALLOWED":
+			errors.append(
+				(
+					"%s: standard preset must be rejected by solo_starter, got %s"
+					% [faction, str(solo_validation.get("error", ""))]
+				)
+			)
+	var detail := " | ".join(errors.slice(0, 8))
+	assert_true(errors.is_empty(), "standard preset problems (%d): %s" % [errors.size(), detail])
 
 
 func _run_engine_match(

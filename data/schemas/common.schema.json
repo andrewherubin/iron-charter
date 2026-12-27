@@ -317,9 +317,13 @@
             "string",
             "null"
           ],
+          "enum": [
+            "destroyed_nontoken",
+            null
+          ],
           "minLength": 1,
           "maxLength": 120,
-          "description": "Registered, parameter-free condition id for the draft schema."
+          "description": "Registered, parameter-free condition id evaluated against the trigger event; null always passes."
         },
         "cost": {
           "oneOf": [
@@ -558,9 +562,13 @@
             "string",
             "null"
           ],
+          "enum": [
+            "destroyed_nontoken",
+            null
+          ],
           "minLength": 1,
           "maxLength": 120,
-          "description": "Registered, parameter-free condition id for the draft schema."
+          "description": "Registered, parameter-free condition id evaluated against the trigger event; null always passes."
         },
         "cost": {
           "oneOf": [

@@ -1,7 +1,9 @@
 class_name ContentDB
 extends RefCounted
-## Read-only loader for schema-valid Generation content and starter decks.
+## Read-only loader for schema-valid Generation content, formats, and decks.
 ## Godot's JSON parser is used; Python schema validation remains the CI content gate.
+
+const FORMAT_IDS: Array[String] = ["standard", "solo_starter"]
 
 
 static func load_content(generation_id: String = "gen-01") -> Dictionary:
@@ -14,7 +16,13 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 	var tiers = _load_json(base + "tiers.json")
 	var tokens = _load_json(base + "tokens.json")
 	var cards = _load_json(base + "cards/cards.json")
-	var format = _load_json("res://data/formats/standard.json")
+	var formats: Dictionary = {}
+	for format_id in _format_ids():
+		var loaded_format = load_format(format_id)
+		if not (loaded_format is Dictionary) or str((loaded_format as Dictionary).get("id", "")) != format_id:
+			return {"ok": false, "error": "CONTENT_LOAD_FAILED"}
+		formats[format_id] = loaded_format
+	var format = formats.get("standard", {})
 	if (
 		not (generation is Dictionary)
 		or not (factions is Array)
@@ -39,6 +47,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		"tokens": tokens,
 		"cards": cards,
 		"format": format,
+		"formats": formats,
 		"cards_by_id": _by_id(cards),
 		"leaders_by_id": _by_id(leaders),
 		"doctrines_by_id": _by_id(doctrines),
@@ -48,8 +57,32 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 	}
 
 
+static func _format_ids() -> Array[String]:
+	var ids: Array[String] = []
+	for format_id in FORMAT_IDS:
+		ids.append(format_id)
+	var dir := DirAccess.open("res://data/formats")
+	if dir != null:
+		for file_name in dir.get_files():
+			if not file_name.ends_with(".json"):
+				continue
+			var format_id := file_name.get_basename()
+			if not ids.has(format_id):
+				ids.append(format_id)
+	ids.sort()
+	return ids
+
+
+static func load_format(format_id: String) -> Variant:
+	return _load_json("res://data/formats/%s.json" % format_id)
+
+
 static func load_starter_deck(faction_id: String) -> Variant:
 	return _load_json("res://data/decks/%s_starter.json" % faction_id)
+
+
+static func load_standard_deck(faction_id: String) -> Variant:
+	return _load_json("res://data/decks/%s_standard.json" % faction_id)
 
 
 static func load_deck_file(deck_path: String) -> Variant:

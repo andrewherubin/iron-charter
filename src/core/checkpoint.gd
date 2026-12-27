@@ -61,7 +61,12 @@ static func destroy_nonleader(
 					{
 						"trigger": "unit_destroyed",
 						"seat": seat,
-						"context": {"destroyed_instance_id": instance_id, "source": source},
+						"context":
+						{
+							"destroyed_instance_id": instance_id,
+							"source": source,
+							"destroyed_token": is_token,
+						},
 					}
 				]
 			)

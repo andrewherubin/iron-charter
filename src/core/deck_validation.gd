@@ -30,6 +30,9 @@ static func _validate_basic(deck_def: Dictionary, format_def: Dictionary) -> Str
 	var secondary := str(secondary_raw) if secondary_raw != null else ""
 	if secondary != "" and (not GameState.FACTION_IDS.has(secondary) or secondary == primary):
 		return "INVALID_SECONDARY_FACTION"
+	var fmt_deck: Dictionary = format_def.get("deck", {}) if format_def.get("deck", {}) is Dictionary else {}
+	if bool(fmt_deck.get("mono_faction", false)) and secondary != "":
+		return "ILLEGAL_FACTION"
 	return ""
 
 
@@ -53,6 +56,9 @@ static func _validate_selection(deck_def: Dictionary, content: Dictionary) -> St
 static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_def: Dictionary) -> String:
 	var fmt_deck: Dictionary = format_def.get("deck", {}) if format_def.get("deck", {}) is Dictionary else {}
 	var max_copies := int(fmt_deck.get("max_copies", 3))
+	var tier_max_copies = fmt_deck.get("tier_max_copies", {})
+	var tier_copy_limits = fmt_deck.get("tier_copy_limits", {})
+	var allowed_tiers = fmt_deck.get("allowed_tiers", null)
 	var banned: Array = format_def.get("banned_cards", [])
 	var primary := str(deck_def.get("primary_faction", ""))
 	var secondary_raw = deck_def.get("secondary_faction", null)
@@ -90,18 +96,28 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 		if banned.has(cid):
 			code = "BANNED_CARD"
 			continue
-		var card_name := str(card_def.get("name", cid))
-		copies_by_name[card_name] = int(copies_by_name.get(card_name, 0)) + count
-		if int(copies_by_name[card_name]) > max_copies:
-			code = "TOO_MANY_COPIES"
-			continue
 		var tier_id := str(card_def.get("tier", ""))
 		var tier_def = tiers_by_id.get(tier_id, null)
-		if not (tier_def is Dictionary) or tier_id == "leader":
+		var card_max_copies := max_copies
+		var tier_valid := (tier_def is Dictionary) and tier_id != "leader"
+		if tier_valid and tier_max_copies is Dictionary and (tier_max_copies as Dictionary).has(tier_id):
+			card_max_copies = int((tier_max_copies as Dictionary)[tier_id])
+		var card_name := str(card_def.get("name", cid))
+		copies_by_name[card_name] = int(copies_by_name.get(card_name, 0)) + count
+		if int(copies_by_name[card_name]) > card_max_copies:
+			code = "TOO_MANY_COPIES"
+			continue
+		if not tier_valid:
 			code = "ILLEGAL_CARD_TIER"
 			continue
+		if allowed_tiers is Array and not (allowed_tiers as Array).has(tier_id):
+			code = "CARD_TIER_NOT_ALLOWED"
+			continue
+		var tier_limit := int((tier_def as Dictionary).get("shared_copy_limit", 0))
+		if tier_copy_limits is Dictionary and (tier_copy_limits as Dictionary).has(tier_id):
+			tier_limit = int((tier_copy_limits as Dictionary)[tier_id])
 		copies_by_tier[tier_id] = int(copies_by_tier.get(tier_id, 0)) + count
-		if int(copies_by_tier[tier_id]) > int((tier_def as Dictionary).get("shared_copy_limit", 0)):
+		if int(copies_by_tier[tier_id]) > tier_limit:
 			code = "TIER_COPY_LIMIT"
 			continue
 		var factions: Array = card_def.get("factions", [])

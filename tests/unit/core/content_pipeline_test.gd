@@ -19,15 +19,49 @@ func test_content_db_loads_generation_and_starter_decks() -> void:
 	assert_eq((content["tiers"] as Array).size(), 4, "three tiers plus leader tier expected")
 	assert_eq((content["tiers_by_id"] as Dictionary).size(), 4)
 	var format_def: Dictionary = content["format"]
+	assert_eq(str(format_def.get("id", "")), "standard", "legacy format key remains Standard")
 	assert_eq(int(format_def.get("deck", {}).get("size", 0)), 40)
+	var formats: Dictionary = content["formats"]
+	assert_eq(formats.size(), 2)
+	assert_true(formats.has("standard"))
+	assert_true(formats.has("solo_starter"))
+	var solo_format: Dictionary = formats["solo_starter"]
+	var expected_leaders := {
+		"industry": "ind_leader_1",
+		"military": "mil_leader_1",
+		"commerce": "com_leader_1",
+		"government": "gov_leader_1",
+		"underworld": "und_leader_2",
+	}
 	for faction in ["industry", "military", "commerce", "government", "underworld"]:
 		var deck = ContentDBScript.load_starter_deck(faction)
 		assert_true(deck is Dictionary, "%s starter deck should load" % faction)
-		var validation: Dictionary = DeckValidationScript.validate_deck(deck, content, format_def)
+		assert_eq(str(deck.get("format", "")), "solo_starter")
+		assert_eq(str(deck.get("leader", "")), expected_leaders[faction])
+		assert_eq(str(deck.get("doctrine", "")), "%s_doctrine_1" % str(faction).substr(0, 3))
+		var validation: Dictionary = DeckValidationScript.validate_deck(deck, content, solo_format)
 		assert_true(
 			validation.get("ok", false),
 			"%s starter deck should validate: %s" % [faction, str(validation.get("error", ""))]
 		)
+		var deck_entries: Array = deck.get("cards", [])
+		assert_eq(deck_entries.size(), 5, "%s starter has five distinct cards" % faction)
+		for entry in deck_entries:
+			assert_eq(int((entry as Dictionary).get("count", 0)), 8)
+			var card_def: Dictionary = content["cards_by_id"].get(str(entry.get("card", "")), {})
+			assert_eq(str(card_def.get("tier", "")), "tier_1")
+		var standard_deck = ContentDBScript.load_standard_deck(faction)
+		assert_true(standard_deck is Dictionary, "%s standard preset should load" % faction)
+		assert_eq(str(standard_deck.get("format", "")), "standard")
+		var standard_validation: Dictionary = DeckValidationScript.validate_deck(standard_deck, content, format_def)
+		assert_true(
+			standard_validation.get("ok", false),
+			"%s standard preset should validate: %s" % [faction, str(standard_validation.get("error", ""))]
+		)
+		var standard_entries: Array = standard_deck.get("cards", [])
+		assert_eq(standard_entries.size(), 10, "%s standard preset has ten distinct cards" % faction)
+		for standard_entry in standard_entries:
+			assert_eq(int((standard_entry as Dictionary).get("count", 0)), 4)
 
 
 func _ability(kind: String, trigger: Variant = null, timing: Variant = null) -> Dictionary:
@@ -390,9 +424,86 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 			(raw_card as Dictionary)["tier"] = "leader"
 			break
 	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(
-		ContentDBScript.load_starter_deck("industry"), broken, format_def
+		ContentDBScript.load_standard_deck("industry"), broken, format_def
 	)
 	assert_eq(str(illegal_tier.get("error", "")), "ILLEGAL_CARD_TIER")
+
+
+func test_deck_validation_solo_starter_rules() -> void:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var formats: Dictionary = content["formats"]
+	var solo: Dictionary = formats["solo_starter"]
+	var standard: Dictionary = formats["standard"]
+	var starter: Dictionary = ContentDBScript.load_starter_deck("industry")
+	assert_true(DeckValidationScript.validate_deck(starter, content, solo).get("ok", false))
+	var standard_deck: Dictionary = ContentDBScript.load_standard_deck("industry")
+	assert_true(DeckValidationScript.validate_deck(standard_deck, content, standard).get("ok", false))
+	# Standard's 40-card tier_1 cap 20 / max 4 rules remain unchanged.
+	assert_eq(int(standard.get("deck", {}).get("size", 0)), 40)
+	assert_eq(int(standard.get("deck", {}).get("max_copies", 0)), 4)
+	var starter_under_standard: Dictionary = DeckValidationScript.validate_deck(starter, content, standard)
+	assert_eq(str(starter_under_standard.get("error", "")), "TOO_MANY_COPIES")
+	# Standard's 4x10 lists are not tier_1-only, so solo_starter rejects them.
+	var standard_under_solo: Dictionary = DeckValidationScript.validate_deck(standard_deck, content, solo)
+	assert_eq(str(standard_under_solo.get("error", "")), "CARD_TIER_NOT_ALLOWED")
+	# A tier_2 card in an otherwise tier_1-only deck is rejected.
+	var tier2_deck: Dictionary = starter.duplicate(true)
+	tier2_deck["cards"] = [
+		{"card": "ind_card_01", "count": 8},
+		{"card": "ind_card_02", "count": 8},
+		{"card": "ind_card_03", "count": 8},
+		{"card": "ind_card_04", "count": 8},
+		{"card": "ind_card_05", "count": 4},
+		{"card": "ind_card_06", "count": 4},
+	]
+	var tier2_result: Dictionary = DeckValidationScript.validate_deck(tier2_deck, content, solo)
+	assert_eq(str(tier2_result.get("error", "")), "CARD_TIER_NOT_ALLOWED")
+	# More than 8 copies of a tier_1 card is rejected under solo_starter.
+	var too_many: Dictionary = starter.duplicate(true)
+	too_many["cards"] = [
+		{"card": "ind_card_01", "count": 9},
+		{"card": "ind_card_02", "count": 8},
+		{"card": "ind_card_03", "count": 8},
+		{"card": "ind_card_04", "count": 8},
+		{"card": "ind_card_05", "count": 7},
+	]
+	assert_eq(
+		str(DeckValidationScript.validate_deck(too_many, content, solo).get("error", "")),
+		"TOO_MANY_COPIES",
+	)
+	# solo_starter is mono-faction only.
+	var coalition: Dictionary = starter.duplicate(true)
+	coalition["secondary_faction"] = "military"
+	assert_eq(
+		str(DeckValidationScript.validate_deck(coalition, content, solo).get("error", "")),
+		"ILLEGAL_FACTION",
+	)
+	# Format tier-cap and per-tier copy overrides are honored.
+	var tight_solo: Dictionary = solo.duplicate(true)
+	tight_solo["deck"]["tier_copy_limits"] = {"tier_1": 20}
+	assert_eq(
+		str(DeckValidationScript.validate_deck(starter, content, tight_solo).get("error", "")),
+		"TIER_COPY_LIMIT",
+	)
+	var capped_solo: Dictionary = solo.duplicate(true)
+	capped_solo["deck"]["tier_max_copies"] = {"tier_1": 4}
+	assert_eq(
+		str(DeckValidationScript.validate_deck(starter, content, capped_solo).get("error", "")),
+		"TOO_MANY_COPIES",
+	)
+	# Wrong size still fails under solo_starter.
+	var short_starter: Dictionary = starter.duplicate(true)
+	short_starter["cards"] = [
+		{"card": "ind_card_01", "count": 8},
+		{"card": "ind_card_02", "count": 8},
+		{"card": "ind_card_03", "count": 8},
+		{"card": "ind_card_04", "count": 8},
+	]
+	assert_eq(
+		str(DeckValidationScript.validate_deck(short_starter, content, solo).get("error", "")),
+		"WRONG_DECK_SIZE",
+	)
 
 
 func test_match_setup_builds_valid_engine_match() -> void:
@@ -449,3 +560,55 @@ func test_match_setup_errors_and_random_first_player() -> void:
 	var eb = GameEngineScript.create_match(b["config"])
 	assert_true(int(ea.state.first_player_seat) in [0, 1])
 	assert_eq(int(ea.state.first_player_seat), int(eb.state.first_player_seat), "random first seat deterministic")
+
+
+func test_match_setup_uses_deck_declared_format() -> void:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var starter_a: Dictionary = ContentDBScript.load_starter_deck("industry")
+	var starter_b: Dictionary = ContentDBScript.load_starter_deck("military")
+	var standard_a: Dictionary = ContentDBScript.load_standard_deck("industry")
+	var standard_b: Dictionary = ContentDBScript.load_standard_deck("military")
+	var starter_match: Dictionary = MatchSetupScript.build_match_config(
+		[{"deck_def": starter_a}, {"deck_def": starter_b}], content, {"seed": 3}
+	)
+	assert_true(
+		starter_match.get("ok", false),
+		"declared solo_starter starters should build: %s" % str(starter_match.get("error", ""))
+	)
+	var standard_match: Dictionary = MatchSetupScript.build_match_config(
+		[{"deck_def": standard_a}, {"deck_def": standard_b}], content, {"seed": 3}
+	)
+	assert_true(
+		standard_match.get("ok", false),
+		"declared standard presets should build: %s" % str(standard_match.get("error", ""))
+	)
+	var unknown_format: Dictionary = starter_a.duplicate(true)
+	unknown_format["format"] = "unknown_format"
+	var unknown_result: Dictionary = MatchSetupScript.build_match_config(
+		[{"deck_def": unknown_format}, {"deck_def": starter_b}], content
+	)
+	assert_false(unknown_result.get("ok", true))
+	assert_eq(str(unknown_result.get("error", "")), "UNKNOWN_FORMAT")
+	assert_eq(int(unknown_result.get("seat", -1)), 0)
+	# A Standard deck misdeclared as solo_starter is rejected by its declared format.
+	var misdeclared: Dictionary = standard_a.duplicate(true)
+	misdeclared["format"] = "solo_starter"
+	var misdeclared_result: Dictionary = MatchSetupScript.build_match_config(
+		[{"deck_def": misdeclared}, {"deck_def": starter_b}], content
+	)
+	assert_false(misdeclared_result.get("ok", true))
+	assert_eq(str(misdeclared_result.get("error", "")), "CARD_TIER_NOT_ALLOWED")
+	assert_eq(int(misdeclared_result.get("seat", -1)), 0)
+	# Legacy decks without a format field still validate against content["format"].
+	var legacy_a: Dictionary = standard_a.duplicate(true)
+	var legacy_b: Dictionary = standard_b.duplicate(true)
+	legacy_a.erase("format")
+	legacy_b.erase("format")
+	var legacy_result: Dictionary = MatchSetupScript.build_match_config(
+		[{"deck_def": legacy_a}, {"deck_def": legacy_b}], content, {"seed": 3}
+	)
+	assert_true(
+		legacy_result.get("ok", false),
+		"legacy deck without format should fall back to standard: %s" % str(legacy_result.get("error", ""))
+	)

@@ -50,6 +50,8 @@ A **mono-faction** organization has no secondary faction. A **coalition** has on
 - Mono-faction decks may contain only primary-faction cards.
 - Leader and Doctrine are primary-faction only and are never part of the 40-card deck.
 
+2.2a **Solo Starter format (Proposed deck-construction exception, 2026-12-27; `data/formats/solo_starter.json`):** a separate `solo_starter` format defines 40-card mono-faction decks containing **only `tier_1` cards**, with **at most 8 copies per card** and a `tier_1` shared cap of 40 (no secondary-faction or dual-faction cards). Standard construction in 2.2 is unchanged and does not allow `solo_starter` decks. The five `data/decks/<faction>_starter.json` presets use this format (8 copies of each of the faction's five `tier_1` cards); the previous 4x10 Standard-legal lists remain as `data/decks/<faction>_standard.json` presets. The Underworld starter currently uses **The Crime Lord** (`und_leader_2`) with Black Market (`und_doctrine_1`) as a Proposed starter exception pending designer sign-off (SD-U4); all other starters use `<faction>_leader_1` and `<faction>_doctrine_1`.
+
 2.3 **Opening hand (Accepted baseline, P-04):** each player draws 5 cards. No mulligan in the first prototype; mulligan policy is unresolved and will be tested later.
 
 2.4 **Turn order (Established seating guidance + Accepted, P-04):** players sit in alternating team order where possible (2v2: A-B-A-B; 3v3: A-B-C-A-B-C); FFA uses seat order. The first player is chosen randomly using the engine RNG in casual play or by configuration. Turn order cannot be changed by the first player's team arrangement.
@@ -276,6 +278,8 @@ Operations are the game's trap/pre-invested reaction mechanic.
 The infrastructure-deployed trigger window (`infrastructure_deployed`) fires for the deploying player after an Infrastructure enters the battlefield under their control; triggered keywords/abilities owned by that player on their battlefield can respond. Retrofit's template uses a fixed 1-Industry activation cost and is used at amount 1 in Gen-1 alpha content. Brokerage adds Debt and Fortify/Levy grant Shield via the Gen-1 core-mechanics extension (§10.6).
 
 Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
+
+10.5a **Parameter-free trigger conditions:** triggered abilities and Operations may declare a schema-validated condition id evaluated against the trigger context. A null/empty condition always passes. Gen-1 defines `destroyed_nontoken`, which applies only to `unit_destroyed` and passes only when the destroyed card was not a token (used by **Spare Parts** so a dying Foundry Worker cannot retrigger itself into another token). Unknown condition ids fail closed (the trigger does not fire). Conditions cannot read hidden information.
 
 10.6 **Gen-1 core-mechanics extension (Proposed, pending designer confirmation; implemented in engine, DECISIONS I-48):** to differentiate factions beyond capacity ramp, the closed effect vocabulary adds `create_token`, `gain_shield`, `add_debt`, `pin_unit`, and `recover_unit` (validated by schema/validator and priced in `data/sim/card-cost-model.json`). These are deterministic, public unless noted, and use no new randomness.
 

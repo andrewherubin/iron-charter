@@ -72,6 +72,7 @@ class ContentValidator:
         self.schema_errors: list[str] = []
         self.schemas: dict[str, dict[str, Any]] = {}
         self._validators: dict[str, Draft202012Validator] = {}
+        self._generation_content: dict[str, dict[str, Any]] = {}
         self._load_schemas()
 
     # ------------------------------------------------------------------ schemas
@@ -223,8 +224,8 @@ class ContentValidator:
             # Do not attempt content validation against an incomplete schema set.
             return errors, stats
         generation_ids = self._validate_generations(errors, stats)
-        self._validate_formats(errors, stats, generation_ids)
-        self._validate_decks(errors, stats, generation_ids)
+        formats_by_id = self._validate_formats(errors, stats, generation_ids)
+        self._validate_decks(errors, stats, generation_ids, formats_by_id)
         if include_fixtures:
             self._validate_fixtures(errors, stats)
         return errors, stats
@@ -290,6 +291,13 @@ class ContentValidator:
                 generation_dir, manifest, [*cards, *leaders, *doctrines], token_ids, errors
             )
             self._validate_faction_references(generation_dir, manifest, gen_factions, factions, errors)
+            self._generation_content[generation_id] = {
+                "factions": gen_factions,
+                "leaders": leaders,
+                "doctrines": doctrines,
+                "tiers": tiers,
+                "cards": cards,
+            }
             stats["generations"] += 1
 
         return generation_ids
@@ -521,23 +529,53 @@ class ContentValidator:
 
     def _validate_formats(
         self, errors: list[str], stats: dict[str, int], generation_ids: set[str]
-    ) -> None:
+    ) -> dict[str, dict[str, Any]]:
         formats_dir = self.root / "data" / "formats"
+        formats: dict[str, dict[str, Any]] = {}
         if not formats_dir.is_dir():
-            return
+            return formats
         for path in sorted(formats_dir.glob("*.json")):
             value, ok = self._read_definition(path, "format", errors)
             if not ok or not isinstance(value, dict):
                 continue
+            rel = self._rel(path)
+            format_id = str(value["id"])
+            if format_id in formats:
+                errors.append(f"{rel}: duplicate format id '{format_id}'")
+                continue
             if value["generation"] not in generation_ids:
                 errors.append(
-                    f"{self._rel(path)}: format references unknown generation '{value['generation']}'"
+                    f"{rel}: format references unknown generation '{value['generation']}'"
                 )
                 continue
+            context = self._generation_content.get(str(value["generation"]))
+            if context is not None:
+                tier_ids = {str(tier.get("id", "")) for tier in context["tiers"]}
+                deck_rules = value.get("deck", {})
+                if isinstance(deck_rules, dict):
+                    for tier_id in deck_rules.get("allowed_tiers", []):
+                        if tier_id not in tier_ids:
+                            errors.append(
+                                f"{rel}: allowed_tiers references unknown tier '{tier_id}'"
+                            )
+                    for field in ("tier_copy_limits", "tier_max_copies"):
+                        overrides = deck_rules.get(field, {})
+                        if isinstance(overrides, dict):
+                            for tier_id in overrides:
+                                if tier_id not in tier_ids:
+                                    errors.append(
+                                        f"{rel}: {field} references unknown tier '{tier_id}'"
+                                    )
+            formats[format_id] = value
             stats["formats"] += 1
+        return formats
 
     def _validate_decks(
-        self, errors: list[str], stats: dict[str, int], generation_ids: set[str]
+        self,
+        errors: list[str],
+        stats: dict[str, int],
+        generation_ids: set[str],
+        formats_by_id: dict[str, dict[str, Any]],
     ) -> None:
         decks_dir = self.root / "data" / "decks"
         if not decks_dir.is_dir():
@@ -546,12 +584,26 @@ class ContentValidator:
             value, ok = self._read_definition(path, "deck", errors)
             if not ok or not isinstance(value, dict):
                 continue
+            rel = self._rel(path)
             if value["generation"] not in generation_ids:
                 errors.append(
-                    f"{self._rel(path)}: deck references unknown generation '{value['generation']}'"
+                    f"{rel}: deck references unknown generation '{value['generation']}'"
                 )
                 continue
             stats["decks"] += 1
+            format_id = str(value.get("format", "standard"))
+            format_def = formats_by_id.get(format_id)
+            if format_def is None:
+                errors.append(f"{rel}: deck references unknown format '{format_id}'")
+                continue
+            context = self._generation_content.get(str(value["generation"]))
+            if context is None:
+                continue
+            error_code = _validate_deck_semantics(value, format_def, context)
+            if error_code:
+                errors.append(
+                    f"{rel}: deck validation failed under format '{format_id}': {error_code}"
+                )
 
     # ------------------------------------------------------------------ fixtures
     def _validate_fixtures(self, errors: list[str], stats: dict[str, int]) -> None:
@@ -585,6 +637,120 @@ class ContentValidator:
                             stats["invalid_fixtures"] += 1
                         else:
                             errors.append(f"{rel}: expected invalid {schema_name}, but schema accepted it")
+
+
+def _validate_deck_semantics(
+    deck: dict[str, Any], format_def: dict[str, Any], context: dict[str, Any]
+) -> str:
+    """Validate a deck against its format, mirroring src/core/deck_validation.gd."""
+    format_generation = str(format_def.get("generation", ""))
+    deck_generation = str(deck.get("generation", ""))
+    if format_generation and deck_generation != format_generation:
+        return "GENERATION_MISMATCH"
+    factions = {str(faction) for faction in context.get("factions", [])}
+    primary = str(deck.get("primary_faction", ""))
+    if primary not in factions:
+        return "INVALID_PRIMARY_FACTION"
+    secondary_raw = deck.get("secondary_faction")
+    secondary = "" if secondary_raw is None else str(secondary_raw)
+    if secondary != "" and (secondary not in factions or secondary == primary):
+        return "INVALID_SECONDARY_FACTION"
+    fmt_deck = format_def.get("deck", {})
+    if not isinstance(fmt_deck, dict):
+        fmt_deck = {}
+    if bool(fmt_deck.get("mono_faction", False)) and secondary != "":
+        return "ILLEGAL_FACTION"
+
+    leaders_by_id = {str(item.get("id", "")): item for item in context.get("leaders", [])}
+    leader_def = leaders_by_id.get(str(deck.get("leader", "")))
+    if not isinstance(leader_def, dict):
+        return "UNKNOWN_LEADER"
+    if str(leader_def.get("faction", "")) != primary:
+        return "LEADER_FACTION_MISMATCH"
+    doctrines_by_id = {str(item.get("id", "")): item for item in context.get("doctrines", [])}
+    doctrine_def = doctrines_by_id.get(str(deck.get("doctrine", "")))
+    if not isinstance(doctrine_def, dict):
+        return "UNKNOWN_DOCTRINE"
+    if str(doctrine_def.get("faction", "")) != primary:
+        return "DOCTRINE_FACTION_MISMATCH"
+
+    cards_by_id = {str(item.get("id", "")): item for item in context.get("cards", [])}
+    tiers_by_id = {str(item.get("id", "")): item for item in context.get("tiers", [])}
+    max_copies = int(fmt_deck.get("max_copies", 3))
+    tier_max_copies = fmt_deck.get("tier_max_copies", {})
+    tier_copy_limits = fmt_deck.get("tier_copy_limits", {})
+    allowed_tiers = fmt_deck.get("allowed_tiers")
+    banned = format_def.get("banned_cards", [])
+    entries = deck.get("cards", [])
+    if not isinstance(entries, list):
+        return "INVALID_DECK"
+    total = 0
+    copies_by_name: dict[str, int] = {}
+    copies_by_tier: dict[str, int] = {}
+    primary_only = 0
+    secondary_only = 0
+    dual_count = 0
+    for entry in entries:
+        if not isinstance(entry, dict):
+            return "INVALID_DECK_ENTRY"
+        cid = str(entry.get("card", ""))
+        count = int(entry.get("count", 0))
+        if count <= 0:
+            return "INVALID_CARD_COUNT"
+        card_def = cards_by_id.get(cid)
+        if not isinstance(card_def, dict):
+            return "UNKNOWN_CARD"
+        if cid in banned:
+            return "BANNED_CARD"
+        tier_id = str(card_def.get("tier", ""))
+        tier_def = tiers_by_id.get(tier_id)
+        tier_valid = isinstance(tier_def, dict) and tier_id != "leader"
+        card_max_copies = max_copies
+        if tier_valid and isinstance(tier_max_copies, dict) and tier_id in tier_max_copies:
+            card_max_copies = int(tier_max_copies[tier_id])
+        card_name = str(card_def.get("name", cid))
+        copies_by_name[card_name] = copies_by_name.get(card_name, 0) + count
+        if copies_by_name[card_name] > card_max_copies:
+            return "TOO_MANY_COPIES"
+        if not tier_valid:
+            return "ILLEGAL_CARD_TIER"
+        if isinstance(allowed_tiers, list) and tier_id not in allowed_tiers:
+            return "CARD_TIER_NOT_ALLOWED"
+        tier_limit = int(tier_def.get("shared_copy_limit", 0)) if isinstance(tier_def, dict) else 0
+        if isinstance(tier_copy_limits, dict) and tier_id in tier_copy_limits:
+            tier_limit = int(tier_copy_limits[tier_id])
+        copies_by_tier[tier_id] = copies_by_tier.get(tier_id, 0) + count
+        if copies_by_tier[tier_id] > tier_limit:
+            return "TIER_COPY_LIMIT"
+        raw_factions = card_def.get("factions", [])
+        if not isinstance(raw_factions, list) or not 1 <= len(raw_factions) <= 2:
+            return "ILLEGAL_FACTION"
+        card_factions = [str(faction) for faction in raw_factions]
+        if secondary == "":
+            if len(card_factions) != 1 or card_factions[0] != primary:
+                return "ILLEGAL_FACTION"
+            primary_only += count
+        elif len(card_factions) == 1:
+            if card_factions[0] == primary:
+                primary_only += count
+            elif card_factions[0] == secondary:
+                secondary_only += count
+            else:
+                return "ILLEGAL_FACTION"
+        elif primary in card_factions and secondary in card_factions:
+            dual_count += count
+        else:
+            return "ILLEGAL_FACTION"
+        total += count
+    if total != int(fmt_deck.get("size", 40)):
+        return "WRONG_DECK_SIZE"
+    if primary_only < int(fmt_deck.get("min_primary_only", 20)):
+        return "PRIMARY_ONLY_MIN"
+    if secondary_only > int(fmt_deck.get("max_secondary_only", 12)):
+        return "SECONDARY_ONLY_MAX"
+    if dual_count > int(fmt_deck.get("max_dual_faction", 8)):
+        return "DUAL_FACTION_MAX"
+    return ""
 
 
 def _token_references(value: Any) -> Iterable[str]:

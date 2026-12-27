@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const BatchRunnerScript = preload("res://src/sim/batch_runner.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
 
 
 func test_batch_runner_single_match_is_deterministic_and_valid() -> void:
@@ -69,3 +70,18 @@ func test_batch_runner_uses_seat_overrides_and_accepts_bad_input() -> void:
 	]
 	var ok: Dictionary = BatchRunnerScript.run_match(3, seats, {"bot": "random", "max_actions": 1200})
 	assert_true(ok.get("ok", false), "valid overrides should run: %s" % str(ok))
+
+
+func test_batch_runner_runs_standard_preset_decks_by_declared_format() -> void:
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false))
+	var industry_deck = ContentDBScript.load_standard_deck("industry")
+	var military_deck = ContentDBScript.load_standard_deck("military")
+	assert_true(industry_deck is Dictionary and military_deck is Dictionary)
+	var seats := [
+		{"faction": "industry", "name": "P1", "deck_def": industry_deck},
+		{"faction": "military", "name": "P2", "deck_def": military_deck},
+	]
+	var result: Dictionary = BatchRunnerScript.run_match(11, seats, {"bot": "random", "max_actions": 1500}, content)
+	assert_true(result.get("ok", false), "standard preset match should run under declared format: %s" % str(result))
+	assert_true(bool(result.get("game_over", false)), "standard preset match should finish")

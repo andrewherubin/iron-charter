@@ -1,6 +1,8 @@
 extends "res://tests/framework/test_case.gd"
 
 const UiSetupView = preload("res://src/ui/setup_view.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
+const DeckValidationScript = preload("res://src/core/deck_validation.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
 
 
@@ -54,6 +56,9 @@ func test_build_match_config_with_leader_and_doctrine_overrides() -> void:
 	)
 	assert_true(p1.get("ok", false))
 	assert_true(p2.get("ok", false))
+	assert_eq(
+		str(((p1.get("entry", {}) as Dictionary).get("deck_def", {}) as Dictionary).get("format", "")), "solo_starter"
+	)
 	assert_eq(str((p1.get("entry", {}) as Dictionary).get("leader", "")), str(starter1.get("leader", "")))
 	assert_eq(str((p1.get("entry", {}) as Dictionary).get("doctrine", "")), str(starter1.get("doctrine", "")))
 	var built: Dictionary = UiSetupView.build_match_config(p1, p2, content, 123)
@@ -154,3 +159,56 @@ func test_every_faction_starter_selection_builds_valid_config() -> void:
 		assert_true(
 			built.get("ok", false), "%s vs %s should build: %s" % [faction_a, faction_b, str(built.get("error", ""))]
 		)
+		var players: Array = (built.get("config", {}) as Dictionary).get("players", [])
+		assert_eq(players.size(), 2)
+		for player in players:
+			assert_eq((((player as Dictionary).get("deck_config", []) as Array) as Array).size(), 40)
+
+
+func test_starter_defaults_and_decks_use_solo_starter_recipe() -> void:
+	var content := _content()
+	var formats: Dictionary = content.get("formats", {})
+	assert_true(formats.has("solo_starter"), "solo_starter format should load")
+	assert_true(formats.has("standard"), "standard format should load")
+	var solo_format: Dictionary = formats["solo_starter"]
+	var standard_format: Dictionary = formats["standard"]
+	var expected_leaders := {
+		"industry": "ind_leader_1",
+		"military": "mil_leader_1",
+		"commerce": "com_leader_1",
+		"government": "gov_leader_1",
+		"underworld": "und_leader_2",
+	}
+	var prefixes := {
+		"industry": "ind",
+		"military": "mil",
+		"commerce": "com",
+		"government": "gov",
+		"underworld": "und",
+	}
+	for faction in UiSetupView.FACTIONS:
+		var defaults: Dictionary = UiSetupView.starter_defaults(faction)
+		assert_eq(str(defaults.get("leader", "")), str(expected_leaders[faction]))
+		assert_eq(str(defaults.get("doctrine", "")), "%s_doctrine_1" % str(prefixes[faction]))
+		var deck = ContentDBScript.load_starter_deck(faction)
+		assert_true(deck is Dictionary)
+		assert_eq(str((deck as Dictionary).get("format", "")), "solo_starter")
+		var validation: Dictionary = DeckValidationScript.validate_deck(deck, content, solo_format)
+		assert_true(
+			validation.get("ok", false),
+			"%s starter recipe should validate: %s" % [faction, str(validation.get("error", ""))]
+		)
+		var entries: Array = (deck as Dictionary).get("cards", [])
+		assert_eq(entries.size(), 5)
+		for entry in entries:
+			assert_eq(int((entry as Dictionary).get("count", 0)), 8)
+			var card_def: Dictionary = content["cards_by_id"].get(str(entry.get("card", "")), {})
+			assert_eq(str(card_def.get("tier", "")), "tier_1")
+	var standard_deck = ContentDBScript.load_standard_deck("industry")
+	assert_true(standard_deck is Dictionary)
+	assert_eq(str((standard_deck as Dictionary).get("format", "")), "standard")
+	assert_true(DeckValidationScript.validate_deck(standard_deck, content, standard_format).get("ok", false))
+	assert_eq(
+		str(DeckValidationScript.validate_deck(standard_deck, content, solo_format).get("error", "")),
+		"CARD_TIER_NOT_ALLOWED",
+	)

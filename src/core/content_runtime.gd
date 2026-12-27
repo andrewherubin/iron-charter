@@ -81,6 +81,7 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 		"cost": _cost(def.get("cost", {})),
 		"effects": [],
 		"trigger": "",
+		"condition": "",
 		"may": false,
 		"abilities": [],
 	}
@@ -94,6 +95,7 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	elif kind == "operation":
 		var op_ability := _first_triggered_ability(abilities)
 		out["trigger"] = str(op_ability.get("trigger", "")) if not op_ability.is_empty() else ""
+		out["condition"] = (str(op_ability.get("condition", "")) if op_ability.get("condition", null) != null else "")
 		out["effects"] = _effects(op_ability.get("effects", [])) if not op_ability.is_empty() else []
 	else:
 		var runtime_abilities := _keyword_abilities(def, keywords_by_id)

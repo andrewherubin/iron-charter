@@ -101,6 +101,8 @@ other cards may use any non-leader tier.
 | `tier_3` - Elite | 3 | 8 total copies across all `tier_3` cards | 1.4x |
 | `leader` - Leader | 4 (highest) | 1 (Leader is selected separately, not in the 40-card deck) | 1.6x |
 
+Formats may optionally extend deck construction for a named format id: `mono_faction`, `allowed_tiers`, `tier_copy_limits`, and `tier_max_copies` (`data/schemas/format.schema.json`). Gen-1 now includes `standard` (unchanged 40-card / max 4 / tier caps 20/12/8 rules) and the **Proposed** `solo_starter` format (40 cards, mono-faction, `tier_1` only, max 8 copies per card, `tier_1` shared cap 40). `DeckValidation` rejects cards outside a format's allowed tiers with `CARD_TIER_NOT_ALLOWED`; each deck file declares its `format` id and `MatchSetup` validates against it. The five starter presets use `solo_starter` (8 copies of each of the five `tier_1` cards per faction); five `*_standard.json` presets preserve the former 4x10 Standard lists. The Underworld starter currently uses The Crime Lord (`und_leader_2`) with Black Market (`und_doctrine_1`) as a Proposed SD-U4 exception pending designer sign-off.
+
 Tiers serve two roles for Gen-1:
 
 1. **Shared deck copy limit.** A deck may contain at most the tier's
@@ -150,9 +152,14 @@ are provisional content tuning values (`DECISIONS.md` U-13).
   Hostile Takeover and Leveraged Buyout for Commerce's leverage and Debt,
   Regulatory Writ and State of Emergency for Government's removal/Shield,
   Shakedown and Extortion for Underworld's attrition/reach.
-- **5 mono starter decks** (40 cards each). Each starter deck contains 4 copies
-  of all 10 cards of its faction (20 `tier_1` + 12 `tier_2` + 8 `tier_3`),
-  plus its primary-faction Leader and Doctrine.
+- **5 mono starter decks** (40 cards each, `solo_starter` format, Proposed).
+  Each starter deck contains 8 copies of each of the faction's five `tier_1`
+  cards (`*_card_01`..`*_card_05`), plus its primary-faction Leader and Doctrine
+  (Underworld uses The Crime Lord `und_leader_2` provisionally; others use
+  `_leader_1` / `_doctrine_1`).
+- **5 Standard faction presets** (`*_standard.json`, `standard` format). Each
+  preserves the 4 copies of all 10 faction cards (20 `tier_1` + 12 `tier_2` +
+  8 `tier_3`) with `_leader_1` / `_doctrine_1`.
 
 Gen-1 content is still mono-faction only. Dual-faction cards, ordered-coalition
 cards, and deckbuilding presets remain M4 scope (P-11 remains Proposed).
@@ -197,8 +204,14 @@ core-mechanics package:
   expose `pinned`/`is_token` metadata to the UI. This package is **Proposed**
   pending designer confirmation; numbers/costs are provisional tuning values.
 
-Unsupported concepts are deliberately avoided: ability `condition` evaluation
-is schema-only and not used by Gen-1 content; search, exile, cost reductions,
+**Trigger conditions.** Triggered abilities and Operations may declare a
+schema-validated parameter-free `condition` id evaluated against the trigger
+context; null/empty always passes and unknown ids fail closed. Gen-1 defines
+`destroyed_nontoken` (used by Spare Parts) so only non-token destroyed units
+trigger it; `Checkpoint.destroy_nonleader` supplies `destroyed_token` in the
+`unit_destroyed` context and `TriggerSystem` filters queued triggers.
+
+Unsupported concepts are deliberately avoided: search, exile, cost reductions,
 and triggered static effects are not implemented.
 
 ## 6. Deterministic cost model

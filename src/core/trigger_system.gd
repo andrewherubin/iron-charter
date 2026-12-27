@@ -64,6 +64,8 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 		if card.is_empty() or str(card.get("trigger", "")) != trigger_name:
 			continue
+		if not _condition_passes(card.get("condition", null), trigger_name, ctx):
+			continue
 		(
 			engine
 			. state
@@ -93,6 +95,8 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 				continue
 			if str(ab.get("trigger", "")) != trigger_name:
 				continue
+			if not _condition_passes(ab.get("condition", null), trigger_name, ctx):
+				continue
 			(
 				engine
 				. state
@@ -109,6 +113,22 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 					}
 				)
 			)
+
+
+static func _condition_passes(condition: Variant, trigger_name: String, context: Dictionary) -> bool:
+	if condition == null:
+		return true
+	var condition_id := str(condition)
+	if condition_id == "":
+		return true
+	match condition_id:
+		"destroyed_nontoken":
+			# Synthetic triggers without destruction metadata are treated as non-token;
+			# Checkpoint.destroy_nonleader always records destroyed_token.
+			return trigger_name == "unit_destroyed" and not bool(context.get("destroyed_token", false))
+		_:
+			# Unknown conditions fail closed so an unrecognized filter cannot over-trigger.
+			return false
 
 
 static func _copy_effects(raw: Variant) -> Array:

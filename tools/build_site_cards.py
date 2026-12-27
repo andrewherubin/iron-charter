@@ -2,8 +2,8 @@
 """Generate the static GitHub Pages card list from validated Gen-1 content.
 
 The generated ``site/cards.html`` is self-contained (inline CSS/JS, no build
-runtime needed on Pages) and lists every card, Leader, Doctrine, keyword, and
-starter deck. Run after content or cost changes:
+runtime needed on Pages) and lists every card, Leader, Doctrine, keyword,
+starter deck, and Standard preset deck. Run after content or cost changes:
 
   python tools/build_site_cards.py
   python tools/build_site_cards.py --check
@@ -37,6 +37,13 @@ STARTER_DECKS = [
     ("commerce", "commerce_starter.json"),
     ("government", "government_starter.json"),
     ("underworld", "underworld_starter.json"),
+]
+STANDARD_DECKS = [
+    ("industry", "industry_standard.json"),
+    ("military", "military_standard.json"),
+    ("commerce", "commerce_standard.json"),
+    ("government", "government_standard.json"),
+    ("underworld", "underworld_standard.json"),
 ]
 
 
@@ -243,20 +250,24 @@ def _render_deck(
     cards_by_id: dict[str, dict[str, Any]],
     leaders_by_id: dict[str, dict[str, Any]],
     doctrines_by_id: dict[str, dict[str, Any]],
+    format_name: str,
 ) -> str:
     leader = leaders_by_id.get(str(deck_def.get("leader", "")), {})
     doctrine = doctrines_by_id.get(str(deck_def.get("doctrine", "")), {})
     entries: list[tuple[int, str, str, int]] = []
+    card_total = 0
     for entry in deck_def.get("cards", []):
         if not isinstance(entry, dict):
             continue
         card = cards_by_id.get(str(entry.get("card", "")), {})
+        count = int(entry.get("count", 0))
+        card_total += count
         entries.append(
             (
                 int(card.get("mana_value", 0)),
                 str(card.get("name", entry.get("card", ""))),
                 str(card.get("type", "")),
-                int(entry.get("count", 0)),
+                count,
             )
         )
     entries.sort(key=lambda item: (item[0], item[1]))
@@ -269,7 +280,8 @@ def _render_deck(
           <article class="deck-card f-{_esc(faction)}">
             <h3>{_esc(deck_def.get("name", ""))}</h3>
             <p class="muted">
-              40 cards &middot; {_esc(faction.capitalize())} &middot;
+              {card_total} cards &middot; {_esc(faction.capitalize())} &middot;
+              Format: <strong>{_esc(format_name)}</strong> &middot;
               Leader: <strong>{_esc(leader.get("name", deck_def.get("leader", "")))}</strong> &middot;
               Doctrine: <strong>{_esc(doctrine.get("name", deck_def.get("doctrine", "")))}</strong>
             </p>
@@ -291,6 +303,18 @@ def render_site(root: Path = REPO_ROOT) -> str:
     cards_by_id = {str(item["id"]): item for item in cards}
     leaders_by_id = {str(item["id"]): item for item in leaders}
     doctrines_by_id = {str(item["id"]): item for item in doctrines}
+    formats_by_id: dict[str, dict[str, Any]] = {}
+    formats_dir = root / "data" / "formats"
+    if formats_dir.is_dir():
+        for format_path in sorted(formats_dir.glob("*.json")):
+            format_def = load_json(format_path)
+            if isinstance(format_def, dict) and "id" in format_def:
+                formats_by_id[str(format_def["id"])] = format_def
+
+    def deck_format_name(deck_def: dict[str, Any]) -> str:
+        format_id = str(deck_def.get("format", "standard"))
+        format_def = formats_by_id.get(format_id, {})
+        return str(format_def.get("name", format_id))
 
     card_html = "".join(_render_card(card, keywords_by_id, tiers_by_id) for card in cards)
     leader_html = "".join(_render_leader(leader, keywords_by_id, tiers_by_id) for leader in leaders)
@@ -301,16 +325,34 @@ def render_site(root: Path = REPO_ROOT) -> str:
     for faction, filename in STARTER_DECKS:
         deck_path = root / "data" / "decks" / filename
         if deck_path.is_file():
+            deck_def = load_json(deck_path)
             deck_html_parts.append(
                 _render_deck(
                     faction,
-                    load_json(deck_path),
+                    deck_def,
                     cards_by_id,
                     leaders_by_id,
                     doctrines_by_id,
+                    deck_format_name(deck_def),
                 )
             )
     deck_html = "".join(deck_html_parts)
+    standard_deck_html_parts: list[str] = []
+    for faction, filename in STANDARD_DECKS:
+        deck_path = root / "data" / "decks" / filename
+        if deck_path.is_file():
+            deck_def = load_json(deck_path)
+            standard_deck_html_parts.append(
+                _render_deck(
+                    faction,
+                    deck_def,
+                    cards_by_id,
+                    leaders_by_id,
+                    doctrines_by_id,
+                    deck_format_name(deck_def),
+                )
+            )
+    standard_deck_html = "".join(standard_deck_html_parts)
 
     faction_buttons = "".join(
         f'<button type="button" class="filter-btn" data-filter-faction="{fid}">'
@@ -339,12 +381,12 @@ def render_site(root: Path = REPO_ROOT) -> str:
     <title>Iron Charter - Gen-1 Alpha Card List</title>
     <meta
       name="description"
-      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck for Iron Charter, the dark-industrial strategy card game."
+      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck for Iron Charter, the dark-industrial strategy card game."
     />
     <meta property="og:title" content="Iron Charter - Gen-1 Alpha Card List" />
     <meta
       property="og:description"
-      content="Every card, Leader, Doctrine, keyword, and starter deck in the playable Iron Charter alpha."
+      content="Every card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in the playable Iron Charter alpha."
     />
     <meta property="og:url" content="https://andrewherubin.github.io/iron-charter/cards.html" />
     <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/gameplay.png" />
@@ -564,7 +606,7 @@ def render_site(root: Path = REPO_ROOT) -> str:
         <span class="eyebrow">Gen-1 Alpha &middot; Full Content List</span>
         <h1>Card List</h1>
         <p class="lead">
-          Every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck in one place.
+          Every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in one place.
           Use the filters to browse by content kind, faction, card type, or rules text.
         </p>
         <div class="stat-strip" aria-label="Content summary">
@@ -637,8 +679,15 @@ def render_site(root: Path = REPO_ROOT) -> str:
 
       <section id="starter-decks">
         <h2>Starter Decks <span class="count">{len(STARTER_DECKS)}</span></h2>
-        <p class="lead">Each faction's ready-to-play mono-faction starter deck contains all 10 faction cards and 40 cards total (4 copies of each).</p>
+        <p class="lead">Each faction's proposed Solo Starter deck is 40 cards of only <code>tier_1</code> cards: 8 copies of each of the faction's five <code>tier_1</code> cards, legal under the <code>solo_starter</code> format.</p>
         <div class="deck-grid">{deck_html}
+        </div>
+      </section>
+
+      <section id="standard-decks">
+        <h2>Standard Preset Decks <span class="count">{len(STANDARD_DECKS)}</span></h2>
+        <p class="lead">The old 4&times;10 faction lists are preserved as Standard-legal presets: 40 cards with 4 copies of each of the faction's 10 cards under the <code>standard</code> format.</p>
+        <div class="deck-grid">{standard_deck_html}
         </div>
       </section>
     </main>

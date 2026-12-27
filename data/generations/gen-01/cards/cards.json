@@ -199,14 +199,14 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever one of your units is destroyed, create a 1/1 Foundry Worker token.",
+    "rules_text": "Whenever one of your non-token units is destroyed, create a 1/1 Foundry Worker token.",
     "flavor_text": "Nothing leaves the yard wasted.",
     "abilities": [
       {
         "kind": "triggered",
         "name": "Salvage Line",
         "trigger": "unit_destroyed",
-        "condition": null,
+        "condition": "destroyed_nontoken",
         "cost": null,
         "targets": [],
         "effects": [

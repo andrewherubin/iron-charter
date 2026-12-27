@@ -6,12 +6,12 @@
     <title>Iron Charter - Gen-1 Alpha Card List</title>
     <meta
       name="description"
-      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck for Iron Charter, the dark-industrial strategy card game."
+      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck for Iron Charter, the dark-industrial strategy card game."
     />
     <meta property="og:title" content="Iron Charter - Gen-1 Alpha Card List" />
     <meta
       property="og:description"
-      content="Every card, Leader, Doctrine, keyword, and starter deck in the playable Iron Charter alpha."
+      content="Every card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in the playable Iron Charter alpha."
     />
     <meta property="og:url" content="https://andrewherubin.github.io/iron-charter/cards.html" />
     <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/gameplay.png" />
@@ -231,7 +231,7 @@
         <span class="eyebrow">Gen-1 Alpha &middot; Full Content List</span>
         <h1>Card List</h1>
         <p class="lead">
-          Every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck in one place.
+          Every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in one place.
           Use the filters to browse by content kind, faction, card type, or rules text.
         </p>
         <div class="stat-strip" aria-label="Content summary">
@@ -331,7 +331,7 @@
             <p class="rules">When you are attacked, deal 1 damage to each opposing unit.</p>
             <p class="flavor">No union, no fatigue, no hesitation.</p>
           </article>
-          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="operation" data-search="ind_card_05 spare parts whenever one of your units is destroyed, create a 1/1 foundry worker token. nothing leaves the yard wasted.  operation industry operation t1 line">
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="operation" data-search="ind_card_05 spare parts whenever one of your non-token units is destroyed, create a 1/1 foundry worker token. nothing leaves the yard wasted.  operation industry operation t1 line">
             <div class="card-head">
               <h3>Spare Parts</h3>
               <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
@@ -342,7 +342,7 @@
               <span class="tier-tag">T1 Line</span>
               <span class="id-tag">ind_card_05</span>
             </div>
-            <p class="rules">Whenever one of your units is destroyed, create a 1/1 Foundry Worker token.</p>
+            <p class="rules">Whenever one of your non-token units is destroyed, create a 1/1 Foundry Worker token.</p>
             <p class="flavor">Nothing leaves the yard wasted.</p>
           </article>
           <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_06 smelter automaton salvage 1 (whenever another friendly unit is destroyed, gain 1 industry capacity and each opponent loses 1 life.) it eats ore and exhales capacity.  unit industry unit t2 specialist salvage 1">
@@ -1597,12 +1597,100 @@ Development: Pay 1 generic and 1 Underworld: Take the Contract - recover the top
 
       <section id="starter-decks">
         <h2>Starter Decks <span class="count">5</span></h2>
-        <p class="lead">Each faction's ready-to-play mono-faction starter deck contains all 10 faction cards and 40 cards total (4 copies of each).</p>
+        <p class="lead">Each faction's proposed Solo Starter deck is 40 cards of only <code>tier_1</code> cards: 8 copies of each of the faction's five <code>tier_1</code> cards, legal under the <code>solo_starter</code> format.</p>
         <div class="deck-grid">
           <article class="deck-card f-industry">
             <h3>Forge Starter</h3>
             <p class="muted">
               40 cards &middot; Industry &middot;
+              Format: <strong>Solo Starter</strong> &middot;
+              Leader: <strong>Foreman Halden</strong> &middot;
+              Doctrine: <strong>Assembly Line</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>8&times;</strong> Automated Turret <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>8&times;</strong> Spare Parts <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>8&times;</strong> Fabrication Yard <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>8&times;</strong> Assembly Worker <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>8&times;</strong> Foundry Apprentice <span class="muted">(Unit, MV 3)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-military">
+            <h3>Vanguard Starter</h3>
+            <p class="muted">
+              40 cards &middot; Military &middot;
+              Format: <strong>Solo Starter</strong> &middot;
+              Leader: <strong>Marshal Vance</strong> &middot;
+              Doctrine: <strong>Combined Arms Command</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>8&times;</strong> Ambush Volley <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Counterattack <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Forward Command Post <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>8&times;</strong> Vanguard Scout <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>8&times;</strong> Formation Drummer <span class="muted">(Unit, MV 3)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-commerce">
+            <h3>Ledger Starter</h3>
+            <p class="muted">
+              40 cards &middot; Commerce &middot;
+              Format: <strong>Solo Starter</strong> &middot;
+              Leader: <strong>Chief Factor Marlow</strong> &middot;
+              Doctrine: <strong>Open Ledger</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>8&times;</strong> Liquidation <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>8&times;</strong> Fine Print <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Merchant Guild <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>8&times;</strong> Street Peddler <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>8&times;</strong> Factor <span class="muted">(Unit, MV 3)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-government">
+            <h3>Charter Starter</h3>
+            <p class="muted">
+              40 cards &middot; Government &middot;
+              Format: <strong>Solo Starter</strong> &middot;
+              Leader: <strong>High Magistrate</strong> &middot;
+              Doctrine: <strong>Civic Administration</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>8&times;</strong> Curfew <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>8&times;</strong> Audit <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Public Works <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>8&times;</strong> Clerk of Edicts <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>8&times;</strong> Tax Collector <span class="muted">(Unit, MV 3)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-underworld">
+            <h3>Shadow Starter</h3>
+            <p class="muted">
+              40 cards &middot; Underworld &middot;
+              Format: <strong>Solo Starter</strong> &middot;
+              Leader: <strong>The Crime Lord</strong> &middot;
+              Doctrine: <strong>Black Market</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>8&times;</strong> Cutpurse <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>8&times;</strong> Night Raid <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Smuggler&#x27;s Den <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>8&times;</strong> Street Tax <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>8&times;</strong> Gutter Guide <span class="muted">(Unit, MV 3)</span></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <section id="standard-decks">
+        <h2>Standard Preset Decks <span class="count">5</span></h2>
+        <p class="lead">The old 4&times;10 faction lists are preserved as Standard-legal presets: 40 cards with 4 copies of each of the faction's 10 cards under the <code>standard</code> format.</p>
+        <div class="deck-grid">
+          <article class="deck-card f-industry">
+            <h3>Forge Standard</h3>
+            <p class="muted">
+              40 cards &middot; Industry &middot;
+              Format: <strong>Standard</strong> &middot;
               Leader: <strong>Foreman Halden</strong> &middot;
               Doctrine: <strong>Assembly Line</strong>
             </p>
@@ -1620,9 +1708,10 @@ Development: Pay 1 generic and 1 Underworld: Take the Contract - recover the top
             </ul>
           </article>
           <article class="deck-card f-military">
-            <h3>Vanguard Starter</h3>
+            <h3>Vanguard Standard</h3>
             <p class="muted">
               40 cards &middot; Military &middot;
+              Format: <strong>Standard</strong> &middot;
               Leader: <strong>Marshal Vance</strong> &middot;
               Doctrine: <strong>Combined Arms Command</strong>
             </p>
@@ -1640,9 +1729,10 @@ Development: Pay 1 generic and 1 Underworld: Take the Contract - recover the top
             </ul>
           </article>
           <article class="deck-card f-commerce">
-            <h3>Ledger Starter</h3>
+            <h3>Ledger Standard</h3>
             <p class="muted">
               40 cards &middot; Commerce &middot;
+              Format: <strong>Standard</strong> &middot;
               Leader: <strong>Chief Factor Marlow</strong> &middot;
               Doctrine: <strong>Open Ledger</strong>
             </p>
@@ -1660,9 +1750,10 @@ Development: Pay 1 generic and 1 Underworld: Take the Contract - recover the top
             </ul>
           </article>
           <article class="deck-card f-government">
-            <h3>Charter Starter</h3>
+            <h3>Charter Standard</h3>
             <p class="muted">
               40 cards &middot; Government &middot;
+              Format: <strong>Standard</strong> &middot;
               Leader: <strong>High Magistrate</strong> &middot;
               Doctrine: <strong>Civic Administration</strong>
             </p>
@@ -1680,9 +1771,10 @@ Development: Pay 1 generic and 1 Underworld: Take the Contract - recover the top
             </ul>
           </article>
           <article class="deck-card f-underworld">
-            <h3>Shadow Starter</h3>
+            <h3>Shadow Standard</h3>
             <p class="muted">
               40 cards &middot; Underworld &middot;
+              Format: <strong>Standard</strong> &middot;
               Leader: <strong>The Spymaster</strong> &middot;
               Doctrine: <strong>Black Market</strong>
             </p>

@@ -2,6 +2,7 @@
   "schema_version": 1,
   "name": "Forge Starter",
   "generation": "gen-01",
+  "format": "solo_starter",
   "primary_faction": "industry",
   "secondary_faction": null,
   "leader": "ind_leader_1",
@@ -9,47 +10,28 @@
   "cards": [
     {
       "card": "ind_card_01",
-      "count": 4
+      "count": 8
     },
     {
       "card": "ind_card_02",
-      "count": 4
+      "count": 8
     },
     {
       "card": "ind_card_03",
-      "count": 4
+      "count": 8
     },
     {
       "card": "ind_card_04",
-      "count": 4
+      "count": 8
     },
     {
       "card": "ind_card_05",
-      "count": 4
-    },
-    {
-      "card": "ind_card_06",
-      "count": 4
-    },
-    {
-      "card": "ind_card_07",
-      "count": 4
-    },
-    {
-      "card": "ind_card_08",
-      "count": 4
-    },
-    {
-      "card": "ind_card_09",
-      "count": 4
-    },
-    {
-      "card": "ind_card_10",
-      "count": 4
+      "count": 8
     }
   ],
   "tags": [
     "starter",
+    "solo_starter",
     "industry",
     "gen01",
     "alpha"

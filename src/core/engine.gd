@@ -612,6 +612,9 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"damage": 0,
 		"processed_faction": "",
 	}
+	if config.has("condition"):
+		var raw_condition = config.get("condition", "")
+		card["condition"] = "" if raw_condition == null else str(raw_condition)
 	state.card_instances[str(instance_id)] = card
 	return instance_id
 
