@@ -3,24 +3,6 @@ extends RefCounted
 ## Closed-vocabulary effect executor for M2/M3.
 ## Supports deterministic, target-scoped, and `each` (global) effects.
 
-const TARGET_CARD_OPS := [
-	"deal_damage",
-	"destroy_permanent",
-	"sacrifice",
-	"return_to_hand",
-	"modify_stats",
-	"pin_unit",
-	"move_from_processing",
-]
-const EXILE_CARD_OPS := ["exile", "blink", "exile_on_death", "return_from_exile"]
-const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
-const UNIT_LIKE_KINDS := ["unit", "leader"]
-const SACRIFICABLE_KINDS := ["unit", "leader", "infrastructure"]
-
-
-static func _is_target_card_op(op: String) -> bool:
-	return op in TARGET_CARD_OPS or op in EXILE_CARD_OPS
-
 
 static func normalize_duration(raw: Variant) -> String:
 	var text := str(raw)
@@ -34,17 +16,11 @@ static func normalize_duration(raw: Variant) -> String:
 
 
 static func effect_requires_target(effect: Dictionary) -> bool:
-	if bool(effect.get("each", false)):
-		return false
-	var op := str(effect.get("op", ""))
-	return _is_target_card_op(op) or op in TARGET_PLAYER_OPS
+	return EffectTargeting.effect_requires_target(effect)
 
 
 static func effects_need_target(effects: Array) -> bool:
-	for item in effects:
-		if item is Dictionary and effect_requires_target(item):
-			return true
-	return false
+	return EffectTargeting.effects_need_target(effects)
 
 
 static func validate_effect_targets(
@@ -72,28 +48,28 @@ static func _validate_single_effect(
 		if op == "reclaim_processed" and int(effect.get("count", 1)) < 0:
 			return {"ok": false, "error": "INVALID_EFFECT"}
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", _default_scope(engine, op)))
+	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
 	var restrictions: Array = target_spec.get("restrictions", [])
 	var is_each := bool(effect.get("each", false))
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
-	if op in TARGET_PLAYER_OPS:
+	if op in EffectTargeting.TARGET_PLAYER_OPS:
 		result = {"ok": true}
 		if is_each:
-			if not _has_any_player_target(engine.state, actor, scope, context):
+			if not EffectTargeting.has_any_player_target(engine.state, actor, scope, context):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 		else:
 			var seat := int(target.get("seat", -1))
-			if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+			if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
 				result = {"ok": false, "error": "INVALID_TARGET"}
-	elif _is_target_card_op(op):
+	elif EffectTargeting.is_target_card_op(op):
 		result = {"ok": true}
 		var is_sacrifice := op == "sacrifice"
 		if is_each:
-			if not _has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice):
+			if not EffectTargeting.has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 		else:
 			var iid := int(target.get("instance_id", -1))
-			if not _is_valid_card_target(engine, actor, iid, scope, restrictions, context, is_sacrifice):
+			if not EffectTargeting.is_valid_card_target(engine, actor, iid, scope, restrictions, context, is_sacrifice):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 	elif (
 		op
@@ -113,23 +89,6 @@ static func _validate_single_effect(
 	):
 		result = {"ok": true}
 	return result
-
-
-static func _default_scope(_engine: GameEngine, op: String) -> String:
-	if op == "deal_damage_to_player" or op == "discard_random" or op == "add_debt":
-		return "any_opponent"
-	if op == "gain_resource_capacity" or op == "spend_resource" or op == "gain_shield":
-		return "self"
-	if op == "pin_unit":
-		return "opposing_unit"
-	if op == "move_from_processing":
-		return "own_processed"
-	if op == "sacrifice":
-		return "friendly_unit"
-	var exile_scope := ExileHelper.default_scope(op)
-	if exile_scope != "":
-		return exile_scope
-	return "any_unit"
 
 
 static func apply_effects(
@@ -164,7 +123,10 @@ static func apply_effect(
 	context: Dictionary = {}
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
-	if bool(effect.get("each", false)) and (_is_target_card_op(op) or op in TARGET_PLAYER_OPS):
+	if (
+		bool(effect.get("each", false))
+		and (EffectTargeting.is_target_card_op(op) or op in EffectTargeting.TARGET_PLAYER_OPS)
+	):
 		return _apply_each(engine, actor, effect, source, events, context)
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
@@ -222,12 +184,12 @@ static func _apply_each(
 	var each_effect: Dictionary = effect.duplicate(true)
 	each_effect["each"] = false
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", _default_scope(engine, op)))
+	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if op in TARGET_PLAYER_OPS:
-		var seats := get_legal_player_targets(engine.state, actor, scope, context)
+	if op in EffectTargeting.TARGET_PLAYER_OPS:
+		var seats := EffectTargeting.get_legal_player_targets(engine.state, actor, scope, context)
 		for seat in seats:
-			if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+			if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
 				continue
 			var result := apply_effect(engine, actor, each_effect, source, events, {"seat": seat}, context)
 			if not result.get("ok", false) and str(result.get("error", "")) != "INVALID_TARGET":
@@ -235,14 +197,14 @@ static func _apply_each(
 			if engine.state.game_over:
 				break
 		return {"ok": true}
-	var card_ctx := _with_source(context, source)
+	var card_ctx := EffectTargeting.with_source(context, source)
 	if op == "deal_damage":
-		var ids := get_legal_card_targets(engine, actor, scope, restrictions, card_ctx)
+		var ids := EffectTargeting.get_legal_card_targets(engine, actor, scope, restrictions, card_ctx)
 		for iid in ids:
 			var card: Dictionary = engine.state.card_instances.get(str(int(iid)), {})
 			if card.is_empty() or str(card.get("zone", "")) != "battlefield":
 				continue
-			if not _is_valid_card_target(engine, actor, int(iid), scope, restrictions, card_ctx):
+			if not EffectTargeting.is_valid_card_target(engine, actor, int(iid), scope, restrictions, card_ctx):
 				continue
 			var amount := maxi(0, int(effect.get("amount", 0)))
 			card["damage"] = int(card.get("damage", 0)) + amount
@@ -260,9 +222,11 @@ static func _apply_each(
 			engine._run_checkpoint(events)
 		return {"ok": true}
 	var is_sacrifice := op == "sacrifice"
-	var ids2 := get_legal_card_targets(engine, actor, scope, restrictions, card_ctx, is_sacrifice)
+	var ids2 := EffectTargeting.get_legal_card_targets(engine, actor, scope, restrictions, card_ctx, is_sacrifice)
 	for iid in ids2:
-		if not _is_valid_card_target(engine, actor, int(iid), scope, restrictions, card_ctx, is_sacrifice):
+		if not EffectTargeting.is_valid_card_target(
+			engine, actor, int(iid), scope, restrictions, card_ctx, is_sacrifice
+		):
 			continue
 		var result2 := apply_effect(engine, actor, each_effect, source, events, {"instance_id": int(iid)}, context)
 		if not result2.get("ok", false) and str(result2.get("error", "")) != "INVALID_TARGET":
@@ -326,6 +290,8 @@ static func _gain_resource_capacity(engine: GameEngine, actor: int, effect: Dict
 	var player := engine.state.get_player(actor)
 	if faction_id == "":
 		faction_id = str(player.get("primary_faction", ""))
+	# "generic" is a valid resource id (neutral capacity); colored faction ids and
+	# the primary default remain supported for future content.
 	if not player.get("resources", {}).has(faction_id):
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	player["resources"][faction_id]["capacity"] = (
@@ -344,6 +310,7 @@ static func _spend_resource(engine: GameEngine, actor: int, effect: Dictionary, 
 	var player := engine.state.get_player(actor)
 	if faction_id == "":
 		faction_id = str(player.get("primary_faction", ""))
+	# Spending also accepts "generic" (neutral capacity) and colored resource ids.
 	if not player.get("resources", {}).has(faction_id):
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	var before := int(player["resources"][faction_id].get("available", 0))
@@ -448,7 +415,7 @@ static func _add_debt(
 	var seat := int(target.get("seat", -1))
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_opponent"))
-	if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+	if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var amount := maxi(0, int(effect.get("amount", 0)))
 	if amount <= 0:
@@ -475,9 +442,11 @@ static func _pin_unit(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "opposing_unit"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
-	if str(card.get("zone", "")) != "battlefield" or str(card.get("kind", "")) not in UNIT_LIKE_KINDS:
+	if str(card.get("zone", "")) != "battlefield" or str(card.get("kind", "")) not in EffectTargeting.UNIT_LIKE_KINDS:
 		return {"ok": false, "error": "INVALID_TARGET"}
 	card["pinned"] = true
 	(
@@ -549,7 +518,9 @@ static func _move_from_processing(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "own_processed"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	return ProcessedEffects.move_processed_card(
 		engine, int(card.get("controller_seat", -1)), iid, destination, actor, events
@@ -568,9 +539,11 @@ static func _apply_exile_op(
 ) -> Dictionary:
 	var iid := int(target.get("instance_id", -1))
 	var spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(spec.get("scope", _default_scope(engine, op)))
+	var scope := str(spec.get("scope", EffectTargeting.default_scope(engine, op)))
 	var restrictions: Array = spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	return ExileHelper.apply_effect_op(engine, actor, op, effect, events, iid, source, context)
 
@@ -582,7 +555,7 @@ static func _deal_damage_to_player(
 	var seat := int(target.get("seat", -1))
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_opponent"))
-	if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+	if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var applied := apply_damage_to_player(engine, actor, seat, amount, events)
 	if not bool(applied.get("ok", false)):
@@ -615,7 +588,7 @@ static func _discard_random(
 	var seat := int(target.get("seat", -1))
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_opponent"))
-	if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+	if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var player := engine.state.get_player(seat)
 	var hand: Array = player.get("zones", {}).get("hand", [])
@@ -658,7 +631,9 @@ static func _deal_damage_to_unit(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_unit"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	card["damage"] = int(card.get("damage", 0)) + amount
 	(
@@ -686,8 +661,8 @@ static func _sacrifice(
 	var iid := int(target.get("instance_id", -1))
 	var spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(spec.get("scope", "friendly_unit"))
-	var ctx := _with_source(context, source)
-	if not _is_valid_card_target(engine, actor, iid, scope, spec.get("restrictions", []), ctx, true):
+	var ctx := EffectTargeting.with_source(context, source)
+	if not EffectTargeting.is_valid_card_target(engine, actor, iid, scope, spec.get("restrictions", []), ctx, true):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 	var player := engine.state.get_player(int(card.get("controller_seat", -1)))
@@ -711,7 +686,9 @@ static func _destroy_permanent(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_unit"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	if str(card.get("zone", "")) == "operation_zone":
 		var owner := engine.state.get_player(int(card.get("controller_seat", -1)))
@@ -752,7 +729,9 @@ static func _return_to_hand(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "any_unit"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var owner_seat := int(card.get("controller_seat", -1))
 	var owner_player := engine.state.get_player(owner_seat)
@@ -813,7 +792,9 @@ static func _modify_stats(
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
 	var scope := str(target_spec.get("scope", "self"))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+	if not EffectTargeting.is_valid_card_target(
+		engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var power := int(effect.get("power", 0))
 	var toughness := int(effect.get("toughness", 0))
@@ -853,148 +834,8 @@ static func _modify_stats(
 	return {"ok": true}
 
 
-static func _with_source(context: Dictionary, source: Dictionary) -> Dictionary:
-	if context.has("source_instance_id"):
-		return context
-	var copy := context.duplicate(true)
-	copy["source_instance_id"] = int(source.get("instance_id", -1))
-	return copy
-
-
-static func _normalize_context(_engine: GameEngine, context: Dictionary, source: Dictionary = {}) -> Dictionary:
-	if context.has("source_instance_id"):
-		return context
-	var copy := context.duplicate(true)
-	var src_id := int(source.get("instance_id", -1))
-	copy["source_instance_id"] = src_id
-	return copy
-
-
-static func _team_of(state: GameState, seat: int) -> String:
-	var p := state.get_player(seat)
-	if p.is_empty():
-		return ""
-	return str(p.get("team", ""))
-
-
-static func _is_opponent(state: GameState, actor: int, seat: int) -> bool:
-	if seat == actor:
-		return false
-	var a_team := _team_of(state, actor)
-	var t_team := _team_of(state, seat)
-	return a_team == "" or t_team == "" or a_team != t_team
-
-
-static func _is_valid_player_target(
-	state: GameState, actor: int, seat: int, scope: String, context: Dictionary = {}
-) -> bool:
-	var matched := false
-	if seat >= 0 and seat < state.players.size() and state.is_player_alive(seat):
-		var target_team := _team_of(state, seat)
-		var actor_team := _team_of(state, actor)
-		match scope:
-			"self":
-				matched = seat == actor
-			"any_player":
-				matched = true
-			"any_opponent", "specific_opponent":
-				matched = _is_opponent(state, actor, seat)
-			"teammate":
-				matched = seat != actor and actor_team != "" and target_team == actor_team
-			"active_player":
-				matched = seat == state.active_seat
-			"defending_player":
-				matched = seat == int(context.get("defending_seat", -1))
-			_:
-				matched = false
-	return matched
-
-
-static func _can_target_card(engine: GameEngine, actor: int, card: Dictionary, scope: String) -> bool:
-	var state: GameState = engine.state
-	var controller := int(card.get("controller_seat", -1))
-	var owner := int(card.get("owner_seat", controller))
-	var kind := str(card.get("kind", ""))
-	var zone := str(card.get("zone", ""))
-	var is_unit_like := kind in UNIT_LIKE_KINDS
-	var is_infrastructure := kind == "infrastructure"
-	var is_opponent := _is_opponent(state, actor, controller)
-	var is_owner_opponent := _is_opponent(state, actor, owner)
-	var matched := false
-	match scope:
-		"self":
-			matched = true
-		"own_operation":
-			matched = zone == "operation_zone" and controller == actor
-		"opponent_operation":
-			matched = zone == "operation_zone" and is_opponent
-		"friendly_unit":
-			matched = zone == "battlefield" and controller == actor and is_unit_like
-		"friendly_leader":
-			matched = zone == "battlefield" and controller == actor and kind == "leader"
-		"friendly_permanent":
-			matched = zone == "battlefield" and controller == actor and (is_unit_like or is_infrastructure)
-		"opposing_unit":
-			matched = zone == "battlefield" and is_opponent and is_unit_like
-		"any_unit":
-			matched = zone == "battlefield" and is_unit_like
-		"friendly_infrastructure":
-			matched = zone == "battlefield" and controller == actor and is_infrastructure
-		"opposing_infrastructure":
-			matched = zone == "battlefield" and is_opponent and is_infrastructure
-		"any_infrastructure":
-			matched = zone == "battlefield" and is_infrastructure
-		"any_permanent":
-			matched = zone == "battlefield" and (is_unit_like or is_infrastructure)
-		"own_processed":
-			matched = zone == "processing_zone" and controller == actor
-		"opposing_processed":
-			matched = zone == "processing_zone" and is_opponent
-		"any_processed":
-			matched = zone == "processing_zone"
-		"own_graveyard_card":
-			matched = zone == "graveyard" and owner == actor
-		"opponent_graveyard_card":
-			matched = zone == "graveyard" and is_owner_opponent
-		"any_graveyard_card":
-			matched = zone == "graveyard"
-		"own_exile_card":
-			matched = zone == "exile" and owner == actor
-		"opponent_exile_card":
-			matched = zone == "exile" and is_owner_opponent
-		"any_exile_card":
-			matched = zone == "exile"
-		_:
-			matched = false
-	return matched
-
-
-static func _is_valid_card_target(
-	engine: GameEngine,
-	actor: int,
-	iid: int,
-	scope: String,
-	restrictions: Array,
-	context: Dictionary,
-	sacrifice_only: bool = false
-) -> bool:
-	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
-	if card.is_empty():
-		return false
-	var source_id := int(context.get("source_instance_id", -1))
-	var bad := scope == "self" and iid != source_id
-	bad = bad or (restrictions.has("other") and iid == source_id)
-	bad = bad or (sacrifice_only and str(card.get("zone", "")) != "battlefield")
-	bad = bad or (sacrifice_only and str(card.get("kind", "")) not in SACRIFICABLE_KINDS)
-	return not bad and _can_target_card(engine, actor, card, scope)
-
-
 static func get_legal_player_targets(state: GameState, actor: int, scope: String, context: Dictionary = {}) -> Array:
-	var out: Array = []
-	for seat in range(state.players.size()):
-		if _is_valid_player_target(state, actor, seat, scope, context):
-			out.append(seat)
-	return out
+	return EffectTargeting.get_legal_player_targets(state, actor, scope, context)
 
 
 static func get_legal_card_targets(
@@ -1005,91 +846,16 @@ static func get_legal_card_targets(
 	context: Dictionary = {},
 	sacrifice_only: bool = false
 ) -> Array:
-	var ids: Array = []
-	for key in engine.state.card_instances.keys():
-		ids.append(int(str(key)))
-	ids.sort()
-	var out: Array = []
-	for iid in ids:
-		if _is_valid_card_target(engine, actor, iid, scope, restrictions, context, sacrifice_only):
-			out.append(iid)
-	return out
-
-
-static func _has_any_player_target(state: GameState, actor: int, scope: String, context: Dictionary) -> bool:
-	for seat in range(state.players.size()):
-		if _is_valid_player_target(state, actor, seat, scope, context):
-			return true
-	return false
-
-
-static func _has_any_card_target(
-	engine: GameEngine,
-	actor: int,
-	scope: String,
-	restrictions: Array,
-	context: Dictionary,
-	sacrifice_only: bool = false
-) -> bool:
-	return not get_legal_card_targets(engine, actor, scope, restrictions, context, sacrifice_only).is_empty()
+	return EffectTargeting.get_legal_card_targets(engine, actor, scope, restrictions, context, sacrifice_only)
 
 
 static func target_options_for_effects(
 	engine: GameEngine, actor: int, effects: Array, source: Dictionary = {}, context: Dictionary = {}
 ) -> Array:
-	var target_indices: Array[int] = []
-	for i in range(effects.size()):
-		var item = effects[i]
-		if item is Dictionary and effect_requires_target(item):
-			target_indices.append(i)
-	if target_indices.is_empty():
-		return [[]]
-	if target_indices.size() > 1:
-		return []
-	var idx := target_indices[0]
-	var effect: Dictionary = effects[idx]
-	var op := str(effect.get("op", ""))
-	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", _default_scope(engine, op)))
-	var restrictions: Array = target_spec.get("restrictions", [])
-	var ctx := _normalize_context(engine, context, source)
-	var candidates: Array = []
-	if op in TARGET_PLAYER_OPS:
-		for seat in get_legal_player_targets(engine.state, actor, scope, ctx):
-			candidates.append({"seat": int(seat)})
-	elif _is_target_card_op(op):
-		for tid in get_legal_card_targets(engine, actor, scope, restrictions, ctx, op == "sacrifice"):
-			candidates.append({"instance_id": int(tid)})
-	else:
-		return []
-	var options: Array = []
-	for c in candidates:
-		var arr: Array = []
-		for i in range(effects.size()):
-			arr.append(c if i == idx else {})
-		options.append(arr)
-	return options
+	return EffectTargeting.target_options_for_effects(engine, actor, effects, source, context)
 
 
 static func has_any_legal_target(
 	engine: GameEngine, actor: int, effects: Array, source: Dictionary = {}, context: Dictionary = {}
 ) -> bool:
-	var ctx := _normalize_context(engine, context, source)
-	for item in effects:
-		if not (item is Dictionary):
-			continue
-		if not effect_requires_target(item):
-			continue
-		var effect: Dictionary = item
-		var op := str(effect.get("op", ""))
-		var raw_target = effect.get("target", {})
-		var target_spec: Dictionary = raw_target if raw_target is Dictionary else {}
-		var scope := str(target_spec.get("scope", _default_scope(engine, op)))
-		var restrictions: Array = target_spec.get("restrictions", [])
-		if op in TARGET_PLAYER_OPS:
-			if _has_any_player_target(engine.state, actor, scope, ctx):
-				return true
-		elif _is_target_card_op(op):
-			if _has_any_card_target(engine, actor, scope, restrictions, ctx, op == "sacrifice"):
-				return true
-	return false
+	return EffectTargeting.has_any_legal_target(engine, actor, effects, source, context)

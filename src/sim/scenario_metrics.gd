@@ -21,6 +21,8 @@ static func snapshot(engine) -> Dictionary:
 		"opp_hand": zone_size(opp, "hand"),
 		"own_capacity": total_capacity(own),
 		"opp_capacity": total_capacity(opp),
+		"own_generic_capacity": resource_capacity(own, "generic"),
+		"opp_generic_capacity": resource_capacity(opp, "generic"),
 		"own_processed": zone_size(own, "processing_zone"),
 		"own_graveyard": zone_size(own, "graveyard"),
 		"opp_graveyard": zone_size(opp, "graveyard"),
@@ -48,6 +50,15 @@ static func delta(before: Dictionary, after: Dictionary) -> Dictionary:
 static func zone_size(player: Dictionary, zone_name: String) -> int:
 	var zone = player.get("zones", {}).get(zone_name, [])
 	return (zone as Array).size() if zone is Array else 0
+
+
+static func resource_capacity(player: Dictionary, resource_id: String) -> int:
+	var resources = player.get("resources", {})
+	if resources is Dictionary:
+		var r = (resources as Dictionary).get(resource_id, {})
+		if r is Dictionary:
+			return int((r as Dictionary).get("capacity", 0))
+	return 0
 
 
 static func total_capacity(player: Dictionary) -> int:
@@ -96,6 +107,8 @@ static func has_probe_signal(deltas: Dictionary, counters: Dictionary) -> bool:
 		"opp_exile_delta",
 		"own_capacity_delta",
 		"opp_capacity_delta",
+		"own_generic_capacity_delta",
+		"opp_generic_capacity_delta",
 		"own_processed_delta",
 		"own_units_delta",
 		"opp_units_delta",

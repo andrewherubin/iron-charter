@@ -298,6 +298,12 @@ class ContentValidator:
                 generation_dir, [*tokens, *keywords, *leaders, *doctrines, *cards], errors
             )
             self._validate_faction_references(generation_dir, manifest, gen_factions, factions, errors)
+            self._validate_effect_resources(
+                generation_dir,
+                gen_factions,
+                [*cards, *leaders, *doctrines, *keywords],
+                errors,
+            )
             self._generation_content[generation_id] = {
                 "factions": gen_factions,
                 "leaders": leaders,
@@ -633,6 +639,27 @@ class ContentValidator:
         if missing:
             errors.append(f"{self._rel(generation_dir)}: missing faction definitions: {missing}")
 
+    def _validate_effect_resources(
+        self,
+        generation_dir: Path,
+        gen_factions: set[str],
+        definitions: list[dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        """Validate resource reads/writes in effects; generic is a resource, not a faction."""
+        allowed = set(gen_factions) | {"generic"}
+        rel = self._rel(generation_dir)
+        for definition in definitions:
+            def_id = str(definition.get("id", "?"))
+            for effect in _iter_effects(definition):
+                op = str(effect.get("op", ""))
+                if op in ("gain_resource_capacity", "spend_resource"):
+                    resource = effect.get("faction")
+                    if not isinstance(resource, str) or resource not in allowed:
+                        errors.append(
+                            f"{rel}/{def_id}: {op} references unknown resource '{resource}'"
+                        )
+
     def _validate_formats(
         self, errors: list[str], stats: dict[str, int], generation_ids: set[str]
     ) -> dict[str, dict[str, Any]]:
@@ -902,6 +929,18 @@ def _token_references(value: Any) -> Iterable[str]:
     elif isinstance(value, list):
         for child in value:
             yield from _token_references(child)
+
+
+def _iter_effects(value: Any) -> Iterable[dict[str, Any]]:
+    """Yield every effect object (a dict with an 'op') nested in a definition."""
+    if isinstance(value, dict):
+        if isinstance(value.get("op"), str):
+            yield value
+        for child in value.values():
+            yield from _iter_effects(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _iter_effects(child)
 
 
 def main(argv: list[str] | None = None) -> int:

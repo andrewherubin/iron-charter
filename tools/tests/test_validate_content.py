@@ -726,6 +726,61 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
+    def test_generic_capacity_effect_allowed_and_unknown_resource_rejected(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            directive = {
+                "schema_version": 1,
+                "id": "ind_generic_cap",
+                "name": "Generic Capacity",
+                "generation": "gen-01",
+                "factions": ["industry"],
+                "tier": "tier_1",
+                "type": "directive",
+                "cost": {"generic": 0, "pips": {}},
+                "stats": None,
+                "rules_text": "Gain 1 generic capacity.",
+                "abilities": [
+                    {
+                        "kind": "activated",
+                        "name": "Ramp",
+                        "timing": "development",
+                        "cost": {"generic": 0, "pips": {}},
+                        "effects": [
+                            {"op": "gain_resource_capacity", "faction": "generic", "amount": 1}
+                        ],
+                    }
+                ],
+                "tags": ["test"],
+            }
+            self._write_cards(root, [directive])
+            validator = ContentValidator(root)
+            self.assertEqual(
+                validator.validate_schema("card", directive),
+                [],
+                "generic must be accepted as a resource reference",
+            )
+            errors, _stats = validator.validate_all()
+            self.assertFalse(
+                any("ind_generic_cap" in error for error in errors),
+                f"generic capacity directive should validate: {errors}",
+            )
+            bad = json.loads(json.dumps(directive))
+            bad["id"] = "ind_bogus_cap"
+            bad["abilities"][0]["effects"][0]["faction"] = "bogus"
+            self.assertTrue(
+                validator.validate_schema("card", bad),
+                "unknown resource must be rejected by schema",
+            )
+            self._write_cards(root, [bad])
+            errors2, _stats2 = ContentValidator(root).validate_all()
+            self.assertTrue(
+                any("'bogus' is not one of" in error for error in errors2),
+                errors2,
+            )
+        finally:
+            temp_dir.cleanup()
+
 
 if __name__ == "__main__":
     unittest.main()

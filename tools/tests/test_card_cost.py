@@ -41,9 +41,9 @@ class CardCostModelTests(unittest.TestCase):
         self.assertEqual(breakdown["tier_ratio"], 1.0)
         self.assertEqual(breakdown["base"], 1.0)
         self.assertEqual(breakdown["stats"], 3.0)
-        self.assertEqual(breakdown["keywords"], 3.0)
+        self.assertAlmostEqual(breakdown["keywords"], 2.85)
         self.assertEqual(breakdown["abilities"], 0.0)
-        self.assertEqual(breakdown["total"], 7.0)
+        self.assertAlmostEqual(breakdown["total"], 6.85)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
 
     def test_higher_tiers_get_more_mana_worth(self) -> None:
@@ -206,6 +206,25 @@ class CardCostModelTests(unittest.TestCase):
         self.assertAlmostEqual(
             card_cost.effect_points({"op": "return_from_exile"}, model),
             float(weights["return_from_exile"]) * float(scopes["own_exile_card"]),
+        )
+
+    def test_generic_capacity_is_priced_below_faction_capacity(self) -> None:
+        model = card_cost.load_model()
+        multiplier = float(model["generic_capacity_multiplier"])
+        self.assertGreater(multiplier, 0.0)
+        self.assertLess(multiplier, 1.0)
+        colored = card_cost.effect_points(
+            {"op": "gain_resource_capacity", "faction": "industry", "amount": 2}, model
+        )
+        generic = card_cost.effect_points(
+            {"op": "gain_resource_capacity", "faction": "generic", "amount": 2}, model
+        )
+        self.assertLess(generic, colored)
+        self.assertAlmostEqual(generic, colored * multiplier)
+        keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        self.assertAlmostEqual(
+            card_cost.keyword_points({"id": "overclock", "amount": 1}, keywords, model),
+            float(keywords["overclock"]["cost_points_per_amount"]) * multiplier,
         )
 
     def test_template_expansion_substitutes_amount(self) -> None:

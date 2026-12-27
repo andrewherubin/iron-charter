@@ -58,6 +58,18 @@ const FACTION_IDS: Array[String] = [
 	"underworld",
 ]
 
+## Neutral resource pool. Generic capacity pays only the generic portion of
+## costs, never colored pips; faction pools still pay generic costs as before.
+const GENERIC_RESOURCE := "generic"
+const RESOURCE_IDS: Array[String] = [
+	"commerce",
+	"government",
+	"industry",
+	"military",
+	"underworld",
+	"generic",
+]
+
 var schema_version: int = SCHEMA_VERSION
 var match_id: String = ""
 var seed: int = 0

@@ -31,6 +31,18 @@
         "underworld"
       ]
     },
+    "resource_id": {
+      "type": "string",
+      "enum": [
+        "industry",
+        "military",
+        "commerce",
+        "government",
+        "underworld",
+        "generic"
+      ],
+      "description": "A spendable resource pool: one of the five faction resources or the neutral generic capacity pool. Generic capacity pays only generic cost portions, never colored pips; generic is not a faction."
+    },
     "faction_list": {
       "type": "array",
       "items": {
@@ -266,7 +278,7 @@
           "maximum": 20
         },
         "faction": {
-          "$ref": "#/$defs/faction_id"
+          "$ref": "#/$defs/resource_id"
         },
         "token": {
           "$ref": "#/$defs/id"
@@ -547,7 +559,7 @@
           "$ref": "#/$defs/keyword_amount"
         },
         "faction": {
-          "$ref": "#/$defs/faction_id"
+          "$ref": "#/$defs/resource_id"
         },
         "token": {
           "$ref": "#/$defs/id"

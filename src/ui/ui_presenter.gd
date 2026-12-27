@@ -190,8 +190,21 @@ static func faction_color(faction_id: String) -> Color:
 		"commerce": Color(0.95, 0.85, 0.45, 1),
 		"government": Color(0.55, 0.78, 0.95, 1),
 		"underworld": Color(0.72, 0.62, 0.95, 1),
+		# Neutral warm gray/amber for the generic resource pool (not a faction).
+		"generic": Color(0.78, 0.74, 0.64, 1),
 	}
 	return colors.get(faction_id, Color(0.85, 0.85, 0.88, 1))
+
+
+## Tooltip for a resource chip; generic capacity cannot pay colored pips or host processing.
+static func resource_chip_tooltip(resource_id: String, available: int, capacity: int, can_process: bool) -> String:
+	var usage := "%s: %d available of %d capacity." % [resource_id.capitalize(), available, capacity]
+	if resource_id == "generic":
+		return usage + " Pays generic costs only; it cannot pay colored pips."
+	var tip := usage + " Pays generic costs and %s pips." % resource_id.capitalize()
+	if can_process:
+		tip += " Drop a Unit card here to process it for %s." % resource_id.capitalize()
+	return tip
 
 
 static func action_group_key(action: Dictionary) -> String:

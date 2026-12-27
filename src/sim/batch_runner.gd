@@ -305,7 +305,7 @@ static func _invariants_hold(engine) -> bool:
 	for p in state.players:
 		if int(p.get("life", 0)) < 0:
 			ok = false
-		for fid in state.FACTION_IDS:
+		for fid in state.RESOURCE_IDS:
 			var r: Dictionary = p.get("resources", {}).get(fid, {})
 			if int(r.get("capacity", 0)) < 0 or int(r.get("available", 0)) < 0:
 				ok = false

@@ -37,6 +37,8 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 	var primary := str(player.get("primary_faction", ""))
 	var resources: Dictionary = player.get("resources", {})
 	var paid := 0
+	# Debt is paid only from primary-faction available resources; generic capacity
+	# is deliberately not eligible.
 	if resources.has(primary) and resources[primary] is Dictionary:
 		var available := int(resources[primary].get("available", 0))
 		paid = mini(available, debt)
@@ -55,10 +57,12 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 
 static func refresh_resources(player: Dictionary) -> void:
 	var resources: Dictionary = player.get("resources", {})
-	for faction_id in GameStateScript.FACTION_IDS:
-		if not resources.has(faction_id):
-			resources[faction_id] = {"capacity": 0, "available": 0}
-		resources[faction_id]["available"] = int(resources[faction_id].get("capacity", 0))
+	# Refresh every pool, including the neutral generic capacity pool (starts at 0
+	# capacity and only grows through generic capacity effects).
+	for resource_id in GameStateScript.RESOURCE_IDS:
+		if not resources.has(resource_id):
+			resources[resource_id] = {"capacity": 0, "available": 0}
+		resources[resource_id]["available"] = int(resources[resource_id].get("capacity", 0))
 
 
 static func ready_battlefield_cards(engine, player: Dictionary) -> void:

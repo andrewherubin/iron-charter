@@ -4,7 +4,7 @@
     "id": "overclock",
     "name": "Overclock",
     "generation": "gen-01",
-    "description": "At the start of your turn, gain {amount} Industry capacity.",
+    "description": "At the start of your turn, gain {amount} generic capacity.",
     "cost_points_per_amount": 3.0,
     "ability_template": {
       "kind": "triggered",
@@ -16,7 +16,7 @@
       "effects": [
         {
           "op": "gain_resource_capacity",
-          "faction": "industry",
+          "faction": "generic",
           "amount": "{amount}"
         }
       ],
@@ -77,7 +77,7 @@
     "id": "salvage",
     "name": "Salvage",
     "generation": "gen-01",
-    "description": "Whenever another friendly unit is destroyed, gain {amount} Industry capacity and each opponent loses 1 life.",
+    "description": "Whenever another friendly unit is destroyed, gain {amount} generic capacity and each opponent loses 1 life.",
     "cost_points_per_amount": 2.5,
     "ability_template": {
       "kind": "triggered",
@@ -89,7 +89,7 @@
       "effects": [
         {
           "op": "gain_resource_capacity",
-          "faction": "industry",
+          "faction": "generic",
           "amount": "{amount}"
         },
         {

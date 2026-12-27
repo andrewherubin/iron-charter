@@ -33,6 +33,7 @@ const COUNTER_KEYS: Array[String] = [
 	"life_lost",
 	"capacity_gained",
 	"capacity_lost",
+	"generic_capacity_gained",
 	"operations_resolved",
 	"operations_consumed",
 	"abilities_activated",
@@ -157,7 +158,10 @@ static func summarize(engine) -> Dictionary:
 			"exile_on_death_granted":
 				_count(counters, counters_by_seat, actor, "exile_on_death_granted")
 			"resource_capacity_gained":
-				_count(counters, counters_by_seat, actor, "capacity_gained", int(payload.get("amount", 0)))
+				var gained := int(payload.get("amount", 0))
+				_count(counters, counters_by_seat, actor, "capacity_gained", gained)
+				if str(payload.get("faction", "")) == "generic":
+					_count(counters, counters_by_seat, actor, "generic_capacity_gained", gained)
 			"resource_capacity_lost":
 				_count(counters, counters_by_seat, actor, "capacity_lost", int(payload.get("amount", 0)))
 			"card_reclaimed":

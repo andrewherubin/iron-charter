@@ -7,6 +7,12 @@ new cards with a predictable mana value. The weights live in
 ``data/sim/card-cost-model.json``; mutate them and run ``--apply --check`` to
 retune the whole set from one place.
 
+Generic capacity effects are priced with the provisional
+``generic_capacity_multiplier`` (0.95x faction capacity): generic capacity pays
+only generic cost portions and cannot pay colored pips, so it is slightly less
+flexible than faction capacity. This value is provisional pending colored-pip
+cost intensification and playtests.
+
 Usage:
   python tools/card_cost.py --check
   python tools/card_cost.py --apply
@@ -79,10 +85,30 @@ def expand_keyword(keyword_def: dict[str, Any], amount: int) -> dict[str, Any]:
     return substitute_amount(copy.deepcopy(keyword_def["ability_template"]), int(amount))
 
 
-def keyword_points(keyword_ref: dict[str, Any], keywords_by_id: dict[str, dict[str, Any]]) -> float:
+def _template_gains_generic_capacity(keyword_def: dict[str, Any]) -> bool:
+    template = keyword_def.get("ability_template", {})
+    effects = template.get("effects", []) if isinstance(template, dict) else []
+    if not isinstance(effects, list):
+        return False
+    return any(
+        isinstance(effect, dict)
+        and effect.get("op") == "gain_resource_capacity"
+        and effect.get("faction") == "generic"
+        for effect in effects
+    )
+
+
+def keyword_points(
+    keyword_ref: dict[str, Any],
+    keywords_by_id: dict[str, dict[str, Any]],
+    model: dict[str, Any] | None = None,
+) -> float:
     keyword_def = keywords_by_id[str(keyword_ref.get("id", ""))]
     amount = int(keyword_ref.get("amount", 1) or 1)
-    return float(keyword_def.get("cost_points_per_amount", 0.0)) * amount
+    points = float(keyword_def.get("cost_points_per_amount", 0.0)) * amount
+    if model is not None and _template_gains_generic_capacity(keyword_def):
+        points *= float(model.get("generic_capacity_multiplier", 1.0))
+    return points
 
 
 FRIENDLY_SACRIFICE_SCOPES = frozenset(
@@ -140,7 +166,12 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
     elif op == "lose_life":
         points = float(effect.get("amount", 0)) * float(weights["lose_life_per_point"])
     elif op == "gain_resource_capacity":
-        points = float(effect.get("amount", 0)) * float(weights["gain_resource_capacity_per_point"])
+        weight = float(weights["gain_resource_capacity_per_point"])
+        if str(effect.get("faction", "")) == "generic":
+            # Generic capacity is less flexible than a colored pool (generic-only),
+            # so it is priced provisionally below faction capacity.
+            weight *= float(model.get("generic_capacity_multiplier", 1.0))
+        points = float(effect.get("amount", 0)) * weight
     elif op == "spend_resource":
         points = float(effect.get("amount", 0)) * float(weights["spend_resource_per_point"])
     elif op == "modify_stats":
@@ -263,7 +294,7 @@ def card_breakdown(
     keyword_points_total = 0.0
     for ref in definition.get("keywords", []):
         if isinstance(ref, dict) and str(ref.get("id", "")) in keywords_by_id:
-            keyword_points_total += keyword_points(ref, keywords_by_id)
+            keyword_points_total += keyword_points(ref, keywords_by_id, model)
     points += keyword_points_total
     raw_ability_points = 0.0
     for ability in definition.get("abilities", []):

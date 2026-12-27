@@ -158,8 +158,8 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 	var secondary_raw: Variant = config.get("secondary_faction", null)
 	var secondary_faction: String = "" if secondary_raw == null else str(secondary_raw)
 	var resources: Dictionary = {}
-	for faction_id in GameState.FACTION_IDS:
-		resources[faction_id] = {"capacity": 0, "available": 0}
+	for resource_id in GameState.RESOURCE_IDS:
+		resources[resource_id] = {"capacity": 0, "available": 0}
 	if resources.has(primary_faction):
 		resources[primary_faction] = {"capacity": 1, "available": 1}
 	return {
@@ -817,6 +817,7 @@ func _card_cost(card: Dictionary) -> Dictionary:
 
 
 func _validate_payment(player: Dictionary, cost: Dictionary, payment: Dictionary) -> Dictionary:
+	# Payment keys are resource ids; generic pays only the generic portion, never colored pips.
 	var resources: Dictionary = player.get("resources", {})
 	var generic := int(cost.get("generic", 0))
 	var pips: Dictionary = cost.get("pips", {})
