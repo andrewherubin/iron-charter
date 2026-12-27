@@ -50,7 +50,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Other friendly units get +0/+1.",
@@ -256,7 +256,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 2 damage to an opponent.",
+    "rules_text": "Deal 3 damage to an opponent.",
     "flavor_text": "The safety valve was optional.",
     "abilities": [
       {
@@ -269,7 +269,7 @@
         "effects": [
           {
             "op": "deal_damage_to_player",
-            "amount": 2,
+            "amount": 3,
             "target": {
               "scope": "any_opponent",
               "min": 1,
@@ -309,9 +309,34 @@
       "power": 4,
       "toughness": 3
     },
-    "rules_text": "Overclock 1 (At the start of your turn, gain 1 Industry capacity.)",
+    "rules_text": "Overclock 1 (At the start of your turn, gain 1 Industry capacity.)\nWhenever you attack, each opponent loses 1 life.",
     "flavor_text": "It does not march. It arrives.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Siege Barrage",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "industry",
@@ -335,7 +360,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "industry": 1
       }
@@ -377,7 +402,7 @@
       "industry",
       "gen01"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -389,7 +414,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
         "industry": 1
       }
@@ -409,7 +434,7 @@
         "amount": 2
       }
     ],
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 1,
@@ -427,7 +452,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Draw 2 cards.",
+    "rules_text": "Draw 2 cards. Each opponent loses 2 life.",
     "flavor_text": "Double the shift, double the output.",
     "abilities": [
       {
@@ -441,6 +466,18 @@
           {
             "op": "draw_cards",
             "count": 2
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -470,7 +507,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Give a friendly unit +2/+2 permanently.",
+    "rules_text": "Give a friendly unit +2/+2 permanently. Draw a card.",
     "flavor_text": "Good as new is not the goal. Better is.",
     "abilities": [
       {
@@ -493,6 +530,10 @@
             "power": 2,
             "toughness": 2,
             "duration": "permanent"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -576,7 +617,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "industry": 1
       }
@@ -618,7 +659,7 @@
       "industry",
       "gen01"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -687,7 +728,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever one of your units is destroyed, gain 1 Industry capacity.",
+    "rules_text": "Whenever one of your units is destroyed, gain 1 Industry capacity and each opponent loses 1 life.",
     "flavor_text": "Nothing leaves the yard wasted.",
     "abilities": [
       {
@@ -702,6 +743,18 @@
             "op": "gain_resource_capacity",
             "faction": "industry",
             "amount": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -734,9 +787,34 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "",
+    "rules_text": "Whenever you attack, each opponent loses 1 life.",
     "flavor_text": "First to see the field, first to take it.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vanguard Lead",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "military",
@@ -760,10 +838,10 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
-    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)",
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn and each opponent loses 1 life.)",
     "flavor_text": "The beat tells every squad where to strike.",
     "abilities": [],
     "tags": [
@@ -795,7 +873,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 3
     },
     "rules_text": "Other friendly units get +0/+1.",
@@ -852,10 +930,10 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
-    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)",
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn and each opponent loses 1 life.)",
     "flavor_text": "Point at the gap. They will fill it.",
     "abilities": [],
     "tags": [
@@ -887,7 +965,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)",
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1 power until end of turn and each opponent loses 1 life.)",
     "flavor_text": "Orders reach the front before the enemy does.",
     "abilities": [],
     "tags": [
@@ -919,7 +997,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 3 damage to an opposing unit.",
+    "rules_text": "Deal 4 damage to an opposing unit.",
     "flavor_text": "One clean shot is worth a barrage.",
     "abilities": [
       {
@@ -932,7 +1010,7 @@
         "effects": [
           {
             "op": "deal_damage",
-            "amount": 3,
+            "amount": 4,
             "target": {
               "scope": "opposing_unit",
               "min": 1,
@@ -969,7 +1047,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Friendly units get +1/+1 until end of turn.",
+    "rules_text": "Friendly units get +1/+1 until end of turn. Each opponent loses 1 life.",
     "flavor_text": "No one attacks alone.",
     "abilities": [
       {
@@ -992,6 +1070,18 @@
             "power": 1,
             "toughness": 1,
             "duration": "until_end_of_turn",
+            "each": true
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
             "each": true
           }
         ],
@@ -1025,7 +1115,7 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Whenever you attack, each opponent loses 1 life.",
+    "rules_text": "Whenever you attack, each opponent loses 2 life.",
     "flavor_text": "They do not stop at the barricades.",
     "abilities": [
       {
@@ -1038,7 +1128,7 @@
         "effects": [
           {
             "op": "deal_damage_to_player",
-            "amount": 1,
+            "amount": 2,
             "target": {
               "scope": "any_opponent",
               "min": 0,
@@ -1070,7 +1160,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "military": 1
       }
@@ -1112,7 +1202,7 @@
       "military",
       "gen01"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -1130,7 +1220,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Draw 2 cards. Lose 1 life.",
+    "rules_text": "Draw 2 cards. Each opponent loses 2 life.",
     "flavor_text": "The quartermaster remembers who asked nicely.",
     "abilities": [
       {
@@ -1146,8 +1236,16 @@
             "count": 2
           },
           {
-            "op": "lose_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -1171,7 +1269,7 @@
     ],
     "type": "unit",
     "cost": {
-      "generic": 4,
+      "generic": 3,
       "pips": {
         "military": 1
       }
@@ -1180,15 +1278,40 @@
       "power": 4,
       "toughness": 4
     },
-    "rules_text": "",
+    "rules_text": "Whenever you attack, each opponent loses 1 life.",
     "flavor_text": "Walls are a suggestion.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Breach the Wall",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "military",
       "gen01"
     ],
-    "mana_value": 5
+    "mana_value": 4
   },
   {
     "schema_version": 1,
@@ -1206,7 +1329,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Give a friendly unit +2/+2 until end of turn.",
+    "rules_text": "Give a friendly unit +3/+3 until end of turn.",
     "flavor_text": "The shortest path is the one they left open.",
     "abilities": [
       {
@@ -1226,8 +1349,8 @@
               "optional": false,
               "restrictions": []
             },
-            "power": 2,
-            "toughness": 2,
+            "power": 3,
+            "toughness": 3,
             "duration": "until_end_of_turn"
           }
         ],
@@ -1252,7 +1375,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "military": 1
       }
@@ -1283,7 +1406,7 @@
       "military",
       "gen01"
     ],
-    "mana_value": 2
+    "mana_value": 1
   },
   {
     "schema_version": 1,
@@ -1301,7 +1424,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, deal 2 damage to each opposing unit.",
+    "rules_text": "When you are attacked, deal 3 damage to each opposing unit and each opponent loses 1 life.",
     "flavor_text": "The road narrows for the unprepared.",
     "abilities": [
       {
@@ -1314,9 +1437,21 @@
         "effects": [
           {
             "op": "deal_damage",
-            "amount": 2,
+            "amount": 3,
             "target": {
               "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
               "min": 0,
               "max": 6,
               "optional": false,
@@ -1352,7 +1487,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever you attack, friendly units get +1 power until end of turn.",
+    "rules_text": "Whenever you attack, each opponent loses 2 life.",
     "flavor_text": "They swing first. We swing harder.",
     "abilities": [
       {
@@ -1364,17 +1499,15 @@
         "targets": [],
         "effects": [
           {
-            "op": "modify_stats",
+            "op": "deal_damage_to_player",
+            "amount": 2,
             "target": {
-              "scope": "friendly_unit",
+              "scope": "any_opponent",
               "min": 0,
               "max": 6,
               "optional": false,
               "restrictions": []
             },
-            "power": 1,
-            "toughness": 0,
-            "duration": "until_end_of_turn",
             "each": true
           }
         ],
@@ -1405,10 +1538,10 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
-    "rules_text": "Dividend 1 (Whenever you deploy a unit, gain 1 life.)",
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
     "flavor_text": "Everything has a price, even the news.",
     "abilities": [],
     "tags": [
@@ -1441,9 +1574,9 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 2
+      "toughness": 3
     },
-    "rules_text": "Dividend 1 (Whenever you deploy a unit, gain 1 life.)",
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
     "flavor_text": "She buys low, sells high, and keeps the difference.",
     "abilities": [],
     "tags": [
@@ -1529,12 +1662,37 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 3
     },
-    "rules_text": "Dividend 1 (Whenever you deploy a unit, gain 1 life.)",
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)\nWhenever you attack, each opponent loses 1 life.",
     "flavor_text": "Sign here. Or here.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Broker's Leverage",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "commerce",
@@ -1564,7 +1722,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Dividend 1 (Whenever you deploy a unit, gain 1 life.)",
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
     "flavor_text": "A handshake backed by a ledger.",
     "abilities": [],
     "tags": [
@@ -1596,7 +1754,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand.",
+    "rules_text": "Return an opposing unit to its owner's hand. Each opponent loses 1 life.",
     "flavor_text": "The board voted. The assets moved.",
     "abilities": [
       {
@@ -1616,6 +1774,18 @@
               "optional": false,
               "restrictions": []
             }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -1694,20 +1864,28 @@
       }
     },
     "stats": null,
-    "rules_text": "At the start of your turn, gain 1 life.",
+    "rules_text": "At the start of your turn, each opponent loses 1 life.",
     "flavor_text": "Patience compounds.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Quarterly Return",
+        "name": "Quarterly Payout",
         "trigger": "turn_started",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -1737,7 +1915,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Gain 3 life. Draw a card.",
+    "rules_text": "Gain 1 life. Draw a card. Deal 1 damage to an opponent.",
     "flavor_text": "A happy investor is a quiet investor.",
     "abilities": [
       {
@@ -1750,11 +1928,22 @@
         "effects": [
           {
             "op": "gain_life",
-            "amount": 3
+            "amount": 1
           },
           {
             "op": "draw_cards",
             "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -1787,7 +1976,7 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "When you are attacked, gain 2 life.",
+    "rules_text": "When you are attacked, each opponent loses 2 life.",
     "flavor_text": "He pays the toll and still profits.",
     "abilities": [
       {
@@ -1799,8 +1988,16 @@
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 2
+            "op": "deal_damage_to_player",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -1830,7 +2027,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Pay 1 generic and 1 Commerce: gain 1 Commerce capacity and draw a card (once each turn).",
+    "rules_text": "Development: Pay 1 generic and 1 Commerce: gain 1 Commerce capacity, draw a card, and each opponent loses 1 life (once each turn).",
     "flavor_text": "Every listing is a promise of liquidity.",
     "abilities": [
       {
@@ -1854,6 +2051,18 @@
           {
             "op": "draw_cards",
             "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": true,
@@ -1877,13 +2086,13 @@
     ],
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "commerce": 1
       }
     },
     "stats": null,
-    "rules_text": "Gain 2 life. Draw a card.",
+    "rules_text": "Draw a card. Deal 1 damage to an opponent.",
     "flavor_text": "The premium was worth it after all.",
     "abilities": [
       {
@@ -1895,12 +2104,19 @@
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 2
-          },
-          {
             "op": "draw_cards",
             "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 1,
+              "max": 1,
+              "optional": false,
+              "restrictions": []
+            }
           }
         ],
         "once_per_turn": false,
@@ -1912,7 +2128,7 @@
       "commerce",
       "gen01"
     ],
-    "mana_value": 2
+    "mana_value": 1
   },
   {
     "schema_version": 1,
@@ -1930,10 +2146,10 @@
       }
     },
     "stats": {
-      "power": 2,
-      "toughness": 2
+      "power": 3,
+      "toughness": 3
     },
-    "rules_text": "Dividend 2 (Whenever you deploy a unit, gain 2 life.)",
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
     "flavor_text": "Every transaction leaves a trace.",
     "abilities": [],
     "tags": [
@@ -1944,7 +2160,7 @@
     "keywords": [
       {
         "id": "dividend",
-        "amount": 2
+        "amount": 1
       }
     ],
     "mana_value": 4
@@ -1965,7 +2181,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, draw a card and gain 1 life.",
+    "rules_text": "When you are attacked, draw a card and deal 1 damage to each opponent.",
     "flavor_text": "Nobody reads section twelve.",
     "abilities": [
       {
@@ -1981,8 +2197,16 @@
             "count": 1
           },
           {
-            "op": "gain_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2012,7 +2236,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever one of your units is destroyed, draw a card.",
+    "rules_text": "Whenever one of your units is destroyed, draw a card and each opponent loses 1 life.",
     "flavor_text": "Even the wreckage is collateral.",
     "abilities": [
       {
@@ -2026,6 +2250,18 @@
           {
             "op": "draw_cards",
             "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2058,9 +2294,34 @@
       "power": 1,
       "toughness": 2
     },
-    "rules_text": "",
+    "rules_text": "Whenever you attack, each opponent loses 1 life.",
     "flavor_text": "The stamp is mightier than the sword.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Serve the Writ",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "government",
@@ -2113,7 +2374,7 @@
     ],
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "government": 1
       }
@@ -2130,7 +2391,7 @@
       "government",
       "gen01"
     ],
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -2177,7 +2438,7 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
         "government": 1
       }
@@ -2197,7 +2458,7 @@
         "amount": 2
       }
     ],
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 1,
@@ -2215,7 +2476,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy any permanent.",
+    "rules_text": "Destroy any permanent. Each opponent loses 1 life.",
     "flavor_text": "The permit has been revoked.",
     "abilities": [
       {
@@ -2235,6 +2496,18 @@
               "optional": false,
               "restrictions": []
             }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2264,20 +2537,28 @@
       }
     },
     "stats": null,
-    "rules_text": "At the start of your turn, gain 1 life.",
+    "rules_text": "Whenever you deploy a unit, each opponent loses 1 life.",
     "flavor_text": "Roads, aqueducts, and a healthier city.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Civic Dividend",
-        "trigger": "turn_started",
+        "name": "Civic Roster",
+        "trigger": "unit_deployed",
         "condition": null,
         "cost": null,
         "targets": [],
         "effects": [
           {
-            "op": "gain_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2307,7 +2588,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Draw 2 cards.",
+    "rules_text": "Draw 2 cards. Each opponent loses 2 life.",
     "flavor_text": "Every name is a line in the budget.",
     "abilities": [
       {
@@ -2321,6 +2602,18 @@
           {
             "op": "draw_cards",
             "count": 2
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 2,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2350,7 +2643,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Each opponent loses 1 life. Gain 1 life.",
+    "rules_text": "Each opponent loses 2 life. Gain 1 life.",
     "flavor_text": "The city takes what the city needs.",
     "abilities": [
       {
@@ -2363,7 +2656,7 @@
         "effects": [
           {
             "op": "deal_damage_to_player",
-            "amount": 1,
+            "amount": 2,
             "target": {
               "scope": "any_opponent",
               "min": 0,
@@ -2493,7 +2786,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand.",
+    "rules_text": "Return an opposing unit to its owner's hand. Each opponent loses 1 life.",
     "flavor_text": "The property was held for safekeeping.",
     "abilities": [
       {
@@ -2513,6 +2806,18 @@
               "optional": false,
               "restrictions": []
             }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2536,7 +2841,7 @@
     ],
     "type": "unit",
     "cost": {
-      "generic": 3,
+      "generic": 2,
       "pips": {
         "government": 1
       }
@@ -2580,7 +2885,7 @@
       "government",
       "gen01"
     ],
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 1,
@@ -2598,7 +2903,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, an opponent discards a card at random.",
+    "rules_text": "When you are attacked, an opponent discards a card at random and each opponent loses 1 life.",
     "flavor_text": "The missing receipt is the first confession.",
     "abilities": [
       {
@@ -2618,6 +2923,18 @@
               "optional": false,
               "restrictions": []
             }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2647,7 +2964,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever you deploy a unit, gain 1 life.",
+    "rules_text": "Whenever you deploy a unit, gain 1 life and each opponent loses 1 life.",
     "flavor_text": "Civic duty wears a badge.",
     "abilities": [
       {
@@ -2661,6 +2978,18 @@
           {
             "op": "gain_life",
             "amount": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -2693,9 +3022,34 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "",
+    "rules_text": "Whenever you attack, each opponent loses 1 life.",
     "flavor_text": "A flash in the crowd, a lighter pocket.",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Quick Cut",
+        "trigger": "attack_declared",
+        "condition": null,
+        "cost": null,
+        "targets": [],
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
+          }
+        ],
+        "once_per_turn": false,
+        "timing": null
+      }
+    ],
     "tags": [
       "unit",
       "underworld",
@@ -2719,10 +3073,10 @@
       }
     },
     "stats": {
-      "power": 1,
-      "toughness": 2
+      "power": 2,
+      "toughness": 1
     },
-    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)",
+    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card and each opponent loses 1 life (once each turn).)",
     "flavor_text": "He knows every alley that does not exist.",
     "abilities": [],
     "tags": [
@@ -2754,10 +3108,10 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
-    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)",
+    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card and each opponent loses 1 life (once each turn).)",
     "flavor_text": "No questions, no receipts, no limits.",
     "abilities": [],
     "tags": [
@@ -2789,7 +3143,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
     "rules_text": "",
@@ -2818,7 +3172,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)",
+    "rules_text": "Exploit 1 (Development: Lose 1 life: draw a card and each opponent loses 1 life (once each turn).)",
     "flavor_text": "Eight entrances. None of them legal.",
     "abilities": [],
     "tags": [
@@ -2850,7 +3204,7 @@
       }
     },
     "stats": null,
-    "rules_text": "An opponent discards a card at random. Deal 1 damage to each opponent.",
+    "rules_text": "An opponent discards a card at random. Each opponent loses 2 life.",
     "flavor_text": "Nobody walks out empty-handed.",
     "abilities": [
       {
@@ -2873,7 +3227,7 @@
           },
           {
             "op": "deal_damage_to_player",
-            "amount": 1,
+            "amount": 2,
             "target": {
               "scope": "any_opponent",
               "min": 0,
@@ -2905,7 +3259,7 @@
     ],
     "type": "directive",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "underworld": 1
       }
@@ -2943,7 +3297,7 @@
       "underworld",
       "gen01"
     ],
-    "mana_value": 2
+    "mana_value": 1
   },
   {
     "schema_version": 1,
@@ -2955,13 +3309,13 @@
     ],
     "type": "infrastructure",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "underworld": 1
       }
     },
     "stats": null,
-    "rules_text": "Opposing units get -0/-1.",
+    "rules_text": "Opposing units get -1/-0.",
     "flavor_text": "Everyone talks eventually.",
     "abilities": [
       {
@@ -2981,8 +3335,8 @@
               "optional": false,
               "restrictions": []
             },
-            "power": 0,
-            "toughness": -1,
+            "power": -1,
+            "toughness": 0,
             "duration": "while_source_on_battlefield"
           }
         ],
@@ -2995,7 +3349,7 @@
       "underworld",
       "gen01"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -3016,7 +3370,7 @@
       "power": 3,
       "toughness": 2
     },
-    "rules_text": "When you are attacked, deal 1 damage to each opposing unit.",
+    "rules_text": "When you are attacked, deal 2 damage to each opposing unit.",
     "flavor_text": "They only need one opening.",
     "abilities": [
       {
@@ -3029,7 +3383,7 @@
         "effects": [
           {
             "op": "deal_damage",
-            "amount": 1,
+            "amount": 2,
             "target": {
               "scope": "opposing_unit",
               "min": 0,
@@ -3070,7 +3424,7 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Whenever one of your units is destroyed, draw a card.",
+    "rules_text": "Whenever one of your units is destroyed, draw a card and each opponent loses 1 life.",
     "flavor_text": "One person's crate is another's fortune.",
     "abilities": [
       {
@@ -3084,6 +3438,18 @@
           {
             "op": "draw_cards",
             "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -3113,7 +3479,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand.",
+    "rules_text": "Return an opposing unit to its owner's hand. Each opponent loses 1 life.",
     "flavor_text": "The price is always negotiable.",
     "abilities": [
       {
@@ -3133,6 +3499,18 @@
               "optional": false,
               "restrictions": []
             }
+          },
+          {
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -3265,7 +3643,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Draw 2 cards. Lose 1 life.",
+    "rules_text": "Draw 2 cards. Each opponent loses 1 life.",
     "flavor_text": "The best plan is the one nobody sees you execute.",
     "abilities": [
       {
@@ -3281,8 +3659,16 @@
             "count": 2
           },
           {
-            "op": "lose_life",
-            "amount": 1
+            "op": "deal_damage_to_player",
+            "amount": 1,
+            "target": {
+              "scope": "any_opponent",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -3312,7 +3698,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Each opponent loses 2 life.",
+    "rules_text": "Each opponent loses 3 life.",
     "flavor_text": "Protection from whom, they do not say.",
     "abilities": [
       {
@@ -3325,7 +3711,7 @@
         "effects": [
           {
             "op": "deal_damage_to_player",
-            "amount": 2,
+            "amount": 3,
             "target": {
               "scope": "any_opponent",
               "min": 0,

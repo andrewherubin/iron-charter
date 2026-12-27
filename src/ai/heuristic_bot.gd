@@ -445,16 +445,47 @@ static func _score_modify_stats(view: Dictionary, seat: int, effect: Dictionary,
 
 
 static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) -> int:
+	var op := str(effect.get("op", ""))
+	var scope := str(_as_dict(effect.get("target", {})).get("scope", "any_unit"))
+	if op == "modify_stats":
+		return _score_each_stats(view, seat, effect, scope)
 	var amount := maxi(0, int(effect.get("amount", 0)))
 	if amount <= 0:
 		return 0
-	var scope := str(_as_dict(effect.get("target", {})).get("scope", "any_unit"))
-	var op := str(effect.get("op", ""))
 	if op == "deal_damage_to_player":
 		return _score_each_player_damage(view, seat, scope, amount)
 	if op == "deal_damage":
 		return _score_each_unit_damage(view, seat, scope, amount)
 	return 0
+
+
+static func _score_each_stats(view: Dictionary, seat: int, effect: Dictionary, scope: String) -> int:
+	var delta := int(effect.get("power", 0)) + int(effect.get("toughness", 0))
+	if delta == 0:
+		return 0
+	var score := 0
+	for raw_player in _as_array(view.get("players", [])):
+		if not (raw_player is Dictionary):
+			continue
+		for raw_card in _zone_cards(view, raw_player, "battlefield"):
+			if not (raw_card is Dictionary):
+				continue
+			var card: Dictionary = raw_card
+			var kind := str(card.get("kind", ""))
+			if kind != "unit" and kind != "leader":
+				continue
+			var controller := int(card.get("controller_seat", -1))
+			var enemy := _is_opponent(view, seat, controller)
+			var matched := scope == "any_unit" or scope == "any_permanent"
+			matched = (
+				matched or (scope == "opposing_unit" and enemy) or (scope == "friendly_unit" and controller == seat)
+			)
+			if not matched:
+				continue
+			var good := delta < 0 if enemy else delta > 0
+			var magnitude := absi(delta) * 10 + _card_value(card)
+			score += magnitude if good else -magnitude
+	return score
 
 
 static func _score_each_player_damage(view: Dictionary, seat: int, scope: String, amount: int) -> int:
@@ -662,11 +693,15 @@ static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictio
 	if _zone_count(view, _you(view), "deck") <= 0:
 		return -20
 	var payload := _payload(action)
-	var score := 34 - _payment_total(_as_dict(payload.get("payment", {}))) * 2
+	var effects := _as_array(_as_dict(_you(view).get("doctrine", {})).get("effects", []))
 	var targets := _as_array(payload.get("targets", []))
-	if not targets.is_empty():
-		score += _score_generic_targets(view, seat, targets)
-	return score
+	var effect_score := 0
+	if not effects.is_empty():
+		effect_score = _score_effects_on_targets(view, seat, effects, targets)
+		if effect_score <= 0:
+			return effect_score - 10
+	var payment_score := _payment_total(_as_dict(payload.get("payment", {}))) * 2
+	return 5 + effect_score * 2 - payment_score
 
 
 static func _score_activate_ability(view: Dictionary, seat: int, action: Dictionary) -> int:

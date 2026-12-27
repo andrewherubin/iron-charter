@@ -69,6 +69,12 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		var ids: Array = zones.get(zone_name, [])
 		zone_counts[zone_name] = ids.size()
 
+	var doctrine: Dictionary = {"id": str(player.get("doctrine", {}).get("id", ""))}
+	if reveal_private:
+		var config = player.get("doctrine", {}).get("config", {})
+		if config is Dictionary:
+			doctrine["effects"] = GameState.canonicalize((config as Dictionary).get("effects", []))
+
 	return {
 		"seat": int(player.get("seat", -1)),
 		"name": str(player.get("name", "")),
@@ -82,7 +88,7 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		"zones": view_zones,
 		"turn": GameState.canonicalize(player.get("turn", {})),
 		"leader": GameState.canonicalize(player.get("leader", {})),
-		"doctrine": {"id": str(player.get("doctrine", {}).get("id", ""))},
+		"doctrine": doctrine,
 	}
 
 

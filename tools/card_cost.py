@@ -163,7 +163,8 @@ def suggested_cost(mana: int, faction: str) -> dict[str, Any]:
 
 def suggested_ability_cost(effects: list[Any], faction: str, model: dict[str, Any]) -> dict[str, Any]:
     points = effects_points(effects, model)
-    mana = max(1, int(math.ceil(points / float(model["points_per_mana"]) - 1e-9)))
+    per_mana = float(model.get("ability_points_per_mana", model["points_per_mana"]))
+    mana = max(1, int(math.ceil(points / per_mana - 1e-9)))
     return suggested_cost(mana, faction)
 
 

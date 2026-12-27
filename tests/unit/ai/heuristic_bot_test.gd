@@ -595,3 +595,24 @@ func test_random_bot_excludes_concede_and_other_seats() -> void:
 	var only_concede := [{"actor": 0, "type": "concede", "payload": {}}]
 	assert_eq(RandomBotScript.choose_action(view, only_concede, 0, rng), {})
 	assert_eq(RandomBotScript.choose_action(view, legal, 2, rng), {})
+
+
+func test_player_view_exposes_own_doctrine_effects_only() -> void:
+	var engine := _content_engine()
+	var view: Dictionary = engine.get_player_view(0)
+	var own_player: Dictionary = view.get("you", {}) if view.get("you", {}) is Dictionary else {}
+	var own_doctrine: Dictionary = (
+		own_player.get("doctrine", {}) if own_player.get("doctrine", {}) is Dictionary else {}
+	)
+	assert_true(
+		(own_doctrine.get("effects", []) as Array).size() > 0, "own view should include doctrine effects for AI scoring"
+	)
+	var other_doctrine: Dictionary = {}
+	for raw_player in view.get("players", []):
+		if raw_player is Dictionary and int((raw_player as Dictionary).get("seat", -1)) != 0:
+			var raw_doctrine = (raw_player as Dictionary).get("doctrine", {})
+			if raw_doctrine is Dictionary:
+				other_doctrine = raw_doctrine
+			break
+	assert_true(str(other_doctrine.get("id", "")) == "mil_doctrine_1", "opponent doctrine id stays visible")
+	assert_false(other_doctrine.has("effects"), "opponent doctrine internals are not projected")

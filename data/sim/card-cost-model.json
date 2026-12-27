@@ -1,7 +1,8 @@
 {
   "schema_version": 1,
   "name": "Iron Charter deterministic card cost model v1",
-  "points_per_mana": 2.0,
+  "points_per_mana": 2.5,
+  "ability_points_per_mana": 2.0,
   "card_base_points": 1.0,
   "unit_stat_weights": {
     "power": 1.0,
@@ -18,8 +19,8 @@
     "spend_resource_per_point": -0.5,
     "modify_stats_per_point": 0.55,
     "destroy_permanent": 2.5,
-    "return_to_hand": 1.8,
-    "discard_random": 1.8,
+    "return_to_hand": 2.6,
+    "discard_random": 2.5,
     "extra_processing": 1.0,
     "extra_activation": 1.0
   },
@@ -65,6 +66,6 @@
     "ability_cost_credit_per_mana": 0.9
   },
   "static_ability": {
-    "multiplier": 0.85
+    "multiplier": 3.0
   }
 }

@@ -5,7 +5,7 @@
     "name": "Overclock",
     "generation": "gen-01",
     "description": "At the start of your turn, gain {amount} Industry capacity.",
-    "cost_points_per_amount": 1.0,
+    "cost_points_per_amount": 3.0,
     "ability_template": {
       "kind": "triggered",
       "name": "Overclock {amount}",
@@ -34,8 +34,8 @@
     "id": "formation",
     "name": "Formation",
     "generation": "gen-01",
-    "description": "Whenever you attack, friendly units get +{amount} power until end of turn.",
-    "cost_points_per_amount": 1.25,
+    "description": "Whenever you attack, friendly units get +{amount} power until end of turn and each opponent loses 1 life.",
+    "cost_points_per_amount": 3.5,
     "ability_template": {
       "kind": "triggered",
       "name": "Formation {amount}",
@@ -57,6 +57,18 @@
           "power": "{amount}",
           "toughness": 0,
           "duration": "until_end_of_turn"
+        },
+        {
+          "op": "deal_damage_to_player",
+          "amount": 1,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
         }
       ],
       "once_per_turn": false,
@@ -73,8 +85,8 @@
     "id": "dividend",
     "name": "Dividend",
     "generation": "gen-01",
-    "description": "Whenever you deploy a unit, gain {amount} life.",
-    "cost_points_per_amount": 0.85,
+    "description": "Whenever you deploy a unit, each opponent loses {amount} life.",
+    "cost_points_per_amount": 1.0,
     "ability_template": {
       "kind": "triggered",
       "name": "Dividend {amount}",
@@ -84,8 +96,16 @@
       "targets": [],
       "effects": [
         {
-          "op": "gain_life",
-          "amount": "{amount}"
+          "op": "deal_damage_to_player",
+          "amount": "{amount}",
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
         }
       ],
       "once_per_turn": false,
@@ -103,7 +123,7 @@
     "name": "Levy",
     "generation": "gen-01",
     "description": "When you are attacked, each opponent loses {amount} life.",
-    "cost_points_per_amount": 1.0,
+    "cost_points_per_amount": 2.5,
     "ability_template": {
       "kind": "triggered",
       "name": "Levy {amount}",
@@ -139,8 +159,8 @@
     "id": "exploit",
     "name": "Exploit",
     "generation": "gen-01",
-    "description": "Development: Lose {amount} life: draw a card (once each turn).",
-    "cost_points_per_amount": 1.15,
+    "description": "Development: Lose {amount} life: draw a card and each opponent loses 1 life (once each turn).",
+    "cost_points_per_amount": 2.5,
     "ability_template": {
       "kind": "activated",
       "name": "Exploit {amount}",
@@ -159,6 +179,18 @@
         {
           "op": "draw_cards",
           "count": 1
+        },
+        {
+          "op": "deal_damage_to_player",
+          "amount": 1,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
         }
       ],
       "once_per_turn": true,

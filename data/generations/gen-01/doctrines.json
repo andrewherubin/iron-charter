@@ -5,7 +5,7 @@
     "name": "Assembly Line",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Start with 1 additional Industry capacity.\nDevelopment: Pay 1 generic and 1 Industry: Run the Line - draw 2 cards (once each turn).",
+    "rules_text": "Start with 1 additional Industry capacity.\nDevelopment: Pay 1 generic and 1 Industry: Run the Line - draw 2 cards and each opponent loses 1 life (once each turn).",
     "flavor_text": "The line does not stop.",
     "persistent_effect": {
       "description": "Start with 1 additional Industry capacity.",
@@ -33,6 +33,18 @@
         {
           "op": "draw_cards",
           "count": 2
+        },
+        {
+          "op": "deal_damage_to_player",
+          "amount": 1,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
         }
       ],
       "once_per_turn": true,
@@ -50,7 +62,7 @@
     "name": "Industrial Consolidation",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 Industry: Fortify the Works - gain 2 Industry capacity (once each turn).",
+    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 Industry: Fortify the Works - gain 1 Industry capacity and gain 1 life (once each turn).",
     "flavor_text": "Build once. Build to last.",
     "persistent_effect": {
       "description": "Start with 4 additional life.",
@@ -77,7 +89,11 @@
         {
           "op": "gain_resource_capacity",
           "faction": "industry",
-          "amount": 2
+          "amount": 1
+        },
+        {
+          "op": "gain_life",
+          "amount": 1
         }
       ],
       "once_per_turn": true,
@@ -95,15 +111,19 @@
     "name": "Artificer Guilds",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "Start with 1 additional Industry capacity.\nDevelopment: Pay 1 Industry: Masterwork - give a friendly unit +1/+1 permanently (once each turn).",
+    "rules_text": "Start with 1 additional Industry capacity and 4 additional life.\nDevelopment: Pay 1 generic and 1 Industry: Masterwork - draw 2 cards and each opponent loses 1 life (once each turn).",
     "flavor_text": "Every master leaves a mark on the work.",
     "persistent_effect": {
-      "description": "Start with 1 additional Industry capacity.",
+      "description": "Start with 1 additional Industry capacity and 4 additional life.",
       "effects": [
         {
           "op": "gain_resource_capacity",
           "faction": "industry",
           "amount": 1
+        },
+        {
+          "op": "gain_life",
+          "amount": 4
         }
       ]
     },
@@ -113,7 +133,7 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "industry": 1
         }
@@ -121,17 +141,20 @@
       "targets": [],
       "effects": [
         {
-          "op": "modify_stats",
+          "op": "draw_cards",
+          "count": 2
+        },
+        {
+          "op": "deal_damage_to_player",
+          "amount": 1,
           "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
             "optional": false,
             "restrictions": []
           },
-          "power": 1,
-          "toughness": 1,
-          "duration": "permanent"
+          "each": true
         }
       ],
       "once_per_turn": true,
@@ -149,7 +172,7 @@
     "name": "Combined Arms Command",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: Coordinate Fire - friendly units get +1 power until end of turn (once each turn).",
+    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: Coordinate Fire - friendly units get +1 power until end of turn, each opponent loses 1 life, and you gain 1 life (once each turn).",
     "flavor_text": "One plan, many hands.",
     "persistent_effect": {
       "description": "Start with 1 additional Military capacity.",
@@ -187,6 +210,22 @@
           "toughness": 0,
           "duration": "until_end_of_turn",
           "each": true
+        },
+        {
+          "op": "deal_damage_to_player",
+          "amount": 1,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
+        },
+        {
+          "op": "gain_life",
+          "amount": 1
         }
       ],
       "once_per_turn": true,
@@ -204,14 +243,15 @@
     "name": "Fortified Garrison",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with 5 additional life.\nDevelopment: Pay 1 Military: Hold the Wall - friendly units get +0/+2 until end of turn (once each turn).",
+    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 generic and 1 Military: Hold the Wall - friendly units get +2/+2 until end of turn (once each turn).",
     "flavor_text": "A wall remembers every hand that built it.",
     "persistent_effect": {
-      "description": "Start with 5 additional life.",
+      "description": "Start with 1 additional Military capacity.",
       "effects": [
         {
-          "op": "gain_life",
-          "amount": 5
+          "op": "gain_resource_capacity",
+          "faction": "military",
+          "amount": 1
         }
       ]
     },
@@ -221,7 +261,7 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "military": 1
         }
@@ -237,7 +277,7 @@
             "optional": false,
             "restrictions": []
           },
-          "power": 0,
+          "power": 2,
           "toughness": 2,
           "duration": "until_end_of_turn",
           "each": true
@@ -258,7 +298,7 @@
     "name": "Vanguard Doctrine",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: Break Their Line - give a friendly unit +2/+2 until end of turn (once each turn).",
+    "rules_text": "Start with 1 additional Military capacity.\nDevelopment: Pay 1 Military: Break Their Line - give a friendly unit +1/+1 until end of turn (once each turn).",
     "flavor_text": "The first blow decides the battle.",
     "persistent_effect": {
       "description": "Start with 1 additional Military capacity.",
@@ -292,8 +332,8 @@
             "optional": false,
             "restrictions": []
           },
-          "power": 2,
-          "toughness": 2,
+          "power": 1,
+          "toughness": 1,
           "duration": "until_end_of_turn"
         }
       ],
@@ -312,7 +352,7 @@
     "name": "Open Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: Audit the Books - draw 2 cards, then lose 1 life (once each turn).",
+    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: Audit the Books - draw 2 cards (once each turn).",
     "flavor_text": "Every entry is an opportunity.",
     "persistent_effect": {
       "description": "Start with 1 additional Commerce capacity.",
@@ -340,10 +380,6 @@
         {
           "op": "draw_cards",
           "count": 2
-        },
-        {
-          "op": "lose_life",
-          "amount": 1
         }
       ],
       "once_per_turn": true,
@@ -361,14 +397,14 @@
     "name": "Venture Capital",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 4 additional life.\nDevelopment: Pay 1 generic and 1 Commerce: Fund the Expansion - gain 1 Commerce capacity and draw a card (once each turn).",
+    "rules_text": "Start with 2 additional life.\nDevelopment: Pay 1 Commerce: Fund the Expansion - draw a card (once each turn).",
     "flavor_text": "Someone must take the first risk.",
     "persistent_effect": {
-      "description": "Start with 4 additional life.",
+      "description": "Start with 2 additional life.",
       "effects": [
         {
           "op": "gain_life",
-          "amount": 4
+          "amount": 2
         }
       ]
     },
@@ -378,18 +414,13 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
           "commerce": 1
         }
       },
       "targets": [],
       "effects": [
-        {
-          "op": "gain_resource_capacity",
-          "faction": "commerce",
-          "amount": 1
-        },
         {
           "op": "draw_cards",
           "count": 1
@@ -410,7 +441,7 @@
     "name": "Leveraged Buyout",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Bid - each opponent discards a card at random (once each turn).",
+    "rules_text": "Start with 1 additional Commerce capacity.\nDevelopment: Pay 1 generic and 1 Commerce: Hostile Bid - each opponent discards a card at random and you gain 1 life (once each turn).",
     "flavor_text": "Everything is for sale at the right pressure.",
     "persistent_effect": {
       "description": "Start with 1 additional Commerce capacity.",
@@ -445,6 +476,10 @@
             "restrictions": []
           },
           "each": true
+        },
+        {
+          "op": "gain_life",
+          "amount": 1
         }
       ],
       "once_per_turn": true,
@@ -462,7 +497,7 @@
     "name": "Civic Administration",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Start with 1 additional Government capacity.\nDevelopment: Pay 1 generic and 1 Government: Collect Taxes - gain 2 life and draw a card (once each turn).",
+    "rules_text": "Start with 1 additional Government capacity.\nDevelopment: Pay 1 generic and 1 Government: Collect Taxes - each opponent loses 2 life and draw a card (once each turn).",
     "flavor_text": "The city runs on forms and patience.",
     "persistent_effect": {
       "description": "Start with 1 additional Government capacity.",
@@ -488,8 +523,16 @@
       "targets": [],
       "effects": [
         {
-          "op": "gain_life",
-          "amount": 2
+          "op": "deal_damage_to_player",
+          "amount": 2,
+          "target": {
+            "scope": "any_opponent",
+            "min": 0,
+            "max": 6,
+            "optional": false,
+            "restrictions": []
+          },
+          "each": true
         },
         {
           "op": "draw_cards",
@@ -511,7 +554,7 @@
     "name": "Civil Defense",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Start with 5 additional life.\nDevelopment: Pay 1 Government: Shelter the Public - friendly units get +0/+2 until end of turn (once each turn).",
+    "rules_text": "Start with 5 additional life.\nDevelopment: Pay 1 generic and 1 Government: Shelter the Public - friendly units get +2/+2 until end of turn and draw a card (once each turn).",
     "flavor_text": "The first duty of the state is the morning after.",
     "persistent_effect": {
       "description": "Start with 5 additional life.",
@@ -528,7 +571,7 @@
       "trigger": null,
       "condition": null,
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "government": 1
         }
@@ -544,10 +587,14 @@
             "optional": false,
             "restrictions": []
           },
-          "power": 0,
+          "power": 2,
           "toughness": 2,
           "duration": "until_end_of_turn",
           "each": true
+        },
+        {
+          "op": "draw_cards",
+          "count": 1
         }
       ],
       "once_per_turn": true,
@@ -622,7 +669,7 @@
     "name": "Black Market",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, then lose 2 life (once each turn).",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, then lose 3 life (once each turn).",
     "flavor_text": "No shelf, no tax, no questions.",
     "persistent_effect": {
       "description": "Start with 1 additional Underworld capacity.",
@@ -653,7 +700,7 @@
         },
         {
           "op": "lose_life",
-          "amount": 2
+          "amount": 3
         }
       ],
       "once_per_turn": true,
@@ -723,7 +770,7 @@
     "name": "Smuggler's Routes",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 Underworld: Find a Back Door - gain an extra processing allowance this turn (once each turn).",
+    "rules_text": "Start with 1 additional Underworld capacity.\nDevelopment: Pay 1 Underworld: Find a Back Door - draw a card and gain 1 life (once each turn).",
     "flavor_text": "There is always another way in.",
     "persistent_effect": {
       "description": "Start with 1 additional Underworld capacity.",
@@ -749,7 +796,12 @@
       "targets": [],
       "effects": [
         {
-          "op": "extra_processing"
+          "op": "draw_cards",
+          "count": 1
+        },
+        {
+          "op": "gain_life",
+          "amount": 1
         }
       ],
       "once_per_turn": true,
