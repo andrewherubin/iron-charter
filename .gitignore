@@ -28,6 +28,10 @@ venv/
 .env.*
 *.local
 .godot-version
+VERSION
+gdformatrc
+tools/dev.py
+*.gd.uid
 
 # OS/editor noise
 .DS_Store

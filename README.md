@@ -6,7 +6,7 @@
 
 ## Status
 
-**Milestone 1 complete; M2 core rules engine implemented; M3 playable alpha in progress.** The repository contains the Godot 4.8 project, headless deterministic rules engine, generic ability/trigger/effect runtime, JSON Schema content pipeline with deck validation and match setup, playtestable Gen-1 alpha content (75 cards, 10 Leaders, 15 Doctrines, five legal starter decks), deterministic heuristic/random CPU bots, seeded batch simulation runner, and a playable GUI. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice). `GAME_RULES.md` v0.1 is the normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage.
+**Milestone 1 complete; M2 core rules engine complete; M3 playable alpha live on Windows and in active playtest/polish; M4/M5 next.** The repository contains the Godot 4.8 project, headless deterministic rules engine, generic ability/trigger/effect runtime, JSON Schema content pipeline with deck validation and match setup, playable Gen-1 alpha content (75 cards, 10 Leaders, 15 Doctrines, five legal 40-card mono starter decks), deterministic heuristic/random CPU bots, seeded batch simulation runner, full-screen Arena GUI, and a customer-facing GitHub Pages site + Windows bootstrap installer. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice). Designer directives **P-14** (only Unit cards can be processed into resources) and **P-15** (discard pile canonically renamed **Graveyard**; processed Units stay face-up in the public **Processing Zone** / Processed pile) are recorded and implemented. `GAME_RULES.md` v0.1 is the normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage.
 
 - Working title: **Iron Charter** (selected by the agent under delegated naming authority; provisional until public branding).
 - Engine: **Godot 4.8 stable**, typed GDScript, headless-first rules engine.
@@ -93,23 +93,24 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | Path | Purpose |
 | --- | --- |
 | [`project.godot`](project.godot) | Root Godot 4.8 project configuration |
-| [`src/core/`](src/core/) | Headless deterministic engine code (`rng.gd` in M1) |
-| [`src/ui/`](src/ui/) | Godot scenes and presentation scripts (minimal boot scene in M1) |
+| [`src/core/`](src/core/) | Headless deterministic rules engine (zones, resources/processing, combat, effects/triggers, state/hash/replay) |
+| [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
-| [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 manifest, factions, and empty content sets |
-| [`tests/`](tests/) | Headless test runner, framework, tests, and fixtures |
-| [`tools/`](tools/) | Content validator, quality-gate runner, smoke check, Python tests, dev requirements |
-| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) |
+| [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 75 cards, 10 Leaders, 15 Doctrines, 5 mono starter decks |
+| [`tests/`](tests/) | Headless test runner, framework, 286 tests across 52 files, and fixtures |
+| [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
+| [`site/`](site/) | Customer-facing GitHub Pages site, gameplay screenshot, icon, and Windows bootstrap installer |
+| [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |
 | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) | Milestones, work packages, estimates, gates, risks, and next steps |
 | [`GAME_DESIGN.md`](GAME_DESIGN.md) | Canonical design summary |
-| [`GAME_RULES.md`](GAME_RULES.md) | Proposed v0.1 rules baseline (not yet implemented) |
+| [`GAME_RULES.md`](GAME_RULES.md) | Accepted v0.1 rules baseline (Rules Review 1) + P-14/P-15 directives; implemented by the engine |
 | [`DECISIONS.md`](DECISIONS.md) | Established decisions, proposals, unresolved questions, implementation choices |
 | [`ARCHITECTURE.md`](ARCHITECTURE.md) | System boundaries, data model, determinism, AI, and networking approach |
 | [`TESTING.md`](TESTING.md) | Test strategy, verified commands, quality gates, and simulation methodology |
 | [`AGENTS.md`](AGENTS.md) | Rules of engagement for coding agents |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, conventions, and definition of done |
 | [`docs/design-brief.md`](docs/design-brief.md) | Original design handoff (source material) |
-| [`docs/playtest-guide.md`](docs/playtest-guide.md) | M3 playable-alpha guide, controls, limitations, and initial simulation observations |
+| [`docs/playtest-guide.md`](docs/playtest-guide.md) | Alpha playtest guide: setup, controls, known limitations, and provisional observations |
 
 ## Current plan in one line
 
@@ -124,4 +125,4 @@ Build the deterministic headless rules engine and its automated test suite first
 
 ## Not in scope for the first vertical slice
 
-Roguelike campaign, narrative progression, extra Generations, monetization, trading, ranked matchmaking, public server infrastructure, and elaborate visual effects.
+Roguelike campaign, narrative progression, extra Generations, monetization, trading, ranked matchmaking, public server infrastructure, and cinematic cutscenes.

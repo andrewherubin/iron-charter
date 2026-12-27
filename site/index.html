@@ -3,21 +3,43 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Iron Charter — Dark-Industrial Strategy Card Game</title>
+    <title>Iron Charter — Dark-Industrial Strategy Card Game | Free Alpha</title>
     <meta
       name="description"
-      content="Iron Charter is a dark-industrial strategy card game about competing organizations contesting a capital city. Play the M3 alpha: 75 cards, 5 factions, 10 Leaders, 15 Doctrines, heuristic CPU."
+      content="Command an institution, not a menagerie. Iron Charter is a dark-industrial strategy card game about competing organizations fighting to write the charter of a capital city. Play the free Windows alpha."
     />
     <meta property="og:title" content="Iron Charter — Dark-Industrial Strategy Card Game" />
     <meta
       property="og:description"
-      content="Lead Industry, Military, Commerce, Government, or Underworld in a contest for the capital. Play the M3 alpha on Windows."
+      content="Build capacity, deploy units and infrastructure, spring hidden Operations, and outmaneuver your rivals. Play the free Windows alpha."
     />
-    <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/icon.png" />
+    <meta property="og:url" content="https://andrewherubin.github.io/iron-charter/" />
+    <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/gameplay.png" />
     <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#0d1015" />
     <link rel="icon" type="image/png" href="icon.png" />
     <link rel="apple-touch-icon" href="icon.png" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "VideoGame",
+        "name": "Iron Charter",
+        "description": "A dark-industrial strategy card game about competing organizations fighting to write the charter of a capital city.",
+        "genre": ["Strategy", "Card Game"],
+        "gamePlatform": ["PC"],
+        "operatingSystem": "Windows 10, Windows 11",
+        "applicationCategory": "Game",
+        "image": "https://andrewherubin.github.io/iron-charter/gameplay.png",
+        "url": "https://andrewherubin.github.io/iron-charter/",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "description": "Free playable alpha"
+        }
+      }
+    </script>
     <style>
       :root {
         --bg: #0b0e13;
@@ -104,10 +126,10 @@
       }
       .hero {
         display: grid;
-        grid-template-columns: 1.25fr 0.75fr;
+        grid-template-columns: 1.02fr 0.98fr;
         gap: 34px;
         align-items: center;
-        padding: 56px 0 28px;
+        padding: 54px 0 28px;
       }
       .eyebrow {
         display: inline-flex;
@@ -130,7 +152,7 @@
         box-shadow: 0 0 10px var(--ember);
       }
       h1 {
-        font-size: clamp(2.6rem, 6vw, 4.6rem);
+        font-size: clamp(2.7rem, 6vw, 4.8rem);
         line-height: 0.98;
         letter-spacing: 0.06em;
         margin: 16px 0 12px;
@@ -140,9 +162,31 @@
       }
       .tagline {
         color: var(--muted);
-        font-size: 1.1rem;
+        font-size: 1.08rem;
         max-width: 44rem;
-        margin: 0 0 22px;
+        margin: 0 0 18px;
+      }
+      .tagline strong {
+        color: #f3e8d4;
+      }
+      .pill-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 14px 0 0;
+      }
+      .pill {
+        border: 1px solid rgba(43, 54, 67, 0.95);
+        background: rgba(20, 26, 34, 0.85);
+        color: #c6d0dc;
+        border-radius: 999px;
+        padding: 4px 11px;
+        font-size: 0.78rem;
+        letter-spacing: 0.02em;
+      }
+      .pill strong {
+        color: var(--teal);
+        font-weight: 600;
       }
       .cta-row {
         display: flex;
@@ -153,6 +197,7 @@
       .btn {
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 9px;
         border-radius: 9px;
         padding: 12px 18px;
@@ -189,16 +234,23 @@
         color: #d7e2ec;
         font-size: 0.88em;
       }
-      .crest {
-        display: flex;
-        justify-content: center;
+      .hero-shot {
+        position: relative;
       }
-      .crest img {
-        width: min(320px, 100%);
-        border-radius: 28px;
+      .hero-shot img {
+        display: block;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid rgba(237, 196, 109, 0.35);
         box-shadow:
-          0 24px 60px rgba(0, 0, 0, 0.6),
-          0 0 0 1px rgba(237, 196, 109, 0.25);
+          0 26px 60px rgba(0, 0, 0, 0.6),
+          0 0 0 1px rgba(237, 196, 109, 0.12);
+      }
+      .shot-caption {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 0.8rem;
+        text-align: center;
       }
       .stat-strip {
         display: grid;
@@ -226,18 +278,18 @@
         letter-spacing: 0.08em;
       }
       section {
-        padding: 34px 0;
+        padding: 36px 0;
         border-top: 1px solid rgba(43, 54, 67, 0.65);
       }
       h2 {
-        font-size: 1.55rem;
-        letter-spacing: 0.03em;
+        font-size: 1.65rem;
+        letter-spacing: 0.02em;
         margin: 0 0 8px;
         color: #f2e8d5;
       }
       .lead {
         color: var(--muted);
-        max-width: 50rem;
+        max-width: 54rem;
         margin: 0 0 22px;
       }
       .grid-3 {
@@ -253,13 +305,13 @@
       }
       .card h3 {
         margin: 0 0 6px;
-        font-size: 1.02rem;
+        font-size: 1.04rem;
         color: var(--gold);
       }
       .card p {
         margin: 0;
         color: var(--muted);
-        font-size: 0.92rem;
+        font-size: 0.93rem;
       }
       .factions {
         display: grid;
@@ -297,6 +349,19 @@
         gap: 18px;
         align-items: start;
       }
+      .board-frame {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 10px;
+        margin: 20px 0 0;
+      }
+      .board-frame img {
+        display: block;
+        width: 100%;
+        border-radius: 9px;
+        border: 1px solid rgba(237, 196, 109, 0.22);
+      }
       .checklist {
         list-style: none;
         margin: 0;
@@ -317,6 +382,9 @@
         font-size: 0.7rem;
         top: 4px;
       }
+      .checklist strong {
+        color: #f3e8d4;
+      }
       .download-panel {
         background:
           linear-gradient(135deg, rgba(255, 154, 60, 0.12), transparent 55%),
@@ -334,6 +402,9 @@
         color: var(--muted);
         font-size: 0.9rem;
         margin: 0 0 14px;
+      }
+      .download-panel p:last-child {
+        margin-bottom: 0;
       }
       .code {
         background: #080a0e;
@@ -363,6 +434,9 @@
         margin: 8px 0 0;
         font-size: 0.9rem;
       }
+      details .code {
+        margin-top: 10px;
+      }
       .notice {
         border-left: 3px solid var(--ember);
         background: rgba(255, 154, 60, 0.08);
@@ -390,12 +464,10 @@
       @media (max-width: 900px) {
         .hero {
           grid-template-columns: 1fr;
+          padding-top: 34px;
         }
-        .crest {
-          order: -1;
-        }
-        .crest img {
-          width: 210px;
+        .hero-shot {
+          order: 2;
         }
         .stat-strip {
           grid-template-columns: repeat(3, 1fr);
@@ -418,6 +490,9 @@
         .factions {
           grid-template-columns: 1fr;
         }
+        .cta-row .btn {
+          width: 100%;
+        }
       }
     </style>
   </head>
@@ -428,11 +503,12 @@
           <img src="icon.png" alt="Iron Charter crest" />
           <span>Iron Charter</span>
         </a>
-        <a class="navlink" href="#about">About</a>
+        <a class="navlink" href="#board">The Board</a>
+        <a class="navlink" href="#about">How It Plays</a>
         <a class="navlink" href="#factions">Factions</a>
-        <a class="navlink" href="#alpha">Alpha</a>
+        <a class="navlink" href="#alpha">Inside the Alpha</a>
         <a class="navlink" href="#download">Download</a>
-        <a class="navlink" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">Playtest Guide</a>
+        <a class="navlink" href="#faq">FAQ</a>
         <a class="navlink" href="https://github.com/andrewherubin/iron-charter">GitHub</a>
       </div>
     </header>
@@ -440,81 +516,129 @@
     <main class="wrap" id="top">
       <section class="hero" style="border-top: 0">
         <div>
-          <span class="eyebrow"><span class="dot"></span> M3 Playable Alpha · First Playtest</span>
+          <span class="eyebrow"><span class="dot"></span> Free Playable Alpha · Windows 10/11</span>
           <h1>Iron Charter</h1>
           <p class="tagline">
-            A dark-industrial strategy card game about competing organizations fighting to write the
-            charter of a capital city. Command an institution, not a menagerie — develop capacity,
-            deploy personnel and infrastructure, set hidden Operations, and outmaneuver rival powers.
+            <strong>Command an institution, not a menagerie.</strong> A dark-industrial strategy card
+            game about competing organizations fighting to write the charter of a capital city. Build
+            your capacity, field units and infrastructure, spring hidden Operations, and break your
+            rivals before they write the future.
           </p>
+          <div class="pill-row">
+            <span class="pill"><strong>Free</strong> alpha</span>
+            <span class="pill">No account or store</span>
+            <span class="pill">1v1 vs CPU</span>
+            <span class="pill">Full-screen PC board</span>
+          </div>
           <div class="cta-row">
             <a class="btn btn-primary" href="IronCharter-Setup.exe" download>
-              ⬇ Download Windows Installer
+              ⬇ Play Free on Windows
             </a>
-            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">
-              Read the Playtest Guide
-            </a>
-            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter">
-              View Source
-            </a>
+            <a class="btn btn-secondary" href="#board"> See How It Plays </a>
           </div>
           <p class="fine">
-            Small bootstrap installer (.exe): downloads the latest source from GitHub, installs Godot
-            4.8 stable automatically if needed, checks that Godot responds, and creates a desktop
-            shortcut. No Python, account, or store required.
+            Small Windows installer: fetches the latest alpha build, sets up the game and a desktop
+            shortcut, and launches in fullscreen. No account, no store, no Python required.
           </p>
         </div>
-        <div class="crest">
-          <img src="icon.png" alt="Iron Charter forged-iron charter seal" />
+        <div class="hero-shot">
+          <img
+            src="gameplay.png"
+            alt="Iron Charter gameplay: Industry versus Military on a dark two-tier strategy card game board with Leaders, Doctrines, Resources, Units, Infrastructure, Operations, Graveyard, Processed, Deck and Hand piles."
+          />
+          <p class="shot-caption">Real alpha gameplay — Industry vs Military, turn 5.</p>
         </div>
       </section>
 
       <div class="stat-strip" aria-label="Alpha content summary">
         <div class="stat"><strong>5</strong><span>Factions</span></div>
-        <div class="stat"><strong>75</strong><span>Alpha Cards</span></div>
+        <div class="stat"><strong>75</strong><span>Cards</span></div>
         <div class="stat"><strong>10</strong><span>Leaders</span></div>
         <div class="stat"><strong>15</strong><span>Doctrines</span></div>
-        <div class="stat"><strong>40</strong><span>Card Decks</span></div>
-        <div class="stat"><strong>0</strong><span>Server Needed</span></div>
+        <div class="stat"><strong>5</strong><span>Starter Decks</span></div>
+        <div class="stat"><strong>Free</strong><span>Alpha Access</span></div>
       </div>
+
+      <section id="board">
+        <h2>One table. Every decision.</h2>
+        <p class="lead">
+          Iron Charter is built to be read at a glance and played at a brisk pace. Your whole side of
+          the table fits on one dark-industrial board: battlefield, resources, cards in play, and the
+          piles where cards wait for their next move.
+        </p>
+        <div class="board-frame">
+          <img
+            src="gameplay.png"
+            alt="The Iron Charter board: opponent and player mats, resource chips, units, infrastructure, operations, graveyard, processed and deck piles, and a compact hand strip."
+          />
+        </div>
+        <div class="grid-3" style="margin-top: 18px">
+          <div class="card">
+            <h3>Drag or click. No rulebook required.</h3>
+            <p>
+              Drag cards onto highlighted sections, or click any card for the actions it can take
+              right now. Hover any card to expand its full rules text without leaving the board.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Every card has a place.</h3>
+            <p>
+              Destroyed and discarded cards go to the public <strong>Graveyard</strong>. Processed
+              Units stay face-up in your <strong>Processed</strong> pile, generating permanent
+              resources for the rest of the match.
+            </p>
+          </div>
+          <div class="card">
+            <h3>Clear combat, readable damage.</h3>
+            <p>
+              Stage attackers and blockers, watch attack and block lines connect, and read remaining
+              toughness at a glance — a damaged 2/3 unit shows 2/1. Decision prompts can be minimized
+              so you can study the board before answering.
+            </p>
+          </div>
+        </div>
+      </section>
 
       <section id="about">
         <h2>Organizations, not creature battles</h2>
         <p class="lead">
           Five institutional factions share one deterministic rules engine. Each organization plays
           differently through its own cards, Leaders, and Doctrines — while every faction can develop
-          resources, field units and infrastructure, prepare Operations, and contest the capital.
+          capacity, field units and infrastructure, prepare Operations, and contest the capital.
         </p>
         <div class="grid-3">
           <div class="card">
-            <h3>Develop &amp; Process</h3>
+            <h3>Build an institution</h3>
             <p>
-              Build colored resource capacity, process Unit cards into permanent economic growth that stays in your Processed pile, and convert
-              capacity into personnel, infrastructure, and directives.
+              Develop colored resource capacity, then process Unit cards into permanent economic
+              growth. Turn capacity into personnel, infrastructure, and directives that compound turn
+              after turn.
             </p>
           </div>
           <div class="card">
-            <h3>Leaders &amp; Doctrines</h3>
+            <h3>Choose your Leader &amp; Doctrine</h3>
             <p>
               Pick a primary-faction Leader and Doctrine before the match. Deploy your Leader as a
-              combat-capable unit — losing them raises the redeployment tax by +2 generic.
+              combat-capable unit — losing them raises the redeployment tax by +2 generic, so every
+              commitment has weight.
             </p>
           </div>
           <div class="card">
-            <h3>Operations &amp; Combat</h3>
+            <h3>Set the trap. Win the fight.</h3>
             <p>
-              Set Operations face-down as automatic traps with trigger conditions. Declare attackers
-              against living opponents, assign blockers, order damage, and resolve combat simultaneously.
+              Set Operations face-down as automatic traps. Declare attackers against living opponents,
+              assign blockers, order damage, and resolve combat simultaneously — then rebuild from
+              the Graveyard and press on.
             </p>
           </div>
         </div>
       </section>
 
       <section id="factions">
-        <h2>Five Factions</h2>
+        <h2>Five ways to seize the capital</h2>
         <p class="lead">
-          Each faction has 15 alpha cards, 2 Leaders, and 3 Doctrines, plus a ready-to-play 40-card
-          mono starter deck. Faction identities are provisional and tuned through playtesting.
+          Every faction fields 15 cards, 2 Leaders, 3 Doctrines, and a ready-to-play 40-card starter
+          deck. Pick the institution that matches your style — or learn each one and master them all.
         </p>
         <div class="factions">
           <div class="faction f-industry">
@@ -541,43 +665,68 @@
       </section>
 
       <section id="alpha">
-        <h2>What is in the M3 alpha</h2>
+        <h2>Inside the free alpha</h2>
         <div class="split">
           <ul class="checklist">
-            <li>Godot 4.8 deterministic headless rules engine with canonical state hash and replay.</li>
-            <li>Generic static, triggered, and activated card abilities; Doctrine persistent effects.</li>
-            <li>Simultaneous combat, multi-defender blocking in turn order, Leader redeployment tax.</li>
-            <li>Automatic triggered Operations with targeted trigger decisions.</li>
-            <li>Fullscreen-by-default Arena-style GUI: one two-tier board mat per side (borderless battlefield lanes above a recessed Resources + clickable Graveyard/Processed/Deck/Hand pile rail showing actual top card faces), drag-and-drop plus single-action click-to-act / multi-action menus / click-to-inspect card details, minimizable decision prompts with board inspection, damaged-unit remaining-toughness P/T display, shared base feedback animations (deploy/draw/process trails, attack/block beams, damage floats, destruction and phase pulses), deployed Leaders moving into Units, face-up processed Units kept in the Processed pile, graveyard/public pile inspection with real card previews, step-by-step combat prompts, automatic phase advancement when no action is available, resolution-scaled hover card expansion, How to Play help with Esc support, concede/quit confirmations, Quit button, and in-game updates.</li>
-            <li>Content pipeline with deck validation, JSON Schema validation, and alpha vocabulary tests.</li>
-            <li>Seeded CPU-vs-CPU batch simulation CLI (<span class="mono">tools/sim.py</span>) with invariant checks.</li>
-            <li>Balance reports (factions, Leaders, Doctrines, cards, mechanics) and scenario probes for every card/ability/op/trigger.</li>
-            <li>Headless CLI playtest tools and automated test suite (286 tests).</li>
+            <li>
+              <strong>A complete 1v1 match vs CPU:</strong> five factions, 75 cards, 10 Leaders, 15
+              Doctrines, and five ready-to-play 40-card starter decks.
+            </li>
+            <li>
+              <strong>A tactile tabletop board:</strong> drag-and-drop or click-to-play, hover card
+              expansion, public Graveyard and Processed piles showing actual card faces, and a built-in
+              How to Play guide.
+            </li>
+            <li>
+              <strong>Decisions at every turn:</strong> development and processing, hidden Operations,
+              multi-attacker combat, blocking, and simultaneous damage — with clear prompts and
+              readable remaining toughness.
+            </li>
+            <li>
+              <strong>Player-friendly flow:</strong> automatic phase advancement when you have no
+              actions, minimizable decision prompts, confirmations before Concede or Quit, match log,
+              and “Replay Same Seed” for deterministic rematches.
+            </li>
+            <li>
+              <strong>In-game updates and feedback:</strong> check for updates and launch the updater
+              without leaving the game; every match uses the same deterministic rules.
+            </li>
+            <li>
+              <strong>Free to play now:</strong> no account, storefront, or extra software required on
+              Windows 10/11.
+            </li>
           </ul>
           <div class="download-panel">
-            <h3>Current status</h3>
+            <h3>Playable right now — and growing</h3>
             <p>
-              <strong>M3 Playable Alpha — Core Loop Review ready.</strong> Alpha content, bot quality,
-              and first-player balance are provisional. See the playtest guide for known limitations
-              and the initial simulation observations.
+              The core game is live and in active alpha. We're polishing balance and feel now, with
+              coalition deckbuilding, more cards, and online multiplayer on the road to launch.
             </p>
-            <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">
-              Playtest Guide &amp; Known Limitations
+            <p>
+              Same seed + same choices = the same match, so you can replay a line, test a strategy, or
+              share a seed with a friend.
+            </p>
+            <a
+              class="btn btn-secondary"
+              href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md"
+            >
+              Read the Alpha Playtest Guide
             </a>
             <p class="notice">
-              Early alpha: the GUI is 1v1 human vs CPU, starter decks are mono-faction, and multiplayer
-              / deckbuilding UI arrive later. Expect balance changes as playtest data comes in.
+              Honest alpha notes: the current build is 1v1 human vs CPU with mono-faction starter
+              decks. Online multiplayer, coalition decks, and broader deckbuilding are planned, not
+              shipped yet. Expect balance changes as the game grows.
             </p>
           </div>
         </div>
       </section>
 
       <section id="download">
-        <h2>Download &amp; Install</h2>
+        <h2>Play free on Windows</h2>
         <p class="lead">
-          Windows 10/11. The bootstrap installer downloads the latest repository, installs Godot 4.8
-          stable into the game folder if needed, and creates a desktop shortcut. No Python is
-          required to play.
+          Windows 10/11. The installer grabs the latest alpha build, sets up everything the game needs
+          in its own folder, and creates a desktop shortcut that launches straight into fullscreen —
+          no PowerShell window left open, no Python required.
         </p>
         <div class="split">
           <div class="download-panel">
@@ -588,75 +737,87 @@
               </a>
             </p>
             <p>
-              Run the exe, choose an install folder (default <span class="mono">%USERPROFILE%\IronCharter</span>),
-              and let setup finish. Launch later from the desktop shortcut or
-              <span class="mono">launch.cmd</span>.
+              Run the installer, choose an install folder (default
+              <span class="mono">%USERPROFILE%\IronCharter</span>), and let setup finish. Launch later
+              from the desktop shortcut or <span class="mono">launch.cmd</span>.
             </p>
             <p class="fine">
-              If Windows SmartScreen warns about an unsigned installer, choose
-              <strong>More info → Run anyway</strong>. The installer downloads source from this public
-              repository and Godot 4.8 from the official Godot GitHub release.
+              Free alpha. If Windows SmartScreen warns about an unsigned installer, choose
+              <strong>More info → Run anyway</strong>. The installer downloads the latest build from
+              this public repository and the official Godot runtime.
             </p>
           </div>
           <div class="download-panel">
-            <h3>Manual install / command line</h3>
-            <p>Already have Git and Godot 4.8? Clone and run the same install script:</p>
-            <div class="code">git clone https://github.com/andrewherubin/iron-charter.git
-cd iron-charter
-.\install.cmd        # reuses GODOT_BIN / PATH Godot, else downloads 4.8
-.\launch.cmd         # starts the playable GUI
-.\update.cmd         # pull latest changes (refreshes Godot if missing)</div>
-            <p style="margin-top: 12px">
-              <a class="btn btn-secondary" href="https://github.com/andrewherubin/iron-charter/blob/main/install.ps1">
-                View install.ps1
-              </a>
+            <h3>Good to know</h3>
+            <p>
+              <strong>No account or store:</strong> download and play. Updates are pulled from the
+              live repository through the in-game <strong>Update Game</strong> button or
+              <span class="mono">update.cmd</span> in your install folder.
+            </p>
+            <p>
+              <strong>Solo play:</strong> face a calculating CPU opponent that plays by the same
+              rules you do, at a readable pace that lets you follow every action.
+            </p>
+            <p class="fine">
+              Prefer to run from a source checkout? Git clone, then run
+              <span class="mono">.\install.cmd</span>, <span class="mono">.\launch.cmd</span>, and
+              <span class="mono">.\update.cmd</span> from the repository root.
             </p>
           </div>
         </div>
       </section>
 
       <section id="faq">
-        <h2>Notes &amp; FAQ</h2>
+        <h2>FAQ</h2>
         <details>
-          <summary>How do I update after the installer?</summary>
+          <summary>Is Iron Charter free?</summary>
           <p>
-            Use the in-game <strong>Check for Updates</strong> / <strong>Update Game</strong> buttons, or run
-            <span class="mono">update.cmd</span> in your install folder (or use the installer exe
-            again). It does a fast forward-only git pull and downloads Godot 4.8 if it is missing;
-            it does not run Python or the test suite.
+            Yes. The current alpha is free to download and play, with no account, storefront, or
+            purchase required. There is no shop or monetization in the alpha.
           </p>
         </details>
         <details>
-          <summary>Do I need Python or Godot pre-installed?</summary>
+          <summary>What do I need to play?</summary>
           <p>
-            No for playing: the installer downloads Godot 4.8 stable automatically. Python 3.13+ is
-            optional and only needed for development tooling (content validation, simulation
-            scripts, and the test suite).
+            A Windows 10 or Windows 11 PC with a mouse. The installer fetches the latest alpha build
+            and sets up the Godot runtime automatically — you don't need Python, Godot, or any other
+            tooling installed.
           </p>
         </details>
         <details>
-          <summary>Is this an online multiplayer game yet?</summary>
+          <summary>How do updates work?</summary>
           <p>
-            Not yet. The alpha is a local 1v1 human-vs-CPU playtest client. Host-authoritative
-            multiplayer over Tailscale/LAN is planned for M6 and will reuse the same validated action
-            protocol and hidden-information projection.
+            The game has <strong>Check for Updates</strong> and <strong>Update Game</strong> buttons
+            in its top bar. You can also run <span class="mono">update.cmd</span> in your install
+            folder or launch the installer again. Updates pull the latest build and refresh the
+            runtime only if it's missing; you don't need Python for updates.
           </p>
         </details>
         <details>
-          <summary>Can I build a coalition deck or pick any Leader/Doctrine?</summary>
+          <summary>Is online multiplayer available yet?</summary>
           <p>
-            In the alpha GUI you can choose each side's faction, Leader, and Doctrine from content
-            definitions, while the deck is the faction's starter deck. Deckbuilding, ordered coalition
-            starter decks, and the 150-card M4 content target come later.
+            Not yet. The alpha is a local 1v1 human-vs-CPU playtest client. Host-authoritative online
+            multiplayer is planned and will use the same validated action system and hidden-information
+            rules.
           </p>
         </details>
         <details>
-          <summary>Where can I report bugs or balance feedback?</summary>
+          <summary>Can I build coalition decks or pick any Leader and Doctrine?</summary>
+          <p>
+            In the alpha you can choose each side's faction, Leader, and Doctrine before the match,
+            while each faction uses its 40-card mono-faction starter deck. Ordered coalition decks,
+            deckbuilding, and the larger card set are planned for upcoming milestones.
+          </p>
+        </details>
+        <details>
+          <summary>Where do I report bugs or send feedback?</summary>
           <p>
             Open an issue at
-            <a href="https://github.com/andrewherubin/iron-charter/issues">github.com/andrewherubin/iron-charter/issues</a>
+            <a href="https://github.com/andrewherubin/iron-charter/issues"
+              >github.com/andrewherubin/iron-charter/issues</a
+            >
             with the seed, factions/Leaders/Doctrines, and what happened. The playtest guide lists the
-            specific questions the Core Loop Review is trying to answer.
+            specific questions we're trying to answer in the alpha.
           </p>
         </details>
       </section>
@@ -667,8 +828,10 @@ cd iron-charter
       <span class="links">
         <a href="https://github.com/andrewherubin/iron-charter">GitHub</a>
         <a href="https://github.com/andrewherubin/iron-charter/blob/main/README.md">README</a>
-        <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">Playtest Guide</a>
-        <a href="https://github.com/andrewherubin/iron-charter/blob/main/GAME_RULES.md">Rules Baseline</a>
+        <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md"
+          >Playtest Guide</a
+        >
+        <a href="https://github.com/andrewherubin/iron-charter/blob/main/GAME_RULES.md">Game Rules</a>
         <a href="https://github.com/andrewherubin/iron-charter/issues">Issues</a>
       </span>
     </footer>
