@@ -70,7 +70,7 @@ A **mono-faction** organization has no secondary faction. A **coalition** has on
 - a **generic** amount, payable with available resources of any faction; and
 - **colored pips**, each payable only with an available resource of that faction.
 
-A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid. Players choose which resources pay generic costs. All costs are non-negative integers.
+A cost is payable only if enough total resources remain to cover the generic amount after the colored pips are paid. Players choose which resources pay generic costs. An explicit payment must total exactly the generic amount plus all colored pips (no underpay or overpay), and each colored pip must come from its own faction. In the digital prototype, when more than one resource allocation is legal for a generic cost, the player is prompted to choose the allocation (colored pips remain fixed). All costs are non-negative integers.
 
 3.4 **Processing (Accepted, P-01; amended by designer directive, P-14, 2026-12-26):**
 - Once during their Development Phase, the active player may process one **Unit** card from their hand. Effects may allow additional processing.
@@ -171,7 +171,7 @@ Doctrines are not cards and never enter a zone.
 6.4 **Combat damage (Accepted, P-06; simultaneous):**
 - All combat damage is calculated and dealt simultaneously.
 - An unblocked attacker deals damage equal to its Power to the defending player's life.
-- For a blocked attacker, its controller orders its blockers. The attacker assigns damage equal to its Power among its blockers: it must assign at least lethal damage (the blocker's Toughness minus damage already marked on it) to a blocker before assigning any damage to the next blocker in order. Excess damage may be assigned to the last blocker but never to the defending player unless the attacker has an ability that says so.
+- For a blocked attacker, its controller orders its blockers. In the digital prototype, **Resolve Combat** opens a blocker-order prompt whenever an attacker has two or more blockers. An explicit blocker order must list every blocker assigned to that attacker exactly once; an invalid order is rejected without resolving combat. If no explicit order is supplied, blocker assignment order is the deterministic fallback. The attacker assigns damage equal to its Power among its blockers in that order: it must assign at least lethal damage (the blocker's Toughness minus damage already marked on it) to a blocker before assigning any damage to the next blocker in order. Excess damage may be assigned to the last blocker but never to the defending player unless the attacker has an ability that says so.
 - Each blocker deals damage equal to its Power to the attacker it blocks, regardless of whether that blocker is destroyed by the same damage batch.
 - Each unit and Leader deals damage equal to its current Power, to a minimum of 0. A negative Power deals 0 damage. A unit or Leader with Toughness 0 or less is destroyed at the next resolution checkpoint (and if it is an attacker or blocker, it still deals its combat damage in the batch that destroys it).
 

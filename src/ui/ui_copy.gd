@@ -23,6 +23,19 @@ static func confirm_prompt(kind: String) -> Dictionary:
 	return {}
 
 
+## Friendly payment text, e.g. "2 Industry + 1 Military" or "Free".
+static func friendly_payment(payment: Dictionary) -> String:
+	var order := ["industry", "military", "commerce", "government", "underworld"]
+	var parts: Array[String] = []
+	for faction_id in order:
+		var amount := int(payment.get(faction_id, 0))
+		if amount > 0:
+			parts.append("%d %s" % [amount, faction_id.capitalize()])
+	if parts.is_empty():
+		return "Free"
+	return " + ".join(parts)
+
+
 ## Minimum scroll height for modal bodies. Confirmation dialogs must keep enough
 ## height for their message and action buttons to remain visible.
 static func modal_body_min_height(kind: String) -> float:
@@ -90,6 +103,10 @@ static func help_sections() -> Array[Dictionary]:
 					"Click a card or Doctrine to act: a single available action runs immediately, "
 					+ "multiple choices open a menu, and cards with no action open their details."
 				),
+				(
+					"When more than one resource type could pay a generic cost, a payment prompt "
+					+ "lets you choose which resources to spend."
+				),
 				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
 				(
 					"Only Unit cards can be processed into resources: drop a Unit on Resources, "
@@ -122,6 +139,10 @@ static func help_sections() -> Array[Dictionary]:
 				(
 					"When blocking, drag a ready unit onto an attacking enemy to stage a block, "
 					+ "then click Assign Blocks, or click Skip Blocks."
+				),
+				(
+					"If an attacker is blocked by several units, Resolve Combat opens a blocker-order prompt "
+					+ "so you can choose which blocker takes damage first."
 				),
 			],
 		},

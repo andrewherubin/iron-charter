@@ -4,6 +4,15 @@ extends RefCounted
 
 const MAX_COMBAT_COMBOS := 256
 const MAX_BLOCK_COMBOS := 128
+const PAYMENT_ACTION_TYPES: Array[String] = [
+	"deploy_unit",
+	"deploy_infrastructure",
+	"play_directive",
+	"set_operation",
+	"deploy_leader",
+	"activate_ability",
+	"activate_doctrine",
+]
 
 
 static func pick_valid_action(engine: GameEngine, rng: RandomNumberGenerator) -> Dictionary:
@@ -559,3 +568,109 @@ static func _find_simple_payment(player: Dictionary, cost: Dictionary) -> Dictio
 		if int(payment[k]) > 0:
 			cleaned[str(k)] = int(payment[k])
 	return cleaned
+
+
+## Returns the normalized cost for a payment-bearing action, or {} if the action
+## is not payment-bearing or references invalid state. Rules live here so UI/AI
+## can present payment choices without reimplementing cost logic.
+static func payment_cost_for_action(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var action_type := str(action.get("type", ""))
+	if action_type not in PAYMENT_ACTION_TYPES:
+		return {}
+	var player: Dictionary = engine.state.get_player(actor)
+	if player.is_empty():
+		return {}
+	var raw_payload = action.get("payload", {})
+	var payload: Dictionary = raw_payload if raw_payload is Dictionary else {}
+	var cost: Dictionary = {}
+	match action_type:
+		"deploy_unit", "deploy_infrastructure", "play_directive", "set_operation":
+			var instance_id := int(payload.get("instance_id", -1))
+			var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+			if not card.is_empty():
+				cost = engine._card_cost(card)
+		"deploy_leader":
+			var raw_leader = player.get("leader", {})
+			var leader: Dictionary = raw_leader if raw_leader is Dictionary else {}
+			var leader_id := int(leader.get("instance_id", -1))
+			if leader_id >= 0 and player.get("zones", {}).get("leader_zone", []).has(leader_id):
+				var leader_card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
+				if not leader_card.is_empty():
+					cost = engine._card_cost(leader_card)
+					cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
+		"activate_ability":
+			var ability_iid := int(payload.get("instance_id", -1))
+			var ability_index := int(payload.get("ability_index", -1))
+			var card2: Dictionary = engine.state.card_instances.get(str(ability_iid), {})
+			var abilities = card2.get("abilities", [])
+			if abilities is Array and ability_index >= 0 and ability_index < (abilities as Array).size():
+				var raw_ability = (abilities as Array)[ability_index]
+				if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
+					var raw_cost = (raw_ability as Dictionary).get("cost", {})
+					var ability_cost: Dictionary = raw_cost if raw_cost is Dictionary else {}
+					cost = engine._card_cost({"cost": ability_cost})
+		"activate_doctrine":
+			var raw_doctrine = player.get("doctrine", {})
+			var doctrine: Dictionary = raw_doctrine if raw_doctrine is Dictionary else {}
+			var raw_config = doctrine.get("config", {})
+			if raw_config is Dictionary and not (raw_config as Dictionary).is_empty():
+				cost = engine._card_cost(raw_config as Dictionary)
+	return cost
+
+
+## Describes payment requirements/availability for a payment-bearing action.
+## UI uses this to build an interactive payment chooser; returns {} for actions
+## that are not payment-bearing or reference invalid state.
+static func payment_plan(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var action_type := str(action.get("type", ""))
+	if action_type not in PAYMENT_ACTION_TYPES:
+		return {}
+	var cost := payment_cost_for_action(engine, actor, action)
+	if cost.is_empty():
+		return {}
+	var player: Dictionary = engine.state.get_player(actor)
+	if player.is_empty():
+		return {}
+	var resources_raw = player.get("resources", {})
+	var resources: Dictionary = resources_raw if resources_raw is Dictionary else {}
+	var required: Dictionary = {}
+	var raw_pips = cost.get("pips", {})
+	if raw_pips is Dictionary:
+		for faction_id in (raw_pips as Dictionary).keys():
+			var amount := int((raw_pips as Dictionary)[faction_id])
+			if amount > 0:
+				required[str(faction_id)] = amount
+	var available: Dictionary = {}
+	var spare: Dictionary = {}
+	var spare_colors := 0
+	for faction_id in GameState.FACTION_IDS:
+		var raw_res = resources.get(faction_id, {})
+		var avail := int((raw_res as Dictionary).get("available", 0)) if raw_res is Dictionary else 0
+		available[faction_id] = avail
+		var spare_amount: int = maxi(0, avail - int(required.get(faction_id, 0)))
+		spare[faction_id] = spare_amount
+		if spare_amount > 0:
+			spare_colors += 1
+	var generic := maxi(0, int(cost.get("generic", 0)))
+	var default_payment := _find_simple_payment(player, cost)
+	return {
+		"cost": {"generic": generic, "pips": required.duplicate(true)},
+		"required": required,
+		"available": available,
+		"spare": spare,
+		"generic": generic,
+		"default": default_payment,
+		"needs_choice": generic > 0 and not default_payment.is_empty() and spare_colors > 1,
+		"factions": GameState.FACTION_IDS.duplicate(),
+	}
+
+
+## Engine validation for a candidate payment on a payment-bearing action.
+static func payment_is_valid(engine: GameEngine, actor: int, action: Dictionary, payment: Dictionary) -> bool:
+	var cost := payment_cost_for_action(engine, actor, action)
+	if cost.is_empty():
+		return false
+	var player: Dictionary = engine.state.get_player(actor)
+	if player.is_empty():
+		return false
+	return bool(engine._validate_payment(player, cost, payment).get("ok", false))

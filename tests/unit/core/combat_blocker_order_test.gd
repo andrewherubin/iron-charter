@@ -47,7 +47,7 @@ func _unit_instance(instance_id: int, power: int, toughness: int, seat: int, car
 	}
 
 
-func _setup_blocked_combat(order: Array) -> GameEngineScript:
+func _prepare_blocked_combat() -> GameEngineScript:
 	var engine = GameEngineScript.create_match(_config())
 	assert_true(
 		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
@@ -107,6 +107,11 @@ func _setup_blocked_combat(order: Array) -> GameEngineScript:
 			. get("ok", false)
 		)
 	)
+	return engine
+
+
+func _setup_blocked_combat(order: Array) -> GameEngineScript:
+	var engine = _prepare_blocked_combat()
 	var payload: Dictionary = {}
 	if not order.is_empty():
 		payload = {"attacker_orders": {"951": order}}
@@ -152,3 +157,51 @@ func test_attacker_damage_follows_declared_blocker_order_b_then_a() -> void:
 	# Both blockers still deal power back simultaneously.
 	assert_true(engine.state.get_player(0)["zones"]["battlefield"].has(951), "attacker should survive")
 	assert_eq(int(engine.state.card_instances["951"].get("damage", -1)), 2, "attacker takes both blockers' power")
+
+
+func test_resolve_combat_rejects_invalid_attacker_orders_without_mutation() -> void:
+	var invalid_payloads: Array = [
+		{"attacker_orders": "not-a-map"},
+		{"attacker_orders": {"951": "not-a-list"}},
+		{"attacker_orders": {"951": [952]}},
+		{"attacker_orders": {"951": [952, 952]}},
+		{"attacker_orders": {"951": [952, 999]}},
+		{"attacker_orders": {"951": [952, 953, 952]}},
+		{"attacker_orders": {"999": [952, 953]}},
+		{"attacker_orders": {"not-an-id": [952, 953]}},
+		{"attacker_orders": {"951": ["952", 953]}},
+		{"attacker_orders": {"951": [952, 953.5]}},
+	]
+	var expected_orders := {"attacker_orders": {"951": [952, 953]}}
+	for payload in invalid_payloads:
+		var engine = _prepare_blocked_combat()
+		var hash_before: String = engine.state.state_hash()
+		var res: Dictionary = (
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "resolve_combat",
+					"payload": payload,
+				}
+			)
+		)
+		assert_false(res.get("ok", true), "invalid order should be rejected: %s" % str(payload))
+		assert_eq(str(res.get("error", "")), "INVALID_ATTACKER_ORDER")
+		assert_eq(engine.state.state_hash(), hash_before, "rejected order must not mutate state")
+		assert_eq(str(engine.state.pending_decision.get("step", "")), "resolve")
+	# Sanity: same pending state accepts the canonical complete order.
+	var engine_ok = _prepare_blocked_combat()
+	var ok_res: Dictionary = (
+		engine_ok
+		. submit_action(
+			{
+				"action_id": int(engine_ok.state.next_action_id),
+				"actor": 0,
+				"type": "resolve_combat",
+				"payload": expected_orders,
+			}
+		)
+	)
+	assert_true(ok_res.get("ok", false), "complete valid order should resolve combat: %s" % str(ok_res))
