@@ -14,7 +14,8 @@ Proposed SD-U4 exception). Spare Parts T-4 is implemented via the
 `destroyed_nontoken` trigger condition (`DECISIONS.md` I-49 and
 `GAME_RULES.md` §10.5a). SD-U1/SD-U4 and other tuning decisions remain
 Unresolved; this document remains the pre-implementation analysis snapshot for
-the measurements below.
+the measurements below. (Costs in the tables are pre-I-56 single-pip model
+snapshots; the cost model now uses intensified colored pips, I-56.)
 
 Snapshot: Gen-1 content and engine at commit `2b32583` (`feat/core-mechanics-depth`,
 "Add core mechanics depth and solo progression design", 2026-12-27; not merged to

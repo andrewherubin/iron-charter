@@ -4,7 +4,7 @@ Status: **Provisional Gen-1 alpha content and tooling.** The tiered 50-card
 pool, 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
 and cost weights are implementation choices authored by the coding agent under
 delegated card-design authority (`DECISIONS.md` I-25, I-43, I-44, I-45, I-46,
-I-47, I-48, P-16). They live in content data and are intentionally tunable from
+I-47, I-48, I-56, P-16). They live in content data and are intentionally tunable from
 simulation reports. The designer-requested direction is established: all cards
 including non-Units are tiered, tier efficiency rises with tier, each faction
 has its own playstyle, and Leaders/Doctrines are powerful strategy-defining
@@ -269,9 +269,10 @@ card points = card_base_points
             + toughness * unit_stat_weights.toughness
             + sum(keyword cost_points_per_amount * keyword amount)
             + sum(raw ability points)
-mana value  = max(eligible_min_mana,
-                  ceil(card points / (points_per_mana * tier.mana_worth_ratio)))
-printed cost = (mana value - 1) generic + 1 primary-faction pip
+effective ratio = points_per_mana * tier.mana_worth_ratio * (1 + color_efficiency_bonus)
+mana value      = max(eligible_min_mana, ceil(card points / effective ratio))
+pips            = colored-pip schedule at mana value (<= mana value)
+printed cost    = (mana value - pips) generic + pips colored pips
 ```
 
 Raw ability points use the effect weights in the model, modified by scope and
@@ -283,9 +284,28 @@ abilities receive a deterministic resource cost derived from their effect
 points:
 
 ```text
-ability mana = max(1, ceil(effect points / ability_points_per_mana))
-ability cost = (ability mana - 1) generic + 1 faction pip
+effective ability mana = max(1, ceil(effect points / (ability_points_per_mana * (1 + color_efficiency_bonus))))
+ability cost = (ability mana - pips) generic + pips colored pips
 ```
+
+**Colored-pip intensification and multi-faction costs (Proposed, I-56):**
+the cost model's `colored_pip_schedule` sets colored pips by mana value instead
+of one pip per card: cards use thresholds `1->1, 2->2, 4->3, 6->4, 8->5, 10->6`
+(max 6, clamped to mana value); abilities/Doctrines use
+`1->1, 2->2, 4->3, 6->4` (max 4). Multi-faction costs allocate pips in primary
+order: primary takes the remainder, each additional faction receives up to
+`multicolor_secondary_pips` (1) pip when pips are available. `color_efficiency`
+adds a provisional power/consistency tradeoff for heavier colored demands:
+`+0.08` when the base pip demand spans multiple factions, plus
+`+0.03 * (pips - pip_intensity_threshold + 1)` at or above threshold 4, capped
+at 0.20, applied to cards and abilities from the base no-efficiency pip demand
+(current Gen-1 mono cards/abilities do not reach the threshold, so no mana
+values changed; future 2-color/heavy-pip cards can convert the harder colored
+requirement into one mana of extra power). `card_cost.py --apply --check`
+rewrites exact `generic` + per-faction pip splits; `--suggest --factions a,b
+[--ability]` previews multi-faction plans. Gen-1 cards now commonly require 2-3
+colored pips (e.g., MV2 = `0 generic + 2 faction`, MV4 = `1 generic + 3
+faction`); all authored rules text cost lines were updated to match.
 
 Directive abilities keep `cost: null` because the printed Directive card cost
 is paid when the card is played. Core-mechanics effects are priced by the model
