@@ -139,10 +139,10 @@ Turn phases use the same pattern. `end_development` and similar actions are expl
 `PlayerView` is constructed only from full state plus a seat, and includes:
 
 - public state: life, faction choices, resource capacity/available, battlefield cards with public stats/damage/status, public zones (processing, discard, operations count, Leader Zone), turn/phase/combat state, public log events;
-- private state for the owning seat: hand card identities, own deck order, identities of own face-down Operations, own pending decisions;
+- private state for the owning seat: hand card identities, identities of own face-down Operations, own full pending decisions;
 - counts/sizes for hidden zones rather than identities.
 
-Any event or field not safe for a seat is omitted or redacted before reaching AI/clients. Leak tests serialize the view and probe for opponent hand/deck/face-down identities.
+Any event or field not safe for a seat is omitted or redacted before reaching AI/clients. The match seed and RNG state are never included in `PlayerView` (they remain in host state, match setup, and debug serialization). Pending decisions are projected per seat: non-owner seats see only type/seat (plus candidate count for `trigger_order`) for hidden-source decisions, while combat decisions are public. Leak tests serialize the view and probe for seed, opponent hand/deck/face-down identities, and unprojected pending-decision internals.
 
 ---
 
