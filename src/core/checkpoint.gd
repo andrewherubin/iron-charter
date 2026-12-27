@@ -30,7 +30,7 @@ static func destroy_nonleader(
 		return true
 	var kind := str(card.get("kind", ""))
 	engine._remove_from_zone(player, "battlefield", instance_id)
-	engine._add_to_zone(player, "discard_pile", instance_id)
+	engine._add_to_zone(player, "graveyard", instance_id)
 	card["damage"] = 0
 	card["committed"] = false
 	card["ready"] = false

@@ -6,6 +6,7 @@ extends Control
 
 signal card_clicked(instance_id: int)
 signal doctrine_clicked(seat: int)
+signal pile_clicked(zone_name: String, prefix: String)
 signal new_match_requested
 signal setup_requested
 signal action_dropped(action: Dictionary)
@@ -24,6 +25,7 @@ const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDragDrop = preload("res://src/ui/drag_drop.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
 const UiArenaLayout = preload("res://src/ui/arena_layout.gd")
+const UiArenaPiles = preload("res://src/ui/arena_piles.gd")
 const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
@@ -31,6 +33,7 @@ const CombatUI = preload("res://src/ui/combat_ui.gd")
 const FACTION_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
 const ZOOM_SIZE := Vector2(300, 420)
 const MAX_MINI_OPS := 8
+const SECTION_NODE_KEYS: Array[String] = ["leader", "doctrine", "resources", "operations", "units", "infrastructure"]
 
 var _content: Dictionary = {}
 var _cards: Dictionary = {}
@@ -215,10 +218,11 @@ func _place_zoom() -> void:
 
 func _render_empty() -> void:
 	for side in [_opponent, _player]:
-		for node_key in ["leader", "doctrine", "resources", "piles", "operations", "units", "infrastructure"]:
+		for node_key in SECTION_NODE_KEYS:
 			var section := _section_for(side, node_key)
 			_clear(section["content"])
 			section["hint"].text = ""
+		UiArenaPiles.reset_tiles(self, side)
 		side["name"].text = "-"
 		side["life"].text = "-"
 		side["status"].text = ""
@@ -276,7 +280,7 @@ func _update_side(
 	_update_leader_section(nodes, player, zones, seat, cards, content, is_human)
 	_update_doctrine_section(nodes, player, seat, content, is_human)
 	_update_resources_section(nodes, player, prefix, is_human)
-	_update_piles_section(nodes, zones)
+	UiArenaPiles.update_tiles(self, nodes, zones, is_human)
 	_update_operations_section(nodes, zones, content, is_human)
 	_update_battlefield_sections(nodes, zones, content, is_human)
 	_apply_section_text_scale(nodes)
@@ -285,14 +289,13 @@ func _update_side(
 func _apply_section_text_scale(nodes: Dictionary) -> void:
 	var title_size := maxi(8, int(round(8.0 * _ui_scale)))
 	var hint_size := maxi(7, int(round(7.0 * _ui_scale)))
-	for key in ["leader", "doctrine", "resources", "piles", "operations", "units", "infrastructure"]:
+	for key in SECTION_NODE_KEYS:
 		var section := _section_for(nodes, key)
-		if key == "resources":
-			(section["panel"] as Control).custom_minimum_size = Vector2(172.0 * _ui_scale, 54.0 * _ui_scale)
 		if section["title"] is Label:
 			(section["title"] as Label).add_theme_font_size_override("font_size", title_size)
 		if section["hint"] is Label:
 			(section["hint"] as Label).add_theme_font_size_override("font_size", hint_size)
+	UiArenaPiles.apply_text_scale(self, nodes, _ui_scale)
 
 
 func _section_for(side: Dictionary, key: String) -> Dictionary:
@@ -412,8 +415,12 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		var zone_id := "%s_resource:%s" % [prefix, faction]
 		chip.configure(zone_id, Callable(self, "_validate_drop_zone"))
 		chip.theme_type_variation = "ResourceChip"
-		chip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		chip.custom_minimum_size = Vector2(128.0 * _ui_scale, 24.0 * _ui_scale)
+		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var chip_border := Color(color.r, color.g, color.b, 0.72) if available > 0 else Color(0.24, 0.27, 0.32, 0.9)
+		var chip_bg := Color(0.07, 0.078, 0.098, 0.95) if available > 0 else Color(0.045, 0.05, 0.062, 0.92)
+		chip.add_theme_stylebox_override("panel", UiTheme.panel_style(chip_bg, chip_border, 4, 1, 3))
 		var usage := "%s: %d available of %d capacity." % [faction.capitalize(), available, capacity]
 		chip.tooltip_text = (
 			(usage + " Drop a Unit card here to process it for %s." % faction.capitalize()) if can_process else usage
@@ -432,28 +439,6 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		added += 1
 	if added == 0:
 		box.add_child(UiTheme.label("No resources", 10, UiTheme.TEXT_DIM))
-
-
-func _update_piles_section(nodes: Dictionary, zones: Dictionary) -> void:
-	var section := _section_for(nodes, "piles")
-	var box: VBoxContainer = section["content"]
-	_clear(box)
-	var rows: Array = [
-		["DECK", _zone_count(zones, "deck"), "Cards remaining in this deck."],
-		["DISCARD", _zone_count(zones, "discard_pile"), "Spent and destroyed cards no longer in play."],
-		["HAND", _zone_count(zones, "hand"), "Cards currently in hand."],
-		["PROCESS", _zone_count(zones, "processing_zone"), "Face-up Unit cards processed into resources."],
-	]
-	for row in rows:
-		var line := HBoxContainer.new()
-		line.add_theme_constant_override("separation", 4)
-		line.tooltip_text = str(row[2])
-		var name_label := UiTheme.label(str(row[0]), maxi(9, int(round(9.0 * _ui_scale))), UiTheme.TEXT_DIM)
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		line.add_child(name_label)
-		var value_label := UiTheme.label(str(row[1]), maxi(12, int(round(12.0 * _ui_scale))), UiTheme.TEXT)
-		line.add_child(value_label)
-		box.add_child(line)
 
 
 func _update_operations_section(nodes: Dictionary, zones: Dictionary, content: Dictionary, is_human: bool) -> void:
@@ -528,8 +513,10 @@ func _update_battlefield_sections(nodes: Dictionary, zones: Dictionary, content:
 			infra_box, "Drop infrastructure here to build" if can_deploy_infra else "No infrastructure built"
 		)
 	var can_attack := is_human and _interactive and not CombatUI.legal_declare_attack_actions(_legal_actions).is_empty()
-	units_sec["hint"].text = "drag to opponent to attack" if can_attack else "%d unit(s)" % unit_count
-	infra_sec["hint"].text = "%d built" % infra_count
+	units_sec["hint"].text = (
+		"drag to opponent to attack" if can_attack else ("1 unit" if unit_count == 1 else "%d units" % unit_count)
+	)
+	infra_sec["hint"].text = "1 built" if infra_count == 1 else "%d built" % infra_count
 
 
 func _add_placeholder(box: BoxContainer, text: String) -> void:
@@ -786,6 +773,10 @@ func _on_widget_clicked(instance_id: int, doctrine_seat: int) -> void:
 		doctrine_clicked.emit(doctrine_seat)
 	elif instance_id >= 0:
 		card_clicked.emit(instance_id)
+
+
+func _on_pile_pressed(zone_name: String, prefix: String) -> void:
+	pile_clicked.emit(zone_name, prefix)
 
 
 func _on_widget_hover(_instance_id: int, hovered: bool, card: Dictionary, card_def: Dictionary, hidden: bool) -> void:

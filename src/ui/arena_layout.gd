@@ -4,11 +4,14 @@ extends RefCounted
 
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
+const UiPileStack = preload("res://src/ui/pile_stack.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
 const ZOOM_SIZE := Vector2(300, 420)
-const SECTION_HEIGHT := 184.0
+const SECTION_HEIGHT := 152.0
+const TIER2_HEIGHT := 56.0
 const BAR_HEIGHT := 34.0
 
 
@@ -102,70 +105,179 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 	}
 
 
-static func build_side_area(arena, prefix: String) -> HBoxContainer:
-	var area := HBoxContainer.new()
-	area.add_theme_constant_override("separation", 4)
-	area.custom_minimum_size = Vector2(0, SECTION_HEIGHT)
-	area.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	area.size_flags_vertical = Control.SIZE_EXPAND_FILL
+static func build_side_area(arena, prefix: String) -> PanelContainer:
+	var mat := UiTheme.panel("BoardMat")
+	mat.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	mat.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	mat.custom_minimum_size = Vector2(0, SECTION_HEIGHT)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation", 3)
+	mat.add_child(column)
 	var nodes := {}
-	var left_col := VBoxContainer.new()
-	left_col.add_theme_constant_override("separation", 3)
-	left_col.custom_minimum_size = Vector2(116, 0)
-	left_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	area.add_child(left_col)
-	var leader := make_section(arena, "%s_leader" % prefix, "LEADER", "drop to deploy", 116.0, false, true)
-	var doctrine := make_section(arena, "%s_doctrine" % prefix, "DOCTRINE", "drop to activate", 116.0, false, true)
+
+	# Tier 1: battlefield. Leader/Doctrine anchor, Units + Infrastructure in the center,
+	# Operations on the right. Sections have labels and spacing instead of boxed frames.
+	var tier1 := HBoxContainer.new()
+	tier1.add_theme_constant_override("separation", 6)
+	tier1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tier1.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(tier1)
+
+	var support := HBoxContainer.new()
+	support.add_theme_constant_override("separation", 2)
+	support.custom_minimum_size = Vector2(174, 0)
+	support.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tier1.add_child(support)
+	var leader := make_section(arena, "%s_leader" % prefix, "LEADER", "drag to deploy", 86.0, false, true, false)
+	var doctrine := make_section(
+		arena, "%s_doctrine" % prefix, "DOCTRINE", "drag to activate", 86.0, false, true, false
+	)
 	(leader["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	(doctrine["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	left_col.add_child(leader["panel"])
-	left_col.add_child(doctrine["panel"])
-	var mid_col := VBoxContainer.new()
-	mid_col.add_theme_constant_override("separation", 3)
-	mid_col.custom_minimum_size = Vector2(172, 0)
-	mid_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	area.add_child(mid_col)
-	var resources := make_section(
-		arena, "%s_resources" % prefix, "RESOURCES", "drop unit to process", 172.0, false, true
-	)
-	resources["panel"].custom_minimum_size = Vector2(172, 54)
-	resources["panel"].size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-	(resources["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_col.add_child(resources["panel"])
-	var operations := make_section(arena, "%s_operations" % prefix, "OPERATIONS", "drop to set", 172.0, true, true)
-	(operations["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
-	mid_col.add_child(operations["panel"])
-	var field_col := VBoxContainer.new()
-	field_col.add_theme_constant_override("separation", 3)
-	field_col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	field_col.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	area.add_child(field_col)
+	support.add_child(leader["panel"])
+	support.add_child(doctrine["panel"])
+	tier1.add_child(_make_vdivider())
+
 	var units := make_section(arena, "%s_units" % prefix, "UNITS", "drop unit / drag to attack", 0.0, true, true)
-	field_col.add_child(units["panel"])
+	units["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	units["panel"].size_flags_stretch_ratio = 1.45
+	tier1.add_child(units["panel"])
+	tier1.add_child(_make_vdivider())
 	var infra := make_section(arena, "%s_infrastructure" % prefix, "INFRASTRUCTURE", "drop to build", 0.0, true, true)
-	field_col.add_child(infra["panel"])
-	var piles := make_section(arena, "%s_piles" % prefix, "ZONES", "", 146.0, false, false)
-	area.add_child(piles["panel"])
+	infra["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	infra["panel"].size_flags_stretch_ratio = 1.0
+	infra["panel"].custom_minimum_size = Vector2(140, 0)
+	tier1.add_child(infra["panel"])
+	tier1.add_child(_make_vdivider())
+	var operations := make_section(arena, "%s_operations" % prefix, "OPERATIONS", "drop to set", 154.0, true, true)
+	(operations["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
+	tier1.add_child(operations["panel"])
+
+	# Tier 2: recessed support rail. Resources sit alongside inspectable card piles.
+	var strip := UiTheme.panel("SupportStrip")
+	strip.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	strip.size_flags_vertical = Control.SIZE_SHRINK_END
+	column.add_child(strip)
+	var tier2 := HBoxContainer.new()
+	tier2.add_theme_constant_override("separation", 8)
+	tier2.custom_minimum_size = Vector2(0, TIER2_HEIGHT)
+	strip.add_child(tier2)
+	var resources := make_section(arena, "%s_resources" % prefix, "RESOURCES", "drop Unit to process", 0.0, false, true)
+	resources["panel"].size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	resources["panel"].size_flags_stretch_ratio = 1.15
+	resources["panel"].size_flags_vertical = Control.SIZE_EXPAND_FILL
+	(resources["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_BEGIN
+	tier2.add_child(resources["panel"])
+	tier2.add_child(_make_vdivider())
+	var piles := HBoxContainer.new()
+	piles.add_theme_constant_override("separation", 4)
+	piles.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	piles.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	tier2.add_child(piles)
+	for zone_name in ["graveyard", "processing_zone", "deck", "hand"]:
+		var pile := build_pile_tile(arena, prefix, zone_name)
+		piles.add_child(pile["panel"])
+		nodes[_pile_node_key(zone_name)] = pile
+
 	nodes["leader"] = leader
 	nodes["doctrine"] = doctrine
 	nodes["resources"] = resources
-	nodes["piles"] = piles
 	nodes["operations"] = operations
 	nodes["units"] = units
 	nodes["infrastructure"] = infra
-	area.set_meta("sections", nodes)
-	return area
+	mat.set_meta("sections", nodes)
+	return mat
+
+
+static func build_pile_tile(arena, prefix: String, zone_name: String) -> Dictionary:
+	var button := Button.new()
+	button.theme_type_variation = "PileButton"
+	button.focus_mode = Control.FOCUS_NONE
+	button.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	button.custom_minimum_size = Vector2(0, TIER2_HEIGHT)
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	button.tooltip_text = (
+		"%s - %s Click to inspect." % [UiCopy.pile_title(zone_name), UiCopy.pile_description(zone_name)]
+	)
+	button.pressed.connect(Callable(arena, "_on_pile_pressed").bind(zone_name, prefix))
+	var row := HBoxContainer.new()
+	row.set_anchors_preset(Control.PRESET_FULL_RECT)
+	row.offset_left = 5
+	row.offset_right = -5
+	row.offset_top = 3
+	row.offset_bottom = -3
+	row.add_theme_constant_override("separation", 6)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	button.add_child(row)
+	var stack := UiPileStack.new()
+	stack.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(stack)
+	var labels := VBoxContainer.new()
+	labels.add_theme_constant_override("separation", -2)
+	labels.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	labels.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	labels.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(labels)
+	var title := UiTheme.label(UiCopy.pile_title(zone_name), 8, UiTheme.AMBER)
+	title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	labels.add_child(title)
+	var count := UiTheme.label("0", 11, UiTheme.TEXT_MUTED)
+	count.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	labels.add_child(count)
+	var top := UiTheme.label("", 8, UiTheme.TEXT_DIM)
+	top.clip_text = true
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	labels.add_child(top)
+	return {
+		"panel": button,
+		"stack": stack,
+		"title": title,
+		"count": count,
+		"top": top,
+		"zone_name": zone_name,
+	}
+
+
+static func _pile_node_key(zone_name: String) -> String:
+	match zone_name:
+		"processing_zone":
+			return "processed"
+		"graveyard":
+			return "graveyard"
+		"deck":
+			return "deck"
+		"hand":
+			return "hand"
+	return zone_name
+
+
+static func _make_vdivider() -> ColorRect:
+	var line := ColorRect.new()
+	line.color = Color(0.16, 0.18, 0.23, 0.65)
+	line.custom_minimum_size = Vector2(1, 0)
+	line.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	line.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return line
 
 
 static func make_section(
-	arena, zone_id: String, title: String, hint: String, min_width: float, scrollable: bool, horizontal: bool
+	arena,
+	zone_id: String,
+	title: String,
+	hint: String,
+	min_width: float,
+	scrollable: bool,
+	horizontal: bool,
+	show_hint: bool = true
 ) -> Dictionary:
 	var panel := UiDropZone.new()
 	panel.configure(zone_id, Callable(arena, "_validate_drop_zone"))
-	panel.theme_type_variation = "SectionPanel"
+	panel.theme_type_variation = "SectionLane"
 	panel.size_flags_horizontal = Control.SIZE_FILL if min_width > 0.0 else Control.SIZE_EXPAND_FILL
 	panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	panel.custom_minimum_size = Vector2(min_width, 0)
+	panel.tooltip_text = "%s - %s" % [title.capitalize(), hint]
 	panel.payload_dropped.connect(arena._on_zone_dropped)
 	var vbox := VBoxContainer.new()
 	vbox.add_theme_constant_override("separation", 1)
@@ -175,12 +287,19 @@ static func make_section(
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 3)
 	vbox.add_child(head)
+	var accent := ColorRect.new()
+	accent.color = Color(0.95, 0.7, 0.32, 0.75)
+	accent.custom_minimum_size = Vector2(2, 0)
+	accent.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	accent.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	head.add_child(accent)
 	var title_label := UiTheme.label(title, 8, UiTheme.AMBER_BRIGHT)
 	head.add_child(title_label)
 	var hint_label := UiTheme.label(hint, 7, UiTheme.TEXT_DIM)
 	hint_label.clip_text = true
 	hint_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hint_label.visible = show_hint
 	head.add_child(hint_label)
 	var content: Control = null
 	if scrollable:

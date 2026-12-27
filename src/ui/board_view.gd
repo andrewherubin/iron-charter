@@ -3,13 +3,14 @@ extends RefCounted
 ## UI-only board/pending/detail rendering from PlayerView snapshots (no rules).
 
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
+const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 
 const VISIBLE_CARD_ZONES: Array[String] = [
 	"battlefield",
 	"leader_zone",
 	"processing_zone",
-	"discard_pile",
+	"graveyard",
 	"hand",
 	"operation_zone",
 ]
@@ -183,6 +184,56 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 	return lines
 
 
+## Builds the data for the pile inspection modal (graveyard/processed/deck/hand).
+static func pile_report(
+	view: Dictionary, content: Dictionary, seat: int, zone_name: String, human_seat: int
+) -> Dictionary:
+	var title := UiCopy.pile_title(zone_name)
+	var result := {
+		"title": "%s %s" % ["YOUR" if seat == human_seat else "OPPONENT", title],
+		"subtitle": UiCopy.pile_description(zone_name),
+		"entries": [],
+		"note": "",
+	}
+	var player := _find_player(view, seat) if not view.is_empty() else {}
+	var raw_zones = player.get("zones", {})
+	var zones: Dictionary = raw_zones if raw_zones is Dictionary else {}
+	var count := _zone_count(zones, zone_name)
+	var card_word := "card" if count == 1 else "cards"
+	if view.is_empty():
+		result["note"] = "No match."
+	elif player.is_empty():
+		result["note"] = "Player not found."
+	elif zone_name == "deck":
+		result["note"] = "Deck order is hidden. %d %s remaining." % [count, card_word]
+	elif zone_name == "hand":
+		if seat == human_seat:
+			result["note"] = "Your hand is shown at the bottom of the board (%d %s)." % [count, card_word]
+		else:
+			result["note"] = "Opponent's hand is hidden (%d %s)." % [count, card_word]
+	elif zone_name != "graveyard" and zone_name != "processing_zone":
+		result["note"] = "No cards to show."
+	else:
+		var cards := _zone_cards(zones, zone_name)
+		if cards.is_empty():
+			result["note"] = "Empty."
+		else:
+			var history := cards.duplicate()
+			history.reverse()
+			var lookup := card_lookup(view)
+			var entries: Array = []
+			for raw_card in history:
+				if not (raw_card is Dictionary):
+					continue
+				var iid := int((raw_card as Dictionary).get("instance_id", -1))
+				if iid < 0:
+					continue
+				entries.append(detail_text(view, lookup, content, iid, -1))
+			result["entries"] = entries
+			result["note"] = "Newest first. %d %s." % [count, card_word]
+	return result
+
+
 static func detail_text(
 	view: Dictionary, cards: Dictionary, content: Dictionary, selected_instance_id: int, selected_doctrine_seat: int
 ) -> String:
@@ -261,11 +312,11 @@ static func _render_player(
 	box.add_child(hdr)
 	var stats := _mk_label(
 		(
-			"Res: %s | Deck %d | Discard %d | Ops %d | Processing %d | Hand %d"
+			"Res: %s | Deck %d | Graveyard %d | Ops %d | Processing %d | Hand %d"
 			% [
 				resource_summary(p),
 				_zone_count(zones, "deck"),
-				_zone_count(zones, "discard_pile"),
+				_zone_count(zones, "graveyard"),
 				_zone_count(zones, "operation_zone"),
 				_zone_count(zones, "processing_zone"),
 				_zone_count(zones, "hand"),
@@ -295,7 +346,7 @@ static func _render_player(
 		var hidden_ops := _zone_count(zones, "operation_zone")
 		box.add_child(_mk_label("Operation Zone: %d hidden (face-down)" % hidden_ops, Color(0.6, 0.62, 0.66, 1), 13))
 	_add_zone_row(ui, box, "Processing", _zone_cards(zones, "processing_zone"))
-	_add_zone_row(ui, box, "Discard", _zone_cards(zones, "discard_pile"))
+	_add_zone_row(ui, box, "Graveyard", _zone_cards(zones, "graveyard"))
 	box.add_child(HSeparator.new())
 
 
@@ -516,9 +567,12 @@ static func _card_status_line(card: Dictionary) -> String:
 		"operation_zone":
 			parts.append("Face-up" if bool(card.get("face_up", false)) else "Set face-down")
 		"processing_zone":
-			parts.append("Processed")
-		"discard_pile":
-			parts.append("Discard pile")
+			var processed_faction := str(card.get("processed_faction", ""))
+			parts.append(
+				("Processed for %s" % processed_faction.capitalize()) if processed_faction != "" else "Processed"
+			)
+		"graveyard":
+			parts.append("Graveyard")
 		"deck":
 			parts.append("In deck")
 	if bool(card.get("committed", false)):

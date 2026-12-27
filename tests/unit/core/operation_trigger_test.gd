@@ -110,7 +110,7 @@ func test_operation_triggers_on_turn_started() -> void:
 	# back on P1 turn start; operation should have resolved
 	var p1 = engine.state.get_player(0)
 	assert_false(p1["zones"]["operation_zone"].has(op_id), "operation should be removed after resolve")
-	assert_true(p1["zones"]["discard_pile"].has(op_id), "operation should go to discard")
+	assert_true(p1["zones"]["graveyard"].has(op_id), "operation should go to discard")
 	assert_eq(int(p1["life"]), 32)
 
 
@@ -246,7 +246,7 @@ func test_operation_triggers_on_attacked() -> void:
 	var p2 = engine.state.get_player(1)
 	assert_eq(int(p2["life"]), life_before + 1)
 	assert_false(p2["zones"]["operation_zone"].has(op_id))
-	assert_true(p2["zones"]["discard_pile"].has(op_id))
+	assert_true(p2["zones"]["graveyard"].has(op_id))
 
 
 func test_operation_auto_resolves_even_if_marked_may() -> void:
@@ -279,7 +279,7 @@ func test_operation_auto_resolves_even_if_marked_may() -> void:
 	assert_true(engine.state.pending_decision.is_empty())
 	var p1 = engine.state.get_player(0)
 	assert_false(p1["zones"]["operation_zone"].has(op_id))
-	assert_true(p1["zones"]["discard_pile"].has(op_id))
+	assert_true(p1["zones"]["graveyard"].has(op_id))
 	assert_eq(int(p1["life"]), 32)
 
 
@@ -421,8 +421,8 @@ func test_multiple_operations_auto_resolve_in_scan_order() -> void:
 	var p1 = engine.state.get_player(0)
 	assert_false(p1["zones"]["operation_zone"].has(op_a))
 	assert_false(p1["zones"]["operation_zone"].has(op_b))
-	assert_true(p1["zones"]["discard_pile"].has(op_a))
-	assert_true(p1["zones"]["discard_pile"].has(op_b))
+	assert_true(p1["zones"]["graveyard"].has(op_a))
+	assert_true(p1["zones"]["graveyard"].has(op_b))
 	assert_eq(int(p1["life"]), 33)
 
 
@@ -464,7 +464,7 @@ func test_targeted_operation_with_no_legal_targets_is_consumed() -> void:
 	assert_true(engine.state.pending_decision.is_empty())
 	var p1 = engine.state.get_player(0)
 	assert_false(p1["zones"]["operation_zone"].has(op_id))
-	assert_true(p1["zones"]["discard_pile"].has(op_id))
+	assert_true(p1["zones"]["graveyard"].has(op_id))
 
 
 func test_non_may_targeted_operation_requires_target_choice() -> void:
@@ -622,7 +622,7 @@ func test_operation_triggers_on_turn_ended() -> void:
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["life"]), 32, "turn_ended Operation should apply its gain_life effect")
 	assert_false(p1["zones"]["operation_zone"].has(op_id), "resolved Operation leaves Operation Zone")
-	assert_true(p1["zones"]["discard_pile"].has(op_id), "resolved Operation goes to discard")
+	assert_true(p1["zones"]["graveyard"].has(op_id), "resolved Operation goes to discard")
 	var card: Dictionary = engine.state.card_instances[str(op_id)]
 	assert_true(bool(card.get("face_up", false)), "resolved Operation is now face-up")
 	var resolved := false

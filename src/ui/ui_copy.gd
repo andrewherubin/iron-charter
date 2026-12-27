@@ -1,0 +1,124 @@
+class_name UiCopy
+extends RefCounted
+## Player-facing static UI copy, pile labels, confirmations, and help content (no rules).
+
+
+## Returns confirmation modal copy for destructive UI actions, or {} when no
+## confirmation is needed. Pure UI helper so the flow is unit-testable.
+static func confirm_prompt(kind: String) -> Dictionary:
+	if kind == "concede":
+		return {
+			"title": "CONCEDE MATCH",
+			"message": "Concede this match? The game ends immediately and your opponent wins.",
+			"confirm_label": "Concede Match",
+			"danger": true,
+		}
+	if kind == "quit":
+		return {
+			"title": "QUIT IRON CHARTER",
+			"message": "Quit the game? The current match will be lost.",
+			"confirm_label": "Quit Game",
+			"danger": true,
+		}
+	return {}
+
+
+## Minimum scroll height for modal bodies. Confirmation dialogs must keep enough
+## height for their message and action buttons to remain visible.
+static func modal_body_min_height(kind: String) -> float:
+	if kind == "confirm":
+		return 132.0
+	if kind == "pile":
+		return 210.0
+	return 300.0
+
+
+static func pile_title(zone_name: String) -> String:
+	var names := {
+		"graveyard": "GRAVEYARD",
+		"processing_zone": "PROCESSED",
+		"deck": "DECK",
+		"hand": "HAND",
+	}
+	return str(names.get(zone_name, zone_name.to_upper()))
+
+
+static func pile_description(zone_name: String) -> String:
+	var descriptions := {
+		"graveyard": "Destroyed, discarded, and spent cards. Public to all players.",
+		"processing_zone": "Face-up Unit cards processed into resources. Public to all players.",
+		"deck": "Face-down draw pile. Card order is hidden.",
+		"hand": "Cards currently held.",
+	}
+	return str(descriptions.get(zone_name, "Public card pile."))
+
+
+## Concise in-game help content shown by the top-bar Help modal.
+static func help_sections() -> Array[Dictionary]:
+	return [
+		{
+			"title": "GOAL",
+			"lines":
+			[
+				"Reduce your opponent from 30 life to 0. Each turn moves through Start, Draw, Development, Combat, and End.",
+			],
+		},
+		{
+			"title": "PLAYING CARDS",
+			"lines":
+			[
+				(
+					"Drag cards from your hand to the matching section: Units, Infrastructure, "
+					+ "Operations, or Leader to deploy your Leader."
+				),
+				"Click any card or Doctrine to open a popup of every action it can take right now.",
+				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
+				(
+					"Only Unit cards can be processed into resources: drop a Unit on Resources, "
+					+ "or on a colored resource chip to choose its faction."
+				),
+			],
+		},
+		{
+			"title": "READING THE BOARD",
+			"lines":
+			[
+				"Resource chips show available/capacity (for example IND 2/2). A dim chip has no resources left this turn.",
+				"Cards glow green when they have a legal action now. Hover any card to expand its full rules text.",
+				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
+				(
+					"Click the Graveyard, Processed, Deck, or Hand pile to inspect its cards. "
+					+ "Processed Unit cards stay face-up in the Processed pile; destroyed and spent cards go to the Graveyard."
+				),
+			],
+		},
+		{
+			"title": "COMBAT",
+			"lines":
+			[
+				(
+					"In Combat, drag a ready unit onto the opponent's LIFE bar to stage an attack, "
+					+ "then click Declare Attack. Click Clear to reset staging."
+				),
+				(
+					"When blocking, drag a ready unit onto an attacking enemy to stage a block, "
+					+ "then click Assign Blocks, or click Skip Blocks."
+				),
+			],
+		},
+		{
+			"title": "PHASES & SAFETY",
+			"lines":
+			[
+				"When you have no action other than ending the phase, the game advances automatically after a short pause.",
+				(
+					"Click the center-bar button to end a phase early or resolve a prompt. "
+					+ "Pending triggers open a required decision dialog."
+				),
+				(
+					"Press Esc to close an open dialog or cancel Match Setup. "
+					+ "Concede Match and quitting a live match ask for confirmation."
+				),
+			],
+		},
+	]

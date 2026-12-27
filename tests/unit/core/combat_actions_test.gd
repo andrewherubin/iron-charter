@@ -159,7 +159,7 @@ func test_blocked_combat_destroys_blocker_and_attacker_survives() -> void:
 	assert_true(res_r.get("ok", false), "resolve should succeed: %s" % str(res_r))
 	# blocker took 3 >= 2 dies, attacker took 1 < 3 lives
 	assert_eq(str(engine.state.get_player(1)["zones"]["battlefield"]), "[]", "blocker should be gone")
-	assert_eq(str(engine.state.get_player(1)["zones"]["discard_pile"]), "[600]", "blocker should be in discard")
+	assert_eq(str(engine.state.get_player(1)["zones"]["graveyard"]), "[600]", "blocker should be in discard")
 	assert_eq(str(engine.state.get_player(0)["zones"]["battlefield"]), "[500]", "attacker should remain")
 	assert_eq(int(engine.state.card_instances["500"]["damage"]), 1)
 	assert_eq(int(engine.state.get_player(1)["life"]), 30)
@@ -385,9 +385,9 @@ func test_removed_attacker_does_not_deal_damage_but_was_committed() -> void:
 	# Simulate attacker removal before combat resolution (e.g. trigger/effect window in full rules).
 	var attacker = engine.state.card_instances["800"]
 	assert_true(bool(attacker.get("committed", false)))
-	attacker["zone"] = "discard_pile"
+	attacker["zone"] = "graveyard"
 	engine.state.get_player(0)["zones"]["battlefield"].erase(800)
-	engine.state.get_player(0)["zones"]["discard_pile"].append(800)
+	engine.state.get_player(0)["zones"]["graveyard"].append(800)
 	assert_true(
 		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
 	)

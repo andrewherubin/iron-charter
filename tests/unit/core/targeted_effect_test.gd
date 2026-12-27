@@ -97,7 +97,7 @@ func test_directive_deals_damage_to_opponent() -> void:
 	)
 	assert_true(r.get("ok", false), "should succeed: %s" % str(r))
 	assert_eq(int(engine.state.get_player(1)["life"]), 27)
-	assert_true(engine.state.get_player(0)["zones"]["discard_pile"].has(dir_id))
+	assert_true(engine.state.get_player(0)["zones"]["graveyard"].has(dir_id))
 
 
 func test_directive_invalid_target_rejected_no_mutation() -> void:
@@ -177,7 +177,7 @@ func test_destroy_permanent_effect() -> void:
 	)
 	assert_true(r.get("ok", false), "destroy should succeed: %s" % str(r))
 	assert_false(engine.state.get_player(1)["zones"]["battlefield"].has(900))
-	assert_true(engine.state.get_player(1)["zones"]["discard_pile"].has(900))
+	assert_true(engine.state.get_player(1)["zones"]["graveyard"].has(900))
 
 
 func _opponent_unit(instance_id: int, toughness: int) -> Dictionary:
@@ -493,9 +493,9 @@ func test_lethal_effect_damage_destroys_unit_to_discard() -> void:
 	assert_true(r.get("ok", false), "lethal damage directive should succeed: %s" % str(r))
 	p2 = engine.state.get_player(1)
 	assert_false(p2["zones"]["battlefield"].has(900), "lethally damaged unit must leave battlefield")
-	assert_true(p2["zones"]["discard_pile"].has(900), "destroyed unit must go to discard")
+	assert_true(p2["zones"]["graveyard"].has(900), "destroyed unit must go to discard")
 	var card: Dictionary = engine.state.card_instances["900"]
-	assert_eq(str(card.get("zone", "")), "discard_pile")
+	assert_eq(str(card.get("zone", "")), "graveyard")
 	assert_eq(int(card.get("damage", -1)), 0, "destroyed unit damage resets")
 	assert_false(engine.state.game_over, "destroying a unit must not end the game")
 
@@ -553,7 +553,7 @@ func test_lethal_effect_damage_returns_deployed_leader_to_leader_zone_with_tax()
 	p2 = engine.state.get_player(1)
 	assert_false(p2["zones"]["battlefield"].has(leader_id), "Leader must leave battlefield")
 	assert_true(p2["zones"]["leader_zone"].has(leader_id), "Leader must return to Leader Zone")
-	assert_false(p2["zones"]["discard_pile"].has(leader_id), "Leader must not go to discard")
+	assert_false(p2["zones"]["graveyard"].has(leader_id), "Leader must not go to discard")
 	assert_eq(int(p2["leader"]["tax_generic"]), 2, "Leader tax must increase by +2 generic")
 	assert_eq(int(p2["life"]), life_before, "destroying Leader must not reduce controller life")
 	assert_eq(int(p2["status"]), 0, "controller must stay ALIVE")  # ALIVE

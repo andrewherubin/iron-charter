@@ -132,8 +132,8 @@ func test_attacker_damage_follows_declared_blocker_order_a_then_b() -> void:
 	# Order A(1/1) then B(1/2): 1 lethal to A (dies), 1 to B (survives with 1 damage).
 	var engine = _setup_blocked_combat([952, 953])
 	var p2 = engine.state.get_player(1)
-	assert_true(p2["zones"]["discard_pile"].has(952), "blocker A should die first")
-	assert_false(p2["zones"]["discard_pile"].has(953), "blocker B should survive")
+	assert_true(p2["zones"]["graveyard"].has(952), "blocker A should die first")
+	assert_false(p2["zones"]["graveyard"].has(953), "blocker B should survive")
 	assert_true(p2["zones"]["battlefield"].has(953), "blocker B should remain on battlefield")
 	assert_eq(int(engine.state.card_instances["953"].get("damage", -1)), 1, "blocker B should have 1 damage")
 	# Both blockers deal power back simultaneously: attacker 2/5 survives with 2 damage.
@@ -145,8 +145,8 @@ func test_attacker_damage_follows_declared_blocker_order_b_then_a() -> void:
 	# Order B(1/2) then A(1/1): 2 lethal to B (dies), A receives 0 and survives unharmed.
 	var engine = _setup_blocked_combat([953, 952])
 	var p2 = engine.state.get_player(1)
-	assert_true(p2["zones"]["discard_pile"].has(953), "blocker B should die when ordered first")
-	assert_false(p2["zones"]["discard_pile"].has(952), "blocker A should survive when ordered second")
+	assert_true(p2["zones"]["graveyard"].has(953), "blocker B should die when ordered first")
+	assert_false(p2["zones"]["graveyard"].has(952), "blocker A should survive when ordered second")
 	assert_true(p2["zones"]["battlefield"].has(952), "blocker A should remain on battlefield")
 	assert_eq(int(engine.state.card_instances["952"].get("damage", -1)), 0, "blocker A should have 0 damage")
 	# Both blockers still deal power back simultaneously.

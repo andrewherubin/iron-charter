@@ -725,7 +725,7 @@ func test_processing_persists_beyond_once_per_turn() -> void:
 	assert_true(p1["zones"]["processing_zone"].has(first_id), "processed card must remain in Processing Zone")
 	assert_false(p1["zones"]["hand"].has(first_id), "processed card must not return to hand")
 	assert_false(p1["zones"]["battlefield"].has(first_id), "processed card must not enter battlefield")
-	assert_false(p1["zones"]["discard_pile"].has(first_id), "processed card must not go to discard")
+	assert_false(p1["zones"]["graveyard"].has(first_id), "processed card must not go to discard")
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2, "capacity bonus should persist across turns")
 	assert_false(bool(p1["turn"]["has_processed"]), "processing allowance resets each turn")
 	# P1 turn 2: START -> DRAW -> DEV, then process a second card.

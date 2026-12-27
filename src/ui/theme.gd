@@ -131,6 +131,9 @@ static func _set_panel_styles(theme: Theme) -> void:
 		"BarPanel": panel_style(Color(0.065, 0.073, 0.092, 0.96), BORDER_SOFT, 8, 1, 6),
 		"SideBarPanel": panel_style(Color(0.058, 0.066, 0.084, 0.96), BORDER_SOFT, 8, 1, 4),
 		"FieldPanel": panel_style(Color(0.052, 0.06, 0.078, 0.92), Color(0.15, 0.18, 0.23, 1), 8, 1, 4),
+		"BoardMat": panel_style(Color(0.048, 0.055, 0.072, 0.72), Color(0.14, 0.17, 0.22, 0.9), 8, 1, 5),
+		"SupportStrip": panel_style(Color(0.032, 0.038, 0.05, 0.78), Color(0.11, 0.13, 0.17, 0.65), 6, 1, 4),
+		"SectionLane": panel_style(Color(0, 0, 0, 0), Color(0, 0, 0, 0), 4, 0, 2),
 		"SectionPanel": panel_style(Color(0.045, 0.052, 0.068, 0.9), Color(0.14, 0.16, 0.2, 1), 6, 1, 3),
 		"ResourceChip": panel_style(Color(0.06, 0.07, 0.09, 0.95), Color(0.22, 0.25, 0.3, 1), 4, 1, 3),
 		"ActionPanel": panel_style(Color(0.06, 0.068, 0.086, 0.98), BORDER, 8, 1, 8),
@@ -213,6 +216,22 @@ static func _set_button_styles(theme: Theme) -> void:
 	)
 	_apply_button_styles(
 		theme,
+		"PileButton",
+		{
+			"normal": _button_style(Color(0.055, 0.063, 0.082, 0.86), Color(0.15, 0.18, 0.23, 0.9), 5, 4, 2),
+			"hover": _button_style(Color(0.085, 0.096, 0.122, 0.95), Color(0.75, 0.57, 0.28, 0.9), 5, 4, 2),
+			"pressed": _button_style(Color(0.045, 0.052, 0.068, 0.95), AMBER, 5, 4, 2),
+			"disabled": _button_style(BG_INSET, BORDER_SOFT, 5, 4, 2),
+			"focus": _button_style(Color(0, 0, 0, 0), AMBER, 5, 4, 2),
+			"font": TEXT,
+			"font_hover": TEXT,
+			"font_pressed": AMBER_BRIGHT,
+			"font_disabled": TEXT_DIM,
+			"font_size": 11,
+		}
+	)
+	_apply_button_styles(
+		theme,
 		"ActionButton",
 		{
 			"normal": _button_style(Color(0.085, 0.095, 0.115, 1), Color(0.2, 0.23, 0.28, 1), 5, 10, 5),
@@ -243,7 +262,9 @@ static func _set_button_styles(theme: Theme) -> void:
 			"font_size": 13,
 		}
 	)
-	for variation_name in ["PrimaryButton", "SecondaryButton", "GhostButton", "ActionButton", "DangerButton"]:
+	for variation_name in [
+		"PrimaryButton", "SecondaryButton", "GhostButton", "PileButton", "ActionButton", "DangerButton"
+	]:
 		theme.set_type_variation(variation_name, &"Button")
 	_apply_button_styles(
 		theme,
