@@ -118,6 +118,11 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 			{"type": "life_gained", "actor": 0, "payload": {"amount": 2}},
 			{"type": "life_lost", "actor": 1, "payload": {"amount": 1}},
 			{"type": "resource_capacity_gained", "actor": 0, "payload": {"amount": 1}},
+			{
+				"type": "resource_capacity_gained",
+				"actor": 0,
+				"payload": {"faction": "generic", "amount": 2},
+			},
 			{"type": "ability_activated", "actor": 0, "payload": {"card_id": "ind_card_03", "ability_index": 0}},
 			{
 				"type": "ability_trigger_resolved",
@@ -151,7 +156,8 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 	assert_eq(int(counters.get("damage_to_units", 0)), 2)
 	assert_eq(int(counters.get("life_gained", 0)), 2)
 	assert_eq(int(counters.get("life_lost", 0)), 1)
-	assert_eq(int(counters.get("capacity_gained", 0)), 1)
+	assert_eq(int(counters.get("capacity_gained", 0)), 3)
+	assert_eq(int(counters.get("generic_capacity_gained", 0)), 2)
 	assert_eq(int(counters.get("abilities_activated", 0)), 1)
 	assert_eq(int(counters.get("triggers_resolved", 0)), 2)
 	assert_eq(int(counters.get("operations_resolved", 0)), 1)

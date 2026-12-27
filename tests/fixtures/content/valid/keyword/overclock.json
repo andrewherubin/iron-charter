@@ -3,7 +3,7 @@
   "id": "overclock",
   "name": "Overclock",
   "generation": "gen-01",
-  "description": "At the start of your turn, gain {amount} Industry capacity.",
+  "description": "At the start of your turn, gain {amount} generic capacity.",
   "cost_points_per_amount": 1.0,
   "ability_template": {
     "kind": "triggered",
@@ -11,7 +11,7 @@
     "effects": [
       {
         "op": "gain_resource_capacity",
-        "faction": "industry",
+        "faction": "generic",
         "amount": 1
       }
     ]

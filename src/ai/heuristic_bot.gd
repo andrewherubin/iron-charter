@@ -323,7 +323,8 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 		"lose_life":
 			score = -(maxi(0, int(effect.get("amount", 0))) * 8)
 		"gain_resource_capacity":
-			score = maxi(0, int(effect.get("amount", 1))) * 15
+			var cap_value := 12 if str(effect.get("faction", "")) == "generic" else 15
+			score = maxi(0, int(effect.get("amount", 1))) * cap_value
 		"spend_resource":
 			score = -(maxi(0, int(effect.get("amount", 1))) * 8)
 		"extra_processing", "extra_activation":

@@ -991,5 +991,7 @@ func test_scenario_probe_records_new_core_mechanics() -> void:
 		assert_true(ops_defined.has(op), "probe should define op %s" % op)
 		assert_true(ops_exercised.has(op), "probe should exercise op %s" % op)
 	var event_totals: Dictionary = mechanics.get("event_totals", {})
-	for key in ["tokens_created", "shield_gained", "debt_added", "units_pinned", "cards_recovered"]:
+	for key in [
+		"tokens_created", "shield_gained", "debt_added", "units_pinned", "cards_recovered", "generic_capacity_gained"
+	]:
 		assert_greater(int(event_totals.get(key, 0)), 0, "probe should observe %s" % key)

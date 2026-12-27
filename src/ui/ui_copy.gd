@@ -25,7 +25,7 @@ static func confirm_prompt(kind: String) -> Dictionary:
 
 ## Friendly payment text, e.g. "2 Industry + 1 Military" or "Free".
 static func friendly_payment(payment: Dictionary) -> String:
-	var order := ["industry", "military", "commerce", "government", "underworld"]
+	var order := ["industry", "military", "commerce", "government", "underworld", "generic"]
 	var parts: Array[String] = []
 	for faction_id in order:
 		var amount := int(payment.get(faction_id, 0))
@@ -105,7 +105,7 @@ static func help_sections() -> Array[Dictionary]:
 				),
 				(
 					"When more than one resource type could pay a generic cost, a payment prompt "
-					+ "lets you choose which resources to spend."
+					+ "lets you choose which resources to spend, including generic capacity (GEN)."
 				),
 				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
 				(
@@ -118,7 +118,14 @@ static func help_sections() -> Array[Dictionary]:
 			"title": "READING THE BOARD",
 			"lines":
 			[
-				"Resource chips show available/capacity (for example IND 2/2). A dim chip has no resources left this turn.",
+				(
+					"Resource chips show available/capacity (for example IND 2/2 or GEN 1/1). "
+					+ "A dim chip has no resources left this turn."
+				),
+				(
+					"GEN is generic capacity: it pays generic costs only and never colored pips. "
+					+ "Colored faction resources pay their own colored pips and can also pay generic costs."
+				),
 				"Cards glow green when they have a legal action now. Hover any card to expand its full rules text.",
 				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
 				(

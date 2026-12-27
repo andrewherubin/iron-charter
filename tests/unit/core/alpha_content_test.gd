@@ -10,6 +10,7 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const RngScript = preload("res://src/core/rng.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
+const RESOURCES := ["industry", "military", "commerce", "government", "underworld", "generic"]
 const FACTION_PREFIXES := {
 	"industry": "ind",
 	"military": "mil",
@@ -165,8 +166,8 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	elif op in ["gain_resource_capacity", "spend_resource"]:
 		if int(effect.get("amount", 0)) <= 0:
 			errors.append("%s: %s needs a positive amount" % [where, op])
-		if not FACTIONS.has(str(effect.get("faction", ""))):
-			errors.append("%s: %s needs a valid faction" % [where, op])
+		if not RESOURCES.has(str(effect.get("faction", ""))):
+			errors.append("%s: %s needs a valid resource" % [where, op])
 	elif op in ["gain_shield", "add_debt"]:
 		if int(effect.get("amount", 0)) <= 0:
 			errors.append("%s: %s needs a positive amount" % [where, op])
@@ -333,7 +334,7 @@ func _validate_doctrine(errors: Array, doctrine_def: Dictionary) -> void:
 		var effect: Dictionary = raw_effect
 		var op := str(effect.get("op", ""))
 		if op == "gain_resource_capacity":
-			if int(effect.get("amount", 0)) <= 0 or not FACTIONS.has(str(effect.get("faction", ""))):
+			if int(effect.get("amount", 0)) <= 0 or not RESOURCES.has(str(effect.get("faction", ""))):
 				errors.append("%s: invalid persistent capacity effect" % doctrine_id)
 		elif op == "gain_life":
 			if int(effect.get("amount", 0)) <= 0:

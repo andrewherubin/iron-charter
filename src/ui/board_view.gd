@@ -53,7 +53,7 @@ static func resource_summary(player: Dictionary) -> String:
 	var res_raw = player.get("resources", {})
 	var resources: Dictionary = res_raw if res_raw is Dictionary else {}
 	var parts: Array[String] = []
-	for fid in ["industry", "military", "commerce", "government", "underworld"]:
+	for fid in ["industry", "military", "commerce", "government", "underworld", "generic"]:
 		if not resources.has(fid) or not (resources[fid] is Dictionary):
 			continue
 		var r: Dictionary = resources[fid]

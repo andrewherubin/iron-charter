@@ -9,6 +9,10 @@
     "toughness": 1.0
   },
   "eligible_min_mana": 1,
+  "generic_capacity_multiplier": 0.95,
+  "provisional_notes": {
+    "generic_capacity_multiplier": "Generic capacity pays only the generic portion of costs and cannot pay colored pips, so it is priced at 0.95x faction capacity (1.14 points per generic capacity vs 1.2 colored) in both effect_points and keyword template points. Provisional tuning value pending colored-pip cost intensification and playtests."
+  },
   "effect_points": {
     "deal_damage_per_point": 1.0,
     "deal_damage_to_player_per_point": 0.7,

@@ -552,12 +552,22 @@ static func _cost_is_zero(cost: Dictionary) -> bool:
 	return true
 
 
+static func _available_resources(resources: Dictionary, resource_id: String) -> int:
+	var raw = resources.get(resource_id, {})
+	if not (raw is Dictionary):
+		return 0
+	return int((raw as Dictionary).get("available", 0))
+
+
 static func _find_simple_payment(player: Dictionary, cost: Dictionary) -> Dictionary:
-	# Deterministic payment picker: satisfy pips first, then generic from any available.
+	# Deterministic payment picker: satisfy colored pips first from their own
+	# faction, then pay the generic portion from generic capacity first (preserving
+	# colored flexibility for future pips), then from remaining faction resources
+	# in GameState.FACTION_IDS order.
 	var resources: Dictionary = player.get("resources", {})
 	var available: Dictionary = {}
-	for faction_id in GameState.FACTION_IDS:
-		available[faction_id] = int(resources.get(faction_id, {}).get("available", 0))
+	for resource_id in GameState.RESOURCE_IDS:
+		available[resource_id] = _available_resources(resources, resource_id)
 	var payment: Dictionary = {}
 	var pips: Dictionary = cost.get("pips", {})
 	for faction_id in pips.keys():
@@ -569,6 +579,12 @@ static func _find_simple_payment(player: Dictionary, cost: Dictionary) -> Dictio
 		payment[str(faction_id)] = int(payment.get(str(faction_id), 0)) + req
 		available[str(faction_id)] = int(available.get(str(faction_id), 0)) - req
 	var generic := int(cost.get("generic", 0))
+	if generic > 0:
+		var generic_take: int = mini(generic, int(available.get(GameState.GENERIC_RESOURCE, 0)))
+		if generic_take > 0:
+			payment[GameState.GENERIC_RESOURCE] = generic_take
+			available[GameState.GENERIC_RESOURCE] = (int(available.get(GameState.GENERIC_RESOURCE, 0)) - generic_take)
+			generic -= generic_take
 	for faction_id in GameState.FACTION_IDS:
 		if generic <= 0:
 			break
@@ -660,12 +676,12 @@ static func payment_plan(engine: GameEngine, actor: int, action: Dictionary) -> 
 	var available: Dictionary = {}
 	var spare: Dictionary = {}
 	var spare_colors := 0
-	for faction_id in GameState.FACTION_IDS:
-		var raw_res = resources.get(faction_id, {})
+	for resource_id in GameState.RESOURCE_IDS:
+		var raw_res = resources.get(resource_id, {})
 		var avail := int((raw_res as Dictionary).get("available", 0)) if raw_res is Dictionary else 0
-		available[faction_id] = avail
-		var spare_amount: int = maxi(0, avail - int(required.get(faction_id, 0)))
-		spare[faction_id] = spare_amount
+		available[resource_id] = avail
+		var spare_amount: int = maxi(0, avail - int(required.get(resource_id, 0)))
+		spare[resource_id] = spare_amount
 		if spare_amount > 0:
 			spare_colors += 1
 	var generic := maxi(0, int(cost.get("generic", 0)))
@@ -678,7 +694,8 @@ static func payment_plan(engine: GameEngine, actor: int, action: Dictionary) -> 
 		"generic": generic,
 		"default": default_payment,
 		"needs_choice": generic > 0 and not default_payment.is_empty() and spare_colors > 1,
-		"factions": GameState.FACTION_IDS.duplicate(),
+		"factions": GameState.RESOURCE_IDS.duplicate(),
+		"resources": GameState.RESOURCE_IDS.duplicate(),
 	}
 
 

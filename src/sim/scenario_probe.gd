@@ -414,8 +414,8 @@ static func _new_probe_engine(
 static func _bump_resources(engine) -> void:
 	for seat in [PLAYER_SEAT, OPPONENT_SEAT]:
 		var player: Dictionary = engine.state.get_player(seat)
-		for fid in engine.state.FACTION_IDS:
-			player["resources"][fid] = {"capacity": 20, "available": 20}
+		for resource_id in engine.state.RESOURCE_IDS:
+			player["resources"][resource_id] = {"capacity": 20, "available": 20}
 
 
 static func _filler_definition(faction: String) -> Dictionary:

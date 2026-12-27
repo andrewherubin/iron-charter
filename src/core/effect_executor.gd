@@ -288,6 +288,8 @@ static func _gain_resource_capacity(engine: GameEngine, actor: int, effect: Dict
 	var player := engine.state.get_player(actor)
 	if faction_id == "":
 		faction_id = str(player.get("primary_faction", ""))
+	# "generic" is a valid resource id (neutral capacity); colored faction ids and
+	# the primary default remain supported for future content.
 	if not player.get("resources", {}).has(faction_id):
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	player["resources"][faction_id]["capacity"] = (
@@ -306,6 +308,7 @@ static func _spend_resource(engine: GameEngine, actor: int, effect: Dictionary, 
 	var player := engine.state.get_player(actor)
 	if faction_id == "":
 		faction_id = str(player.get("primary_faction", ""))
+	# Spending also accepts "generic" (neutral capacity) and colored resource ids.
 	if not player.get("resources", {}).has(faction_id):
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	var before := int(player["resources"][faction_id].get("available", 0))
