@@ -263,7 +263,7 @@ static func _decision_seat(engine) -> int:
 	var pending: Dictionary = st.pending_decision
 	if not pending.is_empty():
 		var ptype := str(pending.get("type", ""))
-		if ptype == "operation_trigger" or ptype == "ability_trigger":
+		if ptype in ["operation_trigger", "ability_trigger", "trigger_order"]:
 			return int(pending.get("seat", st.active_seat))
 		if ptype == "combat":
 			if str(pending.get("step", "")) == "blocks":

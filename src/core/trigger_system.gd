@@ -1,9 +1,8 @@
 class_name TriggerSystem
 extends RefCounted
-## Trigger collection, APNAP ordering, and pending-trigger resolution (M3).
-## Implementation choice: each player's own triggers resolve in deterministic scan order
-## (operation zone order, then battlefield deployment order and ability order) until an
-## explicit per-player ordering UI is added.
+## Trigger collection, APNAP ordering, and pending-trigger resolution (M3/M5).
+## Cross-player order is APNAP. Within one player's queued triggers, the player
+## chooses which trigger resolves next when two or more of their triggers are pending.
 
 
 static func trigger_event(engine, trigger_name: String, seats: Array, context: Dictionary, events: Array) -> void:
@@ -131,10 +130,105 @@ static func resolve_pending(engine, events: Array) -> void:
 		and not engine.state.pending_triggers.is_empty()
 		and engine.state.pending_decision.is_empty()
 	):
+		if _offer_trigger_order(engine, events):
+			break
 		var entry: Dictionary = engine.state.pending_triggers.pop_front()
 		_process_entry(engine, entry, events)
 	engine._resolving_triggers = false
 	promote_deferred_combat(engine, events)
+
+
+static func _offer_trigger_order(engine, events: Array) -> bool:
+	var pending: Array = engine.state.pending_triggers
+	if pending.is_empty() or not (pending[0] is Dictionary):
+		return false
+	var front: Dictionary = pending[0]
+	if bool(front.get("ordered", false)):
+		# Player already chose this trigger to resolve next.
+		return false
+	var front_seat := int(front.get("seat", -1))
+	var candidates: Array = []
+	for i in range(pending.size()):
+		var raw = pending[i]
+		if not (raw is Dictionary):
+			continue
+		var entry: Dictionary = raw
+		if int(entry.get("seat", -1)) != front_seat or bool(entry.get("ordered", false)):
+			continue
+		(
+			candidates
+			. append(
+				{
+					"index": i,
+					"source_kind": str(entry.get("source_kind", "")),
+					"source_instance_id": int(entry.get("source_instance_id", -1)),
+					"ability_index": int(entry.get("ability_index", -1)),
+					"trigger": str(entry.get("trigger", "")),
+				}
+			)
+		)
+	if candidates.size() <= 1:
+		return false
+	engine.state.pending_decision = {
+		"type": "trigger_order",
+		"seat": front_seat,
+		"triggers": candidates,
+	}
+	engine._append_event(events, "trigger_order_pending", front_seat, {"count": candidates.size()})
+	return true
+
+
+static func validate_trigger_order(engine, actor: int, action: Dictionary) -> Dictionary:
+	var pending: Dictionary = engine.state.pending_decision
+	if str(pending.get("type", "")) != "trigger_order":
+		return engine._err(engine.ERROR_CODES.NO_PENDING_TRIGGER_ORDER)
+	if int(pending.get("seat", -1)) != actor:
+		return engine._err(engine.ERROR_CODES.NOT_DECISION_CONTROLLER)
+	if not _trigger_order_index_valid(engine, pending, action):
+		return engine._err(engine.ERROR_CODES.INVALID_TRIGGER_ORDER)
+	return {"ok": true}
+
+
+static func _trigger_order_index_valid(engine, pending: Dictionary, action: Dictionary) -> bool:
+	var raw_payload = action.get("payload", {})
+	var valid := raw_payload is Dictionary
+	var index := -1
+	if valid:
+		var raw_index = (raw_payload as Dictionary).get("trigger_index", null)
+		valid = (raw_index is int or raw_index is float) and not (raw_index is bool)
+		if valid and raw_index is float and float(raw_index) != floor(float(raw_index)):
+			valid = false
+		if valid:
+			index = int(raw_index)
+	if valid:
+		valid = false
+		for raw_trigger in pending.get("triggers", []):
+			if raw_trigger is Dictionary and int((raw_trigger as Dictionary).get("index", -1)) == index:
+				valid = true
+				break
+	if valid:
+		valid = index >= 0 and index < engine.state.pending_triggers.size()
+	if valid:
+		var raw_entry = engine.state.pending_triggers[index]
+		valid = (
+			raw_entry is Dictionary and int((raw_entry as Dictionary).get("seat", -1)) == int(pending.get("seat", -1))
+		)
+	return valid
+
+
+static func apply_trigger_order(engine, actor: int, action: Dictionary, events: Array) -> void:
+	var index := int((action.get("payload", {}) as Dictionary).get("trigger_index", -1))
+	engine.state.pending_decision = {}
+	if index >= 0 and index < engine.state.pending_triggers.size():
+		var raw_chosen = engine.state.pending_triggers[index]
+		if raw_chosen is Dictionary:
+			var chosen: Dictionary = (raw_chosen as Dictionary).duplicate(true)
+			chosen["ordered"] = true
+			engine.state.pending_triggers.remove_at(index)
+			engine.state.pending_triggers.push_front(chosen)
+	engine._append_event(events, "trigger_order_chosen", actor, {"trigger_index": index})
+	# Clear the decision before resolving so the next trigger choice or target prompt can open.
+	engine._resolve_pending_triggers(events)
 
 
 static func _source_is_valid(engine, entry: Dictionary, source_card: Dictionary) -> bool:

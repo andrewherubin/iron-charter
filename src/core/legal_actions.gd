@@ -84,6 +84,22 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 			)
 		return actions
 
+	if str(pending.get("type", "")) == "trigger_order":
+		var seat3 := int(pending.get("seat", -1))
+		for raw_trigger in pending.get("triggers", []):
+			if raw_trigger is Dictionary:
+				(
+					actions
+					. append(
+						{
+							"actor": seat3,
+							"type": GameEngine.ACTION_TYPES.ORDER_TRIGGERS,
+							"payload": {"trigger_index": int((raw_trigger as Dictionary).get("index", -1))},
+						}
+					)
+				)
+		return actions
+
 	if str(pending.get("type", "")) == "ability_trigger":
 		var seat2 := int(pending.get("seat", -1))
 		var source_id := int(pending.get("source_instance_id", -1))
@@ -597,7 +613,7 @@ static func payment_cost_for_action(engine: GameEngine, actor: int, action: Dict
 				var leader_card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
 				if not leader_card.is_empty():
 					cost = engine._card_cost(leader_card)
-					cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
+					cost["generic"] = (int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0)))
 		"activate_ability":
 			var ability_iid := int(payload.get("instance_id", -1))
 			var ability_index := int(payload.get("ability_index", -1))

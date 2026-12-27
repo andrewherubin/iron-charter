@@ -370,7 +370,7 @@ func test_decline_operation_is_rejected() -> void:
 	assert_eq(str(decline.get("error", "")), "INVALID_ACTION")
 
 
-func test_multiple_operations_auto_resolve_in_scan_order() -> void:
+func test_multiple_operations_prompt_for_player_order_and_resolve_chosen_first() -> void:
 	var config = _config()
 	config["players"][0]["deck_config"][0]["may"] = true
 	config["players"][0]["deck_config"][1] = {
@@ -416,14 +416,77 @@ func test_multiple_operations_auto_resolve_in_scan_order() -> void:
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
 		seq += 1
-	# Both auto-resolved (no prompts).
-	assert_true(engine.state.pending_decision.is_empty())
+	# Two triggers controlled by P1 now require a player-chosen order.
+	assert_eq(str(engine.state.pending_decision.get("type", "")), "trigger_order")
+	assert_eq(int(engine.state.pending_decision.get("seat", -1)), 0)
+	var triggers: Array = engine.state.pending_decision.get("triggers", [])
+	assert_eq(triggers.size(), 2)
 	var p1 = engine.state.get_player(0)
+	assert_true(p1["zones"]["operation_zone"].has(op_a), "operations wait for the order choice")
+	assert_true(p1["zones"]["operation_zone"].has(op_b))
+	var chosen_index := -1
+	for raw_trigger in triggers:
+		if int((raw_trigger as Dictionary).get("source_instance_id", -1)) == op_b:
+			chosen_index = int((raw_trigger as Dictionary).get("index", -1))
+	assert_true(chosen_index > 0, "second operation should be the second candidate")
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	assert_eq(legal.size(), 2, "one order action per pending trigger")
+	for raw_action in legal:
+		assert_eq(str((raw_action as Dictionary).get("type", "")), "order_triggers")
+	# Wrong actor and malformed order are rejected without mutation.
+	var hash_before: String = engine.state.state_hash()
+	var wrong_actor: Dictionary = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "order_triggers",
+				"payload": {"trigger_index": chosen_index},
+			}
+		)
+	)
+	assert_false(wrong_actor.get("ok", true))
+	assert_eq(str(wrong_actor.get("error", "")), "NOT_DECISION_CONTROLLER")
+	assert_eq(engine.state.state_hash(), hash_before)
+	var bad_index: Dictionary = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "order_triggers",
+				"payload": {"trigger_index": "not-an-index"},
+			}
+		)
+	)
+	assert_false(bad_index.get("ok", true))
+	assert_eq(str(bad_index.get("error", "")), "INVALID_TRIGGER_ORDER")
+	assert_eq(engine.state.state_hash(), hash_before)
+	# Choose op_b first; op_a then auto-resolves as the only remaining trigger.
+	var choose: Dictionary = (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 0,
+				"type": "order_triggers",
+				"payload": {"trigger_index": chosen_index},
+			}
+		)
+	)
+	assert_true(choose.get("ok", false), "valid order should resolve: %s" % str(choose))
+	assert_true(engine.state.pending_decision.is_empty())
 	assert_false(p1["zones"]["operation_zone"].has(op_a))
 	assert_false(p1["zones"]["operation_zone"].has(op_b))
 	assert_true(p1["zones"]["graveyard"].has(op_a))
 	assert_true(p1["zones"]["graveyard"].has(op_b))
 	assert_eq(int(p1["life"]), 33)
+	var resolved_ids: Array = []
+	for ev in choose.get("events", []):
+		if str((ev as Dictionary).get("type", "")) == "operation_resolved":
+			resolved_ids.append(int((ev as Dictionary).get("payload", {}).get("instance_id", -1)))
+	assert_eq(resolved_ids, [op_b, op_a], "chosen trigger should resolve first")
 
 
 func test_targeted_operation_with_no_legal_targets_is_consumed() -> void:

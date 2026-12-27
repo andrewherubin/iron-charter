@@ -85,6 +85,7 @@ static func pending_prompt(pending: Dictionary) -> String:
 		"combat:damage": "Prompt: resolve combat",
 		"operation_trigger:": "Prompt: resolve triggered operation",
 		"ability_trigger:": "Prompt: resolve triggered ability",
+		"trigger_order:": "Prompt: order your triggers",
 	}
 	return str(prompts.get(key, "Prompt: %s %s" % [t, step]))
 
@@ -107,6 +108,7 @@ static func action_category(t: String) -> String:
 		"resolve_operation": "operation",
 		"decline_operation": "operation",
 		"resolve_trigger": "trigger",
+		"order_triggers": "trigger",
 		"end_phase": "end",
 		"concede": "end",
 	}
@@ -124,6 +126,7 @@ static func is_primary_action(t: String) -> bool:
 			"resolve_operation",
 			"decline_operation",
 			"resolve_trigger",
+			"order_triggers",
 		]
 	)
 

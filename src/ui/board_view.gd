@@ -179,6 +179,32 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 				% [source2, ab_name, _friendly_trigger(str(pending.get("trigger", ""))), decision_text2]
 			)
 		)
+	elif ptype == "trigger_order":
+		var seat3 := int(pending.get("seat", -1))
+		var raw_triggers = pending.get("triggers", [])
+		var triggers: Array = raw_triggers if raw_triggers is Array else []
+		if seat3 == human_seat and not triggers.is_empty():
+			lines.append("Order your triggers: choose which one resolves next")
+			for raw in triggers:
+				if not (raw is Dictionary):
+					continue
+				var t: Dictionary = raw
+				var t_source := int(t.get("source_instance_id", -1))
+				var t_trigger := _friendly_trigger(str(t.get("trigger", "")))
+				if str(t.get("source_kind", "")) == "operation":
+					lines.append("Triggered Operation: %s (%s)" % [UiActionView.card_name(cards, t_source), t_trigger])
+				else:
+					var t_ability := _ability_name_from_card(cards, t_source, int(t.get("ability_index", -1)))
+					lines.append(
+						(
+							"Triggered Ability: %s / %s (%s)"
+							% [UiActionView.card_name(cards, t_source), t_ability, t_trigger]
+						)
+					)
+		else:
+			var count := triggers.size() if not triggers.is_empty() else int(pending.get("count", 0))
+			var decision_text3 := "You decide" if seat3 == human_seat else "AI decides"
+			lines.append("Trigger order pending: %d trigger(s) - %s" % [count, decision_text3])
 	else:
 		lines.append("Pending: %s %s" % [ptype, str(pending.get("step", ""))])
 	return lines

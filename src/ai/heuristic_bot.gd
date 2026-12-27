@@ -52,6 +52,9 @@ static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) 
 	var pending_type := str(pending.get("type", ""))
 	if pending_type == "operation_trigger" or pending_type == "ability_trigger":
 		chosen = _choose_target_resolution(view, seat, candidates, pending)
+	elif pending_type == "trigger_order":
+		# Baseline policy keeps deterministic pending order (first candidate).
+		chosen = candidates[0] if not candidates.is_empty() else {}
 	elif pending_type == "combat":
 		chosen = _choose_combat_decision(view, seat, candidates, pending)
 	elif _has_type(candidates, "start_match"):

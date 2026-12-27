@@ -157,6 +157,10 @@ static func help_sections() -> Array[Dictionary]:
 					+ "(or press Esc) to inspect the board; it stays pending until answered."
 				),
 				(
+					"When you have two or more simultaneous triggers, the order dialog "
+					+ "lets you choose which trigger resolves next."
+				),
+				(
 					"Press Esc to close an open dialog or cancel Match Setup. "
 					+ "Concede Match and quitting a live match ask for confirmation."
 				),

@@ -392,6 +392,38 @@ func test_pending_lines_cover_combat_and_trigger_decisions() -> void:
 	assert_true(ability_text.contains("Forge Unit"))
 	assert_true(ability_text.contains("Retaliate"))
 	assert_true(ability_text.contains("attacked"))
+	var order_pending := {
+		"type": "trigger_order",
+		"seat": 0,
+		"triggers":
+		[
+			{
+				"index": 0,
+				"source_kind": "operation",
+				"source_instance_id": 5,
+				"ability_index": -1,
+				"trigger": "turn_started",
+			},
+			{
+				"index": 1,
+				"source_kind": "ability",
+				"source_instance_id": 2,
+				"ability_index": 0,
+				"trigger": "attacked",
+			},
+		],
+	}
+	var order_text := "\n".join(UiBoardView.pending_lines(order_pending, view, 0))
+	assert_true(order_text.contains("Order your triggers"))
+	assert_true(order_text.contains("Forge Ambush"))
+	assert_true(order_text.contains("turn starts"))
+	assert_true(order_text.contains("Retaliate"))
+	var hidden_order := {"type": "trigger_order", "seat": 1, "count": 2}
+	var hidden_order_text := "\n".join(UiBoardView.pending_lines(hidden_order, view, 0))
+	assert_true(hidden_order_text.contains("Trigger order pending"))
+	assert_true(hidden_order_text.contains("2 trigger(s)"))
+	assert_true(hidden_order_text.contains("AI decides"))
+	assert_false(hidden_order_text.contains("Forge Ambush"))
 	var other_text := "\n".join(UiBoardView.pending_lines({"type": "mystery", "step": "x"}, view, 0))
 	assert_true(other_text.contains("Pending:"))
 

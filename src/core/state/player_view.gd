@@ -25,10 +25,24 @@ static func build(engine_state: GameState, seat: int) -> Dictionary:
 		"game_over": engine_state.game_over,
 		"is_draw": engine_state.is_draw,
 		"winner_seat": engine_state.winner_seat,
-		"pending_decision": GameState.canonicalize(engine_state.pending_decision),
+		"pending_decision": _project_pending(engine_state, seat),
 		"you": _project_player(engine_state, player, true),
 		"players": public_players,
 	}
+
+
+static func _project_pending(engine_state: GameState, seat: int) -> Dictionary:
+	var pending: Dictionary = engine_state.pending_decision
+	if pending.is_empty():
+		return {}
+	if str(pending.get("type", "")) == "trigger_order":
+		var owner_seat := int(pending.get("seat", -1))
+		if owner_seat != seat:
+			# Opponents see that a trigger order is pending, not source identities.
+			var raw_triggers = pending.get("triggers", [])
+			var count := (raw_triggers as Array).size() if raw_triggers is Array else 0
+			return {"type": "trigger_order", "seat": owner_seat, "count": count}
+	return GameState.canonicalize(pending)
 
 
 static func _project_player(engine_state: GameState, player: Dictionary, reveal_private: bool) -> Dictionary:

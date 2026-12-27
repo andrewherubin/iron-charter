@@ -37,6 +37,8 @@ func test_deciding_seat_for_pending_decisions() -> void:
 	assert_eq(UiActionView.deciding_seat(engine.state), 0)
 	engine.state.pending_decision = {"type": "ability_trigger", "seat": 1}
 	assert_eq(UiActionView.deciding_seat(engine.state), 1)
+	engine.state.pending_decision = {"type": "trigger_order", "seat": 0}
+	assert_eq(UiActionView.deciding_seat(engine.state), 0)
 	engine.state.pending_decision = {
 		"type": "combat",
 		"step": "blocks",
@@ -136,6 +138,38 @@ func test_resolve_trigger_and_operation_labels() -> void:
 		"decline_operation"
 	)
 	assert_eq(UiActionView.action_label({"actor": 0, "type": "concede", "payload": {}}, cards, {}), "concede")
+	var order_pending := {
+		"type": "trigger_order",
+		"seat": 0,
+		"triggers":
+		[
+			{
+				"index": 0,
+				"source_kind": "operation",
+				"source_instance_id": 9,
+				"ability_index": -1,
+				"trigger": "turn_started",
+			},
+			{
+				"index": 1,
+				"source_kind": "ability",
+				"source_instance_id": 7,
+				"ability_index": 0,
+				"trigger": "attacked",
+			},
+		],
+	}
+	var order_op_action := {"actor": 0, "type": "order_triggers", "payload": {"trigger_index": 0}}
+	var order_op_label: String = UiActionView.action_label(order_op_action, cards, {}, order_pending)
+	assert_true(order_op_label.contains("Resolve next"))
+	assert_true(order_op_label.contains("Ambush"))
+	assert_true(order_op_label.contains("turn started"))
+	var order_ab_action := {"actor": 0, "type": "order_triggers", "payload": {"trigger_index": 1}}
+	var order_ab_label: String = UiActionView.action_label(order_ab_action, cards, {}, order_pending)
+	assert_true(order_ab_label.contains("Resolve next"))
+	assert_true(order_ab_label.contains("Guardian"))
+	assert_true(order_ab_label.contains("Retaliate"))
+	assert_true(order_ab_label.contains("attacked"))
 
 
 func test_target_choice_label_for_empty_or_partial_targets() -> void:
