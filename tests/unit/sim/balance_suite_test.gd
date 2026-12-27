@@ -142,6 +142,15 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 				"actor": 0,
 				"payload": {"card_id": "ind_leader_1", "reason": "undeployed"}
 			},
+			{"type": "shield_absorbed", "actor": 0, "payload": {"target_seat": 1, "amount": 4}},
+			{
+				"type": "debt_collected",
+				"actor": 1,
+				"payload": {"amount": 3, "paid": 1, "unpaid": 2, "faction": "military"}
+			},
+			{"type": "card_discarded_random", "actor": 0, "payload": {"seat": 1, "card_id": "mil_card_01"}},
+			{"type": "player_eliminated", "actor": 1, "payload": {"seat": 1, "reason": "empty_deck_draw"}},
+			{"type": "player_conceded", "actor": 0, "payload": {"seat": 0}},
 		],
 		"state": {"players": []},
 	}
@@ -175,10 +184,22 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 	assert_eq(int(summary["ability_stats_by_seat"]["0"]["ind_card_07#0"]["triggers_resolved"]), 1)
 	assert_eq(int(summary["counters_by_seat"]["0"]["draws"]), 1)
 	assert_true(summary.has("counters_by_seat"))
+	assert_eq(int(counters.get("shield_absorbed", 0)), 4)
+	assert_eq(int(summary["counters_by_seat"]["1"]["shield_absorbed"]), 4)
+	assert_eq(int(counters.get("debt_paid", 0)), 1)
+	assert_eq(int(counters.get("debt_forgiven", 0)), 2)
+	assert_eq(int(summary["counters_by_seat"]["1"]["debt_paid"]), 1)
+	assert_eq(int(summary["counters_by_seat"]["1"]["debt_forgiven"]), 2)
+	assert_eq(int(summary["card_stats_by_seat"]["1"]["mil_card_01"]["discarded"]), 1)
+	assert_eq(int(counters.get("eliminations", 0)), 2)
+	assert_eq(int(counters.get("eliminations_empty_deck_draw", 0)), 1)
+	assert_eq(int(counters.get("eliminations_concede", 0)), 1)
+	assert_eq(int(summary["counters_by_seat"]["1"]["eliminations_empty_deck_draw"]), 1)
+	assert_eq(int(summary["counters_by_seat"]["0"]["eliminations_concede"]), 1)
 
 
 func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_player() -> void:
-	var opts := {"bot": "random", "max_actions": 1500, "telemetry": true}
+	var opts := {"bot": "random", "max_actions": 1500, "telemetry": true, "record_games": true}
 	var a: Dictionary = BalanceSuiteScript.run_faction_matrix(11, 1, opts)
 	var b: Dictionary = BalanceSuiteScript.run_faction_matrix(11, 1, opts)
 	assert_true(a.get("ok", false), "faction matrix should complete: %s" % str(a.get("errors", [])))
@@ -204,6 +225,30 @@ func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_pla
 	assert_true(int(coverage.get("cards_drawn", 0)) > 0, "cards should be drawn in simulation")
 	assert_true(int(a["mechanics"]["counters"]["draws"]) > 0, "mechanic counters should be aggregated")
 	assert_true(a["mechanics"]["by_faction"]["industry"].has("counters"))
+	var end_reasons: Dictionary = a.get("end_reasons", {})
+	var end_total := 0
+	for key in end_reasons.keys():
+		end_total += int(end_reasons[key])
+	assert_eq(end_total, 25, "every completed game must have an end reason")
+	assert_true(a.has("turn_stats") and int(a["turn_stats"].get("count", 0)) == 25)
+	assert_true(a.has("action_stats") and int(a["action_stats"].get("count", 0)) == 25)
+	assert_true(int(a["turn_stats"].get("p90", 0)) >= int(a["turn_stats"].get("median", 0)))
+	assert_true(a.has("deck_out_games"))
+	var records: Array = a.get("game_records", [])
+	assert_eq(records.size(), 25, "record_games should emit one compact record per game")
+	var first_record: Dictionary = records[0]
+	for field in [
+		"seed", "format", "matrix", "pod_id", "first_player_seat", "seats", "end_reason", "turns", "state_hash"
+	]:
+		assert_true(first_record.has(field), "game record missing %s" % field)
+	assert_eq((first_record.get("seats", []) as Array).size(), 2)
+	var card_with_draws: Dictionary = {}
+	for card in a["cards"].values():
+		if int(card.get("games_drawn", 0)) > 0:
+			card_with_draws = card
+			break
+	assert_true(not card_with_draws.is_empty(), "intent-to-treat card drawn-game stats should be present")
+	assert_true(int(card_with_draws.get("games_drawn", 0)) >= int(card_with_draws.get("games_played", 0)))
 
 
 func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:

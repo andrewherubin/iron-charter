@@ -14,6 +14,14 @@ func test_batch_runner_single_match_is_deterministic_and_valid() -> void:
 	assert_eq(str(a.get("state_hash", "")), str(b.get("state_hash", "")), "same seed must match hash")
 	assert_true(bool(a.get("game_over", false)), "random legal match should finish within cap")
 	assert_true(a.has("winner_seat"))
+	assert_true(str(a.get("end_reason", "")) != "", "match result should record end_reason")
+	assert_true(a.get("seat_end_reasons", {}) is Dictionary)
+	assert_true(a.has("deck_out"))
+	# A deliberately tiny action cap must be reported as max_actions, not silently finished.
+	var capped: Dictionary = BatchRunnerScript.run_match(7, seats, {"bot": "random", "max_actions": 4})
+	assert_true(capped.get("ok", false), "capped run should still return a result: %s" % str(capped))
+	assert_false(bool(capped.get("game_over", true)))
+	assert_eq(str(capped.get("end_reason", "")), "max_actions")
 
 
 func test_batch_runner_batch_summary_is_reproducible() -> void:

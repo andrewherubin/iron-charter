@@ -9,6 +9,7 @@ const CARD_FIELDS: Array[String] = [
 	"processed",
 	"destroyed",
 	"sacrificed",
+	"discarded",
 	"abilities_activated",
 	"triggers_resolved",
 	"operations_resolved",
@@ -40,9 +41,17 @@ const COUNTER_KEYS: Array[String] = [
 	"triggers_resolved",
 	"doctrines_activated",
 	"eliminations",
+	"eliminations_life_zero",
+	"eliminations_empty_deck",
+	"eliminations_empty_deck_draw",
+	"eliminations_concede",
+	"eliminations_other",
 	"tokens_created",
 	"shield_gained",
+	"shield_absorbed",
 	"debt_added",
+	"debt_paid",
+	"debt_forgiven",
 	"units_pinned",
 	"cards_recovered",
 	"cards_entered_graveyard",
@@ -136,8 +145,15 @@ static func summarize(engine) -> Dictionary:
 				_count(counters, counters_by_seat, actor, "tokens_created", int(payload.get("count", 0)))
 			"shield_gained":
 				_count(counters, counters_by_seat, actor, "shield_gained", int(payload.get("amount", 0)))
+			"shield_absorbed":
+				# Attribute absorbed damage to the shielded victim, not the source.
+				var shielded_seat := int(payload.get("target_seat", actor))
+				_count(counters, counters_by_seat, shielded_seat, "shield_absorbed", int(payload.get("amount", 0)))
 			"debt_added":
 				_count(counters, counters_by_seat, actor, "debt_added", int(payload.get("amount", 0)))
+			"debt_collected":
+				_count(counters, counters_by_seat, actor, "debt_paid", int(payload.get("paid", 0)))
+				_count(counters, counters_by_seat, actor, "debt_forgiven", int(payload.get("unpaid", 0)))
 			"unit_pinned":
 				_count(counters, counters_by_seat, actor, "units_pinned")
 			"card_recovered":
@@ -164,6 +180,9 @@ static func summarize(engine) -> Dictionary:
 					_count(counters, counters_by_seat, actor, "generic_capacity_gained", gained)
 			"resource_capacity_lost":
 				_count(counters, counters_by_seat, actor, "capacity_lost", int(payload.get("amount", 0)))
+			"card_discarded_random":
+				var discard_seat := int(payload.get("seat", actor))
+				_card_add(card_stats_by_seat, discard_seat, str(payload.get("card_id", "")), "discarded")
 			"card_reclaimed":
 				_count(counters, counters_by_seat, actor, "cards_reclaimed")
 			"operation_resolved":
@@ -192,7 +211,20 @@ static func summarize(engine) -> Dictionary:
 					var seat_docs: Dictionary = _seat_bucket(doctrine_stats_by_seat, actor)
 					seat_docs[doctrine_id] = int(seat_docs.get(doctrine_id, 0)) + 1
 			"player_eliminated":
+				var elim_seat := int(payload.get("seat", actor))
+				_count(counters, counters_by_seat, elim_seat, "eliminations")
+				var elim_reason := str(payload.get("reason", ""))
+				if elim_reason == "life_zero":
+					_count(counters, counters_by_seat, elim_seat, "eliminations_life_zero")
+				elif elim_reason == "empty_deck":
+					_count(counters, counters_by_seat, elim_seat, "eliminations_empty_deck")
+				elif elim_reason == "empty_deck_draw":
+					_count(counters, counters_by_seat, elim_seat, "eliminations_empty_deck_draw")
+				else:
+					_count(counters, counters_by_seat, elim_seat, "eliminations_other")
+			"player_conceded":
 				_count(counters, counters_by_seat, actor, "eliminations")
+				_count(counters, counters_by_seat, actor, "eliminations_concede")
 			_:
 				pass
 	return {

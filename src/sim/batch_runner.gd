@@ -27,10 +27,13 @@ static func run_match(
 		bool(options.get("check_invariants", true))
 	)
 	if not loop.get("ok", false):
-		loop["seed"] = seed
-		return loop
+		var failure: Dictionary = loop.duplicate(true)
+		failure["seed"] = seed
+		failure["end_reason"] = "error"
+		return failure
 	var config: Dictionary = prepared["config"]
 	var winner_info := _winner_info(engine)
+	var end_info := _end_info(engine, int(loop.get("actions", 0)), int(options.get("max_actions", 800)))
 	var result := {
 		"ok": true,
 		"seed": seed,
@@ -46,11 +49,77 @@ static func run_match(
 		"actions": int(loop.get("actions", 0)),
 		"state_hash": engine.state.state_hash(),
 		"bot": str(options.get("bot", "random")),
+		"end_reason": str(end_info.get("end_reason", "")),
+		"seat_end_reasons": end_info.get("seat_end_reasons", {}),
+		"deck_out": bool(end_info.get("deck_out", false)),
+		"deck_out_seats": end_info.get("deck_out_seats", []),
 	}
 	if bool(options.get("telemetry", false)):
 		result["telemetry"] = BalanceMetricsScript.summarize(engine)
 		result["roles"] = BalanceMetricsScript.player_roles(engine)
 	return result
+
+
+static func _end_info(engine, actions_taken: int, max_actions: int) -> Dictionary:
+	var seat_end_reasons: Dictionary = {}
+	var conceded: Dictionary = {}
+	for raw_event in engine.event_log:
+		if not (raw_event is Dictionary):
+			continue
+		var ev: Dictionary = raw_event
+		var etype := str(ev.get("type", ""))
+		var payload: Dictionary = ev.get("payload", {}) if ev.get("payload", {}) is Dictionary else {}
+		if etype == "player_eliminated":
+			var elim_seat := int(payload.get("seat", ev.get("actor", -1)))
+			var reason := str(payload.get("reason", ""))
+			if elim_seat >= 0 and reason != "":
+				seat_end_reasons[str(elim_seat)] = reason
+		elif etype == "player_conceded":
+			var concede_seat := int(ev.get("actor", -1))
+			if concede_seat >= 0:
+				conceded[str(concede_seat)] = true
+	for seat_key in conceded.keys():
+		if not seat_end_reasons.has(seat_key):
+			seat_end_reasons[seat_key] = "concede"
+	var deck_out_seats: Array = []
+	for seat_key2 in seat_end_reasons.keys():
+		var reason2 := str(seat_end_reasons[seat_key2])
+		if reason2 == "empty_deck_draw" or reason2 == "empty_deck":
+			deck_out_seats.append(int(str(seat_key2)))
+	deck_out_seats.sort()
+	var end_reason := "unfinished"
+	if not bool(engine.state.game_over):
+		end_reason = "max_actions" if actions_taken >= max_actions else "unfinished"
+	elif bool(engine.state.is_draw):
+		end_reason = "draw"
+	elif not deck_out_seats.is_empty():
+		var has_draw_deck := false
+		for seat_key3 in seat_end_reasons.keys():
+			if str(seat_end_reasons[seat_key3]) == "empty_deck_draw":
+				has_draw_deck = true
+				break
+		end_reason = "empty_deck_draw" if has_draw_deck else "empty_deck"
+	else:
+		var has_life_zero := false
+		var has_concede := false
+		for seat_key4 in seat_end_reasons.keys():
+			var reason4 := str(seat_end_reasons[seat_key4])
+			if reason4 == "life_zero":
+				has_life_zero = true
+			elif reason4 == "concede":
+				has_concede = true
+		if has_life_zero:
+			end_reason = "life_zero"
+		elif has_concede:
+			end_reason = "concede"
+		else:
+			end_reason = "other"
+	return {
+		"end_reason": end_reason,
+		"seat_end_reasons": seat_end_reasons,
+		"deck_out": not deck_out_seats.is_empty(),
+		"deck_out_seats": deck_out_seats,
+	}
 
 
 static func _winner_info(engine) -> Dictionary:

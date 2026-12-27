@@ -15,6 +15,7 @@ func _initialize() -> void:
 		print("ERROR: --out <file.json> is required")
 		quit(2)
 		return
+	var games_out := str(args.get("games-out", ""))
 	var options := {
 		"seed": int(args.get("seed", "1")),
 		"games_per_pairing": int(args.get("games-per-pairing", "3")),
@@ -23,8 +24,24 @@ func _initialize() -> void:
 		"max_actions": int(args.get("max-actions", "2000")),
 		"bot": str(args.get("bot", "heuristic")),
 		"formats": str(args.get("formats", "1v1,2v2,3v3,ffa3,ffa4,ffa5,ffa6")),
+		"bank_id": str(args.get("bank-id", "default")),
+		"record_games": games_out != "",
 	}
 	var result: Dictionary = BalanceSuiteScript.run_all(options)
+	if games_out != "":
+		var records = result.get("game_records", [])
+		result.erase("game_records")
+		var games_file := FileAccess.open(games_out, FileAccess.WRITE)
+		if games_file == null:
+			print("ERROR: could not write %s" % games_out)
+			quit(1)
+			return
+		if records is Array:
+			for record in records:
+				games_file.store_line(JSON.stringify(record))
+			result["games_count"] = (records as Array).size()
+		games_file.close()
+		result["games_file"] = games_out.get_file()
 	if not bool(args.get("skip-scenario", false)):
 		var scenario: Dictionary = ScenarioProbeScript.run_all({})
 		result["scenario_probe"] = scenario
