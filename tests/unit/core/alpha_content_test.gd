@@ -44,7 +44,14 @@ const TRIGGERS := [
 	"permanent_sacrificed",
 ]
 const SOURCE_ZONES := ["battlefield", "graveyard"]
-const CONDITIONS := ["destroyed_nontoken", "another_card"]
+const CONDITIONS := ["destroyed_nontoken", "another_card", "sacrificed_nontoken"]
+const EXPECTED_CARD_COUNTS := {
+	"industry": 11,
+	"military": 11,
+	"commerce": 11,
+	"government": 12,
+	"underworld": 11,
+}
 const OPS := [
 	"deal_damage",
 	"deal_damage_to_player",
@@ -490,7 +497,7 @@ func test_content_counts_and_faction_coverage() -> void:
 	var content := _content()
 	assert_eq((content["leaders"] as Array).size(), 10, "expected 2 leaders per faction")
 	assert_eq((content["doctrines"] as Array).size(), 10, "expected 2 doctrines per faction")
-	assert_eq((content["cards"] as Array).size(), 50, "expected 10 cards per faction")
+	assert_eq((content["cards"] as Array).size(), 56, "expected 50 base cards plus 6 mechanics showcase cards")
 	assert_eq((content["tokens"] as Array).size(), 2, "expected two token definitions")
 	assert_eq((content["keywords"] as Array).size(), 15, "expected 15 keyword templates")
 	var tiers: Array = content.get("tiers", [])
@@ -529,7 +536,11 @@ func test_content_counts_and_faction_coverage() -> void:
 				card_count += 1
 		assert_eq(leader_count, 2, "%s needs 2 leaders" % faction)
 		assert_eq(doctrine_count, 2, "%s needs 2 doctrines" % faction)
-		assert_eq(card_count, 10, "%s needs 10 cards" % faction)
+		assert_eq(
+			card_count,
+			int(EXPECTED_CARD_COUNTS[faction]),
+			"%s needs %d cards" % [faction, int(EXPECTED_CARD_COUNTS[faction])]
+		)
 	var keyword_counts := {}
 	for raw_keyword in content["keywords"]:
 		var keyword_def: Dictionary = raw_keyword

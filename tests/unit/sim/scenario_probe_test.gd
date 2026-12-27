@@ -9,7 +9,7 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 	var result: Dictionary = ScenarioProbeScript.run_all({})
 	var errors: Array = result.get("errors", [])
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 8)))
-	assert_eq((result.get("cards", {}) as Dictionary).size(), 50, "all 50 cards probed")
+	assert_eq((result.get("cards", {}) as Dictionary).size(), 56, "all 56 cards probed")
 	assert_eq((result.get("leaders", {}) as Dictionary).size(), 10, "all 10 Leaders probed")
 	assert_eq((result.get("doctrines", {}) as Dictionary).size(), 10, "all 10 Doctrines probed")
 	for card_id in (result.get("cards", {}) as Dictionary).keys():

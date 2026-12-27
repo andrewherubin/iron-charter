@@ -264,8 +264,9 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 27, 3: 10, 4: 7, 1: 4, 5: 2}),
-            "colored-pip intensification must not change printed card mana values",
+            Counter({2: 30, 3: 11, 4: 7, 1: 6, 5: 2}),
+            "colored-pip intensification must not change printed card mana values "
+            "(50 base cards plus 6 mechanics showcase cards: +3 MV2, +1 MV3, +2 MV1)",
         )
         self.assertEqual(_find(self.cards, "ind_card_04")["cost"], {"generic": 0, "pips": {"industry": 1}})
         self.assertEqual(
@@ -360,6 +361,16 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                 shown == expected or shown.startswith(expected + " and lose "),
                 f"{leader_id}: rules text shows '{shown}' but cost is {cost}",
             )
+        for card_id in ("ind_card_11", "gov_card_12", "und_card_11"):
+            card = _find(self.cards, card_id)
+            activated = [
+                a
+                for a in card["abilities"]
+                if a["kind"] == "activated" and a.get("cost") is not None
+            ]
+            self.assertTrue(activated, card_id)
+            expected = f"Development: Pay {_cost_phrase(activated[0]['cost'])}:"
+            self.assertIn(expected, card["rules_text"], card_id)
         # Keyword descriptions print their MV1 activation costs.
         self.assertIn("Development: Pay 1 Industry:", self.raw_keywords["retrofit"]["description"])
         self.assertIn("Development: Pay 1 Commerce:", self.raw_keywords["brokerage"]["description"])

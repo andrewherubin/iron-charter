@@ -236,7 +236,7 @@
         </p>
         <div class="stat-strip" aria-label="Content summary">
           <div class="stat"><strong>5</strong><span>Factions</span></div>
-          <div class="stat"><strong>50</strong><span>Cards</span></div>
+          <div class="stat"><strong>56</strong><span>Cards</span></div>
           <div class="stat"><strong>10</strong><span>Leaders</span></div>
           <div class="stat"><strong>10</strong><span>Doctrines</span></div>
           <div class="stat"><strong>15</strong><span>Keywords</span></div>
@@ -264,11 +264,11 @@
             <button type="button" class="filter-btn" data-filter-type="unit">Unit</button><button type="button" class="filter-btn" data-filter-type="infrastructure">Infrastructure</button><button type="button" class="filter-btn" data-filter-type="directive">Directive</button><button type="button" class="filter-btn" data-filter-type="operation">Operation</button>
           </div>
         </div>
-        <p class="filter-summary" id="filter-summary" aria-live="polite">Showing all 50 cards, 10 Leaders, and 10 Doctrines.</p>
+        <p class="filter-summary" id="filter-summary" aria-live="polite">Showing all 56 cards, 10 Leaders, and 10 Doctrines.</p>
       </section>
 
       <section data-section="cards">
-        <h2>Cards <span class="count" data-count-for="card">50</span></h2>
+        <h2>Cards <span class="count" data-count-for="card">56</span></h2>
         <p class="lead">Mono-faction Gen-1 cards with printed costs derived from the deterministic card cost model.</p>
         <div class="card-grid">
           <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_01 foundry apprentice overclock 1 (at the start of your turn, gain 1 generic capacity.) a first shift, and already ahead of quota.  unit industry unit t1 line overclock 1">
@@ -1034,6 +1034,102 @@ Poison 1 (Whenever you attack, each opponent loses 1 life.)</p>
             </div>
             <p class="rules">Each opponent loses 4 life. Draw 2 cards. Lose 2 life.</p>
             <p class="flavor">Protection from whom, they do not say.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_card_11 reclamation works whenever a card leaves your processing zone, draw a card (once each turn).
+development: pay 1 generic and 2 industry: move a card in a processing zone to its owner&#x27;s hand, then reclaim the top card of your processing zone to your hand. draw a card (once each turn).
+a card leaving a processing zone removes 1 capacity of its processed faction. nothing stays scrapped for long.  infrastructure industry infrastructure t2 specialist">
+            <div class="card-head">
+              <h3>Reclamation Works</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="id-tag">ind_card_11</span>
+            </div>
+            <p class="rules">Whenever a card leaves your Processing Zone, draw a card (once each turn).
+Development: Pay 1 generic and 2 Industry: Move a card in a Processing Zone to its owner&#x27;s hand, then reclaim the top card of your Processing Zone to your hand. Draw a card (once each turn).
+A card leaving a Processing Zone removes 1 capacity of its processed faction.</p>
+            <p class="flavor">Nothing stays scrapped for long.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="directive" data-search="mil_card_11 withdraw and fire blink a friendly unit. deal 2 damage to each opposing unit. fall back. then make them pay for the ground.  directive military directive t3 elite">
+            <div class="card-head">
+              <h3>Withdraw and Fire</h3>
+              <span class="cost-pill" title="Cost: 2 Military"><strong>MV 2</strong><span>2 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Directive</span>
+              <span class="tier-tag">T3 Elite</span>
+              <span class="id-tag">mil_card_11</span>
+            </div>
+            <p class="rules">Blink a friendly unit. Deal 2 damage to each opposing unit.</p>
+            <p class="flavor">Fall back. Then make them pay for the ground.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_11 probate executor while this card is in your graveyard, whenever another card enters your graveyard, draw a card (once each turn). the estate always has one more claimant.  unit commerce unit t2 specialist">
+            <div class="card-head">
+              <h3>Probate Executor</h3>
+              <span class="cost-pill" title="Cost: 2 Commerce"><strong>MV 2</strong><span>2 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">com_card_11</span>
+            </div>
+            <p class="rules">While this card is in your Graveyard, whenever another card enters your Graveyard, draw a card (once each turn).</p>
+            <p class="flavor">The estate always has one more claimant.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="directive" data-search="gov_card_11 writ of exile exile any permanent. return each card from your exile to your hand. the seals are broken. the names remain.  directive government directive t3 elite">
+            <div class="card-head">
+              <h3>Writ of Exile</h3>
+              <span class="cost-pill" title="Cost: 2 Government"><strong>MV 2</strong><span>2 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Directive</span>
+              <span class="tier-tag">T3 Elite</span>
+              <span class="id-tag">gov_card_11</span>
+            </div>
+            <p class="rules">Exile any permanent. Return each card from your Exile to your hand.</p>
+            <p class="flavor">The seals are broken. The names remain.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="infrastructure" data-search="gov_card_12 continuity bunker development: pay 1 government: choose a friendly permanent. while this infrastructure remains on the battlefield, that permanent is exiled instead of being destroyed (once each turn). the state survives the man. that is the point.  infrastructure government infrastructure t2 specialist">
+            <div class="card-head">
+              <h3>Continuity Bunker</h3>
+              <span class="cost-pill" title="Cost: 1 Government"><strong>MV 1</strong><span>1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Infrastructure</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="id-tag">gov_card_12</span>
+            </div>
+            <p class="rules">Development: Pay 1 Government: Choose a friendly permanent. While this infrastructure remains on the battlefield, that permanent is exiled instead of being destroyed (once each turn).</p>
+            <p class="flavor">The state survives the man. That is the point.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_11 bone broker development: pay 1 underworld: sacrifice another friendly permanent: draw 2 cards (once each turn).
+whenever you sacrifice a non-token unit, each opponent loses 1 life.
+whenever you sacrifice a non-token permanent, draw a card.
+whenever you sacrifice a leader, each opponent loses 2 life. every bone has a buyer.  unit underworld unit t2 specialist">
+            <div class="card-head">
+              <h3>Bone Broker</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 2 Underworld"><strong>MV 3</strong><span>1 generic + 2 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_card_11</span>
+            </div>
+            <p class="rules">Development: Pay 1 Underworld: Sacrifice another friendly permanent: Draw 2 cards (once each turn).
+Whenever you sacrifice a non-token unit, each opponent loses 1 life.
+Whenever you sacrifice a non-token permanent, draw a card.
+Whenever you sacrifice a Leader, each opponent loses 2 life.</p>
+            <p class="flavor">Every bone has a buyer.</p>
           </article>
         </div>
       </section>
