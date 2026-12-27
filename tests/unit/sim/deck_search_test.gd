@@ -245,7 +245,7 @@ func test_adversarial_candidate_generation_and_static_census() -> void:
 	assert_true(candidates.size() >= 12, "expected adversarial candidate variety: %d" % candidates.size())
 	var counts: Dictionary = generated["counts_by_source"]
 	assert_true(int(counts.get("preset", 0)) >= 1)
-	assert_eq(int(counts.get("all_in", 0)), 10, "one all-in stack per eligible industry card")
+	assert_eq(int(counts.get("all_in", 0)), 11, "one all-in stack per eligible industry card")
 	assert_true(int(counts.get("sample", 0)) >= 1)
 	assert_true(int(counts.get("extremes", 0)) >= 1)
 	assert_true(int(counts.get("archetype", 0)) >= 1)
@@ -271,13 +271,13 @@ func test_adversarial_candidate_generation_and_static_census() -> void:
 					fixed_count = int((raw_entry as Dictionary)["count"])
 			assert_eq(fixed_count, int(cand["fixed_count"]))
 			all_in_fixed_ok += 1
-	assert_eq(all_in_fixed_ok, 10)
+	assert_eq(all_in_fixed_ok, 11)
 	var repeated: Dictionary = DeckSearchScript.generate_seed_candidates(content, solo_fmt, opts)
 	assert_eq(JSON.stringify(generated), JSON.stringify(repeated))
 	# Canonical static census summary via API.
 	var census: Dictionary = DeckSpaceScript.count_census(content, "solo", {"synthetic_formats": synth})
 	assert_true(census.get("ok", false))
-	assert_eq(int(census["totals"]["total_card_vectors"]), 18333125)
+	assert_eq(int(census["totals"]["total_card_vectors"]), 222170509)
 
 
 func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:

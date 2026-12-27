@@ -1,7 +1,7 @@
 # Iron Charter Card System - Gen-1 Tiered Alpha (Faction Deep Dive)
 
-Status: **Provisional Gen-1 alpha content and tooling.** The tiered 50-card
-pool, 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
+Status: **Provisional Gen-1 alpha content and tooling.** The tiered 56-card
+pool (50 base + 6 showcase cards), 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
 and cost weights are implementation choices authored by the coding agent under
 delegated card-design authority (`DECISIONS.md` I-25, I-43, I-44, I-45, I-46,
 I-47, I-48, I-56, P-16). They live in content data and are intentionally tunable from

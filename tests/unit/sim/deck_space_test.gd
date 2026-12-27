@@ -56,22 +56,34 @@ func test_exact_counts_current_formats() -> void:
 	var standard_census := DeckSpaceScript.count_census(content, "standard")
 	assert_true(standard_census.get("ok", false), str(standard_census.get("error", "")))
 	var totals: Dictionary = standard_census["totals"]
-	assert_eq(int(totals["mono_card_vectors"]), 5, "standard mono has one vector per faction")
-	assert_eq(int(totals["mono_configurations"]), 20, "5 factions x 4 LxD pairs")
+	assert_eq(int(totals["mono_card_vectors"]), 645, "standard mono vectors across mixed 56-card profiles")
+	assert_eq(int(totals["mono_configurations"]), 2580, "645 vectors x 4 LxD pairs")
 	assert_eq(int(totals["coalition_pairs"]), 20, "5*4 ordered coalition pairs")
-	assert_eq(int(totals["coalition_card_vectors"]), 30314787600, "exact standard ordered-coalition vectors (20 pairs)")
-	assert_eq(int(totals["coalition_configurations"]), 121259150400)
-	assert_eq(int(totals["total_card_vectors"]), 30314787605)
-	assert_eq(int(totals["total_configurations"]), 121259150420)
+	assert_eq(
+		int(totals["coalition_card_vectors"]), 1153401995802, "exact standard ordered-coalition vectors (20 pairs)"
+	)
+	assert_eq(int(totals["coalition_configurations"]), 4613607983208)
+	assert_eq(int(totals["total_card_vectors"]), 1153401996447)
+	assert_eq(int(totals["total_configurations"]), 4613607985788)
 	assert_eq(
 		int(standard_census["coalitions"]["industry->military"]["card_vectors"]),
-		1515739380,
+		27567539260,
 		"per ordered pair coalition vectors"
 	)
+	var expected_mono_vectors := {
+		"industry": 35,
+		"military": 15,
+		"commerce": 35,
+		"government": 525,
+		"underworld": 35,
+	}
 	for faction in ["industry", "military", "commerce", "government", "underworld"]:
-		assert_eq(int(standard_census["mono"][faction]["card_vectors"]), 1)
+		assert_eq(int(standard_census["mono"][faction]["card_vectors"]), int(expected_mono_vectors[faction]))
 		assert_eq(int(standard_census["mono"][faction]["leader_doctrine_pairs"]), 4)
-		assert_eq(int(DeckSpaceScript.count_vectors(content, content["formats"]["standard"], faction, "")["count"]), 1)
+		assert_eq(
+			int(DeckSpaceScript.count_vectors(content, content["formats"]["standard"], faction, "")["count"]),
+			int(expected_mono_vectors[faction])
+		)
 		assert_eq(
 			int(DeckSpaceScript.count_vectors(content, content["formats"]["solo_starter"], faction, "")["count"]), 1
 		)
@@ -82,34 +94,44 @@ func test_exact_counts_current_formats() -> void:
 	assert_eq(int(starter_census["totals"]["coalition_pairs"]), 0, "solo_starter is mono-only")
 	var solo_census := DeckSpaceScript.count_census(content, "solo", {"synthetic_formats": {"solo": solo_fmt}})
 	assert_true(solo_census.get("ok", false), str(solo_census.get("error", "")))
-	assert_eq(int(solo_census["totals"]["total_card_vectors"]), 18333125)
-	assert_eq(int(solo_census["totals"]["total_configurations"]), 73332500)
+	assert_eq(int(solo_census["totals"]["total_card_vectors"]), 222170509)
+	assert_eq(int(solo_census["totals"]["total_configurations"]), 888682036)
+	var expected_solo := {
+		"industry": 24544025,
+		"military": 20202035,
+		"commerce": 24544025,
+		"government": 128336399,
+		"underworld": 24544025,
+	}
 	for faction2 in ["industry", "military", "commerce", "government", "underworld"]:
-		assert_eq(int(solo_census["mono"][faction2]["card_vectors"]), 3666625)
-		assert_eq(int(DeckSpaceScript.count_vectors(content, solo_fmt, faction2, "", {})["count"]), 3666625)
+		assert_eq(int(solo_census["mono"][faction2]["card_vectors"]), int(expected_solo[faction2]))
+		assert_eq(
+			int(DeckSpaceScript.count_vectors(content, solo_fmt, faction2, "", {})["count"]),
+			int(expected_solo[faction2])
+		)
 
 
 func test_exact_counts_synthetic_small_pools_dual_cards_and_enumeration() -> void:
 	var content := _load_content()
 	var standard: Dictionary = content["formats"]["standard"]
 	var starter: Dictionary = content["formats"]["solo_starter"]
-	# (6,3,2) mono standard and 6-card tier_1 solo_starter.
+	# Current industry profile (5,4,2) + one synthetic tier_1 -> (6,4,2); 6-card tier_1 solo_starter.
 	var plus_one := _expand_pool_content(content, 1, 0, 0)
 	assert_eq(
 		int(DeckSpaceScript.count_vectors(plus_one, standard, "industry", "")["count"]),
-		126,
-		"(6,3,2) standard mono vectors = ways(6,20,4)*1*1 = 126"
+		4410,
+		"(6,4,2) standard mono vectors = ways(6,20,4) * ways(4,12,4) = 4410"
 	)
 	assert_eq(
 		int(DeckSpaceScript.count_vectors(plus_one, starter, "industry", "")["count"]),
 		1287,
 		"6 tier_1 cards x max 8 copies, size 40 = ways(6,40,8) = 1287"
 	)
-	var enum_limit := DeckSpaceScript.enumerate_vectors(plus_one, standard, "industry", "", {}, 500)
+	var enum_limit := DeckSpaceScript.enumerate_vectors(plus_one, standard, "industry", "", {}, 5000)
 	assert_true(enum_limit.get("ok", false))
-	assert_eq(int(enum_limit["count"]), 126)
-	assert_eq((enum_limit["vectors"] as Array).size(), 126)
-	assert_false(bool(enum_limit["truncated"]), "126 vectors fit under limit 500")
+	assert_eq(int(enum_limit["count"]), 4410)
+	assert_eq((enum_limit["vectors"] as Array).size(), 4410)
+	assert_false(bool(enum_limit["truncated"]), "4410 vectors fit under limit 5000")
 	var signatures: Dictionary = {}
 	for raw_vec in enum_limit["vectors"]:
 		var vec: Dictionary = raw_vec
@@ -139,28 +161,28 @@ func test_exact_counts_synthetic_small_pools_dual_cards_and_enumeration() -> voi
 	var enum_trunc := DeckSpaceScript.enumerate_vectors(plus_one, standard, "industry", "", {}, 10)
 	assert_eq((enum_trunc["vectors"] as Array).size(), 10)
 	assert_true(bool(enum_trunc["truncated"]))
-	# (7,4,3) standard mono vectors from report §2.4.
+	# Current industry profile (5,4,2) + 2 t1, 1 t2, 1 t3 -> (7,5,3).
 	var bigger := _expand_pool_content(content, 2, 1, 1)
 	assert_eq(
 		int(DeckSpaceScript.count_vectors(bigger, standard, "industry", "")["count"]),
-		1267875,
-		"(7,4,3) standard mono vectors = 1,267,875"
+		11592000,
+		"(7,5,3) standard mono vectors = 11,592,000"
 	)
-	# Dual-faction card table (standard coalition, current 5/3/2 profiles).
+	# Dual-faction card table (standard coalition with current 56-card pool).
 	var with_dual := content.duplicate(true)
 	_add_synthetic_card(with_dual, "dual_t1_1", ["industry", "military"], "tier_1")
 	assert_eq(
 		int(DeckSpaceScript.count_vectors(with_dual, standard, "industry", "military")["count"]),
-		14313443230,
-		"one tier_1 dual card: 14,313,443,230 vectors per ordered pair"
+		251253366890,
+		"one tier_1 dual card over current pool: 251,253,366,890 vectors per ordered pair"
 	)
 	var with_dual_2 := content.duplicate(true)
 	_add_synthetic_card(with_dual_2, "dual_t1_1", ["industry", "military"], "tier_1")
 	_add_synthetic_card(with_dual_2, "dual_t2_1", ["industry", "military"], "tier_2")
 	assert_eq(
 		int(DeckSpaceScript.count_vectors(with_dual_2, standard, "industry", "military")["count"]),
-		107759894594,
-		"tier_1+tier_2 dual cards: 107,759,894,594 vectors per ordered pair"
+		1277216793158,
+		"tier_1+tier_2 dual cards over current pool: 1,277,216,793,158 vectors per ordered pair"
 	)
 
 
@@ -518,16 +540,28 @@ func test_neighbors_and_mutation() -> void:
 		assert_true(
 			DeckSpaceScript.validate_deck((raw_neighbor2 as Dictionary)["deck_def"], content, synth).get("ok", false)
 		)
-	# Mono standard singleton card space: only Leader/Doctrine swaps are legal.
+	# Standard mono card space now has 35 card vectors, so neighbors include Leader/Doctrine swaps and valid transfers.
 	var std_deck = ContentDBScript.load_standard_deck("industry")
 	var std_neighbors := DeckSpaceScript.neighbors(std_deck, content)
 	assert_true(std_neighbors.get("ok", false))
 	var std_list: Array = std_neighbors["neighbors"]
-	assert_eq(std_list.size(), 2, "one alternate Leader and one alternate Doctrine")
+	var swap_kinds: Dictionary = {}
 	for raw_sn in std_list:
 		var move: Dictionary = (raw_sn as Dictionary)["move"]
-		assert_true(str(move["kind"]) in ["swap_leader", "swap_doctrine"])
-		assert_false(str(move["kind"]) == "transfer")
+		swap_kinds[str(move["kind"])] = true
+		assert_true(
+			DeckSpaceScript.validate_deck((raw_sn as Dictionary)["deck_def"], content).get("ok", false),
+			"every standard neighbor must be legal"
+		)
+	assert_true(swap_kinds.has("swap_leader"), "alternate Leader swap neighbor exists")
+	assert_true(swap_kinds.has("swap_doctrine"), "alternate Doctrine swap neighbor exists")
+	var swap_count := 0
+	for raw_sn2 in std_list:
+		var move2: Dictionary = (raw_sn2 as Dictionary)["move"]
+		if str(move2["kind"]) in ["swap_leader", "swap_doctrine"]:
+			swap_count += 1
+	assert_eq(swap_count, 2, "exactly one alternate Leader and one alternate Doctrine swap")
+	assert_true(std_list.size() > 2, "mixed 56-card pool adds legal transfer neighbors")
 	# Mutation determinism and validity.
 	var mut_a := DeckSpaceScript.mutate(deck, content, 77, {"synthetic_formats": synth, "max_transfer": 2})
 	var mut_b := DeckSpaceScript.mutate(deck, content, 77, {"synthetic_formats": synth, "max_transfer": 2})

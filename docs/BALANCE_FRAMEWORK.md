@@ -26,6 +26,18 @@ reconciling them here):
 
 ---
 
+**Implementation status note (2026-12-27):** a first slice is implemented and
+tested: `tools/balance_stats.py`, `tools/balance_diff.py`, report v2
+metadata/provenance, per-game JSONL, end-reason/deck-out and distribution
+telemetry, renderer/gate extensions, and the deck-space utility
+`src/sim/deck_space.gd` (`DeckSpace`/`DeckStarters`/`DeckSearch`/`DeckEvaluator`)
+with CLI `tools/deck_space.py` and configs `data/sim/deck-space-requirements.json`
+/ `data/sim/deck-archetypes.json`. The current Gen-1 pool is 56 cards (6
+showcase cards exercising new mechanics; `DECISIONS.md` I-51..I-56) and starter
+presets use I-50 `solo_starter`/standard formats. Everything else below remains
+**Proposed**; the `solo` format is synthetic in-memory only (DS-U3), and
+gate/profile/bot-tier/seed-bank roadmap items remain deferred (U-18).
+
 ## 0. Classification conventions
 
 Labels follow `DECISIONS.md` and `AGENTS.md`:
