@@ -2,9 +2,9 @@
 
 Status: **Provisional Gen-1 alpha content and tooling.** The redesigned card
 pool, keyword set, and cost weights are implementation choices authored by the
-coding agent under delegated card-design authority (`DECISIONS.md` I-25 and
-I-43). They live in content data and are intentionally tunable from simulation
-reports; they are not immutable core rules or designer-frozen canon.
+coding agent under delegated card-design authority (`DECISIONS.md` I-25,
+I-43, and I-44). They live in content data and are intentionally tunable from
+simulation reports; they are not immutable core rules or designer-frozen canon.
 
 ## 1. Faction design pillars
 
@@ -14,11 +14,11 @@ faction has its own keyword, preferred card types, payoff timing, and weakness.
 
 | Faction | Keyword | Primary loop | Signature effects | Tradeoff / weakness |
 | --- | --- | --- | --- | --- |
-| Industry | **Overclock** | Accumulate permanent capacity, then convert it into large units and permanent stat upgrades | Capacity growth, permanent +power/+toughness upgrades, unit anthems, salvage processing | Needs time to set up; fewer disruptive interaction effects |
-| Military | **Formation** | Attack early and often; turn each attack into team-wide combat pressure | Attack-triggered buffs/damage/draw, high combat stats, defensive ambush Operations | Runs out of cards and reach in long games; weak at non-combat interaction |
-| Commerce | **Dividend** | Gain life and cards while deploying units, then trade life/cards for leverage | Life gain, card draw, returning opposing units, destroying opposing infrastructure | Lower raw attack power; relies on a board to realize value |
+| Industry | **Overclock** | Accumulate permanent capacity, then convert it into large units and permanent stat upgrades | Capacity growth, permanent +power/+toughness upgrades, unit anthems, salvage production | Needs time to set up; fewer disruptive interaction effects |
+| Military | **Formation** | Attack early and often; turn each attack into team-wide combat pressure and reach | Attack-triggered buffs/damage/draw, high combat stats, defensive ambush Operations | Runs out of cards and reach in long games; weak at non-combat interaction |
+| Commerce | **Dividend** | Convert unit deployment volume into life drain, cards, and leverage | Deploy-triggered life drain, card draw, bouncing opposing units, destroying opposing infrastructure | Lower raw defense; needs a board to realize deploy value |
 | Government | **Levy** | Punish attacks and win through edicts, life advantage, and restrictive authority | Life gain, defensive team buffs, permanent removal, discard, retaliation damage | Slower proactive clock; relies on opponents committing or being taxed out |
-| Underworld | **Exploit** | Trade life for cards, then convert card advantage into ambush damage and disruption | Self-damage draw, direct player damage, discard, bounce, extra processing | Fragile units and life totals; weak at sustained defense |
+| Underworld | **Exploit** | Trade life for cards, then convert deploy/attack pressure into drain and disruption | Self-damage draw, direct player damage, discard, bounce, stat debuffs | Fragile units and life totals; weak at sustained defense |
 
 The proposed exile/next-Draw-Phase-return "Council" dream card is deferred and
 is not part of this set. The engine does not yet implement an Exile zone,
@@ -50,11 +50,11 @@ supported effect/trigger/scope/duration sets.
 
 | Keyword | Template | Effect | Cost points / amount |
 | --- | --- | --- | --- |
-| **Overclock** | Triggered, `turn_started` | Gain `{amount}` Industry capacity. | 1.00 |
-| **Formation** | Triggered, `attack_declared` | Friendly units get `+{amount}/+0` until end of turn (`each` friendly scope). | 1.25 |
-| **Dividend** | Triggered, `unit_deployed` | Gain `{amount}` life. | 0.85 |
-| **Levy** | Triggered, `attacked` | Each opponent loses `{amount}` life (`each` player scope). | 1.00 |
-| **Exploit** | Activated, Development, once per turn, no resource cost | Lose `{amount}` life, then draw a card. | 1.15 |
+| **Overclock** | Triggered, `turn_started` | Gain `{amount}` Industry capacity. | 3.00 |
+| **Formation** | Triggered, `attack_declared` | Friendly units get `+{amount}/+0` until end of turn (`each` friendly scope) and each opponent loses 1 life. | 3.50 |
+| **Dividend** | Triggered, `unit_deployed` | Each opponent loses `{amount}` life (`each` opponent scope). | 1.00 |
+| **Levy** | Triggered, `attacked` | Each opponent loses `{amount}` life (`each` opponent scope). | 2.50 |
+| **Exploit** | Activated, Development, once per turn, no resource cost | Lose `{amount}` life, draw a card, and each opponent loses 1 life (`each` opponent scope). | 2.50 |
 
 Keyword rules text is shown on card faces as, for example,
 `Overclock 2 (At the start of your turn, gain 2 Industry capacity.)`.
@@ -104,7 +104,7 @@ activated abilities receive a deterministic resource cost derived from their
 effect points:
 
 ```text
-ability mana = max(1, ceil(effect points / points_per_mana))
+ability mana = max(1, ceil(effect points / ability_points_per_mana))
 ability cost = (ability mana - 1) generic + 1 faction pip
 ```
 
@@ -126,9 +126,22 @@ abilities do not double-charge the printed card.
 4. Run simulations and the balance report/gate to evaluate win rates, pacing,
    and card contributions, then adjust content or model weights and repeat.
 
-The current weights are a transparent first-pass calibration, not final
-empirical constants. They are deliberately isolated in data so balance sweeps
-can tune them without editing Python or GDScript rules.
+The current weights are a transparent calibration from the first simulation-led
+balance pass, not final empirical constants. They are deliberately isolated in
+data so balance sweeps can tune them without editing Python or GDScript rules.
+
+### Balance pass notes (provisional)
+
+The 2026-12-27 balance pass replaced the initial life-gain-heavy shell with
+drain/reach effects and shortened quick 50-game 1v1 samples from roughly 22
+turns to roughly 15.5-16 turns, with faction win rates clustered in the
+45-55% range in those samples. Seeded simulations also exposed two AI issues
+that were fixed: `PlayerView` now exposes a player's own Doctrine effects (not
+opponents'), and `HeuristicBot` scores targeted/each-scope Doctrine effects so
+targeted buff and each-unit abilities are actually activated. The full release
+balance sweep still has residual flags to resolve in later tuning (notably
+first-player rate and small-sample Leader/Doctrine outliers); the release gate
+is not waived or re-baselined.
 
 ## 5. Published card list
 

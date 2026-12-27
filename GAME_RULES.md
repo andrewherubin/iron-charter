@@ -248,12 +248,12 @@ Operations are the game's trap/pre-invested reaction mechanic.
 10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses five schema-validated content keywords (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
 
 - **Overclock N:** At the start of your turn, gain N Industry capacity.
-- **Formation N:** Whenever you attack, friendly units get +N power until end of turn.
-- **Dividend N:** Whenever you deploy a unit, gain N life.
+- **Formation N:** Whenever you attack, friendly units get +N power until end of turn and each opponent loses 1 life.
+- **Dividend N:** Whenever you deploy a unit, each opponent loses N life.
 - **Levy N:** When you are attacked, each opponent loses N life.
-- **Exploit N:** Development: Lose N life: draw a card (once each turn).
+- **Exploit N:** Development: Lose N life: draw a card and each opponent loses 1 life (once each turn).
 
-Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
+Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
 
 ---
 

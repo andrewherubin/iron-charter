@@ -98,7 +98,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 75 cards, 10 Leaders, 15 Doctrines, 5 mono starter decks |
-| [`tests/`](tests/) | Headless test runner, framework, 301 tests across 54 files, and fixtures |
+| [`tests/`](tests/) | Headless test runner, framework, 302 tests across 54 files, and fixtures |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |

@@ -38,14 +38,14 @@ class CardCostModelTests(unittest.TestCase):
         breakdown = card_cost.card_breakdown(card, model, keywords)
         self.assertEqual(breakdown["base"], 1.0)
         self.assertEqual(breakdown["stats"], 3.0)
-        self.assertEqual(breakdown["keywords"], 1.0)
+        self.assertEqual(breakdown["keywords"], 3.0)
         self.assertEqual(breakdown["abilities"], 0.0)
-        self.assertEqual(breakdown["total"], 5.0)
+        self.assertEqual(breakdown["total"], 7.0)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
 
     def test_suggests_mana_values_and_activated_costs(self) -> None:
         model = card_cost.load_model()
-        self.assertEqual(card_cost.suggested_mana(5.0, model), 3)
+        self.assertEqual(card_cost.suggested_mana(5.0, model), 2)
         self.assertEqual(
             card_cost.suggested_ability_cost(
                 [{"op": "draw_cards", "count": 2}], "industry", model
