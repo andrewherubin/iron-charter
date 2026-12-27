@@ -559,6 +559,33 @@ func test_probate_executor_triggers_from_graveyard_for_another_card_once_per_tur
 	)
 
 
+func test_writ_of_exile_is_playable_with_empty_own_exile_and_optional_return() -> void:
+	var content := _content()
+	var engine := _new_engine(content, "government", "military")
+	_start_to_development(engine)
+	_set_resources(engine, 0, 10)
+	_set_resources(engine, 1, 10)
+	var p1: Dictionary = engine.state.get_player(0)
+	var p2: Dictionary = engine.state.get_player(1)
+	assert_eq(p1["zones"]["exile"].size(), 0, "own exile starts empty")
+	var opp_unit := _inject_battlefield(engine, 1, _filler_unit("test_opp_unit", "military", 2, 2), true)
+	var dir_id := _inject_to_hand(engine, 0, _card_runtime(content, "gov_card_11"))
+	var hand_before: int = p1["zones"]["hand"].size()
+	var play := _find_directive_play(engine, 0, dir_id, opp_unit)
+	assert_false(play.is_empty(), "Writ of Exile must be playable with an empty own Exile")
+	var baseline: int = engine.event_log.size()
+	_submit_legal(engine, play)
+	_drain_pending(engine)
+	var events := _events_since(engine, baseline)
+	assert_true(p2["zones"]["exile"].has(opp_unit), "opposing unit is exiled")
+	assert_false(p2["zones"]["battlefield"].has(opp_unit), "opposing unit leaves battlefield")
+	assert_eq(p1["zones"]["exile"].size(), 0, "own exile remains empty")
+	assert_eq(p1["zones"]["hand"].size(), hand_before - 1, "no cards returned from empty own exile")
+	assert_true(p1["zones"]["graveyard"].has(dir_id), "Writ of Exile is spent to the graveyard")
+	assert_eq(_count_events(events, "card_exiled"), 1, "one opposing permanent exiled")
+	assert_eq(_count_events(events, "card_returned_from_exile"), 0, "empty optional return resolves with no events")
+
+
 func test_writ_of_exile_exiles_opponent_permanent_and_returns_own_exile() -> void:
 	var content := _content()
 	var engine := _new_engine(content, "government", "military")

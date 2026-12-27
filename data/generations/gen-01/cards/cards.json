@@ -508,7 +508,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 1,
       "toughness": 1
     },
     "rules_text": "Whenever you attack, friendly units get +1 power until end of turn.",
@@ -566,7 +566,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 1,
       "toughness": 1
     },
     "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
@@ -690,7 +690,7 @@
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, create two 1/1 Recruit tokens.",
+    "rules_text": "When you are attacked, create a 1/1 Recruit token. Deal 1 damage to each opposing unit.",
     "flavor_text": "They swing first. We swing harder.",
     "abilities": [
       {
@@ -704,7 +704,19 @@
           {
             "op": "create_token",
             "token": "mil_recruit_token",
-            "count": 2
+            "count": 1
+          },
+          {
+            "op": "deal_damage",
+            "amount": 1,
+            "target": {
+              "scope": "opposing_unit",
+              "min": 0,
+              "max": 6,
+              "optional": false,
+              "restrictions": []
+            },
+            "each": true
           }
         ],
         "once_per_turn": false,
@@ -1196,7 +1208,7 @@
       }
     },
     "stats": {
-      "power": 3,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)\nWhenever you attack, each opponent loses 1 life.",
@@ -1296,7 +1308,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand. Draw a card. Each opponent gains 1 Debt.",
+    "rules_text": "Return an opposing unit to its owner's hand. Each opponent gains 1 Debt.",
     "flavor_text": "The board voted. The assets moved.",
     "abilities": [
       {
@@ -1316,10 +1328,6 @@
               "optional": false,
               "restrictions": []
             }
-          },
-          {
-            "op": "draw_cards",
-            "count": 1
           },
           {
             "op": "add_debt",
@@ -1363,8 +1371,8 @@
       }
     },
     "stats": {
-      "power": 4,
-      "toughness": 4
+      "power": 3,
+      "toughness": 3
     },
     "rules_text": "Brokerage 2 (Development: Pay 1 Commerce: Draw a card and each opponent gains 2 Debt (once each turn).)",
     "flavor_text": "Every transaction leaves a trace.",
@@ -1400,7 +1408,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy any permanent. Draw 2 cards. Each opponent gains 1 Debt.",
+    "rules_text": "Destroy an opposing unit. Draw a card.",
     "flavor_text": "Debt is just another tool of ownership.",
     "abilities": [
       {
@@ -1414,7 +1422,7 @@
           {
             "op": "destroy_permanent",
             "target": {
-              "scope": "any_permanent",
+              "scope": "opposing_unit",
               "min": 1,
               "max": 1,
               "optional": false,
@@ -1423,19 +1431,7 @@
           },
           {
             "op": "draw_cards",
-            "count": 2
-          },
-          {
-            "op": "add_debt",
-            "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -2491,7 +2487,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Blink a friendly unit. Deal 2 damage to each opposing unit.",
+    "rules_text": "Blink a friendly unit (exile it, then return it ready with summoning sickness). Deal 2 damage to each opposing unit. Create a 1/1 Recruit token. Draw a card.",
     "flavor_text": "Fall back. Then make them pay for the ground.",
     "abilities": [
       {
@@ -2523,6 +2519,15 @@
               "restrictions": []
             },
             "each": true
+          },
+          {
+            "op": "create_token",
+            "token": "mil_recruit_token",
+            "count": 1
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -2603,7 +2608,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Exile any permanent. Return each card from your Exile to your hand.",
+    "rules_text": "Exile an opposing unit. Return each card from your Exile to your hand (Leaders return to the Leader Zone). Gain 1 Shield.",
     "flavor_text": "The seals are broken. The names remain.",
     "abilities": [
       {
@@ -2617,7 +2622,7 @@
           {
             "op": "exile",
             "target": {
-              "scope": "any_permanent",
+              "scope": "opposing_unit",
               "min": 1,
               "max": 1,
               "optional": false,
@@ -2630,10 +2635,14 @@
               "scope": "own_exile_card",
               "min": 0,
               "max": 6,
-              "optional": false,
+              "optional": true,
               "restrictions": []
             },
             "each": true
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
           }
         ],
         "once_per_turn": false,

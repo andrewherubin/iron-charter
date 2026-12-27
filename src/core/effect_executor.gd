@@ -65,7 +65,13 @@ static func _validate_single_effect(
 		result = {"ok": true}
 		var is_sacrifice := op == "sacrifice"
 		if is_each:
-			if not EffectTargeting.has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice):
+			# `optional` each-effects declare that zero matching targets is a valid
+			# resolution (for example returning each own exiled card when Exile is empty).
+			var optional_each := bool(target_spec.get("optional", false))
+			if (
+				not optional_each
+				and not EffectTargeting.has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice)
+			):
 				result = {"ok": false, "error": "INVALID_TARGET"}
 		else:
 			var iid := int(target.get("instance_id", -1))
