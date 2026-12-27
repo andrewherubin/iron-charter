@@ -107,6 +107,26 @@ func test_click_actions_for_hand_card_include_every_way_to_play_it() -> void:
 		types.append(str((action as Dictionary).get("type", "")))
 	assert_true(types.has("deploy_unit"))
 	assert_eq(types.count("process_card"), 2)
+	assert_eq(types[0], "deploy_unit", "primary play action should be listed before processing choices")
+	assert_true(
+		UiActionContext.direct_source_action(_legal(), _view(), _cards(), 10).is_empty(),
+		"ambiguous card actions must open a menu, not auto-run"
+	)
+
+
+func test_click_actions_for_single_action_cards_can_run_directly() -> void:
+	var legal := _legal()
+	var view := _view()
+	var cards := _cards()
+	assert_eq(
+		str(UiActionContext.direct_source_action(legal, view, cards, 77).get("type", "")),
+		"deploy_leader",
+		"a Leader with only deploy available should click-to-deploy directly"
+	)
+	assert_eq(str(UiActionContext.direct_source_action(legal, view, cards, 30).get("type", "")), "play_directive")
+	assert_eq(str(UiActionContext.direct_source_action(legal, view, cards, 40).get("type", "")), "set_operation")
+	assert_true(UiActionContext.direct_source_action(legal, view, cards, 21).is_empty())
+	assert_true(UiActionContext.direct_source_action(legal, view, cards, -1).is_empty())
 
 
 func test_click_actions_for_battlefield_card_include_abilities_and_singles() -> void:

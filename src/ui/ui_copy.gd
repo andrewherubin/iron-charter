@@ -28,9 +28,24 @@ static func confirm_prompt(kind: String) -> Dictionary:
 static func modal_body_min_height(kind: String) -> float:
 	if kind == "confirm":
 		return 132.0
-	if kind == "pile":
+	if kind == "pile" or kind == "info":
 		return 210.0
 	return 300.0
+
+
+## Short explanation shown when a player clicks a card/Doctrine that has no
+## legal actions right now, so clicks always produce feedback.
+static func inspect_note(view: Dictionary, human_seat: int) -> String:
+	if view.is_empty():
+		return ""
+	if bool(view.get("game_over", false)):
+		return "Match complete."
+	var raw_pending = view.get("pending_decision", {})
+	if raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty():
+		return "Resolve the current decision prompt first."
+	if int(view.get("active_seat", -1)) != human_seat:
+		return "Wait for your turn."
+	return "No legal actions for this card right now."
 
 
 static func pile_title(zone_name: String) -> String:
@@ -71,7 +86,10 @@ static func help_sections() -> Array[Dictionary]:
 					"Drag cards from your hand to the matching section: Units, Infrastructure, "
 					+ "Operations, or Leader to deploy your Leader."
 				),
-				"Click any card or Doctrine to open a popup of every action it can take right now.",
+				(
+					"Click a card or Doctrine to act: a single available action runs immediately, "
+					+ "multiple choices open a menu, and cards with no action open their details."
+				),
 				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
 				(
 					"Only Unit cards can be processed into resources: drop a Unit on Resources, "

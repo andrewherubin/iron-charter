@@ -20,7 +20,7 @@ const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
 
 const AI_STEP_DELAY := 0.38
-const AUTO_PHASE_DELAY := 0.16
+const AUTO_PHASE_DELAY := 0.24
 const MAX_LOG_LINES := 400
 
 var _engine
@@ -395,31 +395,49 @@ func _append_log(text: String) -> void:
 
 
 func _on_card_clicked(instance_id: int) -> void:
-	if _engine == null or _setup_open or _busy or bool(_view.get("game_over", false)):
-		return
-	if UiActionView.deciding_seat_for_view(_view) != _human_seat:
+	if _engine == null or _setup_open:
 		return
 	var raw_card = _view_cards.get(str(instance_id), null)
 	if not (raw_card is Dictionary):
 		return
-	var actions := UiActionContext.source_actions_for_card(_human_legal_actions(), _view, _view_cards, instance_id)
-	if actions.is_empty():
+	var actions: Array = []
+	var can_act := (
+		not _busy
+		and not bool(_view.get("game_over", false))
+		and UiActionView.deciding_seat_for_view(_view) == _human_seat
+	)
+	if can_act:
+		actions = UiActionContext.source_actions_for_card(_human_legal_actions(), _view, _view_cards, instance_id)
+	if actions.size() == 1:
+		_submit_action(actions[0])
 		return
 	_selected_instance_id = instance_id
 	_selected_doctrine_seat = -1
+	if actions.is_empty():
+		_open_card_info_modal(instance_id)
+		return
 	_open_card_actions_menu(instance_id, actions)
 
 
 func _on_doctrine_clicked(seat: int) -> void:
-	if _engine == null or _setup_open or _busy or bool(_view.get("game_over", false)):
+	if _engine == null or _setup_open:
 		return
-	if UiActionView.deciding_seat_for_view(_view) != _human_seat:
-		return
-	var actions := UiActionContext.actions_for_doctrine(_human_legal_actions(), seat)
-	if actions.is_empty():
+	var actions: Array = []
+	var can_act := (
+		not _busy
+		and not bool(_view.get("game_over", false))
+		and UiActionView.deciding_seat_for_view(_view) == _human_seat
+	)
+	if can_act:
+		actions = UiActionContext.actions_for_doctrine(_human_legal_actions(), seat)
+	if actions.size() == 1:
+		_submit_action(actions[0])
 		return
 	_selected_instance_id = -1
 	_selected_doctrine_seat = seat
+	if actions.is_empty():
+		_open_doctrine_info_modal(seat)
+		return
 	_open_doctrine_actions_menu(seat, actions)
 
 
@@ -443,17 +461,64 @@ func _open_card_actions_menu(instance_id: int, actions: Array) -> void:
 	_add_action_buttons(actions, _view)
 
 
+func _open_card_info_modal(instance_id: int) -> void:
+	var card: Dictionary = _view_cards.get(str(instance_id), {})
+	var title := "CARD - %s" % str(card.get("name", "#%d" % instance_id))
+	_open_modal("info", title, true)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_modal_body.add_child(row)
+	var preview := UiCardWidget.new()
+	preview.configure(card, _card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false})
+	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(preview)
+	var text_column := VBoxContainer.new()
+	text_column.add_theme_constant_override("separation", 8)
+	text_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	text_column.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	row.add_child(text_column)
+	text_column.add_child(
+		UiTheme.wrap_label(UiBoardView.detail_text(_view, _view_cards, _content, instance_id, -1), 12, UiTheme.TEXT)
+	)
+	text_column.add_child(UiTheme.wrap_label(UiCopy.inspect_note(_view, _human_seat), 11, UiTheme.TEXT_DIM))
+
+
 func _open_doctrine_actions_menu(seat: int, actions: Array) -> void:
-	var player := _find_player(_view, seat)
-	var raw_doctrine = player.get("doctrine", {})
-	var doctrine_id := str((raw_doctrine as Dictionary).get("id", "")) if raw_doctrine is Dictionary else ""
-	var def: Dictionary = _content.get("doctrines_by_id", {}).get(doctrine_id, {})
+	var def := _doctrine_def(seat)
+	var doctrine_id := str(def.get("id", ""))
 	_open_modal("doctrine_menu", "DOCTRINE ACTIONS - %s" % str(def.get("name", doctrine_id)), true)
 	_modal_body.add_child(
 		UiTheme.wrap_label(UiBoardView.detail_text(_view, _view_cards, _content, -1, seat), 11, UiTheme.TEXT_MUTED)
 	)
 	_modal_body.add_child(UiTheme.divider())
 	_add_action_buttons(actions, _view)
+
+
+func _open_doctrine_info_modal(seat: int) -> void:
+	var def := _doctrine_def(seat)
+	var doctrine_id := str(def.get("id", ""))
+	_open_modal("info", "DOCTRINE - %s" % str(def.get("name", doctrine_id if doctrine_id != "" else "None")), true)
+	_modal_body.add_child(
+		UiTheme.wrap_label(UiBoardView.detail_text(_view, _view_cards, _content, -1, seat), 12, UiTheme.TEXT)
+	)
+	_modal_body.add_child(UiTheme.divider())
+	_modal_body.add_child(UiTheme.wrap_label(UiCopy.inspect_note(_view, _human_seat), 11, UiTheme.TEXT_DIM))
+
+
+func _doctrine_def(seat: int) -> Dictionary:
+	var player := _find_player(_view, seat)
+	var raw_doctrine = player.get("doctrine", {})
+	var doctrine_id := str((raw_doctrine as Dictionary).get("id", "")) if raw_doctrine is Dictionary else ""
+	if doctrine_id == "":
+		return {}
+	var raw_map = _content.get("doctrines_by_id", {})
+	if raw_map is Dictionary:
+		var raw_def = (raw_map as Dictionary).get(doctrine_id, null)
+		if raw_def is Dictionary:
+			return raw_def
+	return {"id": doctrine_id}
 
 
 func _add_action_buttons(actions: Array, view_for_labels: Dictionary) -> void:

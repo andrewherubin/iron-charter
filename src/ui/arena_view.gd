@@ -395,7 +395,14 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 	var box: BoxContainer = section["content"]
 	_clear(box)
 	var can_process := is_human and _has_legal_action_type("process_card")
-	section["hint"].text = "drop Unit to process" if can_process else "avail / cap"
+	var raw_turn = player.get("turn", {})
+	var has_processed := raw_turn is Dictionary and bool((raw_turn as Dictionary).get("has_processed", false))
+	if can_process:
+		section["hint"].text = "drop Unit to process"
+	elif has_processed:
+		section["hint"].text = "processed this turn"
+	else:
+		section["hint"].text = "avail / cap"
 	var raw_resources = player.get("resources", {})
 	if not (raw_resources is Dictionary):
 		box.add_child(UiTheme.label("No resources", 10, UiTheme.TEXT_DIM))
@@ -615,10 +622,15 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 		else:
 			status_text = _phase_hint(phase)
 	if _drop_feedback == "" and not bool(view.get("game_over", false)):
-		var combat_text := CombatUI.combat_summary(view, cards, human_seat, _attack_selection, _block_selection)
-		if combat_text != "":
-			status_text = combat_text
-			status_color = UiTheme.AMBER_BRIGHT if _interactive else UiTheme.TEXT_MUTED
+		var combat_status := CombatUI.combat_status(view, cards, human_seat, _block_selection)
+		if not combat_status.is_empty():
+			status_text = str(combat_status.get("text", ""))
+			status_color = UiTheme.AMBER_BRIGHT if bool(combat_status.get("active", false)) else UiTheme.TEXT_MUTED
+		else:
+			var combat_text := CombatUI.combat_summary(view, cards, human_seat, _attack_selection, _block_selection)
+			if combat_text != "":
+				status_text = combat_text
+				status_color = UiTheme.AMBER_BRIGHT if _interactive else UiTheme.TEXT_MUTED
 	_center_status.text = _shorten_status(status_text)
 	_center_status.tooltip_text = status_text
 	_center_status.add_theme_color_override("font_color", status_color)
@@ -688,11 +700,11 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 func _phase_hint(phase: int) -> String:
 	match phase:
 		3:
-			return "Drag cards to deploy, set, play, or process"
+			return "Drag cards to sections, or click a card to act or inspect"
 		4:
 			return "Drag a ready unit onto the opponent's LIFE bar to attack, or onto attackers to block"
 		_:
-			return "Drag cards to sections or targets - click to inspect"
+			return "Drag cards to sections, or click a card to act or inspect"
 
 
 func _shorten_status(text: String) -> String:
