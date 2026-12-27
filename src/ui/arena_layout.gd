@@ -8,7 +8,7 @@ const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
-const ZOOM_SIZE := Vector2(300, 420)
+const ZOOM_SIZE := Vector2(330, 462)
 const SECTION_HEIGHT := 152.0
 const TIER2_HEIGHT := 56.0
 const BAR_HEIGHT := 34.0
@@ -25,7 +25,7 @@ static func build_root(arena) -> void:
 	var root_box := VBoxContainer.new()
 	root_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root_box.add_theme_constant_override("separation", 3)
+	root_box.add_theme_constant_override("separation", 2)
 	margin.add_child(root_box)
 	arena._root_box = root_box
 	arena._opponent = build_side(arena, "OPPONENT", 1, false)
@@ -120,7 +120,7 @@ static func build_side_area(arena, prefix: String) -> PanelContainer:
 	mat.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	mat.custom_minimum_size = Vector2(0, SECTION_HEIGHT)
 	var column := VBoxContainer.new()
-	column.add_theme_constant_override("separation", 3)
+	column.add_theme_constant_override("separation", 2)
 	mat.add_child(column)
 	var nodes := {}
 
@@ -134,12 +134,12 @@ static func build_side_area(arena, prefix: String) -> PanelContainer:
 
 	var support := HBoxContainer.new()
 	support.add_theme_constant_override("separation", 2)
-	support.custom_minimum_size = Vector2(174, 0)
+	support.custom_minimum_size = Vector2(198, 0)
 	support.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	tier1.add_child(support)
-	var leader := make_section(arena, "%s_leader" % prefix, "LEADER", "drag to deploy", 86.0, false, true, false)
+	var leader := make_section(arena, "%s_leader" % prefix, "LEADER", "drag to deploy", 96.0, false, true, false)
 	var doctrine := make_section(
-		arena, "%s_doctrine" % prefix, "DOCTRINE", "drag to activate", 86.0, false, true, false
+		arena, "%s_doctrine" % prefix, "DOCTRINE", "drag to activate", 96.0, false, true, false
 	)
 	(leader["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
 	(doctrine["content"] as BoxContainer).alignment = BoxContainer.ALIGNMENT_CENTER
@@ -405,7 +405,7 @@ static func build_center_bar(arena) -> PanelContainer:
 
 static func build_hand_panel(arena) -> PanelContainer:
 	var panel := UiTheme.panel("FieldPanel")
-	panel.custom_minimum_size = Vector2(0, 98)
+	panel.custom_minimum_size = Vector2(0, 114)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	panel.add_child(row)

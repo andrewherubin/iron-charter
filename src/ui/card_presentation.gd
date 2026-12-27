@@ -15,6 +15,38 @@ const KIND_LABELS := {
 	"doctrine": "DOCTRINE",
 	"token": "TOKEN",
 }
+const KIND_COLORS := {
+	"unit": Color(0.94, 0.58, 0.38, 1),
+	"leader": Color(1.0, 0.68, 0.34, 1),
+	"infrastructure": Color(0.45, 0.75, 0.88, 1),
+	"directive": Color(0.95, 0.82, 0.42, 1),
+	"operation": Color(0.68, 0.56, 0.9, 1),
+	"doctrine": Color(0.42, 0.82, 0.72, 1),
+	"token": Color(0.66, 0.7, 0.76, 1),
+}
+const KIND_SUBTITLES := {
+	"infrastructure": "STRUCTURE",
+	"directive": "ONE-SHOT",
+	"operation": "TRAP",
+	"doctrine": "PERSISTENT",
+}
+const KEYWORD_NAMES := {
+	"overclock": "Overclock",
+	"retrofit": "Retrofit",
+	"salvage": "Salvage",
+	"formation": "Formation",
+	"ambush": "Ambush",
+	"barrage": "Barrage",
+	"dividend": "Dividend",
+	"brokerage": "Brokerage",
+	"tariff": "Tariff",
+	"levy": "Levy",
+	"garrison": "Garrison",
+	"bureaucracy": "Bureaucracy",
+	"exploit": "Exploit",
+	"hit": "Hit",
+	"poison": "Poison",
+}
 const MAX_PIPS_PER_FACTION := 8
 
 
@@ -24,6 +56,49 @@ static func kind_display(kind: String) -> String:
 	if kind == "":
 		return "CARD"
 	return kind.to_upper()
+
+
+static func kind_color(kind: String) -> Color:
+	return KIND_COLORS.get(kind, Color(0.72, 0.74, 0.78, 1))
+
+
+static func kind_subtitle(kind: String) -> String:
+	return str(KIND_SUBTITLES.get(kind, ""))
+
+
+static func keyword_labels(definition: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	if not (definition is Dictionary):
+		return out
+	var raw_keywords = (definition as Dictionary).get("keywords", [])
+	if not (raw_keywords is Array):
+		return out
+	for raw_ref in raw_keywords:
+		if not (raw_ref is Dictionary):
+			continue
+		var keyword_id := str((raw_ref as Dictionary).get("id", ""))
+		if keyword_id == "":
+			continue
+		var display := str(KEYWORD_NAMES.get(keyword_id, keyword_id.capitalize()))
+		var amount := int((raw_ref as Dictionary).get("amount", 1))
+		out.append("%s %d" % [display, amount])
+	return out
+
+
+static func first_ability_name(card: Dictionary, definition: Dictionary = {}) -> String:
+	for source in [definition, card]:
+		if not (source is Dictionary):
+			continue
+		var abilities = (source as Dictionary).get("abilities", [])
+		if not (abilities is Array):
+			continue
+		for raw_ability in abilities:
+			if not (raw_ability is Dictionary):
+				continue
+			var ability_name := str((raw_ability as Dictionary).get("name", "")).strip_edges()
+			if ability_name != "":
+				return ability_name
+	return ""
 
 
 static func display_name(card: Dictionary, def: Dictionary = {}) -> String:
