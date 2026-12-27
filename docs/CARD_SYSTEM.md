@@ -379,6 +379,23 @@ Shield, Debt, tokens, and Pinning in real matches. These samples are noisy and
 directional only; faction/card tuning (particularly Underworld and Government)
 and full release-gate certification remain follow-up work.
 
+### Tuning pass notes (provisional)
+
+The I-60 showcase/starter tuning pass fixed `Writ of Exile` (optional zero-target
+`each`, opposing-unit target, Shield, clarified Leader return), buffed `Withdraw
+and Fire` (adds a Recruit token + draw), reduced Military starter dominance
+(Counterattack = 1 Recruit + 1 AoE damage, Combined Arms +1/+1, Vanguard
+Scout/Formation Drummer 1/1, Vance loses static aura), and rebalanced Commerce
+starter/Standard outliers (Open Ledger and Venture Capital changed, Contract
+Enforcer 2/2, Commission Agent 3/3, Hostile Takeover loses draw, Leveraged
+Buyout destroys an opposing unit + draw 1, Spymaster 3/4). A custom deterministic
+starter round-robin (25 pairings x 8 games, HeuristicBot) moved spread from
+71.8 to 25.0 points (single-bank final: Industry 54.7%, Military 62.5%, Commerce
+39.1%, Government 56.2%, Underworld 37.5%); Standard Commerce remains the main
+residual outlier and Government mirror pacing (~32 turns) remains unresolved.
+See `docs/balance-spikes/certification-baseline.md` and `DECISIONS.md` I-60 for
+commands, caveats, and remaining Proposed/Unresolved items.
+
 ## 7. Published card list
 
 `python tools/build_site_cards.py` renders the validated content into the
