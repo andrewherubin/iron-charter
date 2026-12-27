@@ -11,7 +11,7 @@ const HeuristicBotScript = preload("res://src/ai/heuristic_bot.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 const GoldenReplayScript = preload("res://tests/unit/core/golden_replay_test.gd")
 
-const GOLDEN_REPLAY_HASH := "b47edd375f2f5480af2c652eabf1c5d5a65a7ae27e9f10f53abae8024713391b"
+const GOLDEN_REPLAY_HASH := "06f098d3a1fc86bc0e3780a33ad58949cbdc61b4eb414fa3ad3e15f0532c4f5d"
 const TEST_TOKEN_ID := "test_worker_token"
 
 

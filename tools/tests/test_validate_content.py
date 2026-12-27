@@ -111,6 +111,61 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
                     self.assertIsNone(error)
                     self.assertEqual(validator.validate_schema(schema_name, value), [])
 
+    def test_exile_ops_and_scopes_are_schema_valid(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_exile_schema")
+        card["type"] = "directive"
+        card["stats"] = None
+        card["cost"] = {"generic": 0, "pips": {}}
+        card["rules_text"] = "Exercise the exile vocabulary."
+        card["abilities"] = [
+            {
+                "kind": "activated",
+                "timing": "any",
+                "effects": [
+                    {"op": "exile", "target": {"scope": "any_permanent"}},
+                    {"op": "exile", "target": {"scope": "own_graveyard_card"}},
+                    {"op": "blink", "target": {"scope": "friendly_permanent"}},
+                    {
+                        "op": "exile_on_death",
+                        "target": {"scope": "friendly_unit"},
+                        "duration": "permanent",
+                    },
+                    {"op": "return_from_exile", "target": {"scope": "own_exile_card"}},
+                ],
+            }
+        ]
+        self.assertEqual(validator.validate_schema("card", card), [])
+
+        for scope in (
+            "friendly_permanent",
+            "own_graveyard_card",
+            "opponent_graveyard_card",
+            "any_graveyard_card",
+            "own_exile_card",
+            "opponent_exile_card",
+            "any_exile_card",
+        ):
+            probe = dict(card)
+            probe["abilities"] = [
+                {
+                    "kind": "activated",
+                    "timing": "any",
+                    "effects": [{"op": "exile", "target": {"scope": scope}}],
+                }
+            ]
+            self.assertEqual(validator.validate_schema("card", probe), [], scope)
+
+        bad = dict(card)
+        bad["abilities"] = [
+            {
+                "kind": "activated",
+                "timing": "any",
+                "effects": [{"op": "banish", "target": {"scope": "any_permanent"}}],
+            }
+        ]
+        self.assertTrue(validator.validate_schema("card", bad), "unknown op should be rejected")
+
     def test_cli_returns_zero_for_repository(self) -> None:
         stdout = io.StringIO()
         stderr = io.StringIO()

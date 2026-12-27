@@ -28,11 +28,15 @@ static func destroy_nonleader(
 	if str(card.get("kind", "")) == "leader":
 		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "destroyed")
 		return true
+	if ExileHelper.has_exile_on_death(engine, card):
+		var exile_result := ExileHelper.exile_card(engine, seat, instance_id, events, "exile_on_death")
+		return bool(exile_result.get("ok", false))
 	var kind := str(card.get("kind", ""))
 	var is_token := bool(card.get("is_token", false))
 	engine._remove_from_zone(player, "battlefield", instance_id, events)
 	if not is_token:
 		engine._add_to_zone(player, "graveyard", instance_id)
+	ExileHelper.clear_battlefield_statuses(card)
 	card["damage"] = 0
 	card["committed"] = false
 	card["ready"] = false

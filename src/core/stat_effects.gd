@@ -134,6 +134,8 @@ static func scope_matches_static(
 			matched = is_infrastructure
 		"any_permanent":
 			matched = is_unit_like or is_infrastructure
+		"friendly_permanent":
+			matched = target_controller == controller and (is_unit_like or is_infrastructure)
 		_:
 			matched = false
 	if not matched:

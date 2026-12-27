@@ -553,6 +553,10 @@ static func _setup_targets(engine) -> void:
 	grave_card["face_up"] = true
 	grave_card["ready"] = false
 	engine.state.get_player(PLAYER_SEAT)["zones"]["graveyard"].append(grave_id)
+	# Seed graveyard and exile targets for exile/recovery/return probes.
+	_spawn_zone_card(engine, OPPONENT_SEAT, "scenario_opp_grave_unit", "graveyard")
+	_spawn_zone_card(engine, PLAYER_SEAT, "scenario_exiled_unit", "exile")
+	_spawn_zone_card(engine, OPPONENT_SEAT, "scenario_opp_exiled_unit", "exile")
 	# Keep extra cards in both decks so multi-card draw/process scenarios do not deck out.
 	var own_faction := str(engine.state.get_player(PLAYER_SEAT).get("primary_faction", "industry"))
 	var pad := _filler_definition(own_faction)
@@ -627,6 +631,20 @@ static func _deploy_probe_leader(engine) -> void:
 		card["toughness"] = 2
 		card["base_power"] = 2
 		card["base_toughness"] = 2
+
+
+static func _spawn_zone_card(engine, seat: int, card_id: String, zone_name: String) -> int:
+	var faction := str(engine.state.get_player(seat).get("primary_faction", "industry"))
+	var def := _filler_definition(faction)
+	def["id"] = card_id
+	def["stats"] = {"power": 1, "toughness": 1}
+	var iid: int = engine._create_card_instance(seat, ContentRuntimeScript.card_def_to_runtime(def), zone_name)
+	var card: Dictionary = engine.state.card_instances[str(iid)]
+	card["zone"] = zone_name
+	card["face_up"] = true
+	card["ready"] = false
+	engine.state.get_player(seat)["zones"][zone_name].append(iid)
+	return iid
 
 
 static func _spawn_battlefield(engine, seat: int, runtime: Dictionary, ready: bool) -> int:
@@ -724,11 +742,31 @@ static func _preferred_side(def: Dictionary) -> String:
 		if not (target is Dictionary):
 			continue
 		var scope := str((target as Dictionary).get("scope", ""))
-		if scope in ["opposing_unit", "opposing_infrastructure", "any_opponent", "any_permanent"]:
+		if (
+			scope
+			in [
+				"opposing_unit",
+				"opposing_infrastructure",
+				"any_opponent",
+				"any_permanent",
+				"opposing_graveyard_card",
+				"opponent_exile_card",
+				"any_graveyard_card",
+				"any_exile_card",
+			]
+		):
 			return "opposing"
 		if (
 			scope
-			in ["friendly_unit", "friendly_infrastructure", "friendly_leader", "friendly_permanent", "own_processed"]
+			in [
+				"friendly_unit",
+				"friendly_infrastructure",
+				"friendly_leader",
+				"friendly_permanent",
+				"own_processed",
+				"own_graveyard_card",
+				"own_exile_card",
+			]
 		):
 			return "friendly"
 		if scope in ["opposing_processed"]:

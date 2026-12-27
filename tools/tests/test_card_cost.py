@@ -161,6 +161,53 @@ class CardCostModelTests(unittest.TestCase):
         self.assertIn("leader_sacrificed", model["trigger_multipliers"])
 
 
+    def test_exile_effects_are_priced(self) -> None:
+        model = card_cost.load_model()
+        weights = model["effect_points"]
+        scopes = model["scope_multipliers"]
+        durations = model["duration_multipliers"]
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile", "target": {"scope": "any_permanent"}}, model
+            ),
+            float(weights["exile"]) * float(scopes["any_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile", "target": {"scope": "own_graveyard_card"}}, model
+            ),
+            float(weights["exile"]) * float(scopes["own_graveyard_card"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "blink"}, model),
+            float(weights["blink"]) * float(scopes["friendly_permanent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "exile_on_death", "target": {"scope": "friendly_unit"}}, model
+            ),
+            float(weights["exile_on_death"])
+            * float(durations["permanent"])
+            * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {
+                    "op": "exile_on_death",
+                    "target": {"scope": "friendly_unit"},
+                    "duration": "until_end_of_turn",
+                },
+                model,
+            ),
+            float(weights["exile_on_death"])
+            * float(durations["until_end_of_turn"])
+            * float(scopes["friendly_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "return_from_exile"}, model),
+            float(weights["return_from_exile"]) * float(scopes["own_exile_card"]),
+        )
+
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
         expanded = card_cost.expand_keyword(keywords["overclock"], 3)
