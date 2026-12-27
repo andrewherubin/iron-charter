@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "status": "Proposed",
+  "description": "Feature-constraint archetype recipes for deck-space sampling/search (DS-U1/DS-U8). Recipes use only deckspace.v1 feature constraints so they survive content changes; infeasible recipes for a format are skipped and recorded.",
+  "recipes": [
+    {
+      "id": "tier3_heavy",
+      "description": "Saturate the tier_3 shared cap when legal.",
+      "constraints": {"tier_counts": {"tier_3": 8}},
+      "max_attempts": 2000
+    },
+    {
+      "id": "tier1_only",
+      "description": "All cards from tier_1 (starter-shaped extreme).",
+      "constraints": {"tier_counts": {"tier_2": 0, "tier_3": 0}},
+      "max_attempts": 2000
+    },
+    {
+      "id": "low_curve",
+      "description": "Low average mana value (<= 2.5).",
+      "constraints": {"max_avg_mv": 2.5},
+      "max_attempts": 600
+    },
+    {
+      "id": "unit_heavy",
+      "description": "At least 18 unit cards.",
+      "constraints": {"type_min": {"unit": 18}},
+      "max_attempts": 600
+    },
+    {
+      "id": "no_directives",
+      "description": "Exclude Directives (base-DP exact exclusion).",
+      "constraints": {"excluded_types": ["directive"]},
+      "max_attempts": 2000
+    }
+  ]
+}
