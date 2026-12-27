@@ -245,7 +245,15 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 10.4 **Duration (Accepted baseline):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
 
-10.5 **Keywords:** the baseline has no keyword abilities beyond the rules terms defined here (ready, committed, summoning sickness). Any card keyword must be defined in the rules glossary before use in card data.
+10.5 **Keywords:** the baseline rules terms are ready, committed, and summoning sickness. Gen-1 alpha content additionally uses five schema-validated content keywords (defined in `data/generations/gen-01/keywords.json` and documented in `docs/CARD_SYSTEM.md`):
+
+- **Overclock N:** At the start of your turn, gain N Industry capacity.
+- **Formation N:** Whenever you attack, friendly units get +N power until end of turn.
+- **Dividend N:** Whenever you deploy a unit, gain N life.
+- **Levy N:** When you are attacked, each opponent loses N life.
+- **Exploit N:** Development: Lose N life: draw a card (once each turn).
+
+Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
 
 ---
 

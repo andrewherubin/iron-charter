@@ -6,7 +6,7 @@
 
 ## Status
 
-**Milestone 1 complete; M2 core rules engine complete; M3 playable alpha live on Windows and in active playtest/polish; M4/M5 next.** The repository contains the Godot 4.8 project, headless deterministic rules engine, generic ability/trigger/effect runtime, JSON Schema content pipeline with deck validation and match setup, playable Gen-1 alpha content (75 cards, 10 Leaders, 15 Doctrines, five legal 40-card mono starter decks), deterministic heuristic/random CPU bots, seeded batch simulation runner, full-screen Arena GUI, and a customer-facing GitHub Pages site + Windows bootstrap installer. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice). Designer directives **P-14** (only Unit cards can be processed into resources) and **P-15** (discard pile canonically renamed **Graveyard**; processed Units stay face-up in the public **Processing Zone** / Processed pile) are recorded and implemented. `GAME_RULES.md` v0.1 is the normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage.
+**Milestone 1 complete; M2 core rules engine complete; M3 playable alpha live on Windows and in active playtest/polish; M4/M5 next.** The repository contains the Godot 4.8 project, headless deterministic rules engine, generic ability/trigger/effect runtime, JSON Schema content pipeline with deck validation and match setup, redesigned Gen-1 alpha content (75 cards, 10 Leaders, 15 Doctrines, five faction keywords, deterministic card costs, and five legal 40-card mono starter decks), deterministic heuristic/random CPU bots, seeded batch simulation runner, full-screen Arena GUI, and a customer-facing GitHub Pages site + Windows bootstrap installer. **Rules Review 1 is accepted (2026-12-25):** P-01..P-10 are the baseline, with a P-07 override (Leader redeployment tax is **+2 generic** per destruction/sacrifice). Designer directives **P-14** (only Unit cards can be processed into resources) and **P-15** (discard pile canonically renamed **Graveyard**; processed Units stay face-up in the public **Processing Zone** / Processed pile) are recorded and implemented. `GAME_RULES.md` v0.1 is the normative baseline and `docs/rules-traceability.md` tracks rule-to-test coverage.
 
 - Working title: **Iron Charter** (selected by the agent under delegated naming authority; provisional until public branding).
 - Engine: **Godot 4.8 stable**, typed GDScript, headless-first rules engine.
@@ -35,7 +35,7 @@ python -m pip install -r tools/requirements-dev.txt
 python tools/ci.py
 ```
 
-`python tools/ci.py` is the one-command quality gate: content and schema-fixture validation, Python validator tests, GDScript formatting and lint, headless Godot import, the headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
+`python tools/ci.py` is the one-command quality gate: content and schema-fixture validation, deterministic card/keyword cost-model validation, Python validator/cost-model tests, GDScript formatting and lint, headless Godot import, the headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
 
 ## Website and Windows installer
 
@@ -81,7 +81,7 @@ python tools/balance_gate.py --profile release --out-dir reports/balance-release
 
 Balance requirements for releases live in `data/sim/release-requirements.json` and are enforced by the `balance-gate` workflow (see `TESTING.md` §7.5).
 
-Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 15 mono-faction cards, 2 Leaders, and 3 Doctrines in the alpha set (`data/generations/gen-01/`).
+Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 15 mono-faction cards, 2 Leaders, and 3 Doctrines in the alpha set (`data/generations/gen-01/`), built around the Overclock, Formation, Dividend, Levy, and Exploit keywords with deterministic costs from `data/sim/card-cost-model.json` (see [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md)).
 
 ## What the game is
 
@@ -98,9 +98,9 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 75 cards, 10 Leaders, 15 Doctrines, 5 mono starter decks |
-| [`tests/`](tests/) | Headless test runner, framework, 299 tests across 54 files, and fixtures |
+| [`tests/`](tests/) | Headless test runner, framework, 301 tests across 54 files, and fixtures |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
-| [`site/`](site/) | Customer-facing GitHub Pages site, gameplay screenshot, icon, and Windows bootstrap installer |
+| [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |
 | [`IMPLEMENTATION_PLAN.md`](IMPLEMENTATION_PLAN.md) | Milestones, work packages, estimates, gates, risks, and next steps |
 | [`GAME_DESIGN.md`](GAME_DESIGN.md) | Canonical design summary |
@@ -111,6 +111,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`AGENTS.md`](AGENTS.md) | Rules of engagement for coding agents |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md) | Setup, conventions, and definition of done |
 | [`docs/design-brief.md`](docs/design-brief.md) | Original design handoff (source material) |
+| [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md) | Gen-1 alpha card redesign: faction pillars, keyword templates, and deterministic cost model |
 | [`docs/playtest-guide.md`](docs/playtest-guide.md) | Alpha playtest guide: setup, controls, known limitations, and provisional observations |
 
 ## Current plan in one line

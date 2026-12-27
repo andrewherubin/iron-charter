@@ -115,8 +115,8 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0, stderr.getvalue())
         self.assertIn("Content validation passed", stdout.getvalue())
-        self.assertIn("8 valid fixture(s)", stdout.getvalue())
-        self.assertIn("8 expected-invalid fixture(s)", stdout.getvalue())
+        self.assertIn("9 valid fixture(s)", stdout.getvalue())
+        self.assertIn("9 expected-invalid fixture(s)", stdout.getvalue())
 
 
 class ContentValidatorRejectionTests(unittest.TestCase):
@@ -140,6 +140,22 @@ class ContentValidatorRejectionTests(unittest.TestCase):
 
             self.assertTrue(
                 any("unknown token 'tok_missing'" in error for error in errors),
+                errors,
+            )
+            self.assertEqual(stats["cards"], 1)
+        finally:
+            temp_dir.cleanup()
+
+    def test_unknown_keyword_reference_is_rejected(self) -> None:
+        temp_dir, root = self._make_temp_root()
+        try:
+            card = _unit_card("ind_unknown_keyword")
+            card["keywords"] = [{"id": "missing_keyword", "amount": 1}]
+            self._write_cards(root, [card])
+            errors, stats = ContentValidator(root).validate_all()
+
+            self.assertTrue(
+                any("unknown keyword 'missing_keyword'" in error for error in errors),
                 errors,
             )
             self.assertEqual(stats["cards"], 1)

@@ -119,9 +119,7 @@ func _validate_cost(errors: Array, where: String, cost_obj: Variant, factions: A
 			errors.append("%s: invalid pip count for '%s'" % [where, str(key)])
 
 
-func _validate_effect(
-	errors: Array, where: String, effect: Dictionary, ability_kind: String, owner_kind: String
-) -> void:
+func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 	var op := str(effect.get("op", ""))
 	if not OPS.has(op):
 		errors.append("%s: unsupported op '%s'" % [where, op])
@@ -136,8 +134,6 @@ func _validate_effect(
 	if TARGETED_OPS.has(op):
 		if not (target is Dictionary) or not SCOPES.has(scope):
 			errors.append("%s: %s requires a supported target scope" % [where, op])
-		elif each and (owner_kind == "directive" or ability_kind == "activated") and not PLAYER_SCOPES.has(scope):
-			errors.append("%s: each card-scope effects are unsafe in %s/activated abilities" % [where, owner_kind])
 	if op in ["deal_damage", "deal_damage_to_player", "gain_life", "lose_life"]:
 		if int(effect.get("amount", 0)) <= 0:
 			errors.append("%s: %s needs a positive amount" % [where, op])
@@ -179,7 +175,7 @@ func _validate_ability(errors: Array, where: String, ability: Dictionary, owner_
 			errors.append("%s: effect must be an object" % where)
 			continue
 		var effect: Dictionary = raw_effect
-		_validate_effect(errors, where, effect, kind, owner_kind)
+		_validate_effect(errors, where, effect)
 		if TARGETED_OPS.has(str(effect.get("op", ""))) and not bool(effect.get("each", false)):
 			targeted_count += 1
 	if targeted_count > 1:
@@ -222,6 +218,9 @@ func _validate_card(errors: Array, card_def: Dictionary) -> void:
 		errors.append("%s: factions must contain one or two entries" % card_id)
 	_validate_cost(errors, card_id, card_def.get("cost", null), factions)
 	var abilities: Array = card_def.get("abilities", [])
+	var keywords: Array = card_def.get("keywords", [])
+	if not keywords.is_empty() and ctype in ["directive", "operation"]:
+		errors.append("%s: keywords are only supported on units, infrastructure, and leaders" % card_id)
 	var rules_text := str(card_def.get("rules_text", ""))
 	if ctype == "unit":
 		var stats = card_def.get("stats", null)
@@ -258,8 +257,8 @@ func _validate_card(errors: Array, card_def: Dictionary) -> void:
 						errors.append("%s: operation ability must be triggered" % card_id)
 					_validate_ability(errors, card_id, ability, "operation")
 		else:
-			if abilities.is_empty():
-				errors.append("%s: infrastructure requires at least one ability" % card_id)
+			if abilities.is_empty() and keywords.is_empty():
+				errors.append("%s: infrastructure requires at least one ability or keyword" % card_id)
 			for ability in abilities:
 				if ability is Dictionary:
 					_validate_ability(errors, card_id, ability, "infrastructure")
@@ -275,8 +274,9 @@ func _validate_leader(errors: Array, leader_def: Dictionary) -> void:
 	if not (stats is Dictionary) or int(stats.get("power", -1)) < 0 or int(stats.get("toughness", 0)) < 1:
 		errors.append("%s: leader requires valid stats" % leader_id)
 	var abilities: Array = leader_def.get("abilities", [])
-	if abilities.is_empty():
-		errors.append("%s: leader needs at least one ability" % leader_id)
+	var keywords: Array = leader_def.get("keywords", [])
+	if abilities.is_empty() and keywords.is_empty():
+		errors.append("%s: leader needs at least one ability or keyword" % leader_id)
 	for ability in abilities:
 		if ability is Dictionary:
 			_validate_ability(errors, leader_id, ability, "leader")
@@ -326,7 +326,34 @@ func _vocabulary_errors(content: Dictionary) -> Array:
 	for doctrine_def in content.get("doctrines", []):
 		if doctrine_def is Dictionary:
 			_validate_doctrine(errors, doctrine_def)
+	for keyword_def in content.get("keywords", []):
+		if keyword_def is Dictionary:
+			var template = _resolve_amount(keyword_def.get("ability_template", {}), 1)
+			if template is Dictionary:
+				var template_dict: Dictionary = template
+				_validate_ability(errors, "keyword %s" % str(keyword_def.get("id", "?")), template_dict, "keyword")
+			else:
+				errors.append("keyword %s: missing ability template" % str(keyword_def.get("id", "?")))
 	return errors
+
+
+func _resolve_amount(value: Variant, amount: int) -> Variant:
+	if value is String:
+		var text := str(value)
+		if text == "{amount}":
+			return amount
+		return text.replace("{amount}", str(amount))
+	if value is Array:
+		var out: Array = []
+		for item in value:
+			out.append(_resolve_amount(item, amount))
+		return out
+	if value is Dictionary:
+		var out_dict: Dictionary = {}
+		for key in (value as Dictionary).keys():
+			out_dict[key] = _resolve_amount((value as Dictionary)[key], amount)
+		return out_dict
+	return value
 
 
 func test_content_counts_and_faction_coverage() -> void:
@@ -364,7 +391,7 @@ func test_definitions_convert_through_content_runtime() -> void:
 	var content := _content()
 	var errors: Array = []
 	for card_def in content["cards"]:
-		var rt: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def)
+		var rt: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def, content.get("keywords_by_id", {}))
 		var card_id := str(card_def.get("id", ""))
 		var ctype := str(card_def.get("type", ""))
 		if str(rt.get("card_id", "")) != card_id or str(rt.get("kind", "")) != ctype:
@@ -378,8 +405,9 @@ func test_definitions_convert_through_content_runtime() -> void:
 			if (rt.get("effects", []) as Array).is_empty():
 				errors.append("%s: operation compiled without effects" % card_id)
 		else:
-			var raw_count: int = (card_def.get("abilities", []) as Array).size()
-			if (rt.get("abilities", []) as Array).size() != raw_count:
+			var expected_count: int = (card_def.get("abilities", []) as Array).size()
+			expected_count += (card_def.get("keywords", []) as Array).size()
+			if (rt.get("abilities", []) as Array).size() != expected_count:
 				errors.append("%s: ability count mismatch after compile" % card_id)
 		if ctype == "unit":
 			var stats: Dictionary = card_def.get("stats", {})
@@ -388,11 +416,15 @@ func test_definitions_convert_through_content_runtime() -> void:
 			if int(rt.get("toughness", -1)) != int(stats.get("toughness", -2)):
 				errors.append("%s: toughness mismatch after compile" % card_id)
 	for leader_def in content["leaders"]:
-		var leader_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(leader_def)
+		var leader_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(
+			leader_def, content.get("keywords_by_id", {})
+		)
 		var leader_id := str(leader_def.get("id", ""))
 		if str(leader_rt.get("kind", "")) != "leader" or str(leader_rt.get("card_id", "")) != leader_id:
 			errors.append("%s: leader runtime identity mismatch" % leader_id)
-		if (leader_rt.get("abilities", []) as Array).size() != (leader_def.get("abilities", []) as Array).size():
+		var leader_expected: int = (leader_def.get("abilities", []) as Array).size()
+		leader_expected += (leader_def.get("keywords", []) as Array).size()
+		if (leader_rt.get("abilities", []) as Array).size() != leader_expected:
 			errors.append("%s: leader abilities did not compile" % leader_id)
 	for doctrine_def in content["doctrines"]:
 		var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrine_def)

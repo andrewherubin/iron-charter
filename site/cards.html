@@ -1,0 +1,2059 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Iron Charter - Gen-1 Alpha Card List</title>
+    <meta
+      name="description"
+      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck for Iron Charter, the dark-industrial strategy card game."
+    />
+    <meta property="og:title" content="Iron Charter - Gen-1 Alpha Card List" />
+    <meta
+      property="og:description"
+      content="Every card, Leader, Doctrine, keyword, and starter deck in the playable Iron Charter alpha."
+    />
+    <meta property="og:url" content="https://andrewherubin.github.io/iron-charter/cards.html" />
+    <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/gameplay.png" />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0d1015" />
+    <link rel="icon" type="image/png" href="icon.png" />
+    <link rel="apple-touch-icon" href="icon.png" />
+    <style>
+      :root {
+        --bg: #0b0e13;
+        --panel: #141a22;
+        --panel-2: #1a222c;
+        --line: #2b3643;
+        --text: #e6ebf2;
+        --muted: #94a1b2;
+        --gold: #edc46d;
+        --ember: #ff9a3c;
+        --teal: #5fd6d0;
+        --industry: #f59e5b;
+        --military: #e07070;
+        --commerce: #f2d975;
+        --government: #8cc7ef;
+        --underworld: #b49bf2;
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(900px 500px at 50% -120px, rgba(255, 154, 60, 0.14), transparent 70%),
+          radial-gradient(700px 400px at 100% 10%, rgba(95, 214, 208, 0.07), transparent 70%),
+          var(--bg);
+        color: var(--text);
+        font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+        line-height: 1.55;
+      }
+      a { color: var(--gold); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .wrap { max-width: 1180px; margin: 0 auto; padding: 0 22px; }
+      header.top {
+        border-bottom: 1px solid rgba(43, 54, 67, 0.8);
+        background: rgba(11, 14, 19, 0.9);
+        backdrop-filter: blur(8px);
+        position: sticky;
+        top: 0;
+        z-index: 20;
+      }
+      .nav { display: flex; align-items: center; flex-wrap: wrap; gap: 16px; padding: 12px 0; }
+      .brand {
+        display: flex; align-items: center; gap: 10px; font-weight: 700;
+        letter-spacing: 0.14em; text-transform: uppercase; color: var(--text);
+        font-size: 0.95rem; margin-right: auto;
+      }
+      .brand img {
+        width: 34px; height: 34px; border-radius: 8px;
+        box-shadow: 0 0 0 1px rgba(237, 196, 109, 0.35);
+      }
+      .nav a.navlink { color: var(--muted); font-size: 0.9rem; }
+      .nav a.navlink:hover, .nav a.navlink[aria-current="page"] { color: var(--gold); }
+      main { padding: 34px 0 64px; }
+      .hero { padding: 12px 0 22px; }
+      .eyebrow {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid rgba(237, 196, 109, 0.4);
+        background: rgba(237, 196, 109, 0.08); color: var(--gold);
+        border-radius: 999px; padding: 4px 12px; font-size: 0.78rem;
+        letter-spacing: 0.08em; text-transform: uppercase;
+      }
+      h1 {
+        font-size: clamp(2.2rem, 5vw, 3.8rem); line-height: 1; margin: 16px 0 10px;
+        text-transform: uppercase; letter-spacing: 0.05em; color: #f6f1e7;
+      }
+      h2 {
+        margin: 42px 0 8px; font-size: 1.45rem; color: #f3e8d4;
+        display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      }
+      h2 .count {
+        font-size: 0.78rem; color: var(--teal); border: 1px solid var(--line);
+        border-radius: 999px; padding: 2px 9px; font-weight: 600;
+      }
+      .lead { color: var(--muted); max-width: 56rem; margin: 0 0 12px; }
+      .stat-strip {
+        display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 20px 0 8px;
+      }
+      .stat {
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px;
+      }
+      .stat strong { display: block; font-size: 1.5rem; color: var(--gold); line-height: 1.1; }
+      .stat span { color: var(--muted); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; }
+      .filters {
+        position: sticky; top: 60px; z-index: 10; margin: 18px 0 6px;
+        background: rgba(13, 16, 21, 0.94); border: 1px solid var(--line);
+        border-radius: 14px; padding: 14px; backdrop-filter: blur(8px);
+      }
+      .filter-grid { display: grid; gap: 10px; }
+      .filter-row { display: flex; flex-wrap: wrap; gap: 7px; align-items: center; }
+      .filter-label {
+        color: var(--muted); font-size: 0.74rem; letter-spacing: 0.08em;
+        text-transform: uppercase; min-width: 78px;
+      }
+      .filter-btn {
+        border: 1px solid var(--line); background: var(--panel); color: #cbd4df;
+        border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 0.8rem;
+        cursor: pointer;
+      }
+      .filter-btn span { color: var(--teal); font-size: 0.72rem; margin-left: 3px; }
+      .filter-btn:hover { border-color: rgba(237, 196, 109, 0.55); color: var(--text); }
+      .filter-btn.active {
+        border-color: rgba(237, 196, 109, 0.8); color: #1b1206;
+        background: linear-gradient(180deg, #ffd77a, #f0a33c); font-weight: 700;
+      }
+      .filter-btn.active span { color: #4b2c08; }
+      .search-wrap {
+        display: flex; align-items: center; gap: 10px; border: 1px solid var(--line);
+        background: var(--panel); border-radius: 9px; padding: 0 10px;
+      }
+      .search-wrap input {
+        flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+        color: var(--text); font: inherit; padding: 9px 0;
+      }
+      .filter-summary { color: var(--muted); font-size: 0.8rem; margin: 10px 0 0; }
+      .card-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+        gap: 12px; margin-top: 14px;
+      }
+      .card-item, .keyword-card, .deck-card {
+        --fc: var(--gold);
+        background: linear-gradient(180deg, var(--panel-2), var(--panel));
+        border: 1px solid var(--line); border-top: 3px solid var(--fc);
+        border-radius: 12px; padding: 14px;
+      }
+      .card-item[hidden] { display: none; }
+      .card-head {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 8px; margin-bottom: 6px;
+      }
+      .card-head h3 { margin: 0; font-size: 1rem; color: #f5ecda; line-height: 1.25; }
+      .cost-pill {
+        display: inline-flex; flex-direction: column; align-items: flex-end; flex-shrink: 0;
+        border: 1px solid rgba(237, 196, 109, 0.35); background: rgba(237, 196, 109, 0.08);
+        border-radius: 8px; padding: 3px 7px; line-height: 1.18;
+      }
+      .cost-pill strong { color: var(--gold); font-size: 0.78rem; white-space: nowrap; }
+      .cost-pill span { color: var(--muted); font-size: 0.66rem; white-space: nowrap; }
+      .meta-row {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 5px 7px;
+        margin: 0 0 8px; font-size: 0.72rem; color: var(--muted);
+      }
+      .faction-tag { color: var(--fc); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; }
+      .type-tag {
+        border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px;
+        color: #cbd4df;
+      }
+      .stat-pill {
+        border: 1px solid rgba(237, 196, 109, 0.4); border-radius: 999px;
+        padding: 1px 7px; color: #f6ecd6; font-weight: 700;
+      }
+      .id-tag { margin-left: auto; font-family: Consolas, "Cascadia Mono", monospace; font-size: 0.66rem; color: #647487; }
+      .keyword-row { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 7px; }
+      .keyword-chip {
+        border: 1px solid rgba(95, 214, 208, 0.35); background: rgba(95, 214, 208, 0.08);
+        color: var(--teal); border-radius: 6px; padding: 1px 6px; font-size: 0.68rem;
+        font-weight: 600;
+      }
+      .rules { margin: 0 0 8px; font-size: 0.84rem; color: #d6dfe9; white-space: pre-line; }
+      .flavor { margin: 0; font-size: 0.76rem; font-style: italic; color: #7f8da0; white-space: pre-line; }
+      .muted { color: var(--muted); }
+      .f-industry { --fc: var(--industry); }
+      .f-military { --fc: var(--military); }
+      .f-commerce { --fc: var(--commerce); }
+      .f-government { --fc: var(--government); }
+      .f-underworld { --fc: var(--underworld); }
+      .keyword-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-top: 14px; }
+      .deck-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; margin-top: 14px; }
+      .deck-card h3 { margin: 0 0 4px; color: var(--fc); font-size: 1rem; text-transform: uppercase; letter-spacing: 0.04em; }
+      .deck-card p { margin: 0 0 8px; font-size: 0.78rem; }
+      .deck-list { margin: 0; padding-left: 18px; color: #cbd4df; font-size: 0.8rem; }
+      .deck-list li { margin: 3px 0; }
+      footer {
+        border-top: 1px solid var(--line); color: var(--muted); font-size: 0.85rem;
+        padding: 24px 0 40px; display: flex; flex-wrap: wrap; gap: 12px;
+        justify-content: space-between;
+      }
+      footer .links { display: flex; flex-wrap: wrap; gap: 14px; }
+      @media (max-width: 760px) {
+        .stat-strip { grid-template-columns: repeat(2, 1fr); }
+        .filters { position: static; }
+        .nav a.navlink { display: none; }
+        .nav a.navlink.mobile-keep { display: inline; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="wrap nav">
+        <a class="brand" href="index.html">
+          <img src="icon.png" alt="Iron Charter crest" />
+          <span>Iron Charter</span>
+        </a>
+        <a class="navlink" href="index.html#board">The Board</a>
+        <a class="navlink" href="index.html#about">How It Plays</a>
+        <a class="navlink" href="index.html#factions">Factions</a>
+        <a class="navlink mobile-keep" href="cards.html" aria-current="page">Card List</a>
+        <a class="navlink" href="index.html#download">Download</a>
+        <a class="navlink" href="https://github.com/andrewherubin/iron-charter">GitHub</a>
+      </div>
+    </header>
+
+    <main class="wrap" id="top">
+      <section class="hero">
+        <span class="eyebrow">Gen-1 Alpha &middot; Full Content List</span>
+        <h1>Card List</h1>
+        <p class="lead">
+          Every Gen-1 alpha card, Leader, Doctrine, keyword, and starter deck in one place.
+          Use the filters to browse by content kind, faction, card type, or rules text.
+        </p>
+        <div class="stat-strip" aria-label="Content summary">
+          <div class="stat"><strong>5</strong><span>Factions</span></div>
+          <div class="stat"><strong>75</strong><span>Cards</span></div>
+          <div class="stat"><strong>10</strong><span>Leaders</span></div>
+          <div class="stat"><strong>15</strong><span>Doctrines</span></div>
+          <div class="stat"><strong>5</strong><span>Keywords</span></div>
+        </div>
+      </section>
+
+      <section class="filters" aria-label="Card list filters">
+        <div class="filter-grid">
+          <div class="search-wrap">
+            <span class="filter-label">Search</span>
+            <input id="card-search" type="search" placeholder="Name, keyword, rules text, faction..." autocomplete="off" />
+          </div>
+          <div class="filter-row" role="group" aria-label="Content kind">
+            <span class="filter-label">Show</span>
+            <button type="button" class="filter-btn" data-filter-kind="all">All content</button><button type="button" class="filter-btn" data-filter-kind="card">Cards</button><button type="button" class="filter-btn" data-filter-kind="leader">Leaders</button><button type="button" class="filter-btn" data-filter-kind="doctrine">Doctrines</button>
+          </div>
+          <div class="filter-row" role="group" aria-label="Faction">
+            <span class="filter-label">Faction</span>
+            <button type="button" class="filter-btn active" data-filter-faction="all">All factions</button>
+            <button type="button" class="filter-btn" data-filter-faction="industry">Industry <span>Overclock</span></button><button type="button" class="filter-btn" data-filter-faction="military">Military <span>Formation</span></button><button type="button" class="filter-btn" data-filter-faction="commerce">Commerce <span>Dividend</span></button><button type="button" class="filter-btn" data-filter-faction="government">Government <span>Levy</span></button><button type="button" class="filter-btn" data-filter-faction="underworld">Underworld <span>Exploit</span></button>
+          </div>
+          <div class="filter-row" role="group" aria-label="Card type">
+            <span class="filter-label">Card type</span>
+            <button type="button" class="filter-btn active" data-filter-type="all">All types</button>
+            <button type="button" class="filter-btn" data-filter-type="unit">Unit</button><button type="button" class="filter-btn" data-filter-type="infrastructure">Infrastructure</button><button type="button" class="filter-btn" data-filter-type="directive">Directive</button><button type="button" class="filter-btn" data-filter-type="operation">Operation</button>
+          </div>
+        </div>
+        <p class="filter-summary" id="filter-summary" aria-live="polite">Showing all 75 cards, 10 Leaders, and 15 Doctrines.</p>
+      </section>
+
+      <section data-section="cards">
+        <h2>Cards <span class="count" data-count-for="card">75</span></h2>
+        <p class="lead">Mono-faction Gen-1 cards with printed costs derived from the deterministic card cost model.</p>
+        <div class="card-grid">
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_01 foundry apprentice overclock 1 (at the start of your turn, gain 1 industry capacity.) a first shift, and already ahead of quota.  unit industry unit overclock 1">
+            <div class="card-head">
+              <h3>Foundry Apprentice</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Industry"><strong>MV 3</strong><span>2 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/1</span>
+              <span class="id-tag">ind_card_01</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Overclock 1</span></div>
+            <p class="rules">Overclock 1 (At the start of your turn, gain 1 Industry capacity.)</p>
+            <p class="flavor">A first shift, and already ahead of quota.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_02 assembly worker other friendly units get +0/+1. every bolt tightened keeps the whole line standing.  unit industry unit">
+            <div class="card-head">
+              <h3>Assembly Worker</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Industry"><strong>MV 3</strong><span>2 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">ind_card_02</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +0/+1.</p>
+            <p class="flavor">Every bolt tightened keeps the whole line standing.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_03 smelter automaton overclock 1 (at the start of your turn, gain 1 industry capacity.) it eats ore and exhales capacity.  unit industry unit overclock 1">
+            <div class="card-head">
+              <h3>Smelter Automaton</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Industry"><strong>MV 4</strong><span>3 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">ind_card_03</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Overclock 1</span></div>
+            <p class="rules">Overclock 1 (At the start of your turn, gain 1 Industry capacity.)</p>
+            <p class="flavor">It eats ore and exhales capacity.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_04 line foreman other friendly units get +1 power. she walks the floor and the floor speeds up.  unit industry unit">
+            <div class="card-head">
+              <h3>Line Foreman</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Industry"><strong>MV 3</strong><span>2 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">ind_card_04</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +1 power.</p>
+            <p class="flavor">She walks the floor and the floor speeds up.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_card_05 fabrication yard development: pay 1 industry: give a friendly unit +1/+1 permanently (once each turn). raw steel in. finished goods out.  infrastructure industry infrastructure">
+            <div class="card-head">
+              <h3>Fabrication Yard</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">ind_card_05</span>
+            </div>
+            
+            <p class="rules">Development: Pay 1 Industry: give a friendly unit +1/+1 permanently (once each turn).</p>
+            <p class="flavor">Raw steel in. Finished goods out.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="directive" data-search="ind_card_06 furnace burst deal 2 damage to an opponent. the safety valve was optional.  directive industry directive">
+            <div class="card-head">
+              <h3>Furnace Burst</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">ind_card_06</span>
+            </div>
+            
+            <p class="rules">Deal 2 damage to an opponent.</p>
+            <p class="flavor">The safety valve was optional.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_07 siege engine overclock 1 (at the start of your turn, gain 1 industry capacity.) it does not march. it arrives.  unit industry unit overclock 1">
+            <div class="card-head">
+              <h3>Siege Engine</h3>
+              <span class="cost-pill" title="Cost: 4 generic + 1 Industry"><strong>MV 5</strong><span>4 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">4/3</span>
+              <span class="id-tag">ind_card_07</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Overclock 1</span></div>
+            <p class="rules">Overclock 1 (At the start of your turn, gain 1 Industry capacity.)</p>
+            <p class="flavor">It does not march. It arrives.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_card_08 interchangeable parts other friendly units get +0/+1. a standard thread holds the city together.  infrastructure industry infrastructure">
+            <div class="card-head">
+              <h3>Interchangeable Parts</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">ind_card_08</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +0/+1.</p>
+            <p class="flavor">A standard thread holds the city together.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_card_09 power foundry overclock 2 (at the start of your turn, gain 2 industry capacity.) the turbines never truly sleep.  infrastructure industry infrastructure overclock 2">
+            <div class="card-head">
+              <h3>Power Foundry</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Industry"><strong>MV 2</strong><span>1 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">ind_card_09</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Overclock 2</span></div>
+            <p class="rules">Overclock 2 (At the start of your turn, gain 2 Industry capacity.)</p>
+            <p class="flavor">The turbines never truly sleep.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="directive" data-search="ind_card_10 mass production draw 2 cards. double the shift, double the output.  directive industry directive">
+            <div class="card-head">
+              <h3>Mass Production</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Industry"><strong>MV 2</strong><span>1 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">ind_card_10</span>
+            </div>
+            
+            <p class="rules">Draw 2 cards.</p>
+            <p class="flavor">Double the shift, double the output.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="directive" data-search="ind_card_11 overhaul give a friendly unit +2/+2 permanently. good as new is not the goal. better is.  directive industry directive">
+            <div class="card-head">
+              <h3>Overhaul</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Industry"><strong>MV 2</strong><span>1 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">ind_card_11</span>
+            </div>
+            
+            <p class="rules">Give a friendly unit +2/+2 permanently.</p>
+            <p class="flavor">Good as new is not the goal. Better is.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="ind_card_12 refit crew development: pay 1 industry: give a friendly unit +1/+1 permanently (once each turn). they carry a workshop in a toolbox.  unit industry unit">
+            <div class="card-head">
+              <h3>Refit Crew</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Industry"><strong>MV 3</strong><span>2 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">ind_card_12</span>
+            </div>
+            
+            <p class="rules">Development: Pay 1 Industry: give a friendly unit +1/+1 permanently (once each turn).</p>
+            <p class="flavor">They carry a workshop in a toolbox.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_card_13 conveyor network other friendly units get +1 power. the line moves at the speed of demand.  infrastructure industry infrastructure">
+            <div class="card-head">
+              <h3>Conveyor Network</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">ind_card_13</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +1 power.</p>
+            <p class="flavor">The line moves at the speed of demand.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="operation" data-search="ind_card_14 automated turret when you are attacked, deal 1 damage to each opposing unit. no union, no fatigue, no hesitation.  operation industry operation">
+            <div class="card-head">
+              <h3>Automated Turret</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">ind_card_14</span>
+            </div>
+            
+            <p class="rules">When you are attacked, deal 1 damage to each opposing unit.</p>
+            <p class="flavor">No union, no fatigue, no hesitation.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="operation" data-search="ind_card_15 spare parts whenever one of your units is destroyed, gain 1 industry capacity. nothing leaves the yard wasted.  operation industry operation">
+            <div class="card-head">
+              <h3>Spare Parts</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">ind_card_15</span>
+            </div>
+            
+            <p class="rules">Whenever one of your units is destroyed, gain 1 Industry capacity.</p>
+            <p class="flavor">Nothing leaves the yard wasted.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_01 vanguard scout  first to see the field, first to take it.  unit military unit">
+            <div class="card-head">
+              <h3>Vanguard Scout</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/1</span>
+              <span class="id-tag">mil_card_01</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">First to see the field, first to take it.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_02 formation drummer formation 1 (whenever you attack, friendly units get +1 power until end of turn.) the beat tells every squad where to strike.  unit military unit formation 1">
+            <div class="card-head">
+              <h3>Formation Drummer</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Military"><strong>MV 3</strong><span>2 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/1</span>
+              <span class="id-tag">mil_card_02</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Formation 1</span></div>
+            <p class="rules">Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)</p>
+            <p class="flavor">The beat tells every squad where to strike.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_03 shield wall trooper other friendly units get +0/+1. a wall is only as strong as the person beside you.  unit military unit">
+            <div class="card-head">
+              <h3>Shield Wall Trooper</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Military"><strong>MV 4</strong><span>3 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">mil_card_03</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +0/+1.</p>
+            <p class="flavor">A wall is only as strong as the person beside you.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_04 assault sergeant formation 1 (whenever you attack, friendly units get +1 power until end of turn.) point at the gap. they will fill it.  unit military unit formation 1">
+            <div class="card-head">
+              <h3>Assault Sergeant</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Military"><strong>MV 4</strong><span>3 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">mil_card_04</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Formation 1</span></div>
+            <p class="rules">Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)</p>
+            <p class="flavor">Point at the gap. They will fill it.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="infrastructure" data-search="mil_card_05 forward command post formation 1 (whenever you attack, friendly units get +1 power until end of turn.) orders reach the front before the enemy does.  infrastructure military infrastructure formation 1">
+            <div class="card-head">
+              <h3>Forward Command Post</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">mil_card_05</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Formation 1</span></div>
+            <p class="rules">Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)</p>
+            <p class="flavor">Orders reach the front before the enemy does.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="directive" data-search="mil_card_06 tactical strike deal 3 damage to an opposing unit. one clean shot is worth a barrage.  directive military directive">
+            <div class="card-head">
+              <h3>Tactical Strike</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">mil_card_06</span>
+            </div>
+            
+            <p class="rules">Deal 3 damage to an opposing unit.</p>
+            <p class="flavor">One clean shot is worth a barrage.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="directive" data-search="mil_card_07 coordinated push friendly units get +1/+1 until end of turn. no one attacks alone.  directive military directive">
+            <div class="card-head">
+              <h3>Coordinated Push</h3>
+              <span class="cost-pill" title="Cost: 1 Military"><strong>MV 1</strong><span>1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">mil_card_07</span>
+            </div>
+            
+            <p class="rules">Friendly units get +1/+1 until end of turn.</p>
+            <p class="flavor">No one attacks alone.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_08 shock trooper whenever you attack, each opponent loses 1 life. they do not stop at the barricades.  unit military unit">
+            <div class="card-head">
+              <h3>Shock Trooper</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Military"><strong>MV 3</strong><span>2 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">mil_card_08</span>
+            </div>
+            
+            <p class="rules">Whenever you attack, each opponent loses 1 life.</p>
+            <p class="flavor">They do not stop at the barricades.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="infrastructure" data-search="mil_card_09 entrenchment other friendly units get +0/+1. a good trench is a promise kept.  infrastructure military infrastructure">
+            <div class="card-head">
+              <h3>Entrenchment</h3>
+              <span class="cost-pill" title="Cost: 1 Military"><strong>MV 1</strong><span>1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">mil_card_09</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +0/+1.</p>
+            <p class="flavor">A good trench is a promise kept.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="directive" data-search="mil_card_10 requisition draw 2 cards. lose 1 life. the quartermaster remembers who asked nicely.  directive military directive">
+            <div class="card-head">
+              <h3>Requisition</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">mil_card_10</span>
+            </div>
+            
+            <p class="rules">Draw 2 cards. Lose 1 life.</p>
+            <p class="flavor">The quartermaster remembers who asked nicely.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="mil_card_11 siege breaker  walls are a suggestion.  unit military unit">
+            <div class="card-head">
+              <h3>Siege Breaker</h3>
+              <span class="cost-pill" title="Cost: 4 generic + 1 Military"><strong>MV 5</strong><span>4 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">4/4</span>
+              <span class="id-tag">mil_card_11</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">Walls are a suggestion.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="directive" data-search="mil_card_12 flanking maneuver give a friendly unit +2/+2 until end of turn. the shortest path is the one they left open.  directive military directive">
+            <div class="card-head">
+              <h3>Flanking Maneuver</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">mil_card_12</span>
+            </div>
+            
+            <p class="rules">Give a friendly unit +2/+2 until end of turn.</p>
+            <p class="flavor">The shortest path is the one they left open.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="infrastructure" data-search="mil_card_13 war academy whenever you attack, draw a card. every campaign is a lesson, if anyone survives it.  infrastructure military infrastructure">
+            <div class="card-head">
+              <h3>War Academy</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">mil_card_13</span>
+            </div>
+            
+            <p class="rules">Whenever you attack, draw a card.</p>
+            <p class="flavor">Every campaign is a lesson, if anyone survives it.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="operation" data-search="mil_card_14 ambush volley when you are attacked, deal 2 damage to each opposing unit. the road narrows for the unprepared.  operation military operation">
+            <div class="card-head">
+              <h3>Ambush Volley</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military"><strong>MV 2</strong><span>1 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">mil_card_14</span>
+            </div>
+            
+            <p class="rules">When you are attacked, deal 2 damage to each opposing unit.</p>
+            <p class="flavor">The road narrows for the unprepared.</p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="operation" data-search="mil_card_15 counterattack whenever you attack, friendly units get +1 power until end of turn. they swing first. we swing harder.  operation military operation">
+            <div class="card-head">
+              <h3>Counterattack</h3>
+              <span class="cost-pill" title="Cost: 1 Military"><strong>MV 1</strong><span>1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">mil_card_15</span>
+            </div>
+            
+            <p class="rules">Whenever you attack, friendly units get +1 power until end of turn.</p>
+            <p class="flavor">They swing first. We swing harder.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_01 street peddler dividend 1 (whenever you deploy a unit, gain 1 life.) everything has a price, even the news.  unit commerce unit dividend 1">
+            <div class="card-head">
+              <h3>Street Peddler</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/1</span>
+              <span class="id-tag">com_card_01</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 1</span></div>
+            <p class="rules">Dividend 1 (Whenever you deploy a unit, gain 1 life.)</p>
+            <p class="flavor">Everything has a price, even the news.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_02 factor dividend 1 (whenever you deploy a unit, gain 1 life.) she buys low, sells high, and keeps the difference.  unit commerce unit dividend 1">
+            <div class="card-head">
+              <h3>Factor</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Commerce"><strong>MV 3</strong><span>2 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">com_card_02</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 1</span></div>
+            <p class="rules">Dividend 1 (Whenever you deploy a unit, gain 1 life.)</p>
+            <p class="flavor">She buys low, sells high, and keeps the difference.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_03 trade broker whenever you deploy a unit, each opponent loses 1 life. the fee is small. the volume is not.  unit commerce unit">
+            <div class="card-head">
+              <h3>Trade Broker</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Commerce"><strong>MV 3</strong><span>2 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">com_card_03</span>
+            </div>
+            
+            <p class="rules">Whenever you deploy a unit, each opponent loses 1 life.</p>
+            <p class="flavor">The fee is small. The volume is not.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_04 contract enforcer dividend 1 (whenever you deploy a unit, gain 1 life.) sign here. or here.  unit commerce unit dividend 1">
+            <div class="card-head">
+              <h3>Contract Enforcer</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Commerce"><strong>MV 4</strong><span>3 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">com_card_04</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 1</span></div>
+            <p class="rules">Dividend 1 (Whenever you deploy a unit, gain 1 life.)</p>
+            <p class="flavor">Sign here. Or here.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="infrastructure" data-search="com_card_05 merchant guild dividend 1 (whenever you deploy a unit, gain 1 life.) a handshake backed by a ledger.  infrastructure commerce infrastructure dividend 1">
+            <div class="card-head">
+              <h3>Merchant Guild</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce"><strong>MV 1</strong><span>1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">com_card_05</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 1</span></div>
+            <p class="rules">Dividend 1 (Whenever you deploy a unit, gain 1 life.)</p>
+            <p class="flavor">A handshake backed by a ledger.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="directive" data-search="com_card_06 hostile takeover return an opposing unit to its owner&#x27;s hand. the board voted. the assets moved.  directive commerce directive">
+            <div class="card-head">
+              <h3>Hostile Takeover</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">com_card_06</span>
+            </div>
+            
+            <p class="rules">Return an opposing unit to its owner&#x27;s hand.</p>
+            <p class="flavor">The board voted. The assets moved.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="directive" data-search="com_card_07 leveraged buyout destroy an opposing infrastructure. debt is just another tool of ownership.  directive commerce directive">
+            <div class="card-head">
+              <h3>Leveraged Buyout</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">com_card_07</span>
+            </div>
+            
+            <p class="rules">Destroy an opposing infrastructure.</p>
+            <p class="flavor">Debt is just another tool of ownership.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="infrastructure" data-search="com_card_08 investment fund at the start of your turn, gain 1 life. patience compounds.  infrastructure commerce infrastructure">
+            <div class="card-head">
+              <h3>Investment Fund</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce"><strong>MV 1</strong><span>1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">com_card_08</span>
+            </div>
+            
+            <p class="rules">At the start of your turn, gain 1 life.</p>
+            <p class="flavor">Patience compounds.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="directive" data-search="com_card_09 dividend payout gain 3 life. draw a card. a happy investor is a quiet investor.  directive commerce directive">
+            <div class="card-head">
+              <h3>Dividend Payout</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">com_card_09</span>
+            </div>
+            
+            <p class="rules">Gain 3 life. Draw a card.</p>
+            <p class="flavor">A happy investor is a quiet investor.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_10 caravan master when you are attacked, gain 2 life. he pays the toll and still profits.  unit commerce unit">
+            <div class="card-head">
+              <h3>Caravan Master</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Commerce"><strong>MV 3</strong><span>2 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">com_card_10</span>
+            </div>
+            
+            <p class="rules">When you are attacked, gain 2 life.</p>
+            <p class="flavor">He pays the toll and still profits.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="infrastructure" data-search="com_card_11 chartered exchange development: pay 1 generic and 1 commerce: gain 1 commerce capacity and draw a card (once each turn). every listing is a promise of liquidity.  infrastructure commerce infrastructure">
+            <div class="card-head">
+              <h3>Chartered Exchange</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce"><strong>MV 1</strong><span>1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">com_card_11</span>
+            </div>
+            
+            <p class="rules">Development: Pay 1 generic and 1 Commerce: gain 1 Commerce capacity and draw a card (once each turn).</p>
+            <p class="flavor">Every listing is a promise of liquidity.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="directive" data-search="com_card_12 insurance policy gain 2 life. draw a card. the premium was worth it after all.  directive commerce directive">
+            <div class="card-head">
+              <h3>Insurance Policy</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">com_card_12</span>
+            </div>
+            
+            <p class="rules">Gain 2 life. Draw a card.</p>
+            <p class="flavor">The premium was worth it after all.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="com_card_13 commission agent dividend 2 (whenever you deploy a unit, gain 2 life.) every transaction leaves a trace.  unit commerce unit dividend 2">
+            <div class="card-head">
+              <h3>Commission Agent</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Commerce"><strong>MV 4</strong><span>3 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">com_card_13</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 2</span></div>
+            <p class="rules">Dividend 2 (Whenever you deploy a unit, gain 2 life.)</p>
+            <p class="flavor">Every transaction leaves a trace.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="operation" data-search="com_card_14 fine print when you are attacked, draw a card and gain 1 life. nobody reads section twelve.  operation commerce operation">
+            <div class="card-head">
+              <h3>Fine Print</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Commerce"><strong>MV 2</strong><span>1 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">com_card_14</span>
+            </div>
+            
+            <p class="rules">When you are attacked, draw a card and gain 1 life.</p>
+            <p class="flavor">Nobody reads section twelve.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="operation" data-search="com_card_15 liquidation whenever one of your units is destroyed, draw a card. even the wreckage is collateral.  operation commerce operation">
+            <div class="card-head">
+              <h3>Liquidation</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce"><strong>MV 1</strong><span>1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">com_card_15</span>
+            </div>
+            
+            <p class="rules">Whenever one of your units is destroyed, draw a card.</p>
+            <p class="flavor">Even the wreckage is collateral.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_01 clerk of edicts  the stamp is mightier than the sword.  unit government unit">
+            <div class="card-head">
+              <h3>Clerk of Edicts</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">gov_card_01</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">The stamp is mightier than the sword.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_02 tax collector levy 1 (when you are attacked, each opponent loses 1 life.) he is very sorry about the paperwork.  unit government unit levy 1">
+            <div class="card-head">
+              <h3>Tax Collector</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Government"><strong>MV 3</strong><span>2 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">gov_card_02</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Levy 1</span></div>
+            <p class="rules">Levy 1 (When you are attacked, each opponent loses 1 life.)</p>
+            <p class="flavor">He is very sorry about the paperwork.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_03 city watch  order is a promise enforced on the street.  unit government unit">
+            <div class="card-head">
+              <h3>City Watch</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Government"><strong>MV 3</strong><span>2 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">gov_card_03</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">Order is a promise enforced on the street.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_04 magistrate levy 1 (when you are attacked, each opponent loses 1 life.) the ruling is final.  unit government unit levy 1">
+            <div class="card-head">
+              <h3>Magistrate</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Government"><strong>MV 4</strong><span>3 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">gov_card_04</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Levy 1</span></div>
+            <p class="rules">Levy 1 (When you are attacked, each opponent loses 1 life.)</p>
+            <p class="flavor">The ruling is final.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="infrastructure" data-search="gov_card_05 tax office levy 2 (when you are attacked, each opponent loses 2 life.) a levy every quarter, a ledger every day.  infrastructure government infrastructure levy 2">
+            <div class="card-head">
+              <h3>Tax Office</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">gov_card_05</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Levy 2</span></div>
+            <p class="rules">Levy 2 (When you are attacked, each opponent loses 2 life.)</p>
+            <p class="flavor">A levy every quarter, a ledger every day.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="directive" data-search="gov_card_06 regulatory writ destroy any permanent. the permit has been revoked.  directive government directive">
+            <div class="card-head">
+              <h3>Regulatory Writ</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">gov_card_06</span>
+            </div>
+            
+            <p class="rules">Destroy any permanent.</p>
+            <p class="flavor">The permit has been revoked.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="infrastructure" data-search="gov_card_07 public works at the start of your turn, gain 1 life. roads, aqueducts, and a healthier city.  infrastructure government infrastructure">
+            <div class="card-head">
+              <h3>Public Works</h3>
+              <span class="cost-pill" title="Cost: 1 Government"><strong>MV 1</strong><span>1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">gov_card_07</span>
+            </div>
+            
+            <p class="rules">At the start of your turn, gain 1 life.</p>
+            <p class="flavor">Roads, aqueducts, and a healthier city.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="directive" data-search="gov_card_08 census edict draw 2 cards. every name is a line in the budget.  directive government directive">
+            <div class="card-head">
+              <h3>Census Edict</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">gov_card_08</span>
+            </div>
+            
+            <p class="rules">Draw 2 cards.</p>
+            <p class="flavor">Every name is a line in the budget.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="directive" data-search="gov_card_09 civic levy each opponent loses 1 life. gain 1 life. the city takes what the city needs.  directive government directive">
+            <div class="card-head">
+              <h3>Civic Levy</h3>
+              <span class="cost-pill" title="Cost: 1 Government"><strong>MV 1</strong><span>1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">gov_card_09</span>
+            </div>
+            
+            <p class="rules">Each opponent loses 1 life. Gain 1 life.</p>
+            <p class="flavor">The city takes what the city needs.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_10 high bailiff levy 1 (when you are attacked, each opponent loses 1 life.) he carries a warrant and a club.  unit government unit levy 1">
+            <div class="card-head">
+              <h3>High Bailiff</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Government"><strong>MV 4</strong><span>3 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">gov_card_10</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Levy 1</span></div>
+            <p class="rules">Levy 1 (When you are attacked, each opponent loses 1 life.)</p>
+            <p class="flavor">He carries a warrant and a club.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="operation" data-search="gov_card_11 curfew when you are attacked, friendly units get +0/+2 until end of turn. the streets belong to the city after dark.  operation government operation">
+            <div class="card-head">
+              <h3>Curfew</h3>
+              <span class="cost-pill" title="Cost: 1 Government"><strong>MV 1</strong><span>1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">gov_card_11</span>
+            </div>
+            
+            <p class="rules">When you are attacked, friendly units get +0/+2 until end of turn.</p>
+            <p class="flavor">The streets belong to the city after dark.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="directive" data-search="gov_card_12 seized assets return an opposing unit to its owner&#x27;s hand. the property was held for safekeeping.  directive government directive">
+            <div class="card-head">
+              <h3>Seized Assets</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">gov_card_12</span>
+            </div>
+            
+            <p class="rules">Return an opposing unit to its owner&#x27;s hand.</p>
+            <p class="flavor">The property was held for safekeeping.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="gov_card_13 ombudsman when you are attacked, friendly units get +0/+1 until end of turn. every complaint gets a hearing.  unit government unit">
+            <div class="card-head">
+              <h3>Ombudsman</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Government"><strong>MV 4</strong><span>3 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">gov_card_13</span>
+            </div>
+            
+            <p class="rules">When you are attacked, friendly units get +0/+1 until end of turn.</p>
+            <p class="flavor">Every complaint gets a hearing.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="operation" data-search="gov_card_14 audit when you are attacked, an opponent discards a card at random. the missing receipt is the first confession.  operation government operation">
+            <div class="card-head">
+              <h3>Audit</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Government"><strong>MV 2</strong><span>1 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">gov_card_14</span>
+            </div>
+            
+            <p class="rules">When you are attacked, an opponent discards a card at random.</p>
+            <p class="flavor">The missing receipt is the first confession.</p>
+          </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="operation" data-search="gov_card_15 community watch whenever you deploy a unit, gain 1 life. civic duty wears a badge.  operation government operation">
+            <div class="card-head">
+              <h3>Community Watch</h3>
+              <span class="cost-pill" title="Cost: 1 Government"><strong>MV 1</strong><span>1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">gov_card_15</span>
+            </div>
+            
+            <p class="rules">Whenever you deploy a unit, gain 1 life.</p>
+            <p class="flavor">Civic duty wears a badge.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_01 cutpurse  a flash in the crowd, a lighter pocket.  unit underworld unit">
+            <div class="card-head">
+              <h3>Cutpurse</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/1</span>
+              <span class="id-tag">und_card_01</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">A flash in the crowd, a lighter pocket.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_02 gutter guide exploit 1 (development: lose 1 life: draw a card (once each turn).) he knows every alley that does not exist.  unit underworld unit exploit 1">
+            <div class="card-head">
+              <h3>Gutter Guide</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Underworld"><strong>MV 3</strong><span>2 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">und_card_02</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Exploit 1</span></div>
+            <p class="rules">Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)</p>
+            <p class="flavor">He knows every alley that does not exist.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_03 black market dealer exploit 1 (development: lose 1 life: draw a card (once each turn).) no questions, no receipts, no limits.  unit underworld unit exploit 1">
+            <div class="card-head">
+              <h3>Black Market Dealer</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Underworld"><strong>MV 4</strong><span>3 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_card_03</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Exploit 1</span></div>
+            <p class="rules">Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)</p>
+            <p class="flavor">No questions, no receipts, no limits.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_04 pickpocket  quick hands outlive brave ones.  unit underworld unit">
+            <div class="card-head">
+              <h3>Pickpocket</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">1/1</span>
+              <span class="id-tag">und_card_04</span>
+            </div>
+            
+            <p class="rules"><span class="muted">No additional rules text.</span></p>
+            <p class="flavor">Quick hands outlive brave ones.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="infrastructure" data-search="und_card_05 smuggler&#x27;s den exploit 1 (development: lose 1 life: draw a card (once each turn).) eight entrances. none of them legal.  infrastructure underworld infrastructure exploit 1">
+            <div class="card-head">
+              <h3>Smuggler&#x27;s Den</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">und_card_05</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Exploit 1</span></div>
+            <p class="rules">Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)</p>
+            <p class="flavor">Eight entrances. None of them legal.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="directive" data-search="und_card_06 shakedown an opponent discards a card at random. deal 1 damage to each opponent. nobody walks out empty-handed.  directive underworld directive">
+            <div class="card-head">
+              <h3>Shakedown</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">und_card_06</span>
+            </div>
+            
+            <p class="rules">An opponent discards a card at random. Deal 1 damage to each opponent.</p>
+            <p class="flavor">Nobody walks out empty-handed.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="directive" data-search="und_card_07 back-alley ambush deal 2 damage to an opposing unit. the dark does the first cut.  directive underworld directive">
+            <div class="card-head">
+              <h3>Back-Alley Ambush</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">und_card_07</span>
+            </div>
+            
+            <p class="rules">Deal 2 damage to an opposing unit.</p>
+            <p class="flavor">The dark does the first cut.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="infrastructure" data-search="und_card_08 informant ring opposing units get -0/-1. everyone talks eventually.  infrastructure underworld infrastructure">
+            <div class="card-head">
+              <h3>Informant Ring</h3>
+              <span class="cost-pill" title="Cost: 1 Underworld"><strong>MV 1</strong><span>1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Infrastructure</span>
+              
+              <span class="id-tag">und_card_08</span>
+            </div>
+            
+            <p class="rules">Opposing units get -0/-1.</p>
+            <p class="flavor">Everyone talks eventually.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_09 assassin when you are attacked, deal 1 damage to each opposing unit. they only need one opening.  unit underworld unit">
+            <div class="card-head">
+              <h3>Assassin</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Underworld"><strong>MV 4</strong><span>3 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">3/2</span>
+              <span class="id-tag">und_card_09</span>
+            </div>
+            
+            <p class="rules">When you are attacked, deal 1 damage to each opposing unit.</p>
+            <p class="flavor">They only need one opening.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_10 fence whenever one of your units is destroyed, draw a card. one person&#x27;s crate is another&#x27;s fortune.  unit underworld unit">
+            <div class="card-head">
+              <h3>Fence</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Underworld"><strong>MV 3</strong><span>2 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_card_10</span>
+            </div>
+            
+            <p class="rules">Whenever one of your units is destroyed, draw a card.</p>
+            <p class="flavor">One person&#x27;s crate is another&#x27;s fortune.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="directive" data-search="und_card_11 bribe return an opposing unit to its owner&#x27;s hand. the price is always negotiable.  directive underworld directive">
+            <div class="card-head">
+              <h3>Bribe</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">und_card_11</span>
+            </div>
+            
+            <p class="rules">Return an opposing unit to its owner&#x27;s hand.</p>
+            <p class="flavor">The price is always negotiable.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="operation" data-search="und_card_12 night raid when you are attacked, return an opposing unit to its owner&#x27;s hand. by dawn there is no trace of the camp.  operation underworld operation">
+            <div class="card-head">
+              <h3>Night Raid</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Operation</span>
+              
+              <span class="id-tag">und_card_12</span>
+            </div>
+            
+            <p class="rules">When you are attacked, return an opposing unit to its owner&#x27;s hand.</p>
+            <p class="flavor">By dawn there is no trace of the camp.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="unit" data-search="und_card_13 poisoner whenever you attack, each opponent loses 1 life. the wound is small. the question is how long ago.  unit underworld unit">
+            <div class="card-head">
+              <h3>Poisoner</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Underworld"><strong>MV 3</strong><span>2 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Unit</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_card_13</span>
+            </div>
+            
+            <p class="rules">Whenever you attack, each opponent loses 1 life.</p>
+            <p class="flavor">The wound is small. The question is how long ago.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="directive" data-search="und_card_14 escape plan draw 2 cards. lose 1 life. the best plan is the one nobody sees you execute.  directive underworld directive">
+            <div class="card-head">
+              <h3>Escape Plan</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">und_card_14</span>
+            </div>
+            
+            <p class="rules">Draw 2 cards. Lose 1 life.</p>
+            <p class="flavor">The best plan is the one nobody sees you execute.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="directive" data-search="und_card_15 extortion each opponent loses 2 life. protection from whom, they do not say.  directive underworld directive">
+            <div class="card-head">
+              <h3>Extortion</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Underworld"><strong>MV 2</strong><span>1 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Directive</span>
+              
+              <span class="id-tag">und_card_15</span>
+            </div>
+            
+            <p class="rules">Each opponent loses 2 life.</p>
+            <p class="flavor">Protection from whom, they do not say.</p>
+          </article>
+        </div>
+      </section>
+
+      <section data-section="leaders">
+        <h2>Leaders <span class="count" data-count-for="leader">10</span></h2>
+        <p class="lead">Each faction fields two Leaders. Leaders are deployed from the Leader Zone and become units in combat.</p>
+        <div class="card-grid">
+          <article class="card-item f-industry" data-kind="leader" data-faction="industry" data-type="leader" data-search="ind_leader_1 foreman halden other friendly units get +1 power. the floor moves at the pace of her voice. industry  leader industry">
+            <div class="card-head">
+              <h3>Foreman Halden</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Industry"><strong>MV 4</strong><span>3 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">ind_leader_1</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +1 power.</p>
+            <p class="flavor">The floor moves at the pace of her voice.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="leader" data-faction="industry" data-type="leader" data-search="ind_leader_2 artificer prime overclock 1 (at the start of your turn, gain 1 industry capacity.) give her a workshop and she will build you a city. industry  leader industry overclock 1">
+            <div class="card-head">
+              <h3>Artificer Prime</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Industry"><strong>MV 4</strong><span>3 generic + 1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">ind_leader_2</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Overclock 1</span></div>
+            <p class="rules">Overclock 1 (At the start of your turn, gain 1 Industry capacity.)</p>
+            <p class="flavor">Give her a workshop and she will build you a city.</p>
+          </article>
+          <article class="card-item f-military" data-kind="leader" data-faction="military" data-type="leader" data-search="mil_leader_1 marshal vance formation 1 (whenever you attack, friendly units get +1 power until end of turn.) every soldier knows their place in the formation. military  leader military formation 1">
+            <div class="card-head">
+              <h3>Marshal Vance</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Military"><strong>MV 4</strong><span>3 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">mil_leader_1</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Formation 1</span></div>
+            <p class="rules">Formation 1 (Whenever you attack, friendly units get +1 power until end of turn.)</p>
+            <p class="flavor">Every soldier knows their place in the formation.</p>
+          </article>
+          <article class="card-item f-military" data-kind="leader" data-faction="military" data-type="leader" data-search="mil_leader_2 captain of the vanguard whenever you attack, each opponent loses 1 life. where she goes, the line follows. military  leader military">
+            <div class="card-head">
+              <h3>Captain of the Vanguard</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Military"><strong>MV 4</strong><span>3 generic + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">3/2</span>
+              <span class="id-tag">mil_leader_2</span>
+            </div>
+            
+            <p class="rules">Whenever you attack, each opponent loses 1 life.</p>
+            <p class="flavor">Where she goes, the line follows.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="leader" data-faction="commerce" data-type="leader" data-search="com_leader_1 chief factor marlow dividend 1 (whenever you deploy a unit, gain 1 life.) every favor has a ledger entry. commerce  leader commerce dividend 1">
+            <div class="card-head">
+              <h3>Chief Factor Marlow</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Commerce"><strong>MV 4</strong><span>3 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">com_leader_1</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Dividend 1</span></div>
+            <p class="rules">Dividend 1 (Whenever you deploy a unit, gain 1 life.)</p>
+            <p class="flavor">Every favor has a ledger entry.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="leader" data-faction="commerce" data-type="leader" data-search="com_leader_2 trade magnate development: pay 1 generic and 1 commerce: deal 2 damage to an opponent and gain 2 life (once each turn). the deal is done before the other side sits down. commerce  leader commerce">
+            <div class="card-head">
+              <h3>Trade Magnate</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Commerce"><strong>MV 4</strong><span>3 generic + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">com_leader_2</span>
+            </div>
+            
+            <p class="rules">Development: Pay 1 generic and 1 Commerce: deal 2 damage to an opponent and gain 2 life (once each turn).</p>
+            <p class="flavor">The deal is done before the other side sits down.</p>
+          </article>
+          <article class="card-item f-government" data-kind="leader" data-faction="government" data-type="leader" data-search="gov_leader_1 high magistrate levy 1 (when you are attacked, each opponent loses 1 life.) the law is a wall that walks. government  leader government levy 1">
+            <div class="card-head">
+              <h3>High Magistrate</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Government"><strong>MV 4</strong><span>3 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">gov_leader_1</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Levy 1</span></div>
+            <p class="rules">Levy 1 (When you are attacked, each opponent loses 1 life.)</p>
+            <p class="flavor">The law is a wall that walks.</p>
+          </article>
+          <article class="card-item f-government" data-kind="leader" data-faction="government" data-type="leader" data-search="gov_leader_2 chancellor of works other friendly units get +0/+1. a city is a promise poured in stone. government  leader government">
+            <div class="card-head">
+              <h3>Chancellor of Works</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Government"><strong>MV 4</strong><span>3 generic + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/4</span>
+              <span class="id-tag">gov_leader_2</span>
+            </div>
+            
+            <p class="rules">Other friendly units get +0/+1.</p>
+            <p class="flavor">A city is a promise poured in stone.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="leader" data-faction="underworld" data-type="leader" data-search="und_leader_1 the spymaster exploit 1 (development: lose 1 life: draw a card (once each turn).) he has heard this conversation before. underworld  leader underworld exploit 1">
+            <div class="card-head">
+              <h3>The Spymaster</h3>
+              <span class="cost-pill" title="Cost: 3 generic + 1 Underworld"><strong>MV 4</strong><span>3 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_leader_1</span>
+            </div>
+            <div class="keyword-row"><span class="keyword-chip">Exploit 1</span></div>
+            <p class="rules">Exploit 1 (Development: Lose 1 life: draw a card (once each turn).)</p>
+            <p class="flavor">He has heard this conversation before.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="leader" data-faction="underworld" data-type="leader" data-search="und_leader_2 the crime lord whenever you deploy a unit, deal 1 damage to each opponent. every new recruit is a new pressure point. underworld  leader underworld">
+            <div class="card-head">
+              <h3>The Crime Lord</h3>
+              <span class="cost-pill" title="Cost: 2 generic + 1 Underworld"><strong>MV 3</strong><span>2 generic + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Leader</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">und_leader_2</span>
+            </div>
+            
+            <p class="rules">Whenever you deploy a unit, deal 1 damage to each opponent.</p>
+            <p class="flavor">Every new recruit is a new pressure point.</p>
+          </article>
+        </div>
+      </section>
+
+      <section data-section="doctrines">
+        <h2>Doctrines <span class="count" data-count-for="doctrine">15</span></h2>
+        <p class="lead">Doctrines are selected before the match and provide a persistent effect plus a once-per-turn Development ability.</p>
+        <div class="card-grid">
+          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_doctrine_1 assembly line start with 1 additional industry capacity.
+development: pay 1 generic and 1 industry: run the line - draw 2 cards (once each turn). the line does not stop. industry  doctrine industry">
+            <div class="card-head">
+              <h3>Assembly Line</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">ind_doctrine_1</span>
+            </div>
+            <p class="rules">Start with 1 additional Industry capacity.
+Development: Pay 1 generic and 1 Industry: Run the Line - draw 2 cards (once each turn).</p>
+            <p class="flavor">The line does not stop.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_doctrine_2 industrial consolidation start with 4 additional life.
+development: pay 1 industry: fortify the works - gain 2 industry capacity (once each turn). build once. build to last. industry  doctrine industry">
+            <div class="card-head">
+              <h3>Industrial Consolidation</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">ind_doctrine_2</span>
+            </div>
+            <p class="rules">Start with 4 additional life.
+Development: Pay 1 Industry: Fortify the Works - gain 2 Industry capacity (once each turn).</p>
+            <p class="flavor">Build once. Build to last.</p>
+          </article>
+          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_doctrine_3 artificer guilds start with 1 additional industry capacity.
+development: pay 1 industry: masterwork - give a friendly unit +1/+1 permanently (once each turn). every master leaves a mark on the work. industry  doctrine industry">
+            <div class="card-head">
+              <h3>Artificer Guilds</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">ind_doctrine_3</span>
+            </div>
+            <p class="rules">Start with 1 additional Industry capacity.
+Development: Pay 1 Industry: Masterwork - give a friendly unit +1/+1 permanently (once each turn).</p>
+            <p class="flavor">Every master leaves a mark on the work.</p>
+          </article>
+          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_doctrine_1 combined arms command start with 1 additional military capacity.
+development: pay 1 military: coordinate fire - friendly units get +1 power until end of turn (once each turn). one plan, many hands. military  doctrine military">
+            <div class="card-head">
+              <h3>Combined Arms Command</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">mil_doctrine_1</span>
+            </div>
+            <p class="rules">Start with 1 additional Military capacity.
+Development: Pay 1 Military: Coordinate Fire - friendly units get +1 power until end of turn (once each turn).</p>
+            <p class="flavor">One plan, many hands.</p>
+          </article>
+          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_doctrine_2 fortified garrison start with 5 additional life.
+development: pay 1 military: hold the wall - friendly units get +0/+2 until end of turn (once each turn). a wall remembers every hand that built it. military  doctrine military">
+            <div class="card-head">
+              <h3>Fortified Garrison</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">mil_doctrine_2</span>
+            </div>
+            <p class="rules">Start with 5 additional life.
+Development: Pay 1 Military: Hold the Wall - friendly units get +0/+2 until end of turn (once each turn).</p>
+            <p class="flavor">A wall remembers every hand that built it.</p>
+          </article>
+          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_doctrine_3 vanguard doctrine start with 1 additional military capacity.
+development: pay 1 military: break their line - give a friendly unit +2/+2 until end of turn (once each turn). the first blow decides the battle. military  doctrine military">
+            <div class="card-head">
+              <h3>Vanguard Doctrine</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">mil_doctrine_3</span>
+            </div>
+            <p class="rules">Start with 1 additional Military capacity.
+Development: Pay 1 Military: Break Their Line - give a friendly unit +2/+2 until end of turn (once each turn).</p>
+            <p class="flavor">The first blow decides the battle.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_doctrine_1 open ledger start with 1 additional commerce capacity.
+development: pay 1 generic and 1 commerce: audit the books - draw 2 cards, then lose 1 life (once each turn). every entry is an opportunity. commerce  doctrine commerce">
+            <div class="card-head">
+              <h3>Open Ledger</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">com_doctrine_1</span>
+            </div>
+            <p class="rules">Start with 1 additional Commerce capacity.
+Development: Pay 1 generic and 1 Commerce: Audit the Books - draw 2 cards, then lose 1 life (once each turn).</p>
+            <p class="flavor">Every entry is an opportunity.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_doctrine_2 venture capital start with 4 additional life.
+development: pay 1 generic and 1 commerce: fund the expansion - gain 1 commerce capacity and draw a card (once each turn). someone must take the first risk. commerce  doctrine commerce">
+            <div class="card-head">
+              <h3>Venture Capital</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">com_doctrine_2</span>
+            </div>
+            <p class="rules">Start with 4 additional life.
+Development: Pay 1 generic and 1 Commerce: Fund the Expansion - gain 1 Commerce capacity and draw a card (once each turn).</p>
+            <p class="flavor">Someone must take the first risk.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_doctrine_3 leveraged buyout start with 1 additional commerce capacity.
+development: pay 1 generic and 1 commerce: hostile bid - each opponent discards a card at random (once each turn). everything is for sale at the right pressure. commerce  doctrine commerce">
+            <div class="card-head">
+              <h3>Leveraged Buyout</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">com_doctrine_3</span>
+            </div>
+            <p class="rules">Start with 1 additional Commerce capacity.
+Development: Pay 1 generic and 1 Commerce: Hostile Bid - each opponent discards a card at random (once each turn).</p>
+            <p class="flavor">Everything is for sale at the right pressure.</p>
+          </article>
+          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_doctrine_1 civic administration start with 1 additional government capacity.
+development: pay 1 generic and 1 government: collect taxes - gain 2 life and draw a card (once each turn). the city runs on forms and patience. government  doctrine government">
+            <div class="card-head">
+              <h3>Civic Administration</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">gov_doctrine_1</span>
+            </div>
+            <p class="rules">Start with 1 additional Government capacity.
+Development: Pay 1 generic and 1 Government: Collect Taxes - gain 2 life and draw a card (once each turn).</p>
+            <p class="flavor">The city runs on forms and patience.</p>
+          </article>
+          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_doctrine_2 civil defense start with 5 additional life.
+development: pay 1 government: shelter the public - friendly units get +0/+2 until end of turn (once each turn). the first duty of the state is the morning after. government  doctrine government">
+            <div class="card-head">
+              <h3>Civil Defense</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">gov_doctrine_2</span>
+            </div>
+            <p class="rules">Start with 5 additional life.
+Development: Pay 1 Government: Shelter the Public - friendly units get +0/+2 until end of turn (once each turn).</p>
+            <p class="flavor">The first duty of the state is the morning after.</p>
+          </article>
+          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_doctrine_3 taxation charter start with 1 additional government capacity.
+development: pay 1 generic and 1 government: assess the realm - each opponent loses 2 life and you gain 1 life (once each turn). a tax is a law with a receipt. government  doctrine government">
+            <div class="card-head">
+              <h3>Taxation Charter</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">gov_doctrine_3</span>
+            </div>
+            <p class="rules">Start with 1 additional Government capacity.
+Development: Pay 1 generic and 1 Government: Assess the Realm - each opponent loses 2 life and you gain 1 life (once each turn).</p>
+            <p class="flavor">A tax is a law with a receipt.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_doctrine_1 black market start with 1 additional underworld capacity.
+development: pay 1 generic and 1 underworld: move the merchandise - draw 2 cards, then lose 2 life (once each turn). no shelf, no tax, no questions. underworld  doctrine underworld">
+            <div class="card-head">
+              <h3>Black Market</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">und_doctrine_1</span>
+            </div>
+            <p class="rules">Start with 1 additional Underworld capacity.
+Development: Pay 1 generic and 1 Underworld: Move the Merchandise - draw 2 cards, then lose 2 life (once each turn).</p>
+            <p class="flavor">No shelf, no tax, no questions.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_doctrine_2 assassin&#x27;s guild start with 1 additional underworld capacity.
+development: pay 1 generic and 1 underworld: take the contract - deal 3 damage to an opponent (once each turn). a name on a slip. a debt settled. underworld  doctrine underworld">
+            <div class="card-head">
+              <h3>Assassin&#x27;s Guild</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">und_doctrine_2</span>
+            </div>
+            <p class="rules">Start with 1 additional Underworld capacity.
+Development: Pay 1 generic and 1 Underworld: Take the Contract - deal 3 damage to an opponent (once each turn).</p>
+            <p class="flavor">A name on a slip. A debt settled.</p>
+          </article>
+          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_doctrine_3 smuggler&#x27;s routes start with 1 additional underworld capacity.
+development: pay 1 underworld: find a back door - gain an extra processing allowance this turn (once each turn). there is always another way in. underworld  doctrine underworld">
+            <div class="card-head">
+              <h3>Smuggler&#x27;s Routes</h3>
+              <span class="cost-pill"><strong>Doctrine</strong></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Underworld</span>
+              <span class="type-tag">Persistent + activated</span>
+              <span class="id-tag">und_doctrine_3</span>
+            </div>
+            <p class="rules">Start with 1 additional Underworld capacity.
+Development: Pay 1 Underworld: Find a Back Door - gain an extra processing allowance this turn (once each turn).</p>
+            <p class="flavor">There is always another way in.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="keywords">
+        <h2>Keyword Glossary <span class="count">5</span></h2>
+        <p class="lead">Keywords are schema-validated, reusable closed-vocabulary templates expanded at runtime. <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/CARD_SYSTEM.md">Read the card system notes</a>.</p>
+        <div class="keyword-grid">
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>Overclock</h3>
+              <span class="keyword-chip">1.00 pts / amount</span>
+            </div>
+            <div class="meta-row">
+              <span class="id-tag">overclock</span>
+            </div>
+            <p class="rules">At the start of your turn, gain N Industry capacity.</p>
+          </article>
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>Formation</h3>
+              <span class="keyword-chip">1.25 pts / amount</span>
+            </div>
+            <div class="meta-row">
+              <span class="id-tag">formation</span>
+            </div>
+            <p class="rules">Whenever you attack, friendly units get +N power until end of turn.</p>
+          </article>
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>Dividend</h3>
+              <span class="keyword-chip">0.85 pts / amount</span>
+            </div>
+            <div class="meta-row">
+              <span class="id-tag">dividend</span>
+            </div>
+            <p class="rules">Whenever you deploy a unit, gain N life.</p>
+          </article>
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>Levy</h3>
+              <span class="keyword-chip">1.00 pts / amount</span>
+            </div>
+            <div class="meta-row">
+              <span class="id-tag">levy</span>
+            </div>
+            <p class="rules">When you are attacked, each opponent loses N life.</p>
+          </article>
+          <article class="keyword-card">
+            <div class="card-head">
+              <h3>Exploit</h3>
+              <span class="keyword-chip">1.15 pts / amount</span>
+            </div>
+            <div class="meta-row">
+              <span class="id-tag">exploit</span>
+            </div>
+            <p class="rules">Development: Lose N life: draw a card (once each turn).</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="starter-decks">
+        <h2>Starter Decks <span class="count">5</span></h2>
+        <p class="lead">Each faction's ready-to-play mono-faction starter deck contains all 15 faction cards and 40 cards total.</p>
+        <div class="deck-grid">
+          <article class="deck-card f-industry">
+            <h3>Forge Starter</h3>
+            <p class="muted">
+              40 cards &middot; Industry &middot;
+              Leader: <strong>Foreman Halden</strong> &middot;
+              Doctrine: <strong>Assembly Line</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>3&times;</strong> Automated Turret <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Conveyor Network <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Fabrication Yard <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Furnace Burst <span class="muted">(Directive, MV 1)</span></li>
+<li><strong>3&times;</strong> Interchangeable Parts <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Spare Parts <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Mass Production <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Overhaul <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Power Foundry <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>2&times;</strong> Assembly Worker <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>3&times;</strong> Foundry Apprentice <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Line Foreman <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Refit Crew <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Smelter Automaton <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Siege Engine <span class="muted">(Unit, MV 5)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-military">
+            <h3>Vanguard Starter</h3>
+            <p class="muted">
+              40 cards &middot; Military &middot;
+              Leader: <strong>Marshal Vance</strong> &middot;
+              Doctrine: <strong>Combined Arms Command</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>3&times;</strong> Coordinated Push <span class="muted">(Directive, MV 1)</span></li>
+<li><strong>3&times;</strong> Counterattack <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Entrenchment <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Ambush Volley <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>3&times;</strong> Flanking Maneuver <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Forward Command Post <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>3&times;</strong> Requisition <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Tactical Strike <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Vanguard Scout <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>3&times;</strong> War Academy <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>2&times;</strong> Formation Drummer <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Shock Trooper <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Assault Sergeant <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Shield Wall Trooper <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Siege Breaker <span class="muted">(Unit, MV 5)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-commerce">
+            <h3>Ledger Starter</h3>
+            <p class="muted">
+              40 cards &middot; Commerce &middot;
+              Leader: <strong>Chief Factor Marlow</strong> &middot;
+              Doctrine: <strong>Open Ledger</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>3&times;</strong> Chartered Exchange <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Investment Fund <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Liquidation <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Merchant Guild <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Dividend Payout <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Fine Print <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>3&times;</strong> Hostile Takeover <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Insurance Policy <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Leveraged Buyout <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Street Peddler <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>2&times;</strong> Caravan Master <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Factor <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Trade Broker <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Commission Agent <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Contract Enforcer <span class="muted">(Unit, MV 4)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-government">
+            <h3>Charter Starter</h3>
+            <p class="muted">
+              40 cards &middot; Government &middot;
+              Leader: <strong>High Magistrate</strong> &middot;
+              Doctrine: <strong>Civic Administration</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>3&times;</strong> Civic Levy <span class="muted">(Directive, MV 1)</span></li>
+<li><strong>3&times;</strong> Community Watch <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Curfew <span class="muted">(Operation, MV 1)</span></li>
+<li><strong>3&times;</strong> Public Works <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Audit <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>3&times;</strong> Census Edict <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Clerk of Edicts <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>3&times;</strong> Regulatory Writ <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Seized Assets <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Tax Office <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>2&times;</strong> City Watch <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Tax Collector <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> High Bailiff <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Magistrate <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Ombudsman <span class="muted">(Unit, MV 4)</span></li>
+            </ul>
+          </article>
+          <article class="deck-card f-underworld">
+            <h3>Shadow Starter</h3>
+            <p class="muted">
+              40 cards &middot; Underworld &middot;
+              Leader: <strong>The Spymaster</strong> &middot;
+              Doctrine: <strong>Black Market</strong>
+            </p>
+            <ul class="deck-list">
+<li><strong>3&times;</strong> Informant Ring <span class="muted">(Infrastructure, MV 1)</span></li>
+<li><strong>3&times;</strong> Back-Alley Ambush <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Bribe <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Cutpurse <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>3&times;</strong> Escape Plan <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Extortion <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Night Raid <span class="muted">(Operation, MV 2)</span></li>
+<li><strong>3&times;</strong> Pickpocket <span class="muted">(Unit, MV 2)</span></li>
+<li><strong>3&times;</strong> Shakedown <span class="muted">(Directive, MV 2)</span></li>
+<li><strong>3&times;</strong> Smuggler&#x27;s Den <span class="muted">(Infrastructure, MV 2)</span></li>
+<li><strong>2&times;</strong> Fence <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Gutter Guide <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Poisoner <span class="muted">(Unit, MV 3)</span></li>
+<li><strong>2&times;</strong> Assassin <span class="muted">(Unit, MV 4)</span></li>
+<li><strong>2&times;</strong> Black Market Dealer <span class="muted">(Unit, MV 4)</span></li>
+            </ul>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <div class="wrap" style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;padding:0">
+        <span>Iron Charter &middot; the capital is never canonically owned.</span>
+        <span class="links">
+          <a href="index.html">Main page</a>
+          <a href="index.html#download">Download</a>
+          <a href="https://github.com/andrewherubin/iron-charter">GitHub</a>
+          <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/playtest-guide.md">Playtest Guide</a>
+          <a href="https://github.com/andrewherubin/iron-charter/issues">Issues</a>
+        </span>
+      </div>
+    </footer>
+
+    <script>
+      (function () {
+        var search = document.getElementById("card-search");
+        var summary = document.getElementById("filter-summary");
+        var items = Array.prototype.slice.call(document.querySelectorAll(".card-item"));
+        var state = { kind: "all", faction: "all", type: "all" };
+
+        function setActive(selector, attr, value) {
+          document.querySelectorAll(selector).forEach(function (button) {
+            var match = button.getAttribute(attr) === value;
+            button.classList.toggle("active", match);
+            button.setAttribute("aria-pressed", match ? "true" : "false");
+          });
+        }
+
+        function applyFilters() {
+          var query = (search.value || "").trim().toLowerCase();
+          var counts = { card: 0, leader: 0, doctrine: 0 };
+          items.forEach(function (item) {
+            var kind = item.getAttribute("data-kind");
+            var faction = item.getAttribute("data-faction");
+            var type = item.getAttribute("data-type");
+            var haystack = item.getAttribute("data-search") || "";
+            var show =
+              (state.kind === "all" || state.kind === kind) &&
+              (state.faction === "all" || state.faction === faction) &&
+              (state.type === "all" || (kind === "card" && state.type === type)) &&
+              (query === "" || haystack.indexOf(query) !== -1);
+            item.hidden = !show;
+            if (show) counts[kind] = (counts[kind] || 0) + 1;
+          });
+          document.querySelectorAll("[data-count-for]").forEach(function (node) {
+            var kind = node.getAttribute("data-count-for");
+            node.textContent = String(counts[kind] || 0);
+          });
+          summary.textContent =
+            "Showing " + counts.card + " cards, " + counts.leader + " Leaders, and " +
+            counts.doctrine + " Doctrines.";
+        }
+
+        document.querySelectorAll("[data-filter-kind]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            state.kind = button.getAttribute("data-filter-kind");
+            setActive("[data-filter-kind]", "data-filter-kind", state.kind);
+            applyFilters();
+          });
+        });
+        document.querySelectorAll("[data-filter-faction]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            state.faction = button.getAttribute("data-filter-faction");
+            setActive("[data-filter-faction]", "data-filter-faction", state.faction);
+            applyFilters();
+          });
+        });
+        document.querySelectorAll("[data-filter-type]").forEach(function (button) {
+          button.addEventListener("click", function () {
+            state.type = button.getAttribute("data-filter-type");
+            setActive("[data-filter-type]", "data-filter-type", state.type);
+            applyFilters();
+          });
+        });
+        search.addEventListener("input", applyFilters);
+        setActive("[data-filter-kind]", "data-filter-kind", "all");
+        setActive("[data-filter-faction]", "data-filter-faction", "all");
+        setActive("[data-filter-type]", "data-filter-type", "all");
+        applyFilters();
+      })();
+    </script>
+  </body>
+</html>

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "Bad Id",
+  "name": "Overclock",
+  "generation": "gen-01",
+  "description": "At the start of your turn, gain {amount} Industry capacity.",
+  "cost_points_per_amount": -1,
+  "ability_template": {
+    "kind": "triggered",
+    "trigger": "turn_started",
+    "effects": [
+      {
+        "op": "gain_resource_capacity",
+        "faction": "industry",
+        "amount": 1
+      }
+    ]
+  },
+  "tags": [
+    "keyword",
+    "gen01"
+  ]
+}

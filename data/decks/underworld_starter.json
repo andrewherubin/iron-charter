@@ -8,12 +8,16 @@
   "doctrine": "und_doctrine_1",
   "cards": [
     {
-      "card": "und_card_02",
+      "card": "und_card_01",
       "count": 3
     },
     {
+      "card": "und_card_02",
+      "count": 2
+    },
+    {
       "card": "und_card_03",
-      "count": 3
+      "count": 2
     },
     {
       "card": "und_card_04",
@@ -37,11 +41,11 @@
     },
     {
       "card": "und_card_09",
-      "count": 3
+      "count": 2
     },
     {
       "card": "und_card_10",
-      "count": 3
+      "count": 2
     },
     {
       "card": "und_card_11",
@@ -53,15 +57,15 @@
     },
     {
       "card": "und_card_13",
-      "count": 3
+      "count": 2
     },
     {
       "card": "und_card_14",
-      "count": 2
+      "count": 3
     },
     {
       "card": "und_card_15",
-      "count": 2
+      "count": 3
     }
   ],
   "tags": [

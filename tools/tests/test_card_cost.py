@@ -1,0 +1,137 @@
+"""Tests for the deterministic card/keyword cost model.
+
+Run from the repository root:
+    python -m unittest discover -s tools/tests -v
+"""
+
+from __future__ import annotations
+
+import json
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import card_cost  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+
+
+def _find(items: list[dict], item_id: str) -> dict:
+    return next(item for item in items if item.get("id") == item_id)
+
+
+class CardCostModelTests(unittest.TestCase):
+    def test_repository_content_matches_cost_model(self) -> None:
+        self.assertEqual(card_cost.check_content(REPO_ROOT), [])
+
+    def test_breakdown_includes_stats_keywords_and_abilities(self) -> None:
+        model = card_cost.load_model()
+        keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        cards = card_cost.load_json(card_cost.CARDS_PATH)
+        card = _find(cards, "ind_card_01")
+        breakdown = card_cost.card_breakdown(card, model, keywords)
+        self.assertEqual(breakdown["base"], 1.0)
+        self.assertEqual(breakdown["stats"], 3.0)
+        self.assertEqual(breakdown["keywords"], 1.0)
+        self.assertEqual(breakdown["abilities"], 0.0)
+        self.assertEqual(breakdown["total"], 5.0)
+        self.assertEqual(breakdown["suggested_mana_value"], 3)
+
+    def test_suggests_mana_values_and_activated_costs(self) -> None:
+        model = card_cost.load_model()
+        self.assertEqual(card_cost.suggested_mana(5.0, model), 3)
+        self.assertEqual(
+            card_cost.suggested_ability_cost(
+                [{"op": "draw_cards", "count": 2}], "industry", model
+            ),
+            {"generic": 1, "pips": {"industry": 1}},
+        )
+        self.assertEqual(card_cost.mana_value({"generic": 2, "pips": {"industry": 1}}), 3)
+
+    def test_template_expansion_substitutes_amount(self) -> None:
+        keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        expanded = card_cost.expand_keyword(keywords["overclock"], 3)
+        self.assertEqual(expanded["name"], "Overclock 3")
+        self.assertEqual(expanded["effects"][0]["amount"], 3)
+
+    def _temp_root(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
+        temp_dir = tempfile.TemporaryDirectory()
+        root = Path(temp_dir.name)
+        (root / "data" / "sim").mkdir(parents=True)
+        shutil.copy2(
+            REPO_ROOT / "data" / "sim" / "card-cost-model.json",
+            root / "data" / "sim" / "card-cost-model.json",
+        )
+        shutil.copytree(
+            REPO_ROOT / "data" / "generations" / "gen-01",
+            root / "data" / "generations" / "gen-01",
+        )
+        return temp_dir, root
+
+    def test_check_rejects_mismatched_printed_cost(self) -> None:
+        temp_dir, root = self._temp_root()
+        try:
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
+            cards = json.loads(cards_path.read_text(encoding="utf-8"))
+            _find(cards, "ind_card_01")["mana_value"] = 99
+            cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
+            errors = card_cost.check_content(root)
+            self.assertTrue(any("ind_card_01" in error for error in errors), errors)
+        finally:
+            temp_dir.cleanup()
+
+    def test_check_rejects_mismatched_activated_ability_cost(self) -> None:
+        temp_dir, root = self._temp_root()
+        try:
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "cards.json"
+            cards = json.loads(cards_path.read_text(encoding="utf-8"))
+            card = _find(cards, "ind_card_12")
+            activated = next(a for a in card["abilities"] if a["kind"] == "activated")
+            activated["cost"] = {"generic": 9, "pips": {"industry": 1}}
+            cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
+            errors = card_cost.check_content(root)
+            self.assertTrue(
+                any("ind_card_12" in error and "activated ability cost" in error for error in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_apply_recomputes_all_costs_after_model_tuning(self) -> None:
+        temp_dir, root = self._temp_root()
+        try:
+            model_path = root / "data" / "sim" / "card-cost-model.json"
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+            model["points_per_mana"] = 1.0
+            model_path.write_text(json.dumps(model, indent=2) + "\n", encoding="utf-8")
+
+            before = json.loads(
+                (root / "data" / "generations" / "gen-01" / "cards" / "cards.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertTrue(card_cost.check_content(root), "tuned model should invalidate old costs")
+            changed = card_cost.apply_costs(root)
+            self.assertGreater(changed, 0)
+            self.assertEqual(card_cost.check_content(root), [])
+            after = json.loads(
+                (root / "data" / "generations" / "gen-01" / "cards" / "cards.json").read_text(
+                    encoding="utf-8"
+                )
+            )
+            self.assertNotEqual(
+                card_cost.mana_value(_find(before, "ind_card_01")["cost"]),
+                card_cost.mana_value(_find(after, "ind_card_01")["cost"]),
+            )
+        finally:
+            temp_dir.cleanup()
+
+
+if __name__ == "__main__":
+    unittest.main()

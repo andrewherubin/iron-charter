@@ -138,6 +138,14 @@ def main() -> int:
             [sys.executable, "tools/validate_content.py", "--fixtures"],
         ),
         (
+            "Validate card and keyword costs",
+            [sys.executable, "tools/card_cost.py", "--check"],
+        ),
+        (
+            "Check GitHub Pages card list",
+            [sys.executable, "tools/build_site_cards.py", "--check"],
+        ),
+        (
             "Run Python validator tests",
             [sys.executable, "-m", "unittest", "discover", "-s", "tools/tests", "-v"],
         ),

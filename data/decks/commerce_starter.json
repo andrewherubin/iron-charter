@@ -13,15 +13,15 @@
     },
     {
       "card": "com_card_02",
-      "count": 3
+      "count": 2
     },
     {
       "card": "com_card_03",
-      "count": 3
+      "count": 2
     },
     {
       "card": "com_card_04",
-      "count": 3
+      "count": 2
     },
     {
       "card": "com_card_05",
@@ -40,8 +40,12 @@
       "count": 3
     },
     {
-      "card": "com_card_10",
+      "card": "com_card_09",
       "count": 3
+    },
+    {
+      "card": "com_card_10",
+      "count": 2
     },
     {
       "card": "com_card_11",
@@ -53,15 +57,15 @@
     },
     {
       "card": "com_card_13",
-      "count": 3
+      "count": 2
     },
     {
       "card": "com_card_14",
-      "count": 2
+      "count": 3
     },
     {
       "card": "com_card_15",
-      "count": 2
+      "count": 3
     }
   ],
   "tags": [

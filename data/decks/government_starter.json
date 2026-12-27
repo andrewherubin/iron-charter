@@ -13,14 +13,18 @@
     },
     {
       "card": "gov_card_02",
-      "count": 3
+      "count": 2
     },
     {
       "card": "gov_card_03",
-      "count": 3
+      "count": 2
     },
     {
       "card": "gov_card_04",
+      "count": 2
+    },
+    {
+      "card": "gov_card_05",
       "count": 3
     },
     {
@@ -41,11 +45,11 @@
     },
     {
       "card": "gov_card_10",
-      "count": 3
+      "count": 2
     },
     {
       "card": "gov_card_11",
-      "count": 1
+      "count": 3
     },
     {
       "card": "gov_card_12",
@@ -53,7 +57,7 @@
     },
     {
       "card": "gov_card_13",
-      "count": 3
+      "count": 2
     },
     {
       "card": "gov_card_14",
