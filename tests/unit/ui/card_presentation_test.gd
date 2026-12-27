@@ -176,3 +176,25 @@ func test_doctrine_card_and_summary_line() -> void:
 	assert_true(unit_summary.contains("UNIT · Industry"))
 	assert_true(unit_summary.contains("P/T 2/2"))
 	assert_true(unit_summary.contains("Cost G1,IND1"))
+
+
+func test_card_type_colors_subtitles_and_keyword_labels() -> void:
+	var colors := {}
+	for kind in ["unit", "leader", "infrastructure", "directive", "operation", "doctrine"]:
+		var color := UiCardPresentation.kind_color(kind)
+		colors[color.to_html()] = kind
+	assert_eq(colors.size(), 6, "each card type should have a distinct ribbon color")
+	assert_eq(UiCardPresentation.kind_subtitle("directive"), "ONE-SHOT")
+	assert_eq(UiCardPresentation.kind_subtitle("operation"), "TRAP")
+	assert_eq(UiCardPresentation.kind_subtitle("infrastructure"), "STRUCTURE")
+	assert_eq(UiCardPresentation.kind_subtitle("doctrine"), "PERSISTENT")
+	assert_eq(UiCardPresentation.kind_subtitle("unit"), "")
+	var labels := UiCardPresentation.keyword_labels(
+		{"keywords": [{"id": "overclock", "amount": 1}, {"id": "retrofit", "amount": 2}, {"id": "custom", "amount": 1}]}
+	)
+	assert_eq(labels, ["Overclock 1", "Retrofit 2", "Custom 1"])
+	assert_eq(UiCardPresentation.keyword_labels({}), [])
+	assert_eq(UiCardPresentation.keyword_labels({"keywords": "not-an-array"}), [])
+	assert_eq(UiCardPresentation.first_ability_name({}, {"abilities": [{"name": "Vanguard Lead"}]}), "Vanguard Lead")
+	assert_eq(UiCardPresentation.first_ability_name({"abilities": [{"name": "Sentry Guns"}]}, {}), "Sentry Guns")
+	assert_eq(UiCardPresentation.first_ability_name({}, {}), "")

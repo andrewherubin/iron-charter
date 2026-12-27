@@ -18,6 +18,7 @@ enum Mode {
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCardPresentation = preload("res://src/ui/card_presentation.gd")
+const UiCardDecor = preload("res://src/ui/card_type_decor.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDragDropScript = preload("res://src/ui/drag_drop.gd")
 const ICON_PATH := "res://assets/icon.png"
@@ -83,18 +84,18 @@ func configure(
 	var base_size := Vector2(74, 98)
 	match mode:
 		Mode.HAND:
-			base_size = Vector2(78, 92)
+			base_size = Vector2(92, 106)
 		Mode.ZOOM:
-			base_size = Vector2(300, 420)
+			base_size = Vector2(330, 462)
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
 			mouse_default_cursor_shape = Control.CURSOR_ARROW
 			clickable = false
 		Mode.MINI:
 			base_size = Vector2(34, 46)
 		Mode.COMMAND:
-			base_size = Vector2(78, 92)
+			base_size = Vector2(96, 110)
 		Mode.BATTLEFIELD:
-			base_size = Vector2(84, 100)
+			base_size = Vector2(100, 116)
 		Mode.PILE:
 			base_size = Vector2(40, 48)
 			mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -278,8 +279,8 @@ func _card_rect() -> Rect2:
 	var u := ui_scale
 	match mode:
 		Mode.HAND:
-			var card_w := 70.0 * u
-			var card_h := 82.0 * u
+			var card_w := 82.0 * u
+			var card_h := 92.0 * u
 			var lift := (3.0 if playable else 0.0) * u
 			if _hovered:
 				lift += 3.0 * u
@@ -294,8 +295,8 @@ func _card_rect() -> Rect2:
 			var mini_pad := 2.0 * u
 			return Rect2(mini_pad, mini_pad, size.x - mini_pad * 2.0, size.y - mini_pad * 2.0)
 		_:
-			var board_w := minf(94.0 * u, size.x - 4.0 * u)
-			var board_h := minf(128.0 * u, size.y - 4.0 * u)
+			var board_w := minf(102.0 * u, size.x - 4.0 * u)
+			var board_h := minf(122.0 * u, size.y - 4.0 * u)
 			if _hovered and clickable:
 				board_w = minf(board_w + 4.0 * u, size.x - 2.0 * u)
 				board_h = minf(board_h + 5.0 * u, size.y - 2.0 * u)
@@ -368,10 +369,11 @@ func _draw_face(font: Font, rect: Rect2) -> void:
 	var w := inner.size.x - pad * 2.0
 	var h := inner.size.y - pad * 2.0
 	var unit_like := UiCardPresentation.is_unit_like(card)
-	var gap := maxf(1.5, 2.0 * scale)
-	var name_h := h * 0.105
-	var art_h := h * 0.275
-	var type_h := h * 0.07
+	var is_zoom := mode == Mode.ZOOM
+	var gap := maxf(1.5, 2.0 * scale) if not is_zoom else maxf(3.0, 5.0 * scale)
+	var name_h := h * (0.085 if is_zoom else 0.125)
+	var art_h := h * (0.20 if is_zoom else 0.22)
+	var type_h := h * (0.08 if is_zoom else 0.145)
 	var name_rect := Rect2(x, y, w, name_h)
 	var cost := UiCardPresentation.cost_parts(card.get("cost", {}))
 	_draw_name(font, name_rect, scale)
@@ -381,14 +383,16 @@ func _draw_face(font: Font, rect: Rect2) -> void:
 	_draw_cost_cluster(font, art_rect, cost, scale, card.has("cost"))
 	cursor_y = art_rect.end.y + gap * 0.5
 	var type_rect := Rect2(x, cursor_y, w, type_h)
-	_draw_type_line(font, type_rect, palette, scale)
+	UiCardDecor.draw_type_ribbon(self, font, type_rect, _card_kind(), scale, ui_scale, is_zoom)
 	cursor_y = type_rect.end.y + gap * 0.4
 	var bottom_reserved := 0.0
 	if unit_like:
-		bottom_reserved = h * 0.17 + gap * 0.5
+		bottom_reserved = maxf(18.0 * scale, h * (0.13 if is_zoom else 0.17)) + gap * 0.5
 	var rules_rect := Rect2(x, cursor_y, w, maxf(6.0, y + h - bottom_reserved - cursor_y))
-	if mode == Mode.ZOOM or scale >= 0.85:
+	if is_zoom:
 		_draw_rules(font, rules_rect, scale)
+	else:
+		UiCardDecor.draw_compact_details(self, font, rules_rect, card, card_def, _card_kind(), scale)
 	var pt_width := 0.0
 	if unit_like:
 		pt_width = _draw_pt_badge(font, inner, pad, scale)
@@ -550,7 +554,9 @@ func _draw_name(font: Font, name_rect: Rect2, scale: float) -> void:
 	draw_style_box(style, name_rect)
 	var max_width := maxf(8.0, name_rect.size.x - 8.0 * scale)
 	var name := UiCardPresentation.display_name(card, card_def)
-	var desired_size := maxi(8, int(round(10.5 * scale)))
+	var desired_size := maxi(8, int(round(11.5 * scale)))
+	if mode == Mode.ZOOM:
+		desired_size = maxi(12, int(round(18.0 * ui_scale)))
 	var font_size := _fit_font_size(font, name, desired_size, maxf(7, desired_size - 4), max_width)
 	var fitted := _truncate(font, name, font_size, max_width)
 	var baseline := (
@@ -590,25 +596,11 @@ func _draw_art(art_rect: Rect2, palette: Dictionary, scale: float) -> void:
 	UiEmblem.draw_emblem(self, art_rect.get_center(), emblem_radius, str(palette["faction"]), accent.lightened(0.22))
 
 
-func _draw_type_line(font: Font, type_rect: Rect2, palette: Dictionary, scale: float) -> void:
-	var accent: Color = palette["accent"]
-	var type_text := UiCardPresentation.type_line(card, card_def).to_upper()
-	var max_width := type_rect.size.x - 4.0 * scale
-	var desired_size := maxi(7, int(round(8.0 * scale)))
-	var font_size := _fit_font_size(font, type_text, desired_size, maxf(6, desired_size - 2), max_width)
-	var fitted := _truncate(font, type_text, font_size, max_width)
-	var baseline := (
-		type_rect.position.y + (type_rect.size.y - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
-	)
-	draw_string(
-		font,
-		Vector2(type_rect.position.x + 2.0 * scale, baseline),
-		fitted,
-		HORIZONTAL_ALIGNMENT_LEFT,
-		-1,
-		font_size,
-		accent.lightened(0.35)
-	)
+func _card_kind() -> String:
+	var kind := str(card.get("kind", ""))
+	if kind == "" and card_def is Dictionary:
+		kind = str(card_def.get("type", ""))
+	return kind
 
 
 func _draw_rules(font: Font, rules_rect: Rect2, scale: float) -> void:

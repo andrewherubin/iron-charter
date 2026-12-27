@@ -33,7 +33,7 @@ const UiActionView = preload("res://src/ui/action_view.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 
 const FACTION_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
-const ZOOM_SIZE := Vector2(300, 420)
+const ZOOM_SIZE := Vector2(330, 462)
 const MAX_MINI_OPS := 8
 const SECTION_NODE_KEYS: Array[String] = ["leader", "doctrine", "resources", "operations", "units", "infrastructure"]
 
