@@ -20,7 +20,7 @@
     "name": "Specialist",
     "rank": 2,
     "shared_copy_limit": 12,
-    "mana_worth_ratio": 1.1,
+    "mana_worth_ratio": 1.2,
     "tags": [
       "tier",
       "gen01",
@@ -34,7 +34,7 @@
     "name": "Elite",
     "rank": 3,
     "shared_copy_limit": 8,
-    "mana_worth_ratio": 1.2,
+    "mana_worth_ratio": 1.4,
     "tags": [
       "tier",
       "gen01",
@@ -48,7 +48,7 @@
     "name": "Leader",
     "rank": 4,
     "shared_copy_limit": 1,
-    "mana_worth_ratio": 1.3,
+    "mana_worth_ratio": 1.6,
     "tags": [
       "tier",
       "gen01",

@@ -337,6 +337,9 @@ static func _exercise_ability(
 static func _exercise_activated(engine, card_instance_id: int, _timing: String, preferred_side: String) -> Dictionary:
 	var action := _find_legal(engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side)
 	if action.is_empty():
+		_setup_targets(engine)
+		action = _find_legal(engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side)
+	if action.is_empty():
 		return {"measured": false, "error": "NO_LEGAL_ACTIVATE_ABILITY"}
 	var result := _submit(engine, action)
 	if not bool(result.get("ok", false)):
@@ -778,7 +781,7 @@ static func _first_faction(def: Dictionary) -> String:
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:
-	return {
+	var result := {
 		"ok": false,
 		"error": error,
 		"source_id": source_id,
@@ -787,6 +790,7 @@ static func _probe_failure(source_id: String, source_kind: String, error: String
 		"state_deltas": {},
 		"counters": BalanceMetricsScript.new_counters(),
 	}
+	return result
 
 
 static func _mechanics_summary(
@@ -975,22 +979,14 @@ static func _add_ability_list_vocab(abilities_raw, ops: Array, scopes: Array, du
 
 
 static func _add_effects_vocab(effects_raw, ops: Array, scopes: Array, durations: Array) -> void:
+	_scan_effects(effects_raw, scopes, durations)
 	if not (effects_raw is Array):
 		return
 	for raw in effects_raw:
-		if not (raw is Dictionary):
-			continue
-		var op := str((raw as Dictionary).get("op", ""))
-		if op != "":
-			_add_unique(ops, op)
-		var target = (raw as Dictionary).get("target", null)
-		if target is Dictionary:
-			var scope := str((target as Dictionary).get("scope", ""))
-			if scope != "":
-				_add_unique(scopes, scope)
-		var duration := str((raw as Dictionary).get("duration", ""))
-		if duration != "":
-			_add_unique(durations, duration)
+		if raw is Dictionary:
+			var op := str((raw as Dictionary).get("op", ""))
+			if op != "":
+				_add_unique(ops, op)
 
 
 static func _add_unique(arr: Array, value: String) -> void:

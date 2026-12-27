@@ -91,6 +91,14 @@ static func apply_persistent_doctrine_effects(engine) -> void:
 					)
 			elif op == "gain_life":
 				player["life"] = int(player.get("life", 0)) + maxi(0, int(effect.get("amount", 0)))
+			elif op == "draw_cards":
+				# One-time setup draw: draw what remains, no empty-deck elimination during setup.
+				var draw_count := maxi(0, int(effect.get("count", effect.get("amount", 1))))
+				for _i in range(draw_count):
+					if player.get("zones", {}).get("deck", []).is_empty():
+						break
+					engine._draw_one_card(player)
+			# modify_stats persistent effects are continuous auras applied by StatEffects.recompute.
 
 
 static func next_random_int(engine, min_value: int, max_value: int) -> int:

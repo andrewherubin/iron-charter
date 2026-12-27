@@ -61,6 +61,41 @@ static func recompute(engine) -> void:
 							continue
 						power_by_id[tid] = int(power_by_id[tid]) + int(eff.get("power", 0))
 						toughness_by_id[tid] = int(toughness_by_id[tid]) + int(eff.get("toughness", 0))
+	# Persistent Doctrine stat auras (for example, "friendly units get +1 power").
+	for raw_seat in range(state.players.size()):
+		var seat := int(raw_seat)
+		var player: Dictionary = state.players[seat]
+		if player.is_empty() or not state.is_player_alive(seat):
+			continue
+		var raw_doctrine = player.get("doctrine", {})
+		if not (raw_doctrine is Dictionary):
+			continue
+		var raw_config = (raw_doctrine as Dictionary).get("config", {})
+		if not (raw_config is Dictionary):
+			continue
+		var raw_persistent = (raw_config as Dictionary).get("persistent_effects", [])
+		if raw_persistent is Dictionary:
+			raw_persistent = (raw_persistent as Dictionary).get("effects", [])
+		if not (raw_persistent is Array):
+			continue
+		var source := {"instance_id": -2 - seat, "controller_seat": seat}
+		for raw_eff in raw_persistent:
+			if not (raw_eff is Dictionary) or str((raw_eff as Dictionary).get("op", "")) != "modify_stats":
+				continue
+			var eff: Dictionary = raw_eff
+			var target_spec: Dictionary = eff.get("target", {}) if eff.get("target", {}) is Dictionary else {}
+			var scope := str(target_spec.get("scope", "friendly_unit"))
+			if scope not in ["friendly_unit", "friendly_leader"]:
+				continue
+			var restrictions: Array = target_spec.get("restrictions", [])
+			for tid in ids:
+				var target: Dictionary = state.card_instances[str(tid)]
+				if str(target.get("zone", "")) != "battlefield":
+					continue
+				if not scope_matches_static(state, seat, source, target, scope, restrictions):
+					continue
+				power_by_id[tid] = int(power_by_id[tid]) + int(eff.get("power", 0))
+				toughness_by_id[tid] = int(toughness_by_id[tid]) + int(eff.get("toughness", 0))
 	for iid in ids:
 		var card: Dictionary = state.card_instances[str(iid)]
 		card["power"] = int(power_by_id[iid])

@@ -417,7 +417,7 @@ func test_match_setup_builds_valid_engine_match() -> void:
 	var start = engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
 	assert_true(start.get("ok", false), "match should start: %s" % str(start))
 	var p1 = engine.state.get_player(0)
-	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2, "doctrine persistent capacity applied")
+	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "Assembly Line uses a power aura, not extra capacity")
 	assert_eq(p1["zones"]["leader_zone"].size(), 1)
 	var leader: Dictionary = engine.state.card_instances[str(int(p1["leader"]["instance_id"]))]
 	assert_eq(str(leader.get("kind", "")), "leader")
