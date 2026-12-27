@@ -73,6 +73,34 @@ class CardCostModelTests(unittest.TestCase):
         )
         self.assertEqual(card_cost.mana_value({"generic": 2, "pips": {"industry": 1}}), 3)
 
+    def test_core_mechanics_effects_are_priced(self) -> None:
+        model = card_cost.load_model()
+        weights = model["effect_points"]
+        scopes = model["scope_multipliers"]
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "create_token", "token": "tok", "count": 2}, model),
+            2.0 * float(weights["create_token"]) * float(scopes["any_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "gain_shield", "amount": 3}, model),
+            3.0 * float(weights["gain_shield"]) * float(scopes["self"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "add_debt", "amount": 2, "target": {"scope": "any_opponent"}}, model
+            ),
+            2.0 * float(weights["add_debt"]) * float(scopes["any_opponent"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "pin_unit", "target": {"scope": "opposing_unit"}}, model),
+            float(weights["pin_unit"]) * float(scopes["opposing_unit"]),
+        )
+        self.assertAlmostEqual(
+            card_cost.effect_points({"op": "recover_unit", "count": 2}, model),
+            2.0 * float(weights["recover_unit"]) * float(scopes["any_unit"]),
+        )
+
+
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
         expanded = card_cost.expand_keyword(keywords["overclock"], 3)

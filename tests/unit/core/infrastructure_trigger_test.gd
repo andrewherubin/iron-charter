@@ -12,7 +12,7 @@ func _infra(card_id: String, faction: String, effects: Array = []) -> Dictionary
 			. append(
 				{
 					"kind": "triggered",
-					"name": "Bureaucracy",
+					"name": "Fortify",
 					"trigger": "infrastructure_deployed",
 					"effects": effects,
 					"once_per_turn": false,
@@ -103,6 +103,6 @@ func test_infrastructure_deployed_trigger_fires_for_deploying_player_only() -> v
 	assert_eq(
 		int(p1["resources"]["industry"]["capacity"]),
 		cap_before + 1,
-		"self-triggering Bureaucracy infrastructure gains capacity after entering play",
+		"self-triggering Fortify-style infrastructure gains capacity after entering play",
 	)
 	assert_eq(int(engine.state.get_player(1)["life"]), 30, "opponent trigger does not fire on P1 deploy")

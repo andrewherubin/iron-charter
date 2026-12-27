@@ -29,8 +29,10 @@ static func destroy_nonleader(
 		engine._destroy_or_sacrifice_leader(seat, instance_id, events, "destroyed")
 		return true
 	var kind := str(card.get("kind", ""))
+	var is_token := bool(card.get("is_token", false))
 	engine._remove_from_zone(player, "battlefield", instance_id)
-	engine._add_to_zone(player, "graveyard", instance_id)
+	if not is_token:
+		engine._add_to_zone(player, "graveyard", instance_id)
 	card["damage"] = 0
 	card["committed"] = false
 	card["ready"] = false
@@ -42,7 +44,12 @@ static func destroy_nonleader(
 			events,
 			event_type,
 			seat,
-			{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "source": source},
+			{
+				"instance_id": instance_id,
+				"card_id": str(card.get("card_id", "")),
+				"source": source,
+				"token": is_token,
+			},
 		)
 	)
 	if kind == "unit":
@@ -59,6 +66,8 @@ static func destroy_nonleader(
 				]
 			)
 		)
+	if is_token:
+		engine.state.card_instances.erase(str(instance_id))
 	return true
 
 
@@ -98,6 +107,13 @@ static func apply_persistent_doctrine_effects(engine) -> void:
 					if player.get("zones", {}).get("deck", []).is_empty():
 						break
 					engine._draw_one_card(player)
+			elif op == "gain_shield":
+				player["shield"] = int(player.get("shield", 0)) + maxi(0, int(effect.get("amount", 0)))
+			elif op == "create_token":
+				var token_id := str(effect.get("token", ""))
+				var token_count := maxi(0, int(effect.get("count", 1)))
+				for _i in range(token_count):
+					engine.create_token_instance(int(player.get("seat", -1)), token_id)
 			# modify_stats persistent effects are continuous auras applied by StatEffects.recompute.
 
 

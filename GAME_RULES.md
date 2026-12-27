@@ -1,7 +1,7 @@
 # Iron Charter — Rules Baseline v0.1
 
 Status: **Accepted baseline (Rules Review 1, 2026-12-25)** — normative for M2 implementation; not yet fully implemented.
-P-01 through P-10 are accepted as the M2 baseline (see [`DECISIONS.md`](DECISIONS.md)). P-07 is accepted with an override: Leader redeployment tax is **+2 generic** per destruction/sacrifice (decision text said "2 colorless"; canonical rules vocabulary uses "generic", see §3.3). Designer directives after acceptance: **P-14** (only Unit cards may be processed into resources) and **P-15** (the discard pile is canonically the **Graveyard**; processed Units stay face-up in the **Processing Zone**, displayed as the Processed pile). Any rule change after this point requires a DECISIONS entry, doc update, schema/test updates, and traceability update.
+P-01 through P-10 are accepted as the M2 baseline (see [`DECISIONS.md`](DECISIONS.md)). P-07 is accepted with an override: Leader redeployment tax is **+2 generic** per destruction/sacrifice (decision text said "2 colorless"; canonical rules vocabulary uses "generic", see §3.3). Designer directives after acceptance: **P-14** (only Unit cards may be processed into resources) and **P-15** (the discard pile is canonically the **Graveyard**; processed Units stay face-up in the **Processing Zone**, displayed as the Processed pile). Any rule change after this point requires a DECISIONS entry, doc update, schema/test updates, and traceability update. Designer feedback on 2026-12-27 requested more distinct underlying faction mechanics; the resulting Gen-1 **core-mechanics extension** (tokens, Shield, Debt, Pin, Graveyard recovery) is implemented and documented in §10.6 as a **Proposed** package awaiting designer confirmation (DECISIONS I-48).
 
 This document is the normative rules description for implemented behavior. During M2 it must be kept in lockstep with the engine and its tests. Rule-to-test coverage is tracked in [`docs/rules-traceability.md`](docs/rules-traceability.md).
 
@@ -88,7 +88,7 @@ A cost is payable only if enough total resources remain to cover the generic amo
 
 ## 4. Cards and zones
 
-4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Graveyard, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it.
+4.1 **Zones:** Deck, Hand, Battlefield, Processing Zone, Operation Zone, Graveyard, Leader Zone. A card is in exactly one zone, or has left active play. **Tokens** exist only on the battlefield and cease to exist when they leave it. Token definitions live in `data/generations/gen-01/tokens.json` (Gen-1 alpha: 1/1 Foundry Worker for Industry and 1/1 Recruit for Military). A token created on the battlefield enters ready with summoning sickness, is not a card in any deck or hand, counts as a Unit while on the battlefield, and is removed from the game rather than put into a Graveyard or returned to a hand when it leaves the battlefield. See §10.6.
 
 4.2 **Card types (Accepted, P-02):**
 - **Leader** — the organization's leader. Lives in the Leader Zone until deployed; becomes a unit on the battlefield while deployed.
@@ -114,10 +114,11 @@ Doctrines are not cards and never enter a zone.
 5.1 A turn has five phases in order:
 
 1. **Start Phase**
-   - Active player's start-of-turn triggers are queued and resolved.
-   - All of the active player's committed units and Leaders become ready.
    - All of the active player's resources refresh to capacity.
+   - The active player's Debt is collected from their primary faction's available resources (§10.6).
    - Reset the once-per-turn Processing allowance and once-per-turn Doctrine activation allowance.
+   - All of the active player's battlefield cards become ready and any Pin on them clears (§10.6).
+   - Active player's start-of-turn triggers are queued and resolved.
    - Resolve any other start-of-turn effects.
 2. **Draw Phase** — active player draws one card (except the first player's first turn). Then resolve draw-related triggers.
 3. **Development Phase** — active player may take any number of Development actions in any order:
@@ -156,7 +157,7 @@ Doctrines are not cards and never enter a zone.
 ## 6. Combat
 
 6.1 **Attackers and targets (Established + Accepted, P-06):**
-- During the Combat Phase, the active player declares any subset of their ready, uncommitted units and deployed Leaders as attackers.
+- During the Combat Phase, the active player declares any subset of their ready, uncommitted, **unpinned** units and deployed Leaders as attackers (§10.6).
 - Each attacker independently chooses a target player. The target must be a living opponent: any other living player in FFA; any living player on an opposing team in a team game. Teammates cannot be attacked.
 - All attackers are committed when declared. Attackers cannot be withdrawn.
 - The defending player is the player targeted by an attacker. If multiple defending players are targeted, each defends against attackers targeting them.
@@ -164,7 +165,7 @@ Doctrines are not cards and never enter a zone.
 6.2 **When-attacked window:** after attackers are declared, triggered Operations and abilities whose conditions are met ("when attacked", "when this becomes blocked", etc.) are queued and resolved. Removing an attacker from combat prevents its combat damage but does not undo the commitment.
 
 6.3 **Blockers (Accepted, P-06):**
-- Each defending player, in turn order, may assign any number of their ready, uncommitted units (including a deployed Leader) as blockers.
+- Each defending player, in turn order, may assign any number of their ready, uncommitted, **unpinned** units (including a deployed Leader) as blockers (§10.6).
 - Each blocker blocks exactly one attacker that is targeting its controller.
 - Any number of blockers may block the same attacker.
 - Assigning a blocker commits it.
@@ -173,7 +174,7 @@ Doctrines are not cards and never enter a zone.
 
 6.4 **Combat damage (Accepted, P-06; simultaneous):**
 - All combat damage is calculated and dealt simultaneously.
-- An unblocked attacker deals damage equal to its Power to the defending player's life.
+- An unblocked attacker deals damage equal to its Power to the defending player. Player damage is absorbed by Shield first, then reduces life (§10.3, §10.6).
 - For a blocked attacker, its controller orders its blockers. In the digital prototype, **Resolve Combat** opens a blocker-order prompt whenever an attacker has two or more blockers. An explicit blocker order must list every blocker assigned to that attacker exactly once; an invalid order is rejected without resolving combat. If no explicit order is supplied, blocker assignment order is the deterministic fallback. The attacker assigns damage equal to its Power among its blockers in that order: it must assign at least lethal damage (the blocker's Toughness minus damage already marked on it) to a blocker before assigning any damage to the next blocker in order. Excess damage may be assigned to the last blocker but never to the defending player unless the attacker has an ability that says so.
 - Each blocker deals damage equal to its Power to the attacker it blocks, regardless of whether that blocker is destroyed by the same damage batch.
 - Each unit and Leader deals damage equal to its current Power, to a minimum of 0. A negative Power deals 0 damage. A unit or Leader with Toughness 0 or less is destroyed at the next resolution checkpoint (and if it is an attacker or blocker, it still deals its combat damage in the batch that destroys it).
@@ -250,7 +251,7 @@ Operations are the game's trap/pre-invested reaction mechanic.
 
 `Opponent` means a player on another team; in FFA it means any other player. `Teammate` means another player on the controller's team. `Any player` includes the controller. A card that targets every opponent resolves separately for each legal target, in turn order starting with the active player. Global effects must state whether they affect each player or each permanent.
 
-10.3 **Damage to units vs players:** "deal N damage to a unit" marks N damage on that unit; "deal N damage to a player" reduces that player's life by N. Damage to a player is not dealt to their units unless the effect says so.
+10.3 **Damage to units vs players:** "deal N damage to a unit" marks N damage on that unit; "deal N damage to a player" first removes up to N Shield from that player and reduces their life by any remainder (§10.6). "Lose N life" is not damage and bypasses Shield. Damage to a player is not dealt to their units unless the effect says so.
 
 10.4 **Duration (Accepted baseline):** unless stated otherwise, "until end of turn" effects expire during the End Phase; "while" effects apply as long as their source and conditions hold. Default effect durations are defined by the effect vocabulary, not by individual cards.
 
@@ -263,18 +264,28 @@ Operations are the game's trap/pre-invested reaction mechanic.
 - **Ambush N (Military):** When you are attacked, deal N damage to each opposing unit.
 - **Barrage N (Military):** Whenever you attack, deal N damage to each opposing unit.
 - **Dividend N (Commerce):** Whenever you deploy a unit, each opponent loses N life.
-- **Brokerage N (Commerce):** Development: Pay 1 Commerce: Draw a card and each opponent loses N life (once each turn).
+- **Brokerage N (Commerce):** Development: Pay 1 Commerce: Draw a card and each opponent gains N Debt (once each turn).
 - **Tariff N (Commerce):** At the start of your turn, each opponent loses N life.
-- **Levy N (Government):** When you are attacked, each opponent loses N life and you gain 1 Government capacity.
+- **Levy N (Government):** When you are attacked, each opponent loses N life and you gain 1 Shield.
 - **Garrison N (Government):** When you are attacked, friendly units get +N/+N until end of turn.
-- **Bureaucracy N (Government):** Whenever you deploy an infrastructure, gain N Government capacity.
+- **Fortify N (Government):** Whenever you deploy an infrastructure, gain N Shield.
 - **Exploit N (Underworld):** Development: Lose N life: Draw that many cards and each opponent loses 1 life (once each turn).
 - **Hit N (Underworld):** Whenever you attack, deal N damage to an opposing unit.
 - **Poison N (Underworld):** Whenever you attack, each opponent loses N life.
 
-The infrastructure-deployed trigger window (`infrastructure_deployed`) fires for the deploying player after an Infrastructure enters the battlefield under their control; triggered keywords/abilities owned by that player on their battlefield can respond. Retrofit's template uses a fixed 1-Industry activation cost and is used at amount 1 in Gen-1 alpha content.
+The infrastructure-deployed trigger window (`infrastructure_deployed`) fires for the deploying player after an Infrastructure enters the battlefield under their control; triggered keywords/abilities owned by that player on their battlefield can respond. Retrofit's template uses a fixed 1-Industry activation cost and is used at amount 1 in Gen-1 alpha content. Brokerage adds Debt and Fortify/Levy grant Shield via the Gen-1 core-mechanics extension (§10.6).
 
 Keywords are reusable closed-vocabulary ability templates with a numeric `amount` substituted at runtime; they are not per-card scripts and their values are provisional Gen-1 content tuned against simulations. A new keyword must be added to the rules glossary and to schema-validated keyword data before use in card data. Keywords are currently allowed on units, infrastructure, and Leaders only (not Directives or Operations).
+
+10.6 **Gen-1 core-mechanics extension (Proposed, pending designer confirmation; implemented in engine, DECISIONS I-48):** to differentiate factions beyond capacity ramp, the closed effect vocabulary adds `create_token`, `gain_shield`, `add_debt`, `pin_unit`, and `recover_unit` (validated by schema/validator and priced in `data/sim/card-cost-model.json`). These are deterministic, public unless noted, and use no new randomness.
+
+- **Tokens:** `create_token` puts one or more token Units defined in `tokens.json` onto the controller's battlefield. Tokens enter ready with summoning sickness, may block, and otherwise behave as Units; when destroyed, returned to hand, or otherwise removed from the battlefield they cease to exist and are not put into a Graveyard or hand. Tokens are not part of decks and are created only by effects.
+- **Shield:** each player has a visible Shield total starting at 0. `gain_shield` adds to it. When a player would be dealt damage (combat damage or `deal_damage_to_player`), Shield absorbs up to that much damage 1-for-1 and any remainder reduces life; Shield persists across turns until consumed. `lose_life` is not damage and ignores Shield. Shield is not a permanent and cannot be targeted.
+- **Debt:** each player has a visible Debt total starting at 0. `add_debt` adds Debt to the target opponent(s). At the start of that player's next turn, after resources refresh, the player pays Debt from available resources of their primary faction, 1 resource per 1 Debt, up to what is available; the paid amount is removed from available resources and all Debt is then cleared (current implementation choice: any unpaid Debt is forgiven and logged, not carried over).
+- **Pinned:** `pin_unit` marks an opposing battlefield Unit or Leader as pinned. A pinned Unit/Leader cannot attack or block. Pinning does not prevent activated abilities, being targeted, or being attacked. A pin clears when its controller's battlefield cards become ready at the start of that player's next turn, and when the card leaves the battlefield.
+- **Graveyard recovery:** `recover_unit` moves the topmost Unit card (the most recently added Unit card) from the effect controller's Graveyard to their hand, skipping non-Unit cards; if no Unit is in the Graveyard the effect does nothing. The recovered card returns face-down in hand with ready/committed/summoning-sickness/damage cleared. Tokens never enter the Graveyard and cannot be recovered.
+
+These five mechanics are **Proposed** as durable core rules and are currently tuned as provisional Gen-1 alpha content; exact card assignments, costs, and Debt-unpaid behavior remain open to designer feedback and playtest/simulation tuning.
 
 ---
 

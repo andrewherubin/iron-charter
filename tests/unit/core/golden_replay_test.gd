@@ -227,4 +227,5 @@ func test_golden_replay_expected_state() -> void:
 	# Pin hash for golden replay.
 	# Updated for M3 ability/trigger state fields (base stats, abilities, trigger queues).
 	# Updated for renaming the discard pile zone to graveyard (designer directive P-15).
-	assert_eq(e.state.state_hash(), "36054f05ffef0e5ef13347a1379fc4955c0b9e2dae1e36fab147bde457ace8c5")
+	# Updated for new core mechanics state fields (player shield/debt).
+	assert_eq(e.state.state_hash(), "b47edd375f2f5480af2c652eabf1c5d5a65a7ae27e9f10f53abae8024713391b")

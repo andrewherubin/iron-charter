@@ -7,11 +7,11 @@ Repository: `andrewherubin/iron-charter` (public)
 
 ### Current snapshot (2026-12-26)
 
-- Gen-1 alpha content: **50 tiered cards** (10/faction), **10 Leaders**, **10 Doctrines**, **15 keywords** (3/faction), **4 tiers** (all non-Unit cards tiered, widened ratios), **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop.
-- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **313 automated tests across 57 files** plus content/Python/format/lint/import/smoke gates.
+- Gen-1 alpha content: **50 tiered cards** (10/faction), **10 Leaders**, **10 Doctrines**, **15 keywords** (3/faction), **2 token definitions**, **4 tiers** (all non-Unit cards tiered, widened ratios), **5 legal 40-card mono starter decks**; complete 1v1 human-vs-heuristic-CPU match loop. A **Proposed** core-mechanics package (tokens, Shield, Debt, Pin, Graveyard recovery; I-48), a **Proposed, not implemented** single-player starter-deck progression design (`docs/singleplayer-progression-design.md`), and a **Proposed** starter-deck balance analysis (`docs/starter-deck-balance-analysis.md`) are pending designer review.
+- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **334 automated tests across 58 files** plus content/Python/format/lint/import/smoke gates.
 - Full-screen Arena UI: two-tier board mats, click/drag play, hover card zoom, Graveyard/Processed/Deck/Hand piles with actual card faces, minimizable decisions, remaining-toughness display, shared event-driven feedback motion, help/log/updater.
 - Customer-facing GitHub Pages site and bootstrap Windows installer (`site/`), with in-game updates.
-- Planned next: finish Core Loop Review polish, then M4 coalition/deck-building and 150-card Gen-1 target, M5 balance sweeps, M6/M7 multiplayer and release candidate.
+- Planned next: review/confirm the I-48 core mechanics and solo progression design, rebalance starter decks around the tier_1-only starter proposal, then finish Core Loop Review polish and proceed to M4 coalition/deck-building and 150-card Gen-1 target, M5 balance sweeps, M6/M7 multiplayer and release candidate.
 
 ---
 

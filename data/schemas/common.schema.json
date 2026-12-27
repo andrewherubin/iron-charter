@@ -188,6 +188,10 @@
         "set_operation",
         "extra_processing",
         "extra_activation",
+        "recover_unit",
+        "pin_unit",
+        "add_debt",
+        "gain_shield",
         "custom"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."

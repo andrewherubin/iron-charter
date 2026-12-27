@@ -90,6 +90,18 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 	var life_label := UiTheme.label("30", 20, UiTheme.TEXT)
 	life_label.custom_minimum_size = Vector2(34, 0)
 	life_box.add_child(life_label)
+	var shield_label := UiTheme.label("", 11, UiTheme.TEAL)
+	shield_label.custom_minimum_size = Vector2(52, 0)
+	shield_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	shield_label.visible = false
+	shield_label.tooltip_text = "Shield absorbs the next damage dealt to this player."
+	row.add_child(shield_label)
+	var debt_label := UiTheme.label("", 11, UiTheme.AMBER_BRIGHT)
+	debt_label.custom_minimum_size = Vector2(56, 0)
+	debt_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	debt_label.visible = false
+	debt_label.tooltip_text = "Debt is paid from available primary resources at the start of this player's next turn."
+	row.add_child(debt_label)
 	var drop_hint := UiTheme.label(
 		"Your life total - drop self-targeted cards here" if is_human else "Drop attacks or targeted cards here",
 		9,
@@ -110,6 +122,8 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 		"role": role_label,
 		"name": name_label,
 		"life": life_label,
+		"shield": shield_label,
+		"debt": debt_label,
 		"status": status_label,
 	}
 

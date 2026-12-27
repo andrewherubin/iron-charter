@@ -27,7 +27,8 @@ func test_card_def_to_runtime_maps_supported_fields() -> void:
 	assert_eq(str(rt.get("kind", "")), "directive")
 	assert_true((rt.get("effects", []) as Array).size() > 0)
 	assert_eq(str(rt["effects"][0].get("op", "")), "gain_resource_capacity")
-	assert_eq(str(rt["effects"][1].get("op", "")), "extra_processing")
+	assert_eq(str(rt["effects"][1].get("op", "")), "create_token")
+	assert_eq(str(rt["effects"][2].get("op", "")), "extra_processing")
 
 
 func test_keyword_refs_expand_into_runtime_abilities() -> void:
@@ -115,16 +116,16 @@ func test_new_keywords_expand_across_faction_templates() -> void:
 	var barrier_abilities: Array = barrier_rt.get("abilities", [])
 	assert_eq(str((barrier_abilities[0] as Dictionary).get("name", "")), "Barrage 1")
 	assert_eq(str((barrier_abilities[0] as Dictionary).get("trigger", "")), "attack_declared")
-	# Commerce Brokerage 2 on Commission Agent scales both draw and drain via the template.
+	# Commerce Brokerage 2 on Commission Agent scales both draw and Debt via the template.
 	var brokerage_rt = ContentRuntimeScript.card_def_to_runtime(by_id["com_card_09"], keywords_by_id)
 	var brokerage_abilities: Array = brokerage_rt.get("abilities", [])
 	assert_eq(str((brokerage_abilities[0] as Dictionary).get("name", "")), "Brokerage 2")
 	var brokerage_effects: Array = (brokerage_abilities[0] as Dictionary).get("effects", [])
 	assert_eq(int((brokerage_effects[1] as Dictionary).get("amount", 0)), 2)
-	# Government Bureaucracy uses the infrastructure_deployed trigger.
-	var bureaucracy_rt = ContentRuntimeScript.card_def_to_runtime(by_id["gov_card_03"], keywords_by_id)
-	var bureaucracy_abilities: Array = bureaucracy_rt.get("abilities", [])
-	assert_eq(str((bureaucracy_abilities[0] as Dictionary).get("trigger", "")), "infrastructure_deployed")
+	# Government Fortify uses the infrastructure_deployed trigger.
+	var fortify_rt = ContentRuntimeScript.card_def_to_runtime(by_id["gov_card_03"], keywords_by_id)
+	var fortify_abilities: Array = fortify_rt.get("abilities", [])
+	assert_eq(str((fortify_abilities[0] as Dictionary).get("trigger", "")), "infrastructure_deployed")
 	# Underworld Exploit 2 draws two cards for two life.
 	var exploit_rt = ContentRuntimeScript.card_def_to_runtime(by_id["und_card_06"], keywords_by_id)
 	var exploit_abilities: Array = exploit_rt.get("abilities", [])

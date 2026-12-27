@@ -10,6 +10,7 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	if player.is_empty():
 		return
 	refresh_resources(player)
+	collect_debt(engine, seat, events)
 	player["turn"]["has_processed"] = false
 	player["turn"]["doctrine_activated"] = false
 	ready_battlefield_cards(engine, player)
@@ -24,6 +25,32 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 		)
 	)
 	engine._trigger_event("turn_started", [seat], {}, events)
+
+
+static func collect_debt(engine, seat: int, events: Array) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var debt := maxi(0, int(player.get("debt", 0)))
+	if debt <= 0:
+		return
+	var primary := str(player.get("primary_faction", ""))
+	var resources: Dictionary = player.get("resources", {})
+	var paid := 0
+	if resources.has(primary) and resources[primary] is Dictionary:
+		var available := int(resources[primary].get("available", 0))
+		paid = mini(available, debt)
+		resources[primary]["available"] = available - paid
+	player["debt"] = 0
+	(
+		engine
+		. _append_event(
+			events,
+			"debt_collected",
+			seat,
+			{"amount": debt, "paid": paid, "unpaid": debt - paid, "faction": primary},
+		)
+	)
 
 
 static func refresh_resources(player: Dictionary) -> void:
@@ -43,6 +70,7 @@ static func ready_battlefield_cards(engine, player: Dictionary) -> void:
 		card["ready"] = true
 		card["committed"] = false
 		card["summoning_sick"] = false
+		card.erase("pinned")
 
 
 static func clear_end_of_turn_damage(engine) -> void:

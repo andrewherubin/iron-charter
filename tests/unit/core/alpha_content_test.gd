@@ -37,6 +37,11 @@ const OPS := [
 	"discard_random",
 	"extra_processing",
 	"extra_activation",
+	"create_token",
+	"gain_shield",
+	"add_debt",
+	"pin_unit",
+	"recover_unit",
 ]
 const TARGETED_OPS := [
 	"deal_damage",
@@ -45,6 +50,8 @@ const TARGETED_OPS := [
 	"destroy_permanent",
 	"return_to_hand",
 	"discard_random",
+	"add_debt",
+	"pin_unit",
 ]
 const CARD_SCOPES := [
 	"self",
@@ -146,6 +153,17 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 			errors.append("%s: %s needs a positive amount" % [where, op])
 		if not FACTIONS.has(str(effect.get("faction", ""))):
 			errors.append("%s: %s needs a valid faction" % [where, op])
+	elif op in ["gain_shield", "add_debt"]:
+		if int(effect.get("amount", 0)) <= 0:
+			errors.append("%s: %s needs a positive amount" % [where, op])
+	elif op == "create_token":
+		if str(effect.get("token", "")) == "":
+			errors.append("%s: create_token needs a token id" % where)
+		if int(effect.get("count", 1)) <= 0:
+			errors.append("%s: create_token needs a positive count" % where)
+	elif op == "recover_unit":
+		if int(effect.get("count", 1)) <= 0:
+			errors.append("%s: recover_unit needs a positive count" % where)
 	elif op == "modify_stats":
 		var power := int(effect.get("power", 0))
 		var toughness := int(effect.get("toughness", 0))
@@ -155,10 +173,10 @@ func _validate_effect(errors: Array, where: String, effect: Dictionary) -> void:
 			errors.append("%s: modify_stats needs a supported duration" % where)
 		if not CARD_SCOPES.has(scope):
 			errors.append("%s: modify_stats needs a card scope" % where)
-	elif op == "deal_damage_to_player" or op == "discard_random":
+	elif op == "deal_damage_to_player" or op == "discard_random" or op == "add_debt":
 		if not PLAYER_SCOPES.has(scope):
 			errors.append("%s: %s needs a player scope" % [where, op])
-	elif op == "deal_damage" or op == "destroy_permanent" or op == "return_to_hand":
+	elif op == "deal_damage" or op == "destroy_permanent" or op == "return_to_hand" or op == "pin_unit":
 		if not CARD_SCOPES.has(scope):
 			errors.append("%s: %s needs a card scope" % [where, op])
 
@@ -308,6 +326,11 @@ func _validate_doctrine(errors: Array, doctrine_def: Dictionary) -> void:
 				errors.append("%s: invalid persistent life effect" % doctrine_id)
 		elif op == "draw_cards":
 			_validate_effect(errors, doctrine_id, effect)
+		elif op == "gain_shield":
+			if int(effect.get("amount", 0)) <= 0:
+				errors.append("%s: invalid persistent shield effect" % doctrine_id)
+		elif op == "create_token":
+			_validate_effect(errors, doctrine_id, effect)
 		elif op == "modify_stats":
 			_validate_effect(errors, doctrine_id, effect)
 			var target_raw = effect.get("target", {})
@@ -374,6 +397,7 @@ func test_content_counts_and_faction_coverage() -> void:
 	assert_eq((content["leaders"] as Array).size(), 10, "expected 2 leaders per faction")
 	assert_eq((content["doctrines"] as Array).size(), 10, "expected 2 doctrines per faction")
 	assert_eq((content["cards"] as Array).size(), 50, "expected 10 cards per faction")
+	assert_eq((content["tokens"] as Array).size(), 2, "expected two token definitions")
 	assert_eq((content["keywords"] as Array).size(), 15, "expected 15 keyword templates")
 	var tiers: Array = content.get("tiers", [])
 	assert_eq(tiers.size(), 4, "expected three tiers plus the leader tier")

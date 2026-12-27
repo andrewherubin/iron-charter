@@ -42,7 +42,7 @@ const KEYWORD_NAMES := {
 	"tariff": "Tariff",
 	"levy": "Levy",
 	"garrison": "Garrison",
-	"bureaucracy": "Bureaucracy",
+	"fortify": "Fortify",
 	"exploit": "Exploit",
 	"hit": "Hit",
 	"poison": "Poison",
@@ -262,6 +262,8 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 		badges.append({"text": "READY", "color": UiTheme.GREEN, "kind": "ready"})
 	if bool(card.get("summoning_sick", false)):
 		badges.append({"text": "SUMMONING SICK", "color": Color(0.55, 0.75, 0.95, 1), "kind": "summoning_sick"})
+	if bool(card.get("pinned", false)):
+		badges.append({"text": "PINNED", "color": Color(0.85, 0.55, 0.85, 1), "kind": "pinned"})
 	var damage := int(card.get("damage", 0))
 	if damage > 0:
 		badges.append({"text": "DMG %d" % damage, "color": UiTheme.RED, "kind": "damage"})

@@ -11,6 +11,7 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
+const ScenarioMetricsScript = preload("res://src/sim/scenario_metrics.gd")
 
 const PLAYER_SEAT := 0
 const OPPONENT_SEAT := 1
@@ -105,7 +106,7 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 	if target_id < 0:
 		return _probe_failure(card_id, "card", "CARD_NOT_IN_HAND")
 	_setup_targets(engine)
-	var before := _snapshot(engine)
+	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
 	var action_type := _play_action_type(kind)
 	var preferred := _preferred_side(card_def)
@@ -149,23 +150,24 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		)
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
-	var after := _snapshot(engine)
+	var after := ScenarioMetricsScript.snapshot(engine)
 	var probe_events := _events_since(engine, baseline_events)
 	var summary := _summarize_events(probe_events, engine)
 	var final_state := _find_card_instance(engine, target_id)
+	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
 		"error": "" if ability_errors.is_empty() else str(ability_errors[0]),
 		"source_id": card_id,
 		"source_kind": "card",
-		"measured": _has_probe_signal(_delta(before, after), summary.get("counters", {})),
+		"measured": ScenarioMetricsScript.has_probe_signal(deltas, summary.get("counters", {})),
 		"name": str(card_def.get("name", card_id)),
 		"type": kind,
 		"faction": _first_faction(card_def),
 		"cost": card_def.get("cost", {}),
 		"action": action_type,
 		"abilities": abilities,
-		"state_deltas": _delta(before, after),
+		"state_deltas": deltas,
 		"counters": summary.get("counters", {}),
 		"ability_events": summary.get("ability_stats_by_seat", {}),
 		"trigger_events": summary.get("trigger_counts_by_seat", {}),
@@ -186,7 +188,7 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 	)
 	_setup_targets(engine)
 	var leader_iid := int(engine.state.get_player(PLAYER_SEAT).get("leader", {}).get("instance_id", -1))
-	var before := _snapshot(engine)
+	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
 	var preferred := _preferred_side(leader_def)
 	var deploy := _find_legal_play(engine, "deploy_leader", -1, preferred)
@@ -226,20 +228,21 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		)
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
-	var after := _snapshot(engine)
+	var after := ScenarioMetricsScript.snapshot(engine)
 	var summary := _summarize_events(_events_since(engine, baseline_events), engine)
+	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
 		"error": "" if ability_errors.is_empty() else str(ability_errors[0]),
 		"source_id": leader_id,
 		"source_kind": "leader",
-		"measured": _has_probe_signal(_delta(before, after), summary.get("counters", {})),
+		"measured": ScenarioMetricsScript.has_probe_signal(deltas, summary.get("counters", {})),
 		"name": str(leader_def.get("name", leader_id)),
 		"faction": faction,
 		"cost": leader_def.get("cost", {}),
 		"action": "deploy_leader",
 		"abilities": abilities,
-		"state_deltas": _delta(before, after),
+		"state_deltas": deltas,
 		"counters": summary.get("counters", {}),
 		"ability_events": summary.get("ability_stats_by_seat", {}),
 		"trigger_events": summary.get("trigger_counts_by_seat", {}),
@@ -261,10 +264,13 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 	var start_bonus := {
 		"life": int(player.get("life", 0)) - GameEngineScript.STARTING_LIFE,
 		"capacity": int(player.get("resources", {}).get(faction, {}).get("capacity", 0)) - 1,
+		"shield": int(player.get("shield", 0)),
+		"hand": int(player.get("zones", {}).get("hand", []).size()) - 5,
+		"units": ScenarioMetricsScript.units_count(engine, player),
 	}
 	_bump_resources(engine)
 	_setup_targets(engine)
-	var before := _snapshot(engine)
+	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
 	var abilities: Array = []
 	var ability_errors: Array = []
@@ -301,20 +307,21 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 		)
 		if not measured:
 			ability_errors.append(error)
-	var after := _snapshot(engine)
+	var after := ScenarioMetricsScript.snapshot(engine)
 	var summary := _summarize_events(_events_since(engine, baseline_events), engine)
+	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
 		"error": "" if ability_errors.is_empty() else str(ability_errors[0]),
 		"source_id": doctrine_id,
 		"source_kind": "doctrine",
-		"measured": _has_probe_signal(_delta(before, after), summary.get("counters", {})),
+		"measured": ScenarioMetricsScript.has_probe_signal(deltas, summary.get("counters", {})),
 		"name": str(doctrine_def.get("name", doctrine_id)),
 		"faction": faction,
 		"start_bonus": start_bonus,
 		"action": "activate_doctrine",
 		"abilities": abilities,
-		"state_deltas": _delta(before, after),
+		"state_deltas": deltas,
 		"counters": summary.get("counters", {}),
 		"ability_events": summary.get("ability_stats_by_seat", {}),
 		"trigger_events": summary.get("trigger_counts_by_seat", {}),
@@ -365,7 +372,7 @@ static func _exercise_triggered(engine, trigger: String) -> Dictionary:
 
 
 static func _new_probe_engine(
-	probe_card: Dictionary, _content: Dictionary, player_options: Dictionary = {}, bump_resources: bool = true
+	probe_card: Dictionary, content: Dictionary, player_options: Dictionary = {}, bump_resources: bool = true
 ):
 	var primary_faction := str(player_options.get("primary_faction", "industry"))
 	var deck: Array = []
@@ -393,6 +400,7 @@ static func _new_probe_engine(
 		"seed": 4242,
 		"first_player_seat": 0,
 		"players": [p0, p1],
+		"token_defs": ContentRuntimeScript.token_defs_to_runtime(content.get("tokens", [])),
 	}
 	var engine = GameEngineScript.create_match(config)
 	engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}})
@@ -453,6 +461,18 @@ static func _setup_targets(engine) -> void:
 		"abilities": [],
 	}
 	_spawn_battlefield(engine, PLAYER_SEAT, ContentRuntimeScript.card_def_to_runtime(own_infra), false)
+	# Seed one friendly Unit in the Graveyard so recovery effects have a deterministic target.
+	var grave_unit := _filler_definition(own_faction_of_player(engine))
+	grave_unit["id"] = "scenario_grave_unit"
+	grave_unit["stats"] = {"power": 1, "toughness": 1}
+	var grave_id: int = engine._create_card_instance(
+		PLAYER_SEAT, ContentRuntimeScript.card_def_to_runtime(grave_unit), "graveyard"
+	)
+	var grave_card: Dictionary = engine.state.card_instances[str(grave_id)]
+	grave_card["zone"] = "graveyard"
+	grave_card["face_up"] = true
+	grave_card["ready"] = false
+	engine.state.get_player(PLAYER_SEAT)["zones"]["graveyard"].append(grave_id)
 	# Keep extra cards in both decks so multi-card draw/process scenarios do not deck out.
 	var own_faction := str(engine.state.get_player(PLAYER_SEAT).get("primary_faction", "industry"))
 	var pad := _filler_definition(own_faction)
@@ -460,6 +480,10 @@ static func _setup_targets(engine) -> void:
 		for _i in range(4):
 			var iid: int = engine._create_card_instance(seat, ContentRuntimeScript.card_def_to_runtime(pad), "deck")
 			engine.state.get_player(seat)["zones"]["deck"].append(iid)
+
+
+static func own_faction_of_player(engine) -> String:
+	return str(engine.state.get_player(PLAYER_SEAT).get("primary_faction", "industry"))
 
 
 static func _spawn_battlefield(engine, seat: int, runtime: Dictionary, ready: bool) -> int:
@@ -649,103 +673,6 @@ static func _pick_pending_action(legal: Array) -> Dictionary:
 		if raw_action2 is Dictionary and str((raw_action2 as Dictionary).get("type", "")) != "concede":
 			return raw_action2
 	return {}
-
-
-static func _snapshot(engine) -> Dictionary:
-	var own: Dictionary = engine.state.get_player(PLAYER_SEAT)
-	var opp: Dictionary = engine.state.get_player(OPPONENT_SEAT)
-	return {
-		"own_life": int(own.get("life", 0)),
-		"opp_life": int(opp.get("life", 0)),
-		"own_hand": _zone_size(own, "hand"),
-		"own_deck": _zone_size(own, "deck"),
-		"opp_hand": _zone_size(opp, "hand"),
-		"own_capacity": _total_capacity(own),
-		"opp_capacity": _total_capacity(opp),
-		"own_processed": _zone_size(own, "processing_zone"),
-		"own_graveyard": _zone_size(own, "graveyard"),
-		"opp_graveyard": _zone_size(opp, "graveyard"),
-		"own_operation_zone": _zone_size(own, "operation_zone"),
-		"own_units": _units_count(engine, own),
-		"opp_units": _units_count(engine, opp),
-		"own_unit_power": _units_stat_total(engine, own, "power"),
-		"own_unit_toughness": _units_stat_total(engine, own, "toughness"),
-		"opp_unit_power": _units_stat_total(engine, opp, "power"),
-		"opp_unit_toughness": _units_stat_total(engine, opp, "toughness"),
-		"own_permanents": _zone_size(own, "battlefield"),
-		"opp_permanents": _zone_size(opp, "battlefield"),
-	}
-
-
-static func _delta(before: Dictionary, after: Dictionary) -> Dictionary:
-	var out: Dictionary = {}
-	for key in after.keys():
-		out["%s_delta" % str(key)] = int(after[key]) - int(before.get(key, 0))
-	return out
-
-
-static func _zone_size(player: Dictionary, zone_name: String) -> int:
-	var zone = player.get("zones", {}).get(zone_name, [])
-	return (zone as Array).size() if zone is Array else 0
-
-
-static func _total_capacity(player: Dictionary) -> int:
-	var total := 0
-	var resources = player.get("resources", {})
-	if resources is Dictionary:
-		for fid in (resources as Dictionary).keys():
-			var r = (resources as Dictionary)[fid]
-			if r is Dictionary:
-				total += int((r as Dictionary).get("capacity", 0))
-	return total
-
-
-static func _units_count(engine, player: Dictionary) -> int:
-	var count := 0
-	for raw_id in player.get("zones", {}).get("battlefield", []):
-		var card: Dictionary = engine.state.card_instances.get(str(int(raw_id)), {})
-		if str(card.get("kind", "")) in ["unit", "leader"]:
-			count += 1
-	return count
-
-
-static func _units_stat_total(engine, player: Dictionary, stat_key: String) -> int:
-	var total := 0
-	for raw_id in player.get("zones", {}).get("battlefield", []):
-		var card: Dictionary = engine.state.card_instances.get(str(int(raw_id)), {})
-		if str(card.get("kind", "")) in ["unit", "leader"]:
-			total += int(card.get(stat_key, 0))
-	return total
-
-
-static func _has_probe_signal(deltas: Dictionary, counters: Dictionary) -> bool:
-	for key in BalanceMetricsScript.COUNTER_KEYS:
-		if int(counters.get(key, 0)) > 0:
-			return true
-	for delta_key in [
-		"own_life_delta",
-		"opp_life_delta",
-		"own_capacity_delta",
-		"opp_capacity_delta",
-		"own_processed_delta",
-		"own_units_delta",
-		"opp_units_delta",
-		"own_unit_power_delta",
-		"own_unit_toughness_delta",
-		"opp_unit_power_delta",
-		"opp_unit_toughness_delta",
-		"opp_hand_delta",
-		"own_hand_delta",
-		"own_deck_delta",
-		"opp_operation_zone_delta",
-		"own_operation_zone_delta",
-	]:
-		if delta_key in deltas and int(deltas[delta_key]) != 0:
-			if delta_key in ["own_units_delta", "own_unit_power_delta", "own_unit_toughness_delta"]:
-				# A plain deployed unit still counts as a measurable scenario.
-				return true
-			return true
-	return false
 
 
 static func _events_since(engine, baseline_size: int) -> Array:

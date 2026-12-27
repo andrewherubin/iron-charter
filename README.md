@@ -81,7 +81,7 @@ python tools/balance_gate.py --profile release --out-dir reports/balance-release
 
 Balance requirements for releases live in `data/sim/release-requirements.json` and are enforced by the `balance-gate` workflow (see `TESTING.md` §7.5).
 
-Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 10 mono-faction cards (4 copies of each in its 40-card starter), 2 Leaders, and 2 Doctrines in the alpha set (`data/generations/gen-01/`), built around fifteen keywords (three per faction: Overclock/Retrofit/Salvage, Formation/Ambush/Barrage, Dividend/Brokerage/Tariff, Levy/Garrison/Bureaucracy, Exploit/Hit/Poison), four tiers with shared copy limits and mana-worth ratios (`tiers.json`, all non-Unit cards tiered), and deterministic costs from `data/sim/card-cost-model.json` (see [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md)).
+Available starter factions: `industry`, `military`, `commerce`, `government`, `underworld` (see `data/decks/`). Each faction currently has 10 mono-faction cards (4 copies of each in its 40-card starter), 2 Leaders, 2 Doctrines, and 2 token definitions in the alpha set (`data/generations/gen-01/`), built around fifteen keywords (three per faction: Overclock/Retrofit/Salvage, Formation/Ambush/Barrage, Dividend/Brokerage/Tariff, Levy/Garrison/Fortify, Exploit/Hit/Poison), four tiers with shared copy limits and mana-worth ratios (`tiers.json`, all non-Unit cards tiered), and deterministic costs from `data/sim/card-cost-model.json` (see [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md)). A **Proposed** core-mechanics extension adds tokens, Shield, Debt, Pin, and Graveyard recovery (`GAME_RULES.md` §10.6, `DECISIONS.md` I-48).
 
 ## What the game is
 
@@ -97,8 +97,8 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/core/`](src/core/) | Headless deterministic rules engine (zones, resources/processing, combat, effects/triggers, state/hash/replay) |
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
-| [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 50 tiered cards, 10 Leaders, 10 Doctrines, 15 keywords, 4 tiers, 5 mono starter decks |
-| [`tests/`](tests/) | Headless test runner, framework, 313 tests across 57 files, and fixtures |
+| [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 alpha content: 50 tiered cards, 10 Leaders, 10 Doctrines, 15 keywords, 2 tokens, 4 tiers, 5 mono starter decks |
+| [`tests/`](tests/) | Headless test runner, framework, 334 tests across 58 files, and fixtures |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |
@@ -113,6 +113,8 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`docs/design-brief.md`](docs/design-brief.md) | Original design handoff (source material) |
 | [`docs/CARD_SYSTEM.md`](docs/CARD_SYSTEM.md) | Gen-1 tiered alpha card system: faction pillars, fifteen keyword templates, tiers/deck limits, Directives, and deterministic cost model |
 | [`docs/playtest-guide.md`](docs/playtest-guide.md) | Alpha playtest guide: setup, controls, known limitations, and provisional observations |
+| [`docs/singleplayer-progression-design.md`](docs/singleplayer-progression-design.md) | **Proposed, not implemented:** single-player starter-deck progression, unlocks, and coalition starter-deck design package |
+| [`docs/starter-deck-balance-analysis.md`](docs/starter-deck-balance-analysis.md) | **Proposed:** starter-deck balance analysis, simulations, and tier_1-only starter package recommendation |
 
 ## Current plan in one line
 

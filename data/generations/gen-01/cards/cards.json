@@ -199,7 +199,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever one of your units is destroyed, gain 1 Industry capacity and each opponent loses 1 life.",
+    "rules_text": "Whenever one of your units is destroyed, create a 1/1 Foundry Worker token.",
     "flavor_text": "Nothing leaves the yard wasted.",
     "abilities": [
       {
@@ -211,21 +211,9 @@
         "targets": [],
         "effects": [
           {
-            "op": "gain_resource_capacity",
-            "faction": "industry",
-            "amount": 1
-          },
-          {
-            "op": "deal_damage_to_player",
-            "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+            "op": "create_token",
+            "token": "ind_worker_token",
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -328,7 +316,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Gain 3 Industry capacity. You may process an additional Unit this turn.",
+    "rules_text": "Gain 2 Industry capacity. Create a 1/1 Foundry Worker token. You may process an additional Unit this turn.",
     "flavor_text": "The line does not stop; it only changes shifts.",
     "abilities": [
       {
@@ -342,7 +330,12 @@
           {
             "op": "gain_resource_capacity",
             "faction": "industry",
-            "amount": 3
+            "amount": 2
+          },
+          {
+            "op": "create_token",
+            "token": "ind_worker_token",
+            "count": 1
           },
           {
             "op": "extra_processing"
@@ -691,13 +684,13 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "military": 1
       }
     },
     "stats": null,
-    "rules_text": "When you are attacked, friendly units get +2 power until end of turn.",
+    "rules_text": "When you are attacked, create two 1/1 Recruit tokens.",
     "flavor_text": "They swing first. We swing harder.",
     "abilities": [
       {
@@ -709,18 +702,9 @@
         "targets": [],
         "effects": [
           {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "power": 2,
-            "toughness": 0,
-            "duration": "until_end_of_turn",
-            "each": true
+            "op": "create_token",
+            "token": "mil_recruit_token",
+            "count": 2
           }
         ],
         "once_per_turn": false,
@@ -733,7 +717,7 @@
       "gen01",
       "tier_1"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -823,7 +807,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 2 damage to each opposing unit. Friendly units get +2 power until end of turn.",
+    "rules_text": "Pin an opposing unit. Draw a card.",
     "flavor_text": "One clean shot is worth a barrage.",
     "abilities": [
       {
@@ -835,30 +819,18 @@
         "targets": [],
         "effects": [
           {
-            "op": "deal_damage",
-            "amount": 2,
+            "op": "pin_unit",
             "target": {
               "scope": "opposing_unit",
-              "min": 0,
-              "max": 6,
+              "min": 1,
+              "max": 1,
               "optional": false,
               "restrictions": []
-            },
-            "each": true
+            }
           },
           {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "power": 2,
-            "toughness": 0,
-            "duration": "until_end_of_turn",
-            "each": true
+            "op": "draw_cards",
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -1066,13 +1038,13 @@
     "tier": "tier_1",
     "type": "infrastructure",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "commerce": 1
       }
     },
     "stats": null,
-    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent loses 1 life (once each turn).)",
+    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)",
     "flavor_text": "A handshake backed by a ledger.",
     "abilities": [],
     "tags": [
@@ -1087,7 +1059,7 @@
         "amount": 1
       }
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,
@@ -1286,7 +1258,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)\nBrokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent loses 1 life (once each turn).)",
+    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)\nBrokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)",
     "flavor_text": "Patience compounds.",
     "abilities": [],
     "tags": [
@@ -1324,7 +1296,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Return an opposing unit to its owner's hand. Draw a card. Each opponent loses 2 life.",
+    "rules_text": "Return an opposing unit to its owner's hand. Draw a card. Each opponent gains 1 Debt.",
     "flavor_text": "The board voted. The assets moved.",
     "abilities": [
       {
@@ -1350,12 +1322,12 @@
             "count": 1
           },
           {
-            "op": "deal_damage_to_player",
-            "amount": 2,
+            "op": "add_debt",
+            "amount": 1,
             "target": {
               "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
+              "min": 0,
+              "max": 6,
               "optional": false,
               "restrictions": []
             },
@@ -1394,7 +1366,7 @@
       "power": 4,
       "toughness": 4
     },
-    "rules_text": "Brokerage 2 (Development: Pay 1 Commerce: Draw a card and each opponent loses 2 life (once each turn).)",
+    "rules_text": "Brokerage 2 (Development: Pay 1 Commerce: Draw a card and each opponent gains 2 Debt (once each turn).)",
     "flavor_text": "Every transaction leaves a trace.",
     "abilities": [],
     "tags": [
@@ -1428,7 +1400,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy any permanent. Draw 2 cards. Each opponent loses 2 life.",
+    "rules_text": "Destroy any permanent. Draw 2 cards. Each opponent gains 1 Debt.",
     "flavor_text": "Debt is just another tool of ownership.",
     "abilities": [
       {
@@ -1454,12 +1426,12 @@
             "count": 2
           },
           {
-            "op": "deal_damage_to_player",
-            "amount": 2,
+            "op": "add_debt",
+            "amount": 1,
             "target": {
               "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
+              "min": 0,
+              "max": 6,
               "optional": false,
               "restrictions": []
             },
@@ -1498,7 +1470,7 @@
       "power": 1,
       "toughness": 2
     },
-    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Government capacity.)",
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
     "flavor_text": "He is very sorry about the paperwork.",
     "abilities": [],
     "tags": [
@@ -1569,7 +1541,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Bureaucracy 1 (Whenever you deploy an infrastructure, gain 1 Government capacity.)",
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
     "flavor_text": "Roads, aqueducts, and a healthier city.",
     "abilities": [],
     "tags": [
@@ -1580,7 +1552,7 @@
     ],
     "keywords": [
       {
-        "id": "bureaucracy",
+        "id": "fortify",
         "amount": 1
       }
     ],
@@ -1725,7 +1697,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Government capacity.)\nGarrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)\nGarrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
     "flavor_text": "The ruling is final.",
     "abilities": [],
     "tags": [
@@ -1763,7 +1735,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Bureaucracy 1 (Whenever you deploy an infrastructure, gain 1 Government capacity.)\nLevy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Government capacity.)",
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)\nLevy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
     "flavor_text": "A levy every quarter, a ledger every day.",
     "abilities": [],
     "tags": [
@@ -1774,7 +1746,7 @@
     ],
     "keywords": [
       {
-        "id": "bureaucracy",
+        "id": "fortify",
         "amount": 1
       },
       {
@@ -1801,7 +1773,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy any permanent. Each opponent loses 1 life and you gain 1 Government capacity.",
+    "rules_text": "Destroy any permanent. Each opponent loses 1 life and you gain 1 Shield.",
     "flavor_text": "The permit has been revoked.",
     "abilities": [
       {
@@ -1835,8 +1807,7 @@
             "each": true
           },
           {
-            "op": "gain_resource_capacity",
-            "faction": "government",
+            "op": "gain_shield",
             "amount": 1
           }
         ],
@@ -1872,7 +1843,7 @@
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Government capacity.)\nBureaucracy 1 (Whenever you deploy an infrastructure, gain 1 Government capacity.)",
+    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Shield.)\nFortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
     "flavor_text": "He carries a warrant and a club.",
     "abilities": [],
     "tags": [
@@ -1887,7 +1858,7 @@
         "amount": 2
       },
       {
-        "id": "bureaucracy",
+        "id": "fortify",
         "amount": 1
       }
     ],
@@ -1910,7 +1881,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Gain 1 Government capacity. You may activate your Doctrine an additional time this turn.",
+    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Gain 2 Shield. You may activate your Doctrine an additional time this turn.",
     "flavor_text": "Order is whatever the magistrate says it is today.",
     "abilities": [
       {
@@ -1948,9 +1919,8 @@
             "op": "extra_activation"
           },
           {
-            "op": "gain_resource_capacity",
-            "faction": "government",
-            "amount": 1
+            "op": "gain_shield",
+            "amount": 2
           }
         ],
         "once_per_turn": false,
@@ -2135,13 +2105,13 @@
     "tier": "tier_1",
     "type": "operation",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "underworld": 1
       }
     },
     "stats": null,
-    "rules_text": "At the start of your turn, each opponent loses 2 life.",
+    "rules_text": "At the start of your turn, each opponent loses 2 life and recover the top Unit card from your Graveyard.",
     "flavor_text": "Nobody on the block is late twice.",
     "abilities": [
       {
@@ -2163,6 +2133,10 @@
               "restrictions": []
             },
             "each": true
+          },
+          {
+            "op": "recover_unit",
+            "count": 1
           }
         ],
         "once_per_turn": false,
@@ -2175,7 +2149,7 @@
       "gen01",
       "tier_1"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 1,

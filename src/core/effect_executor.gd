@@ -3,8 +3,8 @@ extends RefCounted
 ## Closed-vocabulary effect executor for M2/M3.
 ## Supports deterministic, target-scoped, and `each` (global) effects.
 
-const TARGET_CARD_OPS := ["deal_damage", "destroy_permanent", "return_to_hand", "modify_stats"]
-const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random"]
+const TARGET_CARD_OPS := ["deal_damage", "destroy_permanent", "return_to_hand", "modify_stats", "pin_unit"]
+const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
 
 
@@ -84,6 +84,9 @@ static func _validate_single_effect(
 			"spend_resource",
 			"extra_processing",
 			"extra_activation",
+			"create_token",
+			"gain_shield",
+			"recover_unit",
 		]
 	):
 		result = {"ok": true}
@@ -91,10 +94,12 @@ static func _validate_single_effect(
 
 
 static func _default_scope(_engine: GameEngine, op: String) -> String:
-	if op == "deal_damage_to_player" or op == "discard_random":
+	if op == "deal_damage_to_player" or op == "discard_random" or op == "add_debt":
 		return "any_opponent"
-	if op == "gain_resource_capacity" or op == "spend_resource":
+	if op == "gain_resource_capacity" or op == "spend_resource" or op == "gain_shield":
 		return "self"
+	if op == "pin_unit":
+		return "opposing_unit"
 	return "any_unit"
 
 
@@ -160,6 +165,16 @@ static func apply_effect(
 			result = _return_to_hand(engine, actor, effect, events, target, source, context)
 		"modify_stats":
 			result = _modify_stats(engine, actor, effect, events, target, source, context)
+		"create_token":
+			result = _create_token(engine, actor, effect, events)
+		"gain_shield":
+			result = _gain_shield(engine, actor, effect, events)
+		"add_debt":
+			result = _add_debt(engine, actor, effect, events, target, context)
+		"pin_unit":
+			result = _pin_unit(engine, actor, effect, events, target, source, context)
+		"recover_unit":
+			result = _recover_unit(engine, actor, effect, events)
 	return result
 
 
@@ -324,6 +339,160 @@ static func _extra_activation(engine: GameEngine, actor: int, events: Array) -> 
 	return {"ok": true}
 
 
+static func apply_damage_to_player(engine: GameEngine, actor: int, seat: int, amount: int, events: Array) -> Dictionary:
+	var player := engine.state.get_player(seat)
+	if player.is_empty():
+		return {"ok": false, "error": "INVALID_TARGET", "life_before": 0, "life_after": 0, "absorbed": 0, "damage": 0}
+	var before := int(player.get("life", 0))
+	var shield := int(player.get("shield", 0))
+	var absorbed := mini(shield, maxi(0, amount))
+	if absorbed > 0:
+		player["shield"] = shield - absorbed
+		(
+			engine
+			. _append_event(
+				events,
+				"shield_absorbed",
+				actor,
+				{"target_seat": seat, "amount": absorbed, "shield_after": int(player["shield"])},
+			)
+		)
+	var remaining := maxi(0, amount - absorbed)
+	var after := maxi(0, before - remaining)
+	player["life"] = after
+	return {
+		"ok": true,
+		"life_before": before,
+		"life_after": after,
+		"absorbed": absorbed,
+		"damage": remaining,
+	}
+
+
+static func _create_token(engine: GameEngine, actor: int, effect: Dictionary, events: Array) -> Dictionary:
+	var token_id := str(effect.get("token", ""))
+	if token_id == "":
+		return {"ok": false, "error": "INVALID_EFFECT"}
+	var count := maxi(0, int(effect.get("count", 1)))
+	var created: Array = []
+	for _i in range(count):
+		var iid := engine.create_token_instance(actor, token_id)
+		if iid < 0:
+			return {"ok": false, "error": "UNKNOWN_TOKEN"}
+		created.append(iid)
+	(
+		engine
+		. _append_event(
+			events,
+			"tokens_created",
+			actor,
+			{"token": token_id, "count": created.size(), "instance_ids": GameState.canonicalize(created)},
+		)
+	)
+	return {"ok": true}
+
+
+static func _gain_shield(engine: GameEngine, actor: int, effect: Dictionary, events: Array) -> Dictionary:
+	var amount := maxi(0, int(effect.get("amount", 0)))
+	if amount <= 0:
+		return {"ok": true}
+	var player := engine.state.get_player(actor)
+	if player.is_empty():
+		return {"ok": false, "error": "INVALID_TARGET"}
+	player["shield"] = int(player.get("shield", 0)) + amount
+	engine._append_event(events, "shield_gained", actor, {"amount": amount, "shield": int(player["shield"])})
+	return {"ok": true}
+
+
+static func _add_debt(
+	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary, context: Dictionary
+) -> Dictionary:
+	var seat := int(target.get("seat", -1))
+	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(target_spec.get("scope", "any_opponent"))
+	if not _is_valid_player_target(engine.state, actor, seat, scope, context):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var amount := maxi(0, int(effect.get("amount", 0)))
+	if amount <= 0:
+		return {"ok": true}
+	var target_player := engine.state.get_player(seat)
+	target_player["debt"] = int(target_player.get("debt", 0)) + amount
+	engine._append_event(
+		events, "debt_added", actor, {"target_seat": seat, "amount": amount, "debt": int(target_player["debt"])}
+	)
+	return {"ok": true}
+
+
+static func _pin_unit(
+	engine: GameEngine,
+	actor: int,
+	effect: Dictionary,
+	events: Array,
+	target: Dictionary,
+	source: Dictionary,
+	context: Dictionary
+) -> Dictionary:
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(target_spec.get("scope", "opposing_unit"))
+	var restrictions: Array = target_spec.get("restrictions", [])
+	if not _is_valid_card_target(engine, actor, iid, scope, restrictions, _with_source(context, source)):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	if str(card.get("zone", "")) != "battlefield" or str(card.get("kind", "")) not in UNIT_LIKE_KINDS:
+		return {"ok": false, "error": "INVALID_TARGET"}
+	card["pinned"] = true
+	(
+		engine
+		. _append_event(
+			events,
+			"unit_pinned",
+			actor,
+			{"target_instance_id": iid, "card_id": str(card.get("card_id", ""))},
+		)
+	)
+	return {"ok": true}
+
+
+static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, events: Array) -> Dictionary:
+	var count := maxi(0, int(effect.get("count", 1)))
+	var player := engine.state.get_player(actor)
+	var graveyard: Array = player.get("zones", {}).get("graveyard", [])
+	var recovered := 0
+	for _i in range(count):
+		var chosen := -1
+		for idx in range(graveyard.size() - 1, -1, -1):
+			var iid := int(graveyard[idx])
+			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+			if not card.is_empty() and str(card.get("kind", "")) == "unit":
+				chosen = iid
+				break
+		if chosen < 0:
+			break
+		var card_chosen: Dictionary = engine.state.card_instances[str(chosen)]
+		engine._remove_from_zone(player, "graveyard", chosen)
+		engine._add_to_zone(player, "hand", chosen)
+		card_chosen["face_up"] = false
+		card_chosen["ready"] = false
+		card_chosen["committed"] = false
+		card_chosen["summoning_sick"] = false
+		card_chosen["damage"] = 0
+		card_chosen.erase("pinned")
+		(
+			engine
+			. _append_event(
+				events,
+				"card_recovered",
+				actor,
+				{"instance_id": chosen, "card_id": str(card_chosen.get("card_id", ""))},
+			)
+		)
+		recovered += 1
+		if graveyard.size() <= 0:
+			break
+	return {"ok": true}
+
+
 static func _deal_damage_to_player(
 	engine: GameEngine, actor: int, effect: Dictionary, events: Array, target: Dictionary, context: Dictionary
 ) -> Dictionary:
@@ -333,17 +502,24 @@ static func _deal_damage_to_player(
 	var scope := str(target_spec.get("scope", "any_opponent"))
 	if not _is_valid_player_target(engine.state, actor, seat, scope, context):
 		return {"ok": false, "error": "INVALID_TARGET"}
-	var target_player := engine.state.get_player(seat)
-	var before := int(target_player.get("life", 0))
-	var after: int = maxi(0, before - amount)
-	target_player["life"] = after
+	var applied := apply_damage_to_player(engine, actor, seat, amount, events)
+	if not bool(applied.get("ok", false)):
+		return applied
+	var after := int(applied.get("life_after", 0))
 	(
 		engine
 		. _append_event(
 			events,
 			"effect_damage_to_player",
 			actor,
-			{"target_seat": seat, "amount": amount, "life_before": before, "life_after": after},
+			{
+				"target_seat": seat,
+				"amount": amount,
+				"life_before": int(applied.get("life_before", 0)),
+				"life_after": after,
+				"shield_absorbed": int(applied.get("absorbed", 0)),
+				"damage_dealt": int(applied.get("damage", 0)),
+			},
 		)
 	)
 	if after <= 0:
@@ -475,6 +651,21 @@ static func _return_to_hand(
 		engine._destroy_or_sacrifice_leader(owner_seat, iid, events, "returned")
 		engine._run_checkpoint(events)
 		return {"ok": true}
+	if bool(card.get("is_token", false)):
+		engine._remove_from_zone(owner_player, "battlefield", iid)
+		(
+			engine
+			. _append_event(
+				events,
+				"token_removed",
+				actor,
+				{"target_instance_id": iid, "card_id": str(card.get("card_id", ""))},
+			)
+		)
+		engine.state.card_instances.erase(str(iid))
+		StatEffects.recompute(engine)
+		engine._run_checkpoint(events)
+		return {"ok": true}
 	if str(card.get("zone", "")) == "operation_zone":
 		engine._remove_from_zone(owner_player, "operation_zone", iid)
 		engine._add_to_zone(owner_player, "hand", iid)
@@ -491,6 +682,7 @@ static func _return_to_hand(
 	card["committed"] = false
 	card["ready"] = false
 	card["summoning_sick"] = false
+	card.erase("pinned")
 	engine._append_event(events, "permanent_returned_to_hand", actor, {"target_instance_id": iid})
 	StatEffects.recompute(engine)
 	engine._run_checkpoint(events)

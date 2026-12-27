@@ -129,6 +129,43 @@ static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = 
 	}
 
 
+static func token_def_to_runtime(def: Dictionary) -> Dictionary:
+	var factions: Array = []
+	for faction in def.get("factions", []):
+		factions.append(str(faction))
+	var abilities: Array = []
+	for ab in def.get("abilities", []):
+		if ab is Dictionary:
+			abilities.append(_map_ability(ab))
+	return {
+		"card_id": str(def.get("id", "")),
+		"name": str(def.get("name", def.get("id", ""))),
+		"kind": "unit",
+		"factions": factions,
+		"cost": {"generic": 0, "pips": {}},
+		"power": int(def.get("power", 0)),
+		"toughness": int(def.get("toughness", 1)),
+		"abilities": abilities,
+		"effects": [],
+		"trigger": "",
+		"may": false,
+		"is_token": true,
+	}
+
+
+static func token_defs_to_runtime(tokens_raw: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if not (tokens_raw is Array):
+		return out
+	for raw in tokens_raw:
+		if raw is Dictionary:
+			var def: Dictionary = raw
+			var token_id := str(def.get("id", ""))
+			if token_id != "":
+				out[token_id] = token_def_to_runtime(def)
+	return out
+
+
 static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 	var aa: Dictionary = def.get("activated_ability", {}) if def.get("activated_ability", {}) is Dictionary else {}
 	var pe: Dictionary = def.get("persistent_effect", {}) if def.get("persistent_effect", {}) is Dictionary else {}

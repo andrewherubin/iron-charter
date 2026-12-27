@@ -83,6 +83,8 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		"primary_faction": str(player.get("primary_faction", "")),
 		"secondary_faction": str(player.get("secondary_faction", "")),
 		"life": int(player.get("life", 0)),
+		"shield": int(player.get("shield", 0)),
+		"debt": int(player.get("debt", 0)),
 		"resources": GameState.canonicalize(player.get("resources", {})),
 		"zone_counts": zone_counts,
 		"zones": view_zones,
