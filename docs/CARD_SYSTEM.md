@@ -224,7 +224,7 @@ core-mechanics package:
   replaces destruction only. Showcase cards: Military `mil_card_11` **Withdraw
   and Fire** (`blink`), Government `gov_card_11` **Writ of Exile** (`exile` +
   `return_from_exile`), and Government `gov_card_12` **Continuity Bunker**
-  (`exile_on_death`). UI Exile pile is pending.
+  (`exile_on_death`). UI support: public Exile pile tile/inspection modal, pile-card target selection/drag-drop for graveyard/exile/processed scopes, badges/details/trigger labels, and event feedback motion (I-59).
 - **Graveyard-source triggers (`GAME_RULES.md` §10.6c, I-53):** optional ability
   `source_zone: graveyard` (triggered abilities on Units/Infrastructure only;
   rejected on Leaders/Operations/Directives/Tokens) and trigger event
@@ -260,8 +260,8 @@ owner-scoped), `processing_left` (card leaves owner's Processing Zone),
 
 Unsupported/deferred concepts: search, cost reductions, full replacement-effect
 stacks (only `exile_on_death` on destruction is implemented), sacrifice-as-cost
-target selection before resource payment, and Exile pile UI. Engine coverage
-and six showcase cards cover processed reclaim, Exile/Blink/death-exile,
+target selection before resource payment. Engine coverage, six showcase cards,
+and the Exile/pile/targeting UI cover processed reclaim, Exile/Blink/death-exile,
 graveyard triggers, and sacrifice; unrepresented scopes/durations remain
 engine-tested synthetic coverage.
 

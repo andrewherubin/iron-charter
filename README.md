@@ -117,6 +117,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`docs/singleplayer-progression-design.md`](docs/singleplayer-progression-design.md) | **Proposed, not implemented:** single-player starter-deck progression, unlocks, and coalition starter-deck design package |
 | [`docs/starter-deck-balance-analysis.md`](docs/starter-deck-balance-analysis.md) | **Proposed:** starter-deck balance analysis, simulations, and tier_1-only starter package recommendation |
 | [`docs/balance-spikes/`](docs/balance-spikes/) | Five balance-framework spike reports (metrics/statistics, economy/ramp, starters/deckbuilding, bot validity/mechanics, deck-space sampling) |
+| [`docs/balance-spikes/certification-baseline.md`](docs/balance-spikes/certification-baseline.md) | Baseline deck-space certification/audit runs (starter candidate selection + unfair/degenerate deck audits) with findings and caveats |
 
 ## Current plan in one line
 
