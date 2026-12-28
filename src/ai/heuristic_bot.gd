@@ -766,8 +766,13 @@ static func _score_activate_ability(view: Dictionary, seat: int, action: Diction
 
 static func _payment_total(payment: Dictionary) -> int:
 	var total := 0
+	var resource_ids := ["commerce", "government", "industry", "military", "underworld", "generic"]
 	for key in payment.keys():
-		total += maxi(0, int(payment[key]))
+		var raw = payment[key]
+		if raw is Dictionary:
+			total += _payment_total(raw)
+		elif (raw is int or raw is float) and resource_ids.has(str(key)):
+			total += maxi(0, int(raw))
 	return total
 
 

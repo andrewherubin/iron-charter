@@ -256,6 +256,8 @@ static func mechanics_summary(
 	var selector_filters_exercised: Array = []
 	var expression_operators_defined: Array = []
 	var expression_operators_exercised: Array = []
+	var cost_components_defined: Array = []
+	var cost_components_exercised: Array = []
 	var decision_kinds_defined: Array = DecisionManager.IMPLEMENTED_DECISION_KINDS.duplicate()
 	var decision_kinds_exercised: Array = []
 	var ast_nodes_defined: Array = AstNodes.IMPLEMENTED_AST_NODE_IDS.duplicate()
@@ -296,6 +298,9 @@ static func mechanics_summary(
 		_scan_selector_expression_vocab(
 			raw.get("abilities", []), selector_relations_defined, selector_filters_defined, expression_operators_defined
 		)
+		_scan_cost_vocab(raw.get("cost", null), cost_components_defined)
+		_scan_ability_costs(card_abilities, cost_components_defined)
+		_scan_ability_costs(raw.get("abilities", []), cost_components_defined)
 	for raw2 in content.get("leaders", []):
 		if raw2 is Dictionary:
 			var leader_abilities: Array = ContentRuntimeScript.definition_abilities(
@@ -313,6 +318,9 @@ static func mechanics_summary(
 				selector_filters_defined,
 				expression_operators_defined
 			)
+			_scan_cost_vocab(raw2.get("cost", null), cost_components_defined)
+			_scan_ability_costs(leader_abilities, cost_components_defined)
+			_scan_ability_costs(raw2.get("abilities", []), cost_components_defined)
 	for raw3 in content.get("doctrines", []):
 		if not (raw3 is Dictionary):
 			continue
@@ -323,6 +331,7 @@ static func mechanics_summary(
 			_scan_selector_expression_vocab(
 				[activated], selector_relations_defined, selector_filters_defined, expression_operators_defined
 			)
+			_scan_cost_vocab(activated.get("cost", null), cost_components_defined)
 		var persistent = doctrine.get("persistent_effect", {})
 		if persistent is Dictionary:
 			_scan_effects(persistent.get("effects", []), scopes_defined, durations_defined)
@@ -338,6 +347,7 @@ static func mechanics_summary(
 			selector_filters_defined,
 			expression_operators_defined
 		)
+		_scan_ability_costs(doctrine.get("abilities", []), cost_components_defined)
 	# Every successfully probed card/leader/doctrine contributes its ops to exercised coverage.
 	var measured_abilities := 0
 	for ability2 in abilities.values():
@@ -363,6 +373,9 @@ static func mechanics_summary(
 				selector_filters_exercised,
 				expression_operators_exercised
 			)
+			_scan_cost_vocab(source_def.get("cost", null), cost_components_exercised)
+			_scan_ability_costs(measured_card_abilities, cost_components_exercised)
+			_scan_ability_costs(source_def.get("abilities", []), cost_components_exercised)
 	for source_key2 in content.get("leaders_by_id", {}).keys():
 		var leader_def = content.get("leaders_by_id", {})[source_key2]
 		if leader_def is Dictionary and _source_measured(str(source_key2), "leader", abilities):
@@ -382,6 +395,9 @@ static func mechanics_summary(
 				selector_filters_exercised,
 				expression_operators_exercised
 			)
+			_scan_cost_vocab(leader_def.get("cost", null), cost_components_exercised)
+			_scan_ability_costs(measured_leader_abilities, cost_components_exercised)
+			_scan_ability_costs(leader_def.get("abilities", []), cost_components_exercised)
 	for source_key3 in content.get("doctrines_by_id", {}).keys():
 		var doc_def = content.get("doctrines_by_id", {})[source_key3]
 		if doc_def is Dictionary and _source_measured(str(source_key3), "doctrine", abilities):
@@ -391,6 +407,7 @@ static func mechanics_summary(
 				_scan_selector_expression_vocab(
 					[act], selector_relations_exercised, selector_filters_exercised, expression_operators_exercised
 				)
+				_scan_cost_vocab(act.get("cost", null), cost_components_exercised)
 			var pers = doc_def.get("persistent_effect", {})
 			if pers is Dictionary:
 				_add_effects_vocab(pers.get("effects", []), ops_exercised, scopes_exercised, durations_exercised)
@@ -406,6 +423,7 @@ static func mechanics_summary(
 				selector_filters_exercised,
 				expression_operators_exercised
 			)
+			_scan_ability_costs(doc_def.get("abilities", []), cost_components_exercised)
 	ops_defined.sort()
 	triggers_defined.sort()
 	scopes_defined.sort()
@@ -421,6 +439,8 @@ static func mechanics_summary(
 	selector_filters_exercised.sort()
 	expression_operators_defined.sort()
 	expression_operators_exercised.sort()
+	cost_components_defined.sort()
+	cost_components_exercised.sort()
 	decision_kinds_defined.sort()
 	decision_kinds_exercised.sort()
 	ast_nodes_defined.sort()
@@ -444,6 +464,8 @@ static func mechanics_summary(
 		"selector_filters_exercised": selector_filters_exercised,
 		"expression_operators_defined": expression_operators_defined,
 		"expression_operators_exercised": expression_operators_exercised,
+		"cost_components_defined": cost_components_defined,
+		"cost_components_exercised": cost_components_exercised,
 		"decision_kinds_defined": decision_kinds_defined,
 		"decision_kinds_exercised": decision_kinds_exercised,
 		"ast_nodes_defined": ast_nodes_defined,
@@ -597,6 +619,35 @@ static func _collect_expression_vocab(expr: Variant, relations: Array, filters: 
 		for raw_item in expr:
 			if raw_item is Dictionary or raw_item is Array:
 				_collect_expression_vocab(raw_item, relations, filters, operators)
+
+
+static func _scan_cost_vocab(raw_cost: Variant, cost_components: Array) -> void:
+	if raw_cost == null:
+		return
+	if raw_cost is Dictionary:
+		var dict_cost: Dictionary = raw_cost
+		if dict_cost.is_empty():
+			return
+		if not (
+			dict_cost.has("generic") or dict_cost.has("pips") or dict_cost.has("type") or dict_cost.has("component")
+		):
+			return
+	elif not (raw_cost is Array):
+		return
+	var normalized := CostManager.normalize_cost(raw_cost)
+	if not bool(normalized.get("ok", false)):
+		return
+	for raw_comp in normalized.get("components", []):
+		if raw_comp is Dictionary:
+			_add_unique(cost_components, str((raw_comp as Dictionary).get("type", "")))
+
+
+static func _scan_ability_costs(abilities_raw: Variant, cost_components: Array) -> void:
+	if not (abilities_raw is Array):
+		return
+	for raw_ability in abilities_raw:
+		if raw_ability is Dictionary:
+			_scan_cost_vocab((raw_ability as Dictionary).get("cost", null), cost_components)
 
 
 static func _add_unique(arr: Array, value: String) -> void:

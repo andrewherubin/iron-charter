@@ -68,11 +68,26 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 			(mechanics.get("durations_exercised", []) as Array).has(duration),
 			"duration %s should be exercised" % str(duration)
 		)
-	for category in ["selector_relations", "selector_filters", "expression_operators", "decision_kinds", "ast_nodes"]:
+	for category in [
+		"selector_relations",
+		"selector_filters",
+		"expression_operators",
+		"cost_components",
+		"decision_kinds",
+		"ast_nodes",
+	]:
 		var defined: Array = mechanics.get("%s_defined" % category, [])
 		var exercised: Array = mechanics.get("%s_exercised" % category, [])
 		for item in defined:
 			assert_true(exercised.has(item), "%s %s should be exercised" % [str(category), str(item)])
+	assert_true(
+		(mechanics.get("cost_components_defined", []) as Array).has("resources"),
+		"legacy shorthand costs scan as the resources component"
+	)
+	assert_true(
+		(mechanics.get("cost_components_exercised", []) as Array).has("resources"),
+		"legacy shorthand costs exercise the resources component"
+	)
 	assert_true(
 		(mechanics.get("selector_filters_defined", []) as Array).has("other"),
 		"legacy filter restriction should be scanned"
@@ -170,3 +185,11 @@ func test_selector_expression_probe_vocab_scans_selectors_and_expressions() -> v
 	assert_true((summary.get("expression_operators_defined", []) as Array).has("count"))
 	assert_true((summary.get("selector_filters_exercised", []) as Array).has("power_lte"))
 	assert_true((summary.get("expression_operators_exercised", []) as Array).has("count"))
+	var cost_content := content.duplicate(true)
+	var cost_card: Dictionary = cost_content["cards"][0].duplicate(true)
+	cost_card["abilities"][0]["cost"] = [{"type": "resources", "generic": 1, "pips": {}}]
+	cost_content["cards"] = [cost_card]
+	cost_content["cards_by_id"] = {"probe_v2_card": cost_card}
+	var cost_summary: Dictionary = ScenarioProbeVocabScript.mechanics_summary(cost_content, abilities, {}, {})
+	assert_true((cost_summary.get("cost_components_defined", []) as Array).has("resources"))
+	assert_false((cost_summary.get("cost_components_defined", []) as Array).has("commit"))

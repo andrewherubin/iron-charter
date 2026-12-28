@@ -133,10 +133,10 @@ static func _collect_ability_triggers(
 			continue
 		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, iid, engine, seat):
 			continue
-		if bool(ab.get("once_per_turn", false)):
-			if not _triggered_once_per_turn_available(engine, source, idx):
+		if LimitsLedger.has_limits(ab):
+			if not LimitsLedger.is_available(engine, seat, source, idx, ab):
 				continue
-			_mark_triggered_once_per_turn(engine, source, idx)
+			LimitsLedger.mark_used(engine, seat, source, idx, ab)
 		var entry := {
 			"seat": seat,
 			"source_kind": "ability",
@@ -193,20 +193,6 @@ static func _ability_source_zone(ability: Dictionary) -> String:
 		return "battlefield"
 	var zone := str(raw)
 	return "battlefield" if zone == "" else zone
-
-
-static func _triggered_once_per_turn_available(engine, source: Dictionary, ability_index: int) -> bool:
-	var used = source.get("abilities_used", {})
-	if not (used is Dictionary):
-		return true
-	return int((used as Dictionary).get(str(ability_index), -1)) != engine.state.turn_number
-
-
-static func _mark_triggered_once_per_turn(engine, source: Dictionary, ability_index: int) -> void:
-	var used = source.get("abilities_used", {})
-	var updated: Dictionary = (used as Dictionary).duplicate() if used is Dictionary else {}
-	updated[str(ability_index)] = engine.state.turn_number
-	source["abilities_used"] = updated
 
 
 static func _condition_passes(

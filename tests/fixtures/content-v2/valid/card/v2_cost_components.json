@@ -1,0 +1,70 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_cost_components",
+  "name": "V2 Component Cost Unit",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": [
+    {
+      "type": "resources",
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    {
+      "type": "discard",
+      "selector": {
+        "controller": "friendly",
+        "zone": "hand",
+        "kinds": [
+          "card"
+        ],
+        "count": 1
+      }
+    }
+  ],
+  "stats": {
+    "power": 2,
+    "toughness": 2
+  },
+  "rules_text": "Pay 1 Industry and discard a card to deploy. Exert: gain 2 life.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "Work Overtime",
+      "timing": "development",
+      "cost": [
+        {
+          "type": "resources",
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        {
+          "type": "commit",
+          "target": "self"
+        }
+      ],
+      "limits": {
+        "per_turn": 1,
+        "scope": "source"
+      },
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 2
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

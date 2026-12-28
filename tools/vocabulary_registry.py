@@ -683,6 +683,9 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
     implemented_operators = _extract_const_array(evaluator_text, "IMPLEMENTED_OPERATOR_IDS")
     legacy_condition_ids = _extract_const_array(evaluator_text, "LEGACY_CONDITION_IDS")
     conditions = sorted(set(conditions) | set(legacy_condition_ids))
+    cost_manager_path = src / "core" / "cost_manager.gd"
+    cost_manager_text = _read(cost_manager_path) if cost_manager_path.is_file() else ""
+    implemented_cost_components = _extract_const_array(cost_manager_text, "IMPLEMENTED_COMPONENT_IDS")
     decision_manager_path = src / "core" / "decision_manager.gd"
     ast_nodes_path = src / "core" / "ast_nodes.gd"
     decision_manager_text = _read(decision_manager_path) if decision_manager_path.is_file() else ""
@@ -691,6 +694,7 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
     implemented_ast_nodes = _extract_const_array(ast_nodes_text, "IMPLEMENTED_AST_NODE_IDS")
 
     return {
+        "implemented_cost_components": implemented_cost_components,
         "implemented_ops": implemented_ops,
         "targeting_ops": sorted(targeting_ops),
         "restrictions": restrictions,
@@ -786,6 +790,15 @@ def scan_schema(root: Path = REPO_ROOT) -> dict[str, Any]:
                 v2_defs.get("keyword_param_spec", {}).get("properties", {}).get("type", {}).get("enum", [])
             ),
         }
+        cost_component_types: list[str] = []
+        cost_component_def = v2_defs.get("cost_component", {})
+        for option in cost_component_def.get("oneOf", []):
+            if not isinstance(option, dict):
+                continue
+            type_spec = option.get("properties", {}).get("type", {})
+            if isinstance(type_spec, dict) and isinstance(type_spec.get("const"), str):
+                cost_component_types.append(str(type_spec["const"]))
+        v2_enums["cost_component_type"] = sorted(cost_component_types)
         v2_properties = {
             "ability": sorted(str(key) for key in v2_ability.keys()),
             "effect": sorted(str(key) for key in v2_effect.keys()),
@@ -832,7 +845,7 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
     summary_fields = sorted(
         set(
             re.findall(
-                r'"(ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|decision_kinds|ast_nodes)_(?:defined|exercised)"',
+                r'"(ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components|decision_kinds|ast_nodes)_(?:defined|exercised)"',
                 vocab_text,
             )
         )
@@ -840,7 +853,7 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
     summary_keys = sorted(
         set(
             re.findall(
-                r'"((?:ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|decision_kinds|ast_nodes)_(?:defined|exercised))"',
+                r'"((?:ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components|decision_kinds|ast_nodes)_(?:defined|exercised))"',
                 vocab_text,
             )
         )
@@ -899,7 +912,16 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
         "selector_relations": set(),
         "selector_zones": set(),
         "keyword_param_types": set(),
+        "cost_components": set(),
     }
+
+    def scan_cost(cost: Any) -> None:
+        if isinstance(cost, dict):
+            collected["cost_components"].add("resources")
+        elif isinstance(cost, list):
+            for item in cost:
+                if isinstance(item, dict) and item.get("type") is not None:
+                    collected["cost_components"].add(str(item["type"]))
 
     def scan_effect(effect: Any) -> None:
         if not isinstance(effect, dict):
@@ -932,10 +954,14 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
             collected["timings"].add(str(ability["timing"]))
         if ability.get("source_zone") is not None:
             collected["source_zones"].add(str(ability["source_zone"]))
+        if ability.get("cost") is not None:
+            scan_cost(ability.get("cost"))
         for effect in ability.get("effects", []) or []:
             scan_effect(effect)
 
     for definition in cards + leaders:
+        if definition.get("cost") is not None:
+            scan_cost(definition.get("cost"))
         for ability in definition.get("abilities", []) or []:
             scan_ability(ability)
         for ref in definition.get("keywords", []) or []:
@@ -993,12 +1019,16 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
                 collected["timings"].add(str(ability["timing"]))
             if ability.get("source_zone") is not None:
                 collected["source_zones"].add(str(ability["source_zone"]))
+            if ability.get("cost") is not None:
+                scan_cost(ability.get("cost"))
             for selector in (ability.get("selectors") or {}).values():
                 scan_v2_selector(selector)
             for effect in ability.get("effects", []) or []:
                 scan_effect(effect)
 
         for definition in v2_cards + v2_leaders + v2_doctrines + v2_tokens:
+            if definition.get("cost") is not None:
+                scan_cost(definition.get("cost"))
             for ability in definition.get("abilities", []) or []:
                 scan_v2_ability(ability)
             for ref in definition.get("keywords", []) or []:
