@@ -60,7 +60,7 @@ static func move_card(engine, instance_id: int, destination: String, options: Di
 	var source_value = options.get("source", "")
 	var is_token := bool(card.get("is_token", false))
 	var card_id := str(card.get("card_id", ""))
-	var leave_result := remove_from_zone(engine, holder_player, from_zone, instance_id, events, reason)
+	var leave_result := remove_from_zone(engine, holder_player, from_zone, instance_id, events, reason, destination)
 	if not bool(leave_result.get("ok", false)):
 		return {"ok": false, "error": INVALID_TARGET}
 	var leader_tax_gained := int(leave_result.get("leader_tax_gained", 0))
@@ -124,14 +124,20 @@ static func move_card(engine, instance_id: int, destination: String, options: Di
 
 
 static func remove_from_zone(
-	engine, player: Dictionary, zone_name: String, instance_id: int, events: Array = [], reason: String = ""
+	engine,
+	player: Dictionary,
+	zone_name: String,
+	instance_id: int,
+	events: Array = [],
+	reason: String = "",
+	destination: String = ""
 ) -> Dictionary:
 	var zone: Array = player.get("zones", {}).get(zone_name, [])
 	var idx := zone.find(instance_id)
 	if idx == -1:
 		return {"ok": false, "error": INVALID_TARGET}
 	zone.remove_at(idx)
-	var result := on_leave_zone(engine, player, zone_name, instance_id, events, reason)
+	var result := on_leave_zone(engine, player, zone_name, instance_id, events, reason, destination)
 	result["ok"] = true
 	return result
 
@@ -223,19 +229,38 @@ static func on_enter_zone(
 					(res as Dictionary)["available"] = int((res as Dictionary).get("available", 0)) + 1
 					result["capacity_gained"] = 1
 					if bool(options.get("emit_capacity_event", false)):
+						var seat := int(player.get("seat", -1))
 						(
-							engine
-							. _append_event(
+							EventContext
+							. emit(
+								engine,
 								events,
 								"resource_capacity_gained",
-								int(player.get("seat", -1)),
 								{
-									"faction": faction,
-									"resource_faction": faction,
+									"actor_seat": seat,
+									"subject": seat,
+									"subject_kind": "player",
+									"source": null,
+									"controller": seat,
 									"amount": 1,
-									"instance_id": instance_id,
-									"card_id": str(card.get("card_id", "")),
-									"source": "process",
+									"context":
+									{
+										"resource": faction,
+										"faction": faction,
+										"source_kind": "process",
+										"instance_id": instance_id,
+										"card_id": str(card.get("card_id", "")),
+									},
+									"legacy":
+									{
+										"faction": faction,
+										"resource_faction": faction,
+										"amount": 1,
+										"instance_id": instance_id,
+										"card_id": str(card.get("card_id", "")),
+										"source_kind": "process",
+									},
+									"trigger_seats": EventContext.alive_seats(engine),
 								}
 							)
 						)
@@ -246,7 +271,13 @@ static func on_enter_zone(
 
 
 static func on_leave_zone(
-	engine, player: Dictionary, zone_name: String, instance_id: int, events: Array = [], reason: String = ""
+	engine,
+	player: Dictionary,
+	zone_name: String,
+	instance_id: int,
+	events: Array = [],
+	reason: String = "",
+	destination: String = ""
 ) -> Dictionary:
 	var result := {
 		"removed_statuses": [],
@@ -272,7 +303,7 @@ static func on_leave_zone(
 		var processed_faction := processed_faction_for_card(card)
 		var lost := remove_processing_capacity(engine, player, instance_id, processed_faction, card, events)
 		card["processed_faction"] = ""
-		queue_processing_left_trigger(engine, player, instance_id, processed_faction, lost)
+		queue_processing_left_trigger(engine, player, instance_id, processed_faction, lost, destination, events)
 		result["capacity_lost"] = lost
 		result["processing_faction"] = processed_faction
 	if zone_name == "battlefield":
@@ -341,26 +372,74 @@ static func remove_processing_capacity(
 
 
 static func queue_processing_left_trigger(
-	engine, player: Dictionary, instance_id: int, faction: String, lost: int
+	engine,
+	player: Dictionary,
+	instance_id: int,
+	faction: String,
+	lost: int,
+	destination: String = "",
+	events: Array = []
 ) -> void:
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	var seat := int(player.get("seat", -1))
-	(
-		engine
-		. _queue_trigger_events(
-			[
-				{
-					"trigger": "processing_left",
-					"seat": seat,
-					"context":
-					{
-						"instance_id": instance_id,
-						"card_id": str(card.get("card_id", "")),
-						"owner_seat": seat,
-						"resource_faction": faction,
-						"capacity_lost": lost,
-					},
-				}
-			]
-		)
+	var card_id := str(card.get("card_id", ""))
+	EventEmitters.emit_processing_left(engine, events, seat, instance_id, card_id, faction, lost, destination)
+
+
+## Transition a card to committed/not-ready and emit unit_committed{reason}.
+## reason is attack, block, exert, or effect (LEX 3.3/3.12).
+static func commit_card(engine, card: Dictionary, events: Array, options: Dictionary = {}) -> Dictionary:
+	var result := {"ok": true, "changed": false, "committed": false}
+	if card.is_empty():
+		result["ok"] = false
+		result["error"] = "INVALID_TARGET"
+		return result
+	if bool(card.get("committed", false)):
+		result["committed"] = true
+		return result
+	card["committed"] = true
+	card["ready"] = false
+	result["changed"] = true
+	result["committed"] = true
+	var iid := int(card.get("instance_id", -1))
+	var controller := int(card.get("controller_seat", -1))
+	EventEmittersState.emit_unit_committed(
+		engine,
+		events,
+		int(options.get("actor_seat", controller)),
+		iid,
+		str(card.get("card_id", "")),
+		controller,
+		str(options.get("reason", "effect")),
+		options.get("source", iid)
 	)
+	return result
+
+
+## Transition a card to ready. Emits unit_ready only when it was committed.
+static func ready_card(engine, card: Dictionary, events: Array, options: Dictionary = {}) -> Dictionary:
+	var result := {"ok": true, "changed": false, "was_committed": false, "ready": true}
+	if card.is_empty():
+		result["ok"] = false
+		result["error"] = "INVALID_TARGET"
+		return result
+	var was_committed := bool(card.get("committed", false))
+	result["was_committed"] = was_committed
+	card["ready"] = true
+	card["committed"] = false
+	result["changed"] = was_committed
+	if not was_committed:
+		return result
+	var iid := int(card.get("instance_id", -1))
+	var controller := int(card.get("controller_seat", -1))
+	EventEmittersState.emit_unit_ready(
+		engine,
+		events,
+		int(options.get("actor_seat", controller)),
+		iid,
+		str(card.get("card_id", "")),
+		controller,
+		str(options.get("reason", "ready")),
+		options.get("source", iid)
+	)
+	return result

@@ -4,6 +4,229 @@ extends RefCounted
 
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 
+## Canonical launch events covered by the scenario-probe event surface (RESET-13).
+## Probe id for each event: scenario_probe:event:<event_id>.
+const EVENT_PROBE_IDS = [
+	"turn_started",
+	"turn_ended",
+	"phase_started",
+	"phase_ended",
+	"unit_deployed",
+	"infrastructure_deployed",
+	"leader_deployed",
+	"permanent_entered_battlefield",
+	"token_created",
+	"card_played",
+	"ability_activated",
+	"card_drawn",
+	"card_discarded",
+	"card_entered_graveyard",
+	"card_exiled",
+	"unit_processed",
+	"processing_left",
+	"card_revealed",
+	"deck_shuffled",
+	"attack_declared",
+	"unit_attacks",
+	"attacked",
+	"unit_blocks",
+	"unit_blocked",
+	"damage_dealt",
+	"life_lost",
+	"life_gained",
+	"ward_absorbed",
+	"ward_expired",
+	"counter_added",
+	"counter_removed",
+	"counter_moved",
+	"status_added",
+	"status_removed",
+	"unit_committed",
+	"unit_ready",
+	"resource_capacity_gained",
+	"resource_spent",
+	"debt_added",
+	"debt_paid",
+	"debt_unpaid",
+	"debt_overflow",
+	"leverage_overflow",
+	"unit_destroyed",
+	"permanent_destroyed",
+	"leader_destroyed",
+	"unit_sacrificed",
+	"permanent_sacrificed",
+	"leader_sacrificed",
+	"operation_triggered",
+	"operation_resolved",
+	"player_eliminated",
+	"game_ended",
+]
+
+
+static func event_probe_ids() -> Array:
+	return EVENT_PROBE_IDS.duplicate()
+
+
+static func has_event_probe(event_id: String) -> bool:
+	return EVENT_PROBE_IDS.has(event_id)
+
+
+static func event_probe_summary() -> Dictionary:
+	var probes: Array = []
+	for event_id in EVENT_PROBE_IDS:
+		probes.append("scenario_probe:event:%s" % event_id)
+	return {
+		"source": "scenario_probe",
+		"events": EVENT_PROBE_IDS.duplicate(),
+		"probes": probes,
+	}
+
+
+static func event_probe_context(
+	engine, trigger: String, source_id: int, source_card: Dictionary, other_id: int, other_card: Dictionary
+) -> Dictionary:
+	var source_card_id := str(source_card.get("card_id", ""))
+	var other_card_id := str(other_card.get("card_id", ""))
+	var result: Dictionary = {}
+	if trigger == "card_entered_graveyard":
+		result = {
+			"entered_instance_id": other_id,
+			"card_id": other_card_id,
+			"card_type": str(other_card.get("kind", "")),
+			"from_zone": "battlefield",
+			"graveyard_seat": 0,
+			"owner_seat": 0,
+			"source": "probe",
+			"entered_token": false,
+		}
+	elif trigger in ["unit_destroyed", "leader_destroyed", "permanent_destroyed"]:
+		result = {
+			"destroyed_instance_id": other_id,
+			"card_id": other_card_id,
+			"kind": str(other_card.get("kind", "")),
+			"source": "probe",
+			"destroyed_token": false,
+			"snapshot": EventContext.card_snapshot(engine, other_card) if not other_card.is_empty() else {},
+		}
+	elif trigger in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]:
+		result = {
+			"sacrificed_instance_id": other_id,
+			"card_id": other_card_id,
+			"kind": str(other_card.get("kind", "")),
+			"source": "probe",
+			"sacrificed_token": false,
+		}
+	elif trigger in ["turn_started", "turn_ended"]:
+		result = {"active_seat": 0, "turn_number": engine.state.turn_number, "actor_seat": 0}
+	elif trigger in ["phase_started", "phase_ended"]:
+		result = {"phase": "development", "active_seat": 0}
+	elif trigger == "unit_attacks":
+		result = {
+			"instance_id": source_id,
+			"card_id": source_card_id,
+			"attacker_instance_id": source_id,
+			"target_seat": 1,
+			"defending_seat": 1,
+			"defending_player": 1,
+			"attacker_seat": 0,
+		}
+	elif trigger in ["attack_declared", "attacked"]:
+		result = {
+			"attacker_seat": 0,
+			"defending_seat": 1,
+			"defending_player": 1,
+			"declarations": [{"instance_id": source_id, "target_seat": 1}],
+		}
+	elif trigger == "unit_blocks":
+		result = {
+			"blocker_instance_id": source_id,
+			"instance_id": source_id,
+			"attacker_instance_id": other_id,
+			"attacker": other_id,
+			"defender_seat": 0,
+		}
+	elif trigger == "unit_blocked":
+		result = {
+			"attacker_instance_id": other_id,
+			"instance_id": other_id,
+			"blockers": [source_id],
+			"defending_seat": 0,
+		}
+	elif trigger == "damage_dealt":
+		result = {
+			"source_instance_id": source_id,
+			"target_instance_id": other_id,
+			"target_seat": 1,
+			"kind": "effect",
+			"target_kind": "card",
+			"amount": 1,
+		}
+	elif (
+		trigger
+		in [
+			"unit_deployed",
+			"infrastructure_deployed",
+			"leader_deployed",
+			"permanent_entered_battlefield",
+			"token_created",
+			"card_played",
+			"ability_activated",
+			"card_drawn",
+			"card_discarded",
+			"card_exiled",
+			"unit_processed",
+			"processing_left",
+		]
+	):
+		result = {
+			"instance_id": source_id,
+			"card_id": source_card_id,
+			"card_type": str(source_card.get("kind", "")),
+			"deployed_seat": 0,
+			"entered_instance_id": source_id,
+			"token_profile": "citizen_token",
+			"token": "citizen_token",
+			"count": 1,
+			"resource_faction": "industry",
+			"faction": "industry",
+			"destination": "hand",
+			"from_zone": "hand",
+			"reason": "probe",
+		}
+	elif trigger in ["unit_committed", "unit_ready"]:
+		result = {"instance_id": source_id, "card_id": source_card_id, "unit": source_id, "reason": "exert"}
+	elif trigger in ["counter_added", "counter_removed", "counter_moved"]:
+		result = {
+			"counter_id": "+1/+1",
+			"target_instance_id": other_id,
+			"from_instance_id": source_id,
+			"to_instance_id": other_id,
+			"amount": 1,
+			"reason": "probe",
+		}
+	elif trigger in ["status_added", "status_removed"]:
+		result = {
+			"status_id": "pinned",
+			"target_instance_id": other_id,
+			"card_id": other_card_id,
+			"reason": "probe",
+		}
+	elif trigger in ["life_lost", "life_gained"]:
+		result = {"seat": 0, "amount": 1, "cause": "effect"}
+	elif trigger in ["resource_capacity_gained", "resource_spent"]:
+		result = {
+			"faction": "industry",
+			"resource": "industry",
+			"amount": 1,
+			"source": "effect",
+			"instance_id": source_id,
+		}
+	elif trigger in ["debt_added", "debt_paid", "debt_unpaid", "ward_absorbed", "ward_expired"]:
+		result = {"seat": 1, "target_seat": 1, "amount": 1, "cause": "effect", "source": "probe"}
+	elif trigger in ["operation_triggered", "operation_resolved"]:
+		result = {"instance_id": source_id, "card_id": source_card_id, "trigger": "turn_started"}
+	return result
+
 
 static func ability_effect_ops(ability: Dictionary) -> Array:
 	var out: Array = []

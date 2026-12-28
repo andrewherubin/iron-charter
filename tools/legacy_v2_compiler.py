@@ -177,7 +177,9 @@ def _compile_ability(ability: dict[str, Any]) -> dict[str, Any]:
     if isinstance(name, str) and name:
         compiled["name"] = name
     if ability.get("trigger") is not None:
-        compiled["trigger"] = str(ability["trigger"])
+        import vocabulary_registry as vr
+
+        compiled["trigger"] = vr.canonical_event_name(vr.load_registry(), str(ability["trigger"]))
     if ability.get("condition") is not None:
         compiled["condition"] = str(ability["condition"])
     source_zone = ability.get("source_zone")

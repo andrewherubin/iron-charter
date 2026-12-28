@@ -65,26 +65,16 @@ static func apply_play_from_hand(
 			}
 		)
 	)
-	(
-		engine
-		. _append_event(
-			events,
-			event_name,
-			actor,
-			{
-				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
-				"payment": GameState.canonicalize(payment),
-			},
-		)
-	)
+	var card_id := str(card.get("card_id", ""))
+	var canonical_payment: Dictionary = GameState.canonicalize(payment)
 	if event_name == "infrastructure_deployed":
-		engine._trigger_event(
-			"infrastructure_deployed",
-			[actor],
-			{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
-			events
+		EventEmitters.emit_infrastructure_deployed(engine, events, actor, instance_id, card_id, payment)
+		engine._resolve_pending_triggers(events)
+	else:
+		engine._append_event(
+			events, event_name, actor, {"instance_id": instance_id, "card_id": card_id, "payment": canonical_payment}
 		)
+		EventEmitters.emit_operation_set(engine, events, actor, instance_id, card_id)
 
 
 static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
@@ -110,6 +100,8 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 	card["committed"] = false
 	card["summoning_sick"] = false
 	card["damage"] = 0
+	var directive_card_id := str(card.get("card_id", ""))
+	var canonical_payment: Dictionary = GameState.canonicalize(payment)
 	(
 		engine
 		. _append_event(
@@ -118,11 +110,12 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 			actor,
 			{
 				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
-				"payment": GameState.canonicalize(payment),
+				"card_id": directive_card_id,
+				"payment": canonical_payment,
 			},
 		)
 	)
+	EventEmitters.emit_directive_played(engine, events, actor, instance_id, directive_card_id, payment)
 	Checkpoint.notify_card_entered_graveyard(engine, actor, instance_id, "hand", "directive_played", events)
 
 
@@ -274,20 +267,15 @@ static func apply_activate_ability(engine: GameEngine, actor: int, action: Dicti
 				{"source_instance_id": instance_id},
 			)
 		)
-	(
-		engine
-		. _append_event(
-			events,
-			"ability_activated",
-			actor,
-			{
-				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
-				"ability_index": ability_index,
-				"ability_name": str(ability.get("name", "")),
-				"payment": GameState.canonicalize(payload.get("payment", {})),
-			},
-		)
+	EventEmittersCombat.emit_ability_activated(
+		engine,
+		events,
+		actor,
+		instance_id,
+		str(card.get("card_id", "")),
+		ability_index,
+		str(ability.get("name", "")),
+		payload.get("payment", {})
 	)
 
 

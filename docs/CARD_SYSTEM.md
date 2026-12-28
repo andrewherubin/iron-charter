@@ -520,9 +520,11 @@ Established.
   snapshot/state hash when present; `GameEngine.serialize()` writes a top-level
   `content_hash` replay header and `deserialize()` restores it.
 - **Golden replay parity:** synthetic configs without `content_hash` omit the
-  field from `GameState.to_dict()`, so the historical golden replay state hash
-  `9cc040779f5be11515dd7449b1e37a916a288de99eda818642917c3767579430`
-  is unchanged. Legacy v1 and compiled v2 definitions compile to identical
+  field from `GameState.to_dict()`. The golden replay state hash is
+  `58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf`
+  after the RESET-13 intentional migration (canonical `turn_started`, phase
+  start/end, and permanent-entry/play event emissions advance `next_event_seq`;
+  state and replay determinism are unchanged). Legacy v1 and compiled v2 definitions compile to identical
   runtime configs (cards, Leaders, Doctrines, tokens, `definition_abilities`),
   and a seeded deterministic match run on both produces identical legal
   actions, event logs, and state hashes (`tests/unit/core/schema_v2_runtime_test.gd`).

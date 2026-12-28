@@ -114,4 +114,46 @@ static func _move_processed_card(
 			},
 		)
 	)
+	if destination == "battlefield":
+		var owner_seat := int(owner.get("seat", -1))
+		var card_id_reclaimed := str(card.get("card_id", ""))
+		var kind := str(card.get("kind", ""))
+		(
+			EventContext
+			. emit(
+				engine,
+				events,
+				"permanent_entered_battlefield",
+				{
+					"actor_seat": actor,
+					"subject": instance_id,
+					"subject_kind": "card",
+					"source": null,
+					"controller": owner_seat,
+					"amount": 1,
+					"context":
+					{"reason": "return", "card_id": card_id_reclaimed, "kind": kind, "via": "reclaim_processed"},
+					"legacy":
+					{
+						"instance_id": instance_id,
+						"card_id": card_id_reclaimed,
+						"kind": kind,
+						"reason": "return",
+						"via": "reclaim_processed",
+						"deployed_seat": owner_seat,
+					},
+					"trigger_context":
+					{
+						"instance_id": instance_id,
+						"card_id": card_id_reclaimed,
+						"kind": kind,
+						"reason": "return",
+						"via": "reclaim_processed",
+						"entered_instance_id": instance_id,
+						"deployed_seat": owner_seat,
+					},
+					"trigger_seats": EventContext.alive_seats(engine),
+				}
+			)
+		)
 	return true

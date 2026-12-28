@@ -414,25 +414,62 @@ static func _spawn_probe_graveyard_copy(engine, source_instance_id: int) -> int:
 
 
 static func _trigger_probe_context(engine, trigger: String, source_id: int) -> Dictionary:
-	if trigger == "card_entered_graveyard":
-		var entered := _other_probe_instance_id(engine, source_id)
-		var entered_card: Dictionary = engine.state.card_instances.get(str(entered), {})
-		return {
-			"entered_instance_id": entered,
-			"card_id": str(entered_card.get("card_id", "")),
-			"card_type": str(entered_card.get("kind", "")),
-			"from_zone": "battlefield",
-			"graveyard_seat": PLAYER_SEAT,
-			"owner_seat": PLAYER_SEAT,
-			"source": "probe",
-			"entered_token": false,
-		}
-	if trigger in ["unit_destroyed", "leader_destroyed"]:
-		return {
-			"destroyed_instance_id": _other_probe_instance_id(engine, source_id),
-			"source": "probe",
-			"destroyed_token": false,
-		}
+	if (
+		trigger
+		in [
+			"turn_started",
+			"turn_ended",
+			"phase_started",
+			"phase_ended",
+			"unit_deployed",
+			"infrastructure_deployed",
+			"leader_deployed",
+			"permanent_entered_battlefield",
+			"token_created",
+			"card_played",
+			"ability_activated",
+			"card_drawn",
+			"card_discarded",
+			"card_entered_graveyard",
+			"card_exiled",
+			"unit_processed",
+			"processing_left",
+			"attack_declared",
+			"unit_attacks",
+			"attacked",
+			"unit_blocks",
+			"unit_blocked",
+			"damage_dealt",
+			"life_lost",
+			"life_gained",
+			"ward_absorbed",
+			"ward_expired",
+			"counter_added",
+			"counter_removed",
+			"counter_moved",
+			"status_added",
+			"status_removed",
+			"unit_committed",
+			"unit_ready",
+			"resource_capacity_gained",
+			"resource_spent",
+			"debt_added",
+			"debt_paid",
+			"debt_unpaid",
+			"unit_destroyed",
+			"permanent_destroyed",
+			"leader_destroyed",
+			"unit_sacrificed",
+			"permanent_sacrificed",
+			"leader_sacrificed",
+			"operation_triggered",
+			"operation_resolved",
+		]
+	):
+		var source_card: Dictionary = engine.state.card_instances.get(str(source_id), {})
+		var other_id := _other_probe_instance_id(engine, source_id)
+		var other_card: Dictionary = engine.state.card_instances.get(str(other_id), {})
+		return ScenarioProbeVocab.event_probe_context(engine, trigger, source_id, source_card, other_id, other_card)
 	return {}
 
 

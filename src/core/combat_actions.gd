@@ -73,8 +73,7 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 		var iid := int(entry.get("instance_id", -1))
 		var target := int(entry.get("target_seat", -1))
 		var card: Dictionary = engine.state.card_instances[str(iid)]
-		card["committed"] = true
-		card["ready"] = false
+		ZoneMover.commit_card(engine, card, events, {"reason": "attack", "actor_seat": actor, "source": iid})
 		declarations.append({"instance_id": iid, "target_seat": target})
 	var defenders: Array = []
 	for d in declarations:
@@ -91,39 +90,28 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 		"pending_defenders": ordered_defenders,
 	}
 	engine.state.step = GameState.Step.COMBAT_DECLARE_ATTACKERS
-	engine._append_event(events, "attackers_declared", actor, {"declarations": GameState.canonicalize(declarations)})
-	var trigger_entries: Array = [
-		{
-			"trigger": "attack_declared",
-			"seat": actor,
-			"context": {"attacker_seat": actor, "declarations": declarations.duplicate(true)},
-		}
-	]
+	var canonical_declarations: Variant = GameState.canonicalize(declarations)
+	engine._append_event(events, "attackers_declared", actor, {"declarations": canonical_declarations})
+	EventEmittersCombat.emit_attack_declared(engine, events, actor, declarations)
+	var emitted_attackers: Array = []
+	for d_att in declarations:
+		var attacker_id := int(d_att.get("instance_id", -1))
+		if emitted_attackers.has(attacker_id):
+			continue
+		emitted_attackers.append(attacker_id)
+		var target_id := int(d_att.get("target_seat", -1))
+		var attacker_card: Dictionary = engine.state.card_instances.get(str(attacker_id), {})
+		var attacker_card_id := str(attacker_card.get("card_id", ""))
+		EventEmittersCombat.emit_unit_attacks(
+			engine, events, actor, attacker_id, attacker_card_id, target_id, declarations
+		)
+	var emitted_defenders: Array = []
 	for d2 in declarations:
 		var target_seat2 := int(d2.get("target_seat", -1))
-		var already := false
-		for existing in trigger_entries:
-			if str(existing.get("trigger", "")) == "attacked" and int(existing.get("seat", -1)) == target_seat2:
-				already = true
-				break
-		if already:
+		if emitted_defenders.has(target_seat2):
 			continue
-		(
-			trigger_entries
-			. append(
-				{
-					"trigger": "attacked",
-					"seat": target_seat2,
-					"context":
-					{
-						"attacker_seat": actor,
-						"defending_seat": target_seat2,
-						"declarations": declarations.duplicate(true),
-					},
-				}
-			)
-		)
-	engine._queue_trigger_events(trigger_entries)
+		emitted_defenders.append(target_seat2)
+		EventEmittersCombat.emit_attacked(engine, events, actor, target_seat2, declarations)
 	engine._resolve_pending_triggers(events)
 
 
@@ -189,8 +177,7 @@ static func apply_assign_blockers(engine: GameEngine, actor: int, action: Dictio
 		var blocker_id := int(a.get("blocker_instance_id", -1))
 		var attacker_id := int(a.get("attacker_instance_id", -1))
 		var blocker: Dictionary = engine.state.card_instances[str(blocker_id)]
-		blocker["committed"] = true
-		blocker["ready"] = false
+		ZoneMover.commit_card(engine, blocker, events, {"reason": "block", "actor_seat": actor, "source": blocker_id})
 		blockers.append(
 			{"blocker_instance_id": blocker_id, "attacker_instance_id": attacker_id, "defender_seat": actor}
 		)
@@ -205,6 +192,45 @@ static func apply_assign_blockers(engine: GameEngine, actor: int, action: Dictio
 	else:
 		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	engine._append_event(events, "blockers_assigned", actor, {"assignments": GameState.canonicalize(blockers)})
+	if pending_defenders.is_empty():
+		_emit_block_events(engine, pending, events)
+
+
+static func _emit_block_events(engine: GameEngine, pending: Dictionary, events: Array) -> void:
+	var blockers: Array = pending.get("blockers", [])
+	var declarations: Array = pending.get("declarations", [])
+	var attackers_with_blockers: Dictionary = {}
+	for raw_record in blockers:
+		if not (raw_record is Dictionary):
+			continue
+		var record: Dictionary = raw_record
+		var blocker_id := int(record.get("blocker_instance_id", -1))
+		var attacker_id := int(record.get("attacker_instance_id", -1))
+		var defender_seat := int(record.get("defender_seat", -1))
+		var blocker_card: Dictionary = engine.state.card_instances.get(str(blocker_id), {})
+		var attacker_card: Dictionary = engine.state.card_instances.get(str(attacker_id), {})
+		var blocker_card_id := str(blocker_card.get("card_id", ""))
+		var attacker_card_id := str(attacker_card.get("card_id", ""))
+		EventEmittersCombat.emit_unit_blocks(
+			engine, events, defender_seat, blocker_id, attacker_id, blocker_card_id, attacker_card_id
+		)
+		if not attackers_with_blockers.has(attacker_id):
+			attackers_with_blockers[attacker_id] = []
+		(attackers_with_blockers[attacker_id] as Array).append(blocker_id)
+	for raw_decl in declarations:
+		if not (raw_decl is Dictionary):
+			continue
+		var attacker_id2 := int((raw_decl as Dictionary).get("instance_id", -1))
+		if not attackers_with_blockers.has(attacker_id2):
+			continue
+		var linked: Array = attackers_with_blockers[attacker_id2]
+		var defender_target := int((raw_decl as Dictionary).get("target_seat", -1))
+		var attacker_card2: Dictionary = engine.state.card_instances.get(str(attacker_id2), {})
+		var attacker_controller := int(attacker_card2.get("controller_seat", -1))
+		var attacker_card_id2 := str(attacker_card2.get("card_id", ""))
+		EventEmittersCombat.emit_unit_blocked(
+			engine, events, attacker_controller, attacker_id2, attacker_card_id2, defender_target, linked
+		)
 
 
 static func validate_skip_blocks(engine: GameEngine, actor: int) -> Dictionary:
@@ -346,21 +372,25 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 			engine, actor, target_seat, int(item.get("damage", 0)), events
 		)
 		var after := int(applied.get("life_after", 0))
+		var damage_amount := int(item.get("damage", 0))
+		var attacker_instance_id := int(item.get("attacker_instance_id", -1))
 		(
-			engine
-			. _append_event(
+			EventEmittersCombat
+			. emit_damage_to_player(
+				engine,
 				events,
-				"combat_damage_to_player",
 				actor,
+				target_seat,
 				{
-					"attacker_instance_id": int(item.get("attacker_instance_id", -1)),
-					"target_seat": target_seat,
-					"damage": int(item.get("damage", 0)),
+					"amount": damage_amount,
+					"kind": "combat",
+					"source_id": attacker_instance_id,
+					"attacker_instance_id": attacker_instance_id,
+					"absorbed": int(applied.get("absorbed", 0)),
 					"life_before": int(applied.get("life_before", 0)),
 					"life_after": after,
-					"shield_absorbed": int(applied.get("absorbed", 0)),
-					"damage_dealt": int(applied.get("damage", 0)),
-				},
+					"remaining": int(applied.get("damage", 0)),
+				}
 			)
 		)
 		if after <= 0 and not eliminated.has(target_seat):
@@ -421,14 +451,9 @@ static func _resolve_blocked(
 			continue
 		var bpower := maxi(0, int(blocker.get("power", 0)))
 		attacker["damage"] = int(attacker.get("damage", 0)) + bpower
-		(
-			engine
-			. _append_event(
-				events,
-				"combat_damage_to_unit",
-				actor,
-				{"source_instance_id": int(bid), "target_instance_id": attacker_id, "damage": bpower},
-			)
+		var blocker_seat := int(blocker.get("controller_seat", actor))
+		_emit_damage_to_card(
+			engine, events, blocker_seat, int(bid), attacker_id, bpower, "combat", "blocker_to_attacker"
 		)
 	# Attacker assigns damage to blockers in declared order (lethal-first, excess to last).
 	if order.is_empty():
@@ -460,15 +485,24 @@ static func _resolve_blocked(
 		if assign > 0:
 			blocker2["damage"] = int(blocker2.get("damage", 0)) + assign
 			remaining -= assign
-			(
-				engine
-				. _append_event(
-					events,
-					"combat_damage_to_unit",
-					actor,
-					{"source_instance_id": attacker_id, "target_instance_id": int(bid2), "damage": assign},
-				)
-			)
+			_emit_damage_to_card(engine, events, actor, attacker_id, int(bid2), assign, "combat", "attacker_to_blocker")
+
+
+static func _emit_damage_to_card(
+	engine: GameEngine,
+	events: Array,
+	actor_seat: int,
+	source_id: int,
+	target_id: int,
+	amount: int,
+	kind: String,
+	cause: String
+) -> void:
+	var source_card: Dictionary = engine.state.card_instances.get(str(source_id), {})
+	var controller := int(source_card.get("controller_seat", actor_seat))
+	EventEmittersCombat.emit_damage_to_card(
+		engine, events, actor_seat, controller, source_id, target_id, amount, kind, cause
+	)
 
 
 static func cleanup_lethal(engine: GameEngine, events: Array) -> void:
@@ -494,6 +528,8 @@ static func cleanup_lethal(engine: GameEngine, events: Array) -> void:
 				if damage >= toughness:
 					changed = true
 					if str(card.get("kind", "")) == "leader":
-						engine._destroy_or_sacrifice_leader(int(player.get("seat", -1)), iid, events, "destroyed")
+						engine._destroy_or_sacrifice_leader(
+							int(player.get("seat", -1)), iid, events, "destroyed", "lethal"
+						)
 					else:
 						engine._destroy_nonleader(player, iid, events, "lethal")

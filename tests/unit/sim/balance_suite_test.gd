@@ -111,7 +111,8 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 		[
 			{"type": "card_drawn", "actor": 0, "payload": {"card_id": "ind_card_11", "instance_id": 5}},
 			{"type": "unit_deployed", "actor": 0, "payload": {"card_id": "ind_card_01"}},
-			{"type": "card_processed", "actor": 0, "payload": {"card_id": "ind_card_01"}},
+			{"type": "unit_processed", "actor": 0, "payload": {"card_id": "ind_card_01"}},
+			{"type": "card_played", "actor": 0, "payload": {"card_type": "unit"}},
 			{
 				"type": "attackers_declared",
 				"actor": 0,
@@ -122,8 +123,12 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 				"actor": 1,
 				"payload": {"assignments": [{"blocker_instance_id": 2, "attacker_instance_id": 1}]},
 			},
-			{"type": "combat_damage_to_player", "actor": 0, "payload": {"damage": 3}},
-			{"type": "combat_damage_to_unit", "actor": 0, "payload": {"damage": 2}},
+			{
+				"type": "damage_dealt",
+				"actor": 0,
+				"payload": {"amount": 3, "kind": "combat", "target_kind": "player", "target_seat": 1},
+			},
+			{"type": "damage_dealt", "actor": 0, "payload": {"amount": 2, "kind": "combat", "target_kind": "card"}},
 			{"type": "life_gained", "actor": 0, "payload": {"amount": 2}},
 			{"type": "life_lost", "actor": 1, "payload": {"amount": 1}},
 			{"type": "resource_capacity_gained", "actor": 0, "payload": {"amount": 1}},
@@ -157,7 +162,7 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 				"actor": 1,
 				"payload": {"amount": 3, "paid": 1, "unpaid": 2, "faction": "military"}
 			},
-			{"type": "card_discarded_random", "actor": 0, "payload": {"seat": 1, "card_id": "mil_card_01"}},
+			{"type": "card_discarded", "actor": 0, "payload": {"seat": 1, "card_id": "mil_card_01"}},
 			{"type": "player_eliminated", "actor": 1, "payload": {"seat": 1, "reason": "empty_deck_draw"}},
 			{"type": "player_conceded", "actor": 0, "payload": {"seat": 0}},
 		],
@@ -214,13 +219,22 @@ func test_balance_metrics_reset_telemetry_counts_and_defaults() -> void:
 		{"type": "action_accepted", "actor": 0, "payload": {"type": "deploy_unit"}},
 		{"type": "unit_deployed", "actor": 0, "payload": {"instance_id": 100, "card_id": "ind_card_01"}},
 		{
-			"type": "tokens_created",
+			"type": "token_created",
 			"actor": 0,
 			"payload": {"token": "ind_worker_token", "count": 1, "instance_ids": [101]},
 		},
-		{"type": "card_processed", "actor": 0, "payload": {"card_id": "ind_card_02"}},
-		{"type": "combat_damage_to_player", "actor": 0, "payload": {"damage": 3, "target_seat": 1}},
-		{"type": "effect_damage_to_player", "actor": 0, "payload": {"amount": 2, "target_seat": 1}},
+		{"type": "card_played", "actor": 0, "payload": {"card_type": "unit"}},
+		{"type": "unit_processed", "actor": 0, "payload": {"card_id": "ind_card_02"}},
+		{
+			"type": "damage_dealt",
+			"actor": 0,
+			"payload": {"amount": 3, "kind": "combat", "target_kind": "player", "target_seat": 1},
+		},
+		{
+			"type": "damage_dealt",
+			"actor": 0,
+			"payload": {"amount": 2, "kind": "effect", "target_kind": "player", "target_seat": 1},
+		},
 		{"type": "life_lost", "actor": 1, "payload": {"amount": 1, "cause": "effect"}},
 		{
 			"type": "ability_trigger_resolved",

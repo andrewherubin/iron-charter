@@ -27,5 +27,5 @@ static func eliminate_player(engine, seat: int, reason: String = "", events: Arr
 	player["leader"] = {"id": str(ldr.get("id", "")), "tax_generic": int(ldr.get("tax_generic", 0)), "instance_id": -1}
 	player["doctrine"] = {"id": str(player.get("doctrine", {}).get("id", ""))}
 	if reason != "":
-		engine._append_event(events, "player_eliminated", seat, {"seat": seat, "reason": reason})
+		EventEmittersState.emit_player_eliminated(engine, events, seat, reason)
 		engine._check_victory(events)

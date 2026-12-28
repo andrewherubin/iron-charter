@@ -46,7 +46,7 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 						}
 					)
 				)
-			"card_processed":
+			"unit_processed":
 				(
 					out
 					. append(
@@ -54,7 +54,7 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 							"kind": "processed",
 							"instance_id": int(payload.get("instance_id", -1)),
 							"seat": actor,
-							"resource_faction": str(payload.get("resource_faction", "")),
+							"resource_faction": str(payload.get("resource_faction", payload.get("faction", ""))),
 						}
 					)
 				)
@@ -101,30 +101,44 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 									}
 								)
 							)
-			"combat_damage_to_unit":
-				(
-					out
-					. append(
-						{
-							"kind": "damage_unit",
-							"source_id": int(payload.get("source_instance_id", -1)),
-							"target_id": int(payload.get("target_instance_id", -1)),
-							"amount": int(payload.get("damage", 0)),
-						}
+			"damage_dealt":
+				var damage_amount := int(payload.get("amount", payload.get("damage", 0)))
+				var target_kind := str(payload.get("target_kind", ""))
+				if target_kind == "":
+					target_kind = (
+						"player" if payload.has("target_seat") and not payload.has("target_instance_id") else "card"
 					)
-				)
-			"combat_damage_to_player":
-				(
-					out
-					. append(
-						{
-							"kind": "damage_player",
-							"seat": int(payload.get("target_seat", -1)),
-							"attacker_id": int(payload.get("attacker_instance_id", -1)),
-							"amount": int(payload.get("damage", 0)),
-						}
+				if target_kind == "player":
+					var attacker_id := int(payload.get("attacker_instance_id", payload.get("source_instance_id", -1)))
+					(
+						out
+						. append(
+							{
+								"kind": "damage_player",
+								"seat": int(payload.get("target_seat", -1)),
+								"attacker_id": attacker_id,
+								"amount": damage_amount,
+							}
+						)
 					)
-				)
+				else:
+					var source_id := int(payload.get("source_instance_id", -1))
+					var target_id := int(payload.get("target_instance_id", -1))
+					if source_id < 0 and payload.get("source", null) is int:
+						source_id = int(payload.get("source", -1))
+					if target_id < 0 and payload.get("subject", null) is int:
+						target_id = int(payload.get("subject", -1))
+					(
+						out
+						. append(
+							{
+								"kind": "damage_unit",
+								"source_id": source_id,
+								"target_id": target_id,
+								"amount": damage_amount,
+							}
+						)
+					)
 			"unit_destroyed", "permanent_destroyed", "operation_destroyed":
 				(
 					out
@@ -250,17 +264,18 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 						}
 					)
 				)
-			"unit_pinned":
-				(
-					out
-					. append(
-						{
-							"kind": "pinned",
-							"instance_id": int(payload.get("target_instance_id", payload.get("instance_id", -1))),
-							"seat": actor,
-						}
+			"status_added":
+				if str(payload.get("status_id", "")) == "pinned":
+					(
+						out
+						. append(
+							{
+								"kind": "pinned",
+								"instance_id": int(payload.get("target_instance_id", payload.get("instance_id", -1))),
+								"seat": actor,
+							}
+						)
 					)
-				)
 			"shield_gained":
 				(
 					out

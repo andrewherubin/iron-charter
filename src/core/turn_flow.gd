@@ -9,6 +9,10 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
 		return
+	EventEmitters.emit_phase_started(engine, events, seat, "start", engine.state.turn_number)
+	var was_game_over := bool(engine.state.game_over)
+	if not was_game_over:
+		EventEmitters.emit_turn_started(engine, events, seat, engine.state.turn_number)
 	refresh_resources(player)
 	collect_debt(engine, seat, events)
 	player["turn"]["has_processed"] = false
@@ -24,7 +28,8 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 			{"turn_number": engine.state.turn_number, "active_seat": seat},
 		)
 	)
-	engine._trigger_event("turn_started", [seat], {}, events)
+	if not was_game_over:
+		engine._resolve_pending_triggers(events)
 
 
 static func collect_debt(engine, seat: int, events: Array) -> void:
@@ -67,12 +72,12 @@ static func refresh_resources(player: Dictionary) -> void:
 
 static func ready_battlefield_cards(engine, player: Dictionary, events: Array = []) -> void:
 	var zones: Dictionary = player.get("zones", {})
+	var seat := int(player.get("seat", -1))
 	for instance_id in zones.get("battlefield", []):
 		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
 		if card.is_empty():
 			continue
-		card["ready"] = true
-		card["committed"] = false
+		ZoneMover.ready_card(engine, card, events, {"reason": "start_s5", "actor_seat": seat})
 		card["summoning_sick"] = false
 		if DerivedState.has_status(card, DerivedState.STATUS_PINNED):
 			DerivedState._clear_pin(engine, card, events, {"reason": "start_s5"})
@@ -120,6 +125,7 @@ static func destroy_or_sacrifice_leader(
 		return
 	var card_id := str(card.get("card_id", ""))
 	var owner_seat := int(card.get("owner_seat", seat))
+	var snapshot: Dictionary = EventContext.card_snapshot(engine, card)
 	var move_result: Dictionary = (
 		ZoneMover
 		. move_card(
@@ -156,36 +162,12 @@ static func destroy_or_sacrifice_leader(
 		)
 	)
 	if reason == "destroyed":
-		(
-			engine
-			. _queue_trigger_events(
-				[
-					{
-						"trigger": "leader_destroyed",
-						"seat": seat,
-						"context": {"destroyed_instance_id": instance_id, "reason": reason},
-					}
-				]
-			)
+		EventEmittersState.emit_leader_destroyed(
+			engine, events, seat, instance_id, card_id, owner_seat, reason, source, snapshot
 		)
 	elif reason == "sacrificed":
-		var context := {
-			"sacrificed_instance_id": instance_id,
-			"card_id": card_id,
-			"kind": "leader",
-			"source": source,
-			"sacrificed_token": false,
-			"controller_seat": seat,
-			"owner_seat": owner_seat,
-		}
-		(
-			engine
-			. _queue_trigger_events(
-				[
-					{"trigger": "leader_sacrificed", "seat": seat, "context": context.duplicate(true)},
-					{"trigger": "permanent_sacrificed", "seat": seat, "context": context.duplicate(true)},
-				]
-			)
+		EventEmittersState.emit_leader_sacrificed(
+			engine, events, seat, instance_id, card_id, owner_seat, reason, source, snapshot
 		)
 
 
@@ -219,15 +201,8 @@ static func draw_card_for_turn(engine, player: Dictionary, events: Array) -> voi
 		return
 	var instance_id := int(result.get("instance_id", -1))
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
-	(
-		engine
-		. _append_event(
-			events,
-			"card_drawn",
-			int(player.get("seat", -1)),
-			{"instance_id": instance_id, "card_id": str(card.get("card_id", ""))},
-		)
-	)
+	var seat := int(player.get("seat", -1))
+	EventEmitters.emit_card_drawn(engine, events, seat, instance_id, str(card.get("card_id", "")), "turn_draw")
 
 
 static func advance_to_next_turn(engine, events: Array) -> void:
@@ -243,6 +218,7 @@ static func advance_to_next_turn(engine, events: Array) -> void:
 		engine.state.is_draw = true
 		engine.state.phase = GameStateScript.Phase.GAME_OVER
 		engine._append_event(events, "game_drawn", previous_seat, {"reason": "no_living_players"})
+		emit_game_ended(engine, events, -1, true, "no_living_players")
 		return
 	engine.state.active_seat = next_seat
 	engine.state.priority_seat = next_seat
@@ -255,19 +231,18 @@ static func advance_to_next_turn(engine, events: Array) -> void:
 			"doctrine_activated": false,
 			"skips_next_draw": bool(player.get("turn", {}).get("skips_next_draw", false)),
 		}
-	(
-		engine
-		. _append_event(
-			events,
-			"turn_started",
-			next_seat,
-			{"turn_number": engine.state.turn_number, "active_seat": next_seat},
-		)
-	)
 	begin_start_phase(engine, next_seat, events)
 
 
+static func emit_game_ended(engine, events: Array, winner_seat: int, is_draw: bool, reason: String) -> Dictionary:
+	return EventEmittersState.emit_game_ended(
+		engine, events, int(engine.state.active_seat), winner_seat, is_draw, reason
+	)
+
+
 static func check_victory(engine, events: Array) -> void:
+	if engine.state.game_over:
+		return
 	var living: Array = engine.state.get_living_seats_in_turn_order()
 	if living.is_empty():
 		engine.state.game_over = true
@@ -275,6 +250,7 @@ static func check_victory(engine, events: Array) -> void:
 		engine.state.is_draw = true
 		engine.state.winner_seat = -1
 		engine._append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+		emit_game_ended(engine, events, -1, true, "no_living_players")
 		return
 	var teams_alive: Array[String] = []
 	for seat in living:
@@ -295,6 +271,7 @@ static func check_victory(engine, events: Array) -> void:
 			engine.state.winner_seat = living[0]
 			engine.state.is_draw = false
 			engine._append_event(events, "game_won", living[0], {"winner_seat": living[0]})
+			emit_game_ended(engine, events, living[0], false, "last_player_standing")
 		return
 	if teams_alive.size() == 1:
 		engine.state.game_over = true
@@ -302,9 +279,11 @@ static func check_victory(engine, events: Array) -> void:
 		engine.state.winner_seat = -1
 		engine.state.is_draw = false
 		engine._append_event(events, "game_won", -1, {"winner_team": teams_alive[0]})
+		emit_game_ended(engine, events, -1, false, "last_team_standing")
 	elif teams_alive.is_empty():
 		engine.state.game_over = true
 		engine.state.phase = GameStateScript.Phase.GAME_OVER
-		engine.state.is_draw = true
 		engine.state.winner_seat = -1
+		engine.state.is_draw = true
 		engine._append_event(events, "game_drawn", -1, {"reason": "no_living_players"})
+		emit_game_ended(engine, events, -1, true, "no_living_players")

@@ -229,4 +229,7 @@ func test_golden_replay_expected_state() -> void:
 	# Updated for renaming the discard pile zone to graveyard (designer directive P-15).
 	# Updated for new core mechanics state fields (player shield/debt).
 	# Updated for Exile zone + SCHEMA_VERSION 2 and neutral generic resource pool.
-	assert_eq(e.state.state_hash(), "9cc040779f5be11515dd7449b1e37a916a288de99eda818642917c3767579430")
+	# RESET-13 intentional migration: canonical events add turn_started (turn 1),
+	# phase_started/ended, and permanent_entered_battlefield/card_played event
+	# emissions through next_event_seq (game state otherwise unchanged).
+	assert_eq(e.state.state_hash(), "58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf")

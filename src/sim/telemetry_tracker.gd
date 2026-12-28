@@ -47,7 +47,7 @@ static func _created_token_ids(events: Array) -> Dictionary:
 		if not (raw_event is Dictionary):
 			continue
 		var ev: Dictionary = raw_event
-		if str(ev.get("type", "")) != "tokens_created":
+		if str(ev.get("type", "")) != "token_created":
 			continue
 		var payload = ev.get("payload", {})
 		if not (payload is Dictionary):

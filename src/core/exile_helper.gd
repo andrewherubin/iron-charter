@@ -149,22 +149,8 @@ static func exile_card(engine, actor: int, instance_id: int, events: Array, reas
 					if not is_token:
 						card["face_up"] = true
 					StatEffects.recompute(engine)
-					(
-						engine
-						. _append_event(
-							events,
-							"card_exiled",
-							actor,
-							{
-								"instance_id": instance_id,
-								"card_id": card_id,
-								"owner_seat": owner,
-								"from_zone": zone,
-								"reason": reason,
-								"token": is_token,
-								"to_exile": not is_token,
-							},
-						)
+					EventEmittersCombat.emit_card_exiled(
+						engine, events, actor, owner, instance_id, card_id, zone, reason, is_token
 					)
 					result = {"ok": true}
 	return result
@@ -337,52 +323,10 @@ static func return_from_exile(
 
 static func emit_enter_battlefield(engine, seat: int, card: Dictionary, events: Array, via: String) -> void:
 	var iid := int(card.get("instance_id", -1))
-	var card_id := str(card.get("card_id", ""))
-	var kind := str(card.get("kind", ""))
-	var context := {"instance_id": iid, "card_id": card_id, "deployed_seat": seat, "via": via}
-	if kind == "unit":
-		(
-			engine
-			. _append_event(
-				events,
-				"unit_deployed",
-				seat,
-				{"instance_id": iid, "card_id": card_id, "payment": {}, "via": via},
-			)
-		)
-		engine._trigger_event("unit_deployed", [seat], context, events)
-	elif kind == "infrastructure":
-		(
-			engine
-			. _append_event(
-				events,
-				"infrastructure_deployed",
-				seat,
-				{"instance_id": iid, "card_id": card_id, "payment": {}, "via": via},
-			)
-		)
-		engine._trigger_event("infrastructure_deployed", [seat], context, events)
-	elif kind == "leader":
-		var player: Dictionary = engine.state.get_player(seat)
-		var tax := 0
-		if not player.is_empty():
-			tax = int(player.get("leader", {}).get("tax_generic", 0))
-		(
-			engine
-			. _append_event(
-				events,
-				"leader_deployed",
-				seat,
-				{
-					"instance_id": iid,
-					"card_id": card_id,
-					"payment": {},
-					"via": via,
-					"tax_generic": tax,
-				},
-			)
-		)
-		engine._trigger_event("leader_deployed", [seat], context, events)
+	EventEmitters.emit_enter_battlefield_via(
+		engine, events, seat, iid, str(card.get("card_id", "")), str(card.get("kind", "")), via
+	)
+	engine._resolve_pending_triggers(events)
 
 
 static func grant_exile_on_death(

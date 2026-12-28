@@ -543,7 +543,7 @@ Conventions for all 13 keywords: allowed on **Unit** cards in reset alpha (Leade
 | `edict_created`/`edict_complied`/`edict_defied`/`edict_removed` | `edict_repealed` → `edict_removed{reason:"repealed"}` | **reserved expansion module only (deferred by D-11; never emitted at launch)** |
 | `unit_sacrificed`/`permanent_sacrificed`/`leader_sacrificed` | `scrap` → sacrifice event | sacrifice is not destruction |
 | `unit_destroyed`/`permanent_destroyed`/`leader_destroyed` | `dies`, `destroyed` | snapshots abilities before removal |
-| removed/never emit | `card_played`, `block_declared`, `operation_triggered` until emitters exist; `custom` op; `search_deck`/`move_to_processing`/`set_operation` unless implemented | every registry entry needs emitter + probe + weight |
+| removed/never emit | `block_declared` removed; `custom` op; `search_deck`/`move_to_processing`/`set_operation` removed | every registry entry needs emitter + probe + weight. RESET-13 (2026-12-27) added canonical emitters/probes for `card_played`, `operation_triggered`, and every other launch event except the RESET-17A Debt/Ward hook events |
 
 Note: this lexicon resolves the two critiques’ naming differences as follows — **`unit_processed` is canonical** (technical critique §5.3; matches the only-process-Units baseline) and **`processing_left` is canonical** (preserves existing engine name); gameplay-critique names `card_processed` and `card_left_processing` are compiler aliases. Likewise, the gameplay-critique event `debt_paid`/`debt_unpaid` is kept; `debt_defaulted`/`debt_collected` are aliases. The two critiques recommended keeping `unit_committed` + `reason`, which is adopted.
 

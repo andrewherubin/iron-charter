@@ -11,7 +11,7 @@ const HeuristicBotScript = preload("res://src/ai/heuristic_bot.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 const GoldenReplayScript = preload("res://tests/unit/core/golden_replay_test.gd")
 
-const GOLDEN_REPLAY_HASH := "9cc040779f5be11515dd7449b1e37a916a288de99eda818642917c3767579430"
+const GOLDEN_REPLAY_HASH := "58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf"
 const TEST_TOKEN_ID := "test_worker_token"
 
 
@@ -564,7 +564,7 @@ func test_card_entered_graveyard_triggers_on_destroy_discard_directive_and_not_t
 	assert_eq(str(payload.get("from_zone", "")), "battlefield")
 	assert_eq(str(payload.get("to_zone", "")), "graveyard")
 	assert_eq(int(payload.get("graveyard_seat", -1)), 0)
-	assert_eq(str(payload.get("source", "")), "test")
+	assert_eq(str(payload.get("context", {}).get("reason", "")), "test")
 	var life_before_p2_entry: int = int(p1["life"])
 	var p2_victim := _spawn_card(engine, 1, "battlefield", "p2_victim", [])
 	var p2_events := _destroy_unit(engine, 1, p2_victim)
@@ -598,7 +598,10 @@ func test_card_entered_graveyard_triggers_on_destroy_discard_directive_and_not_t
 	assert_true(p1["zones"]["graveyard"].has(discard_card), "discarded card enters controller's graveyard")
 	var discard_entries := _events_of_type(discard_events, "card_entered_graveyard")
 	assert_eq(discard_entries.size(), 1)
-	assert_eq(str((discard_entries[0] as Dictionary).get("payload", {}).get("source", "")), "discard_random")
+	assert_eq(
+		str((discard_entries[0] as Dictionary).get("payload", {}).get("context", {}).get("reason", "")),
+		"discard_random"
+	)
 	assert_eq(int(p1["life"]), 33, "discard entry into graveyard triggers watcher")
 	var watcher_events := _events_of_type(discard_events, "ability_trigger_resolved")
 	assert_eq(watcher_events.size(), 1)
@@ -660,7 +663,7 @@ func test_operation_resolution_entering_graveyard_emits_graveyard_entry() -> voi
 	var payload: Dictionary = (entries[0] as Dictionary).get("payload", {})
 	assert_eq(int(payload.get("instance_id", -1)), operation)
 	assert_eq(str(payload.get("from_zone", "")), "operation_zone")
-	assert_eq(str(payload.get("source", "")), "operation_resolved")
+	assert_eq(str(payload.get("context", {}).get("reason", "")), "operation_resolved")
 	assert_eq(_resolved_source_ids(events), [watcher])
 
 

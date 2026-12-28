@@ -59,38 +59,8 @@ def _q(area: str, item: str, reason: str, follow_up_wp: str) -> dict[str, str]:
 
 
 QUARANTINED: list[dict[str, str]] = [
-    # Schema trigger enums without a current engine emitter (canonical event contract in RESET-13).
-    _q(
-        "schema.trigger_event.unemitted",
-        "card_played",
-        "schema trigger enum value has no engine emitter; canonical card_played emitter planned with event contract",
-        "RESET-13",
-    ),
-    _q(
-        "schema.trigger_event.unemitted",
-        "damage_dealt",
-        "schema trigger enum value has no engine emitter; canonical damage_dealt emitter planned with event contract",
-        "RESET-13",
-    ),
-    _q(
-        "schema.trigger_event.unemitted",
-        "operation_triggered",
-        "schema trigger enum value has no engine emitter; canonical operation_triggered emitter planned with event contract",
-        "RESET-13",
-    ),
-    # Legacy engine emission names that are compiler aliases of canonical launch events.
-    _q(
-        "engine.events.alias_emitted",
-        "card_processed",
-        "legacy engine emits alias/card_processed; canonical unit_processed emitter arrives with the event contract",
-        "RESET-13",
-    ),
-    _q(
-        "engine.events.alias_emitted",
-        "tokens_created",
-        "legacy engine emits plural tokens_created; canonical token_created emitter arrives with the event contract",
-        "RESET-13",
-    ),
+    # Legacy engine emission names that are compiler aliases of canonical launch events
+    # (Debt/Ward library hooks land in RESET-17A; RESET-13 burned down the event-contract group).
     _q(
         "engine.events.alias_emitted",
         "debt_collected",
@@ -771,6 +741,65 @@ class VocabularyDriftTests(unittest.TestCase):
             json.dumps(again, sort_keys=True),
         )
         self.assertEqual(format_drift_report(self.report), format_drift_report(again))
+
+    def test_reset_13_event_contract_emitters_probes_and_aliases(self) -> None:
+        engine = vr.scan_engine(REPO_ROOT)
+        probe = vr.scan_probe(REPO_ROOT)
+        events = vr.entry_map(self.registry, "events")
+        emitted = set(engine["emitted_events"])
+        event_aliases = vr.alias_map(self.registry, "events")
+        # RESET-13 canonical emitters include every launch event except the
+        # RESET-17A Debt/Ward hook events (which stay planned until 17A).
+        deferred_17a = {
+            "debt_paid",
+            "debt_unpaid",
+            "debt_overflow",
+            "leverage_overflow",
+            "ward_absorbed",
+            "ward_expired",
+        }
+        for event_id, entry in events.items():
+            if entry.get("status") != "launch":
+                continue
+            self.assertEqual(entry.get("probe"), f"scenario_probe:event:{event_id}")
+            if event_id in deferred_17a:
+                self.assertEqual(entry.get("emitter_status"), "planned", event_id)
+                continue
+            self.assertEqual(entry.get("emitter_status"), "emitted", event_id)
+            self.assertIn(event_id, emitted, f"launch event {event_id} must have an engine emitter")
+            self.assertIn(event_id, probe["event_probe_ids"], f"launch event {event_id} must have a probe")
+        # Compiler aliases map to canonical launch events without emitting duplicate aliases
+        # (RESET-17A's quarantined Debt/Ward legacy log names remain until that hook lands).
+        quarantined_aliases = {"debt_collected", "shield_absorbed"}
+        for alias, canonical in event_aliases.items():
+            if alias in quarantined_aliases:
+                continue
+            if events.get(canonical, {}).get("status") == "launch":
+                self.assertNotIn(alias, emitted, f"engine must not emit alias {alias} for {canonical}")
+        for legacy_name in ("card_processed", "tokens_created", "card_discarded_random", "unit_pinned"):
+            self.assertNotIn(legacy_name, emitted, f"legacy alias {legacy_name} must not be emitted")
+        self.assertEqual(vr.canonical_event_name(self.registry, "card_processed"), "unit_processed")
+        self.assertEqual(vr.canonical_event_name(self.registry, "this_attacks"), "unit_attacks")
+        self.assertEqual(vr.canonical_event_name(self.registry, "combat_damage_to_player"), "damage_dealt")
+        self.assertEqual(vr.canonical_event_name(self.registry, "dies", "leader"), "leader_destroyed")
+        self.assertEqual(vr.canonical_event_name(self.registry, "scrap", "unit"), "unit_sacrificed")
+        # Scenario probe trigger contexts cover canonical launch trigger events.
+        trigger_probe = set(probe["trigger_probe_events"])
+        for event_id, entry in events.items():
+            if (
+                entry.get("status") == "launch"
+                and entry.get("triggerable")
+                and event_id not in deferred_17a
+            ):
+                self.assertIn(
+                    event_id,
+                    trigger_probe,
+                    f"launch triggerable event {event_id} needs a probe trigger context",
+                )
+        # Reserved Edict events are never emitted at launch.
+        for edict_event in ("edict_created", "edict_complied", "edict_defied", "edict_removed"):
+            self.assertNotIn(edict_event, emitted)
+            self.assertEqual(events[edict_event]["status"], "reserved")
 
 
 if __name__ == "__main__":

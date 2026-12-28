@@ -74,7 +74,7 @@ func test_effect_draw_events_are_logged_with_card_id() -> void:
 		if (
 			ev is Dictionary
 			and str(ev.get("type", "")) == "card_drawn"
-			and str(ev.get("payload", {}).get("source", "")) == "effect"
+			and str(ev.get("payload", {}).get("context", {}).get("source", "")) == "effect"
 		):
 			effect_draws.append(ev)
 	assert_eq(effect_draws.size(), 2, "both effect draws should be in event_log")

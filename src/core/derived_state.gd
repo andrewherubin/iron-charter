@@ -165,18 +165,21 @@ static func add_card_counter(
 	if added > 0 and bool(options.get("emit_event", true)):
 		var actor := int(options.get("actor_seat", int(card.get("controller_seat", -1))))
 		(
-			engine
-			. _append_event(
+			EventEmittersState
+			. emit_counter_card(
+				engine,
 				events,
 				"counter_added",
 				actor,
+				int(card.get("instance_id", -1)),
+				str(card.get("card_id", "")),
+				int(card.get("controller_seat", actor)),
 				{
-					"target_instance_id": int(card.get("instance_id", -1)),
-					"card_id": str(card.get("card_id", "")),
 					"counter_id": counter_id,
 					"amount": added,
 					"reason": str(options.get("reason", "")),
 					"overflow": int(result["overflow"]),
+					"source_id": int(options.get("source_instance_id", -1)),
 				}
 			)
 		)
@@ -209,19 +212,89 @@ static func remove_card_counter(
 	result["after"] = after
 	result["removed"] = removed
 	if removed > 0 and bool(options.get("emit_event", true)):
-		var actor := int(options.get("actor_seat", int(card.get("controller_seat", -1))))
+		var actor_card := int(options.get("actor_seat", int(card.get("controller_seat", -1))))
 		(
-			engine
-			. _append_event(
+			EventEmittersState
+			. emit_counter_card(
+				engine,
 				events,
 				"counter_removed",
-				actor,
+				actor_card,
+				int(card.get("instance_id", -1)),
+				str(card.get("card_id", "")),
+				int(card.get("controller_seat", actor_card)),
 				{
-					"target_instance_id": int(card.get("instance_id", -1)),
-					"card_id": str(card.get("card_id", "")),
 					"counter_id": counter_id,
 					"amount": removed,
 					"reason": str(options.get("reason", "")),
+					"source_id": int(options.get("source_instance_id", -1)),
+				}
+			)
+		)
+	return result
+
+
+static func _move_card_counter(
+	engine,
+	from_card: Dictionary,
+	to_card: Dictionary,
+	counter_id: String,
+	amount: int,
+	events: Array,
+	options: Dictionary = {}
+) -> Dictionary:
+	var result := {
+		"ok": true,
+		"counter_id": counter_id,
+		"before": 0,
+		"after": 0,
+		"removed": 0,
+	}
+	if from_card.is_empty() or to_card.is_empty() or counter_id == "":
+		result["ok"] = false
+		result["error"] = "INVALID_COUNTER"
+		return result
+	var before := get_card_counter(from_card, counter_id)
+	if amount <= 0:
+		result["before"] = before
+		result["after"] = before
+		return result
+	var moved := mini(before, amount)
+	if moved <= 0:
+		result["before"] = before
+		result["after"] = before
+		return result
+	var from_after := before - moved
+	var to_before := get_card_counter(to_card, counter_id)
+	var to_after := to_before + moved
+	_set_card_counter(from_card, counter_id, from_after)
+	_set_card_counter(to_card, counter_id, to_after)
+	result["before"] = before
+	result["after"] = from_after
+	result["removed"] = moved
+	result["to_before"] = to_before
+	result["to_after"] = to_after
+	if bool(options.get("emit_event", true)):
+		var from_iid := int(from_card.get("instance_id", -1))
+		var to_iid := int(to_card.get("instance_id", -1))
+		var actor := int(
+			options.get("actor_seat", int(from_card.get("controller_seat", int(to_card.get("controller_seat", -1)))))
+		)
+		(
+			EventEmittersState
+			. emit_counter_moved(
+				engine,
+				events,
+				actor,
+				from_iid,
+				to_iid,
+				str(to_card.get("card_id", "")),
+				int(to_card.get("controller_seat", actor)),
+				{
+					"counter_id": counter_id,
+					"moved": moved,
+					"reason": str(options.get("reason", "")),
+					"source_id": int(options.get("source_instance_id", -1)),
 				}
 			)
 		)
@@ -329,20 +402,16 @@ static func add_player_counter(
 	result["overflow"] = amount - added
 	if added > 0 and bool(options.get("emit_event", true)):
 		var seat := int(options.get("seat", int(player.get("seat", -1))))
-		(
-			engine
-			. _append_event(
-				events,
-				"counter_added",
-				seat,
-				{
-					"target_seat": seat,
-					"counter_id": counter_id,
-					"amount": added,
-					"reason": str(options.get("reason", "")),
-					"overflow": int(result["overflow"]),
-				}
-			)
+		EventEmittersState.emit_counter_player(
+			engine,
+			events,
+			"counter_added",
+			seat,
+			counter_id,
+			added,
+			str(options.get("reason", "")),
+			int(result["overflow"]),
+			int(options.get("source_instance_id", -1))
 		)
 	return result
 
@@ -373,20 +442,17 @@ static func remove_player_counter(
 	result["after"] = after
 	result["removed"] = removed
 	if removed > 0 and bool(options.get("emit_event", true)):
-		var seat := int(options.get("seat", int(player.get("seat", -1))))
-		(
-			engine
-			. _append_event(
-				events,
-				"counter_removed",
-				seat,
-				{
-					"target_seat": seat,
-					"counter_id": counter_id,
-					"amount": removed,
-					"reason": str(options.get("reason", "")),
-				}
-			)
+		var seat_removed := int(options.get("seat", int(player.get("seat", -1))))
+		EventEmittersState.emit_counter_player(
+			engine,
+			events,
+			"counter_removed",
+			seat_removed,
+			counter_id,
+			removed,
+			str(options.get("reason", "")),
+			0,
+			int(options.get("source_instance_id", -1))
 		)
 	return result
 
@@ -502,7 +568,7 @@ static func add_status(
 	result["added"] = true
 	if bool(options.get("emit_event", true)):
 		var actor := int(options.get("actor_seat", int(target.get("controller_seat", target.get("seat", -1)))))
-		engine._append_event(events, "status_added", actor, _status_payload(target, status_id, options))
+		_emit_status_event(engine, events, "status_added", target, status_id, options, actor)
 	return result
 
 
@@ -525,10 +591,42 @@ static func remove_status(
 	result["removed"] = true
 	if bool(options.get("emit_event", true)):
 		var actor := int(options.get("actor_seat", int(target.get("controller_seat", target.get("seat", -1)))))
-		engine._append_event(events, "status_removed", actor, _status_payload(target, status_id, options))
+		_emit_status_event(engine, events, "status_removed", target, status_id, options, actor)
 	return result
 
 
+static func _emit_status_event(
+	engine, events: Array, event_type: String, target: Dictionary, status_id: String, options: Dictionary, actor: int
+) -> void:
+	var legacy_payload := _status_payload(target, status_id, options)
+	var is_player_target := _target_is_player(target, options)
+	var subject: Variant = int(target.get("seat", -1)) if is_player_target else int(target.get("instance_id", -1))
+	var subject_kind := "player" if is_player_target else "card"
+	var controller := int(target.get("seat", actor)) if is_player_target else int(target.get("controller_seat", actor))
+	var source_id := int(options.get("source_instance_id", -1))
+	var reason := str(options.get("reason", ""))
+	(
+		EventEmittersState
+		. emit_status_event(
+			engine,
+			events,
+			event_type,
+			actor,
+			subject,
+			subject_kind,
+			controller,
+			{
+				"source_id": source_id,
+				"status_id": status_id,
+				"reason": reason,
+				"legacy_payload": legacy_payload,
+			}
+		)
+	)
+
+
+## Transition a card to committed/not-ready and emit unit_committed{reason}.
+## reason is attack, block, exert, or effect (LEX 3.3/3.12).
 static func _clear_statuses(engine, target: Dictionary, events: Array, options: Dictionary = {}) -> Array:
 	var removed: Array = []
 	var status_ids: Array = []

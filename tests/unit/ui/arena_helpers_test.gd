@@ -367,17 +367,32 @@ func test_ui_motion_plan_feedback_from_engine_events() -> void:
 			"payload": {"assignments": [{"blocker_instance_id": 22, "attacker_instance_id": 12}]},
 		},
 		{
-			"type": "combat_damage_to_unit",
+			"type": "damage_dealt",
 			"actor": 0,
-			"payload": {"source_instance_id": 12, "target_instance_id": 22, "damage": 3},
+			"payload":
+			{
+				"source_instance_id": 12,
+				"target_instance_id": 22,
+				"amount": 3,
+				"kind": "combat",
+				"target_kind": "card",
+			},
 		},
 		{
-			"type": "combat_damage_to_player",
+			"type": "damage_dealt",
 			"actor": 0,
-			"payload": {"attacker_instance_id": 12, "target_seat": 1, "damage": 2, "life_before": 30},
+			"payload":
+			{
+				"attacker_instance_id": 12,
+				"target_seat": 1,
+				"amount": 2,
+				"kind": "combat",
+				"target_kind": "player",
+				"life_before": 30,
+			},
 		},
 		{"type": "unit_destroyed", "actor": 1, "payload": {"instance_id": 22}},
-		{"type": "card_processed", "actor": 0, "payload": {"instance_id": 11, "resource_faction": "industry"}},
+		{"type": "unit_processed", "actor": 0, "payload": {"instance_id": 11, "resource_faction": "industry"}},
 		{"type": "directive_played", "actor": 0, "payload": {"instance_id": 13}},
 		{"type": "operation_set", "actor": 0, "payload": {"instance_id": 14}},
 		{"type": "card_drawn", "actor": 0, "payload": {"instance_id": 15}},
