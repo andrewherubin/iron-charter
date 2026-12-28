@@ -508,3 +508,64 @@ func test_must_be_blocked_works_with_vigil_breakthrough_pin_and_forced_attackers
 	assert_true(_skip(engine3, 1).get("ok", false))
 	assert_true(_resolve(engine3).get("ok", false))
 	assert_eq(int(engine3.state.get_player(1).get("life", 0)), 25)
+
+
+func test_capability_filters_compose_with_conditional_static_aura() -> void:
+	# Main's shared static-aura condition evaluator can count blockers via the
+	# capability-backed `can_block` filter; a cannot_block source turns the aura
+	# off until a legal blocker exists, and pinning that blocker turns it off again.
+	var engine = _start()
+	var lord := _spawn(
+		engine,
+		0,
+		990,
+		2,
+		2,
+		{
+			"capability_flags": ["cannot_block"],
+			"abilities":
+			[
+				{
+					"kind": "static",
+					"name": "Shield Wall",
+					"condition":
+					{
+						"op": "gte",
+						"left":
+						{
+							"op": "count",
+							"selector":
+							{
+								"controller": "friendly",
+								"zone": "battlefield",
+								"kinds": ["unit", "leader"],
+								"filters": ["can_block"],
+							},
+						},
+						"right": 1,
+					},
+					"effects":
+					[
+						{
+							"op": "modify_stats",
+							"target": {"scope": "friendly_unit", "restrictions": []},
+							"power": 1,
+							"toughness": 1,
+							"duration": "while_source_on_battlefield",
+						}
+					],
+				}
+			],
+		}
+	)
+	DerivedState.recompute(engine)
+	assert_eq(int(engine.state.card_instances[str(lord)].get("power", 0)), 2, "no legal blocker -> aura off")
+	var ally := _spawn(engine, 0, 991, 1, 1)
+	DerivedState.recompute(engine)
+	assert_eq(int(engine.state.card_instances[str(lord)].get("power", 0)), 3, "legal blocker ally -> aura on")
+	assert_eq(int(engine.state.card_instances[str(ally)].get("power", 0)), 2)
+	var ally_card: Dictionary = engine.state.card_instances[str(ally)]
+	ally_card["pinned"] = true
+	DerivedState.recompute(engine)
+	assert_eq(int(engine.state.card_instances[str(lord)].get("power", 0)), 2, "pinned blocker no longer can_block")
+	assert_eq(int(engine.state.card_instances[str(ally)].get("power", 0)), 1)

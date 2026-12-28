@@ -21,6 +21,7 @@ Capability flags are intrinsic, non-removable properties authorable on **any Uni
 - **Combat enforcement:** `CombatActions.validate_assign_blockers` rejects assignments to `cannot_be_blocked` (`UNBLOCKABLE_ATTACKER`), enforces `must_be_blocked` coverage (`MUST_BE_BLOCKED_REQUIRED`), and `validate_skip_blocks` rejects skips while a requirement exists. Legal block-action enumeration excludes unblockable targets and invalid allocations, and always includes a deterministic greedy covering assignment. `_resolve_blocked` defensively treats any assignment to an unblockable attacker as unblocked.
 - **AI/UI/PlayerView:** AI blocker pool/attack valuation/block utility account for evasion, mandatory block, and fixed forced blocking choice; UI adds generic flag badges from `CapabilityRules.definition`, preview flags/line suffixes, block-step mandatory prompt; `PlayerView` projects `capability_flags` on canonical card instances (existing projection mechanism).
 - **Probes:** `ResetHookProbes` probes all four flags including intrinsic Unit flags and precedence (`cannot_be_blocked` over `must_be_blocked`); `ScenarioProbeVocab` flag list mirrors registry.
+- **Doctrine v2 / conditional static composition:** capability flags flow through `DerivedState.can_block`/`can_attack`, which the `can_block`/`can_attack` selector filters call, so conditional static abilities and Doctrine static expressions evaluated by the shared `ExpressionEvaluator`/`SelectorResolver` can test capability-backed board state (covered by `combat_capability_flags_test.gd::test_capability_filters_compose_with_conditional_static_aura`). Static/Doctrine capability grants still use the documented `granted_capability_flags` seam rather than a new live effect op.
 
 ### Adding a new capability later
 
@@ -52,6 +53,6 @@ Together with the new flags, this unlocks evasive reach, mandatory-block vanguar
 
 ## 4. Tests / gates
 
-- New GDScript tests: `tests/unit/core/combat_capability_flags_test.gd` (8), `tests/unit/core/decision_dense_runtime_test.gd` (5); expanded `tests/unit/ui/combat_extension_ui_test.gd`, `tests/unit/ai/combat_extension_ai_test.gd`; scenario probe suite unchanged contract.
+- New GDScript tests: `tests/unit/core/combat_capability_flags_test.gd` (9), `tests/unit/core/decision_dense_runtime_test.gd` (5); expanded `tests/unit/ui/combat_extension_ui_test.gd`, `tests/unit/ai/combat_extension_ai_test.gd`; scenario probe suite unchanged contract.
 - New Python tests: `tools/tests/test_combat_and_decision_expansion.py` (8 tests covering registry/schema drift, valid/invalid flag authoring, valid/invalid modal/cost authoring across Unit/Directive/Operation/Infrastructure, lint/rules text).
 - Full gate: `python tools/ci.py` with `GODOT_BIN` set to Godot 4.8 headless; golden hash unchanged. Remaining follow-ups: curated cards using the new primitives, static/aura capability grants (extension seam documented above), and designer review of the curated mechanic collection.
