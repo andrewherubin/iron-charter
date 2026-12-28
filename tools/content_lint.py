@@ -266,12 +266,17 @@ class ContentLinter:
         card_id: str | None = None,
         text_only: bool = False,
         pool_shape: bool | None = None,
+        profile: str = "release",
     ) -> None:
+        if profile not in ("release", "lab"):
+            raise ValueError(f"unknown lint profile '{profile}'")
         self.root = Path(root).resolve()
         self.generation_id = generation_id
         self.card_id = card_id
         self.text_only = text_only
         self.pool_shape_override = pool_shape
+        self.profile = profile
+        self.lab_lane = profile == "lab" and content_compile.is_lab_generation(generation_id)
         self.bundle = content_compile.load_source_bundle(self.root, self.generation_id)
         self.issues: list[LintIssue] = []
         self.pool_shape_report: dict[str, Any] = {"checked": False, "reason": "disabled"}
@@ -327,6 +332,13 @@ class ContentLinter:
 
     def _raw_items(self) -> list[dict[str, Any]]:
         return list(self.bundle.raw_items)
+
+    def _is_lab_scoped_id(self, definition_id: str) -> bool:
+        """Lab-lane prototype ids are namespaced ``lab_...`` and may omit faction prefixes."""
+        return self.lab_lane and definition_id.startswith("lab_")
+
+    def _lab_token_id(self, token_id: str) -> bool:
+        return self.lab_lane and token_id.startswith("lab_") and token_id.endswith("_token")
 
     def _compiled_definitions(self) -> list[tuple[str, dict[str, Any]]]:
         out: list[tuple[str, dict[str, Any]]] = []
@@ -778,7 +790,7 @@ class ContentLinter:
             for key, child in value.items():
                 key_str = str(key)
                 if key_str == "token" and isinstance(child, str):
-                    if child not in self.launch_tokens:
+                    if child not in self.launch_tokens and not self._lab_token_id(child):
                         self.add(
                             "TOKEN_NOT_ALLOWED",
                             path,
@@ -873,7 +885,7 @@ class ContentLinter:
                         definition_id,
                     )
             elif kind == "token":
-                if definition_id not in self.launch_tokens:
+                if definition_id not in self.launch_tokens and not self._lab_token_id(definition_id):
                     self.add(
                         "TOKEN_NOT_ALLOWED",
                         path,
@@ -908,6 +920,15 @@ class ContentLinter:
                 f"card type '{card_type}' is not in the vocabulary registry",
                 definition_id,
             )
+        if self._is_lab_scoped_id(definition_id):
+            if Path(path).stem != definition_id:
+                self.add(
+                    "PATH_ID_MISMATCH",
+                    path,
+                    f"card file stem '{Path(path).stem}' must match id '{definition_id}'",
+                    definition_id,
+                )
+            return
         letter = content_compile.TYPE_LETTERS.get(card_type, "?")
         if factions:
             if not definition_id.startswith(f"dual_{letter}_"):
@@ -952,7 +973,7 @@ class ContentLinter:
     def _check_leader_id_and_path(self, raw: dict[str, Any], path: str, definition_id: str) -> None:
         faction = str(raw.get("faction", ""))
         prefix = content_compile.FACTION_PREFIXES.get(faction, "???")
-        if not definition_id.startswith(f"{prefix}_l_"):
+        if not self._is_lab_scoped_id(definition_id) and not definition_id.startswith(f"{prefix}_l_"):
             self.add(
                 "ID_CONVENTION",
                 path,
@@ -972,7 +993,7 @@ class ContentLinter:
     ) -> None:
         faction = str(raw.get("faction", ""))
         prefix = content_compile.FACTION_PREFIXES.get(faction, "???")
-        if not definition_id.startswith(f"{prefix}_d_"):
+        if not self._is_lab_scoped_id(definition_id) and not definition_id.startswith(f"{prefix}_d_"):
             self.add(
                 "ID_CONVENTION",
                 path,
@@ -1195,6 +1216,8 @@ class ContentLinter:
 
     # ------------------------------------------------------------------ pool shape
     def _pool_shape_enabled(self) -> tuple[bool, str]:
+        if self.profile == "lab" and self.pool_shape_override is None:
+            return False, "lab_profile"
         targets = self.bundle.pool_targets
         if not isinstance(targets, dict):
             return False, "no_pool_targets"
@@ -1770,10 +1793,16 @@ def lint_source(
     card_id: str | None = None,
     text_only: bool = False,
     pool_shape: bool | None = None,
+    profile: str = "release",
 ) -> list[LintIssue]:
     """Return deterministic sorted lint issues for the YAML source tree."""
     linter = ContentLinter(
-        root, generation_id, card_id=card_id, text_only=text_only, pool_shape=pool_shape
+        root,
+        generation_id,
+        card_id=card_id,
+        text_only=text_only,
+        pool_shape=pool_shape,
+        profile=profile,
     )
     return linter.run()
 
@@ -1787,6 +1816,11 @@ def main(argv: list[str] | None = None) -> int:
         "--all-statuses",
         action="store_true",
         help="Explicitly lint all source statuses (draft/experimental/accepted/archived).",
+    )
+    parser.add_argument(
+        "--lab",
+        action="store_true",
+        help="Use the mechanic lab lint profile (skips gen-01 pool-shape/count/kinds targets; lab_* ids allowed).",
     )
     pool_group = parser.add_mutually_exclusive_group()
     pool_group.add_argument(
@@ -1806,7 +1840,10 @@ def main(argv: list[str] | None = None) -> int:
         pool_override = True
     elif args.no_pool_shape:
         pool_override = False
-    linter = ContentLinter(root, args.generation, card_id=args.card, pool_shape=pool_override)
+    profile = "lab" if args.lab else "release"
+    linter = ContentLinter(
+        root, args.generation, card_id=args.card, pool_shape=pool_override, profile=profile
+    )
     issues = linter.run()
     if issues:
         print(f"Content lint failed with {len(issues)} issue(s):", file=sys.stderr)
@@ -1820,6 +1857,8 @@ def main(argv: list[str] | None = None) -> int:
             f" Pool shape checked ({linter.pool_shape_report.get('cards', 0)} cards, "
             f"{len(linter.pool_shape_report.get('cross_exemplar_keywords', []))} cross-exemplar keywords)."
         )
+    elif profile == "lab":
+        pool_note = f" Profile=lab ({linter.pool_shape_report.get('reason', 'pool shape skipped')})."
     print(
         "Content lint passed: "
         f"{len(bundle.cards)} card(s), {len(bundle.leaders)} leader(s), "

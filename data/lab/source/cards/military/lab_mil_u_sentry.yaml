@@ -1,0 +1,23 @@
+id: lab_mil_u_sentry
+name: Lab Sentry
+set: lab
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: vigil
+  n: 1
+design:
+  intent: Lab smoke Unit with Vigil 1; blocking applies -1 power to the blocked attacker.
+  role:
+  - defender
+  mechanics:
+  - lab_blocks
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: mechanic-lab-wp01

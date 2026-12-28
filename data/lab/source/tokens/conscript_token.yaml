@@ -1,0 +1,19 @@
+id: conscript_token
+name: Conscript
+set: lab
+status: experimental
+factions: []
+power: 1
+toughness: 1
+capability_flags:
+- cannot_block
+- must_attack
+rules_text: Cannot block. Must attack if able.
+abilities: []
+design:
+  intent: Neutral 1/1 flagged Unit token profile used by lab fixtures.
+  role:
+  - token_profile
+  assumptions:
+  - Shared launch token profile copied into the isolated lab bundle for lab simulations.
+  source_decision: mechanic-lab-wp01

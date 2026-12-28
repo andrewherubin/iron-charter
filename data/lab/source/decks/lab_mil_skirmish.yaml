@@ -1,0 +1,30 @@
+id: lab_mil_skirmish
+name: Lab Military Skirmish
+set: lab
+status: experimental
+format: lab_skirmish
+primary_faction: military
+leader: lab_mil_l_captain
+doctrine: lab_mil_d_cadre
+cards:
+- card: lab_mil_u_sentry
+  count: 4
+- card: lab_mil_u_skirmisher
+  count: 4
+- card: lab_mil_u_runner
+  count: 4
+- card: lab_mil_i_armory
+  count: 4
+- card: lab_mil_x_strike
+  count: 4
+tags:
+- lab
+- military
+- skirmish
+design:
+  intent: Deterministic 20-card lab smoke deck for Military prototypes (12 Units + 8 non-Unit, all tier_1).
+  role:
+  - lab_deck
+  assumptions:
+  - Legal under the isolated lab_skirmish format only; not a live deck or format.
+  source_decision: mechanic-lab-wp01

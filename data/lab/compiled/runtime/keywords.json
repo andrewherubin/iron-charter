@@ -1,0 +1,331 @@
+[
+  {
+    "schema_version": 2,
+    "id": "assess",
+    "name": "Assess",
+    "generation": "lab-01",
+    "description": "Whenever this unit attacks, the defending player gains N Debt.",
+    "origin": "government",
+    "cost_points_per_amount": 0.4455,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": "{n}",
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "breakthrough",
+    "name": "Breakthrough",
+    "generation": "lab-01",
+    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
+    "origin": "military",
+    "cost_points_per_amount": 3.3,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough {n}",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": "{n}"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mobilize",
+    "name": "Mobilize",
+    "generation": "lab-01",
+    "description": "Whenever you process a Unit card, this unit gets +N/+0 until end of turn.",
+    "origin": "military",
+    "cost_points_per_amount": 0.264,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize {n}",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": "{n}",
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "muster",
+    "name": "Muster",
+    "generation": "lab-01",
+    "description": "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+    "origin": "government",
+    "cost_points_per_amount": 1.32,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Muster {n}",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": "{n}",
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "vigil",
+    "name": "Vigil",
+    "generation": "lab-01",
+    "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+    "origin": "military",
+    "cost_points_per_amount": 0.3857,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vigil {n}",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": "-{n}",
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "warrant",
+    "name": "Warrant",
+    "generation": "lab-01",
+    "description": "Whenever this unit attacks, you may pin target opposing unit with power N or less.",
+    "origin": "government",
+    "cost_points_per_amount": 1.53,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 3,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Warrant {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target",
+                "status": "pinned"
+              }
+            ],
+            "prompt": "Pin target opposing unit with power {n} or less?"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "power_lte",
+                "params": {
+                  "n": "{n}"
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  }
+]

@@ -60,6 +60,26 @@ python tools/content_lint.py --card gov_u_tax_assessor
 # YAML source scaffolder (stable semantic IDs, draft status, design metadata)
 python tools/card_new.py --faction government --type unit --name "Tax Assessor"
 
+# Mechanic lab lane (WP0.1/WP0.2; isolated under data/lab/, never touches gen-01).
+# Fast gate (also in tools/ci.py): lab compile --check + lab lint profile.
+python tools/mechanic_lab.py check
+python tools/mechanic_lab.py compile --check
+python tools/mechanic_lab.py lint
+# Deterministic lab probes / bounded seeded simulations / scorecard summary (opt-in, dev-only)
+python tools/mechanic_lab.py probe --out reports/lab/probe.json
+python tools/mechanic_lab.py sim --games 12 --seed 20261228 --verify-determinism --out reports/lab/sim.json
+python tools/mechanic_lab.py report --in reports/lab/sim.json
+python tools/mechanic_lab.py sim --games 12 --seed 20261228 \
+  --bot-options optional_pay=always,attack_policy=always_attack,block_policy=always_block \
+  --out reports/lab/sim_ablate.json
+# Lab tests
+python -m unittest tools.tests.test_mechanic_lab -v
+godot --headless --path . --script res://tests/run_tests.gd -- --filter mechanic_lab
+# Direct lab compiler/lint equivalents (optional)
+python tools/content_compile.py --generation lab-01 compile
+python tools/content_lint.py --generation lab-01 --lab
+
+
 # Deterministic card/keyword cost-model check (also in tools/ci.py)
 python tools/card_cost.py --check
 python tools/card_cost.py --explain ind_card_01
@@ -372,12 +392,15 @@ Current checks in `quality-gate` (see `tools/ci.py` for the authoritative ordere
 - content validator against current data plus expected-failure schema fixtures (`python tools/validate_content.py --fixtures`, covering v1/v2 schemas, compiled v2 bundle, reset formats and deck fixtures);
 - YAML source compilation check (`python tools/content_compile.py --check`: deterministic output current, stale/edited output, text drift);
 - YAML source content lint (`python tools/content_lint.py`, including reset complexity/pool-shape/banned-vocabulary rules);
+- mechanic lab check (`python tools/mechanic_lab.py check`: isolated `data/lab/` compile staleness + lab lint profile + lab format/deck schema & semantics; no live side effects);
 - schema-v2 content/manifest validation (`validate_content.py --fixtures`), generation manifest check (`python tools/build_manifest.py --check`), card/keyword cost check (`python tools/card_cost.py --check`), and site card-list check (`python tools/build_site_cards.py --check`);
 - Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema suites);
 - headless Godot import (`--import`);
 - `gdformat --check src tests tools` and `gdlint src tests tools`;
 - headless Godot test suite (`res://tests/run_tests.gd`: unit and runner CLI integration tests, including reset hooks/costs/decisions/keywords/decks/events/ZoneMover, RESET-17B token/flag/counter ops, RESET-17C combat extension, and pass/fail/exit-code/filter behavior);
 - headless smoke check (`tools/ci_smoke.gd`: no autoloads, RNG reference vectors, boot scene instantiation).
+
+Mechanic lab lane / scorecard details (WP0.1/WP0.2: layout, CLI, metric definitions, advisory thresholds, ablation policy switches, promotion workflow) are in [`docs/design-reset/mechanic-lab.md`](docs/design-reset/mechanic-lab.md). Lab content under `data/lab/` is opt-in/dev-only, never loaded by live content boot, and does not alter live `gen-01` source, compiled bundles, manifest, site, formats, decks, hashes, or tests; lab simulations/scorecards are advisory and not CI balance gates.
 
 Reset validation/format suites and traceability are documented in section 3.1 ("Gen-1 reset validation, cutover, and test docs") and `docs/rules-traceability.md` (reset section is the live map). All launch hooks and the RESET-50 cutover (2026-12-28) are live and tested; the legacy compiler is fixture-only and `legacy_v2_compiler.py --check` is no longer a live CI step. Remaining follow-ups are RESET-46 cost calibration, RESET-47/51 balance confirmation/tuning, and designer balance review (not rule gaps).
 
