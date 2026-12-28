@@ -54,6 +54,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		doctrines_out[str(doctrine_def.get("id", ""))] = result3
 		_collect_probe(result3, abilities_out, event_totals, errors)
 	var decision_probes := run_decision_probes()
+	var keyword_probes := run_keyword_probes()
 	var hook_probes := ScenarioProbeHooks.run()
 	if not bool(hook_probes.get("ok", false)):
 		for raw_hook_error in hook_probes.get("errors", []):
@@ -66,9 +67,13 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 			exercised_kinds.append(str(raw_kind))
 	vocab_options["decision_probes_exercised"] = exercised_kinds
 	vocab_options["ast_nodes_exercised"] = decision_probes.get("ast_nodes_exercised", [])
+	vocab_options["keyword_probes_exercised"] = keyword_probes.get("keywords_exercised", [])
 	var mechanics := ScenarioProbeVocab.mechanics_summary(content, abilities_out, event_totals, vocab_options)
 	if not bool(decision_probes.get("ok", false)):
 		for raw_error in decision_probes.get("errors", []):
+			errors.append(raw_error)
+	if not bool(keyword_probes.get("ok", false)):
+		for raw_error in keyword_probes.get("errors", []):
 			errors.append(raw_error)
 	return {
 		"ok": errors.is_empty(),
@@ -78,6 +83,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"doctrines": doctrines_out,
 		"abilities": abilities_out,
 		"decision_probes": decision_probes,
+		"keyword_probes": keyword_probes,
 		"hook_probes": hook_probes,
 		"mechanics": mechanics,
 		"errors": errors,
@@ -940,6 +946,10 @@ static func _first_faction(def: Dictionary) -> String:
 
 static func run_decision_probes() -> Dictionary:
 	return DecisionProbes.run()
+
+
+static func run_keyword_probes() -> Dictionary:
+	return KeywordProbes.run()
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:

@@ -2,27 +2,45 @@ id: fallback
 name: Fallback
 set: core
 status: experimental
+origin: underworld
 params:
   n:
     type: bounded_int
     min: 1
     max: 2
     default: 1
-cost_points_per_amount: 1.5
 reminder: When this unit is destroyed, create {n} 1/1 Citizen tokens.
 abilities:
 - kind: triggered
+  name: Fallback {n}
   trigger: unit_destroyed
+  event_filter:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: subject
+      right:
+        op: ref
+        path: source.instance_id
+    - op: not
+      arg:
+        op: is_token
+        target: source
+  resolve_after_leave: true
   effects:
   - op: create_token
     token: citizen_token
     count: '{n}'
+    controller: owner
 design:
-  intent: Underworld launch keyword; sample keyword template exercising the YAML source compiler.
+  intent: 'Ownerless destruction-payoff keyword template: destroyed non-token unit creates N Citizen tokens after leaving.'
   role:
   - keyword_template
+  - resilience
   - token_maker
   assumptions:
-  - cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.
-  - Full 13-keyword template set and probes are owned by RESET-16.
-  source_decision: reset-alpha-keywords
+  - Destroyed only (lethal damage/destroy effect), never sacrifice/exile/return/processing; tokens never have Fallback.
+  - Snapshot-before-leave semantics (resolve_after_leave=true); tokens created enter ready with summoning sickness.
+  source_decision: reset-r16-keyword-templates

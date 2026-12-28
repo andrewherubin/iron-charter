@@ -20,7 +20,33 @@
       "toughness": 2
     },
     "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Muster 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "keyword_id": "muster"
+      }
+    ],
     "tags": [
       "unit",
       "government",
@@ -35,6 +61,7 @@
         }
       }
     ],
+    "keyword_expansion": "literal",
     "mana_value": 3
   }
 ]

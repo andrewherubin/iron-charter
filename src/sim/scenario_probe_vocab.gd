@@ -62,6 +62,41 @@ const EVENT_PROBE_IDS = [
 	"game_ended",
 ]
 
+const KEYWORD_PROBE_IDS = [
+	"muster",
+	"assess",
+	"warrant",
+	"command",
+	"vigil",
+	"breakthrough",
+	"mobilize",
+	"assemble",
+	"refit",
+	"collect",
+	"buyout",
+	"extort",
+	"fallback",
+]
+
+
+static func keyword_probe_ids() -> Array:
+	return KEYWORD_PROBE_IDS.duplicate()
+
+
+static func has_keyword_probe(keyword_id: String) -> bool:
+	return KEYWORD_PROBE_IDS.has(keyword_id)
+
+
+static func keyword_probe_summary() -> Dictionary:
+	var probes: Array = []
+	for keyword_id in KEYWORD_PROBE_IDS:
+		probes.append("scenario_probe:keyword:%s" % keyword_id)
+	return {
+		"source": "scenario_probe",
+		"keywords": KEYWORD_PROBE_IDS.duplicate(),
+		"probes": probes,
+	}
+
 
 static func event_probe_ids() -> Array:
 	return EVENT_PROBE_IDS.duplicate()
@@ -258,6 +293,10 @@ static func mechanics_summary(
 	var expression_operators_exercised: Array = []
 	var cost_components_defined: Array = []
 	var cost_components_exercised: Array = []
+	var keywords_defined: Array = KEYWORD_PROBE_IDS.duplicate()
+	var keywords_exercised: Array = []
+	for raw_keyword in options.get("keyword_probes_exercised", []):
+		_add_unique(keywords_exercised, str(raw_keyword))
 	var decision_kinds_defined: Array = DecisionManager.IMPLEMENTED_DECISION_KINDS.duplicate()
 	var decision_kinds_exercised: Array = []
 	var ast_nodes_defined: Array = AstNodes.IMPLEMENTED_AST_NODE_IDS.duplicate()
@@ -445,6 +484,8 @@ static func mechanics_summary(
 	decision_kinds_exercised.sort()
 	ast_nodes_defined.sort()
 	ast_nodes_exercised.sort()
+	keywords_defined.sort()
+	keywords_exercised.sort()
 	return {
 		"source": "scenario_probe",
 		"abilities_total": abilities.size(),
@@ -470,6 +511,8 @@ static func mechanics_summary(
 		"decision_kinds_exercised": decision_kinds_exercised,
 		"ast_nodes_defined": ast_nodes_defined,
 		"ast_nodes_exercised": ast_nodes_exercised,
+		"keywords_defined": keywords_defined,
+		"keywords_exercised": keywords_exercised,
 		"event_totals": event_totals,
 		"options": options.duplicate(true),
 	}

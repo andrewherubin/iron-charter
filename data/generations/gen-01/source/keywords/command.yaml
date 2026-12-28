@@ -1,0 +1,44 @@
+id: command
+name: Command
+set: core
+status: experimental
+origin: military
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: When this unit enters from your hand, gain {n} Command.
+abilities:
+- kind: triggered
+  name: Command {n}
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: command
+    amount: '{n}'
+    selector: controller_player
+design:
+  intent: 'Ownerless banked-currency keyword template: unit_deployed self trigger gains N Command.'
+  role:
+  - keyword_template
+  - resource_gain
+  assumptions:
+  - Command cap 5; excess ignored and logged (RESET-17A/B).
+  - Tokens and Leader deployments never trigger Command.
+  source_decision: reset-r16-keyword-templates

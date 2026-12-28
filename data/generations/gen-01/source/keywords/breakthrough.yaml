@@ -1,0 +1,28 @@
+id: breakthrough
+name: Breakthrough
+set: core
+status: experimental
+origin: military
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+    elite_max: 3
+reminder: When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt to the defending player.
+abilities:
+- kind: static
+  name: Breakthrough {n}
+  effects:
+  - op: breakthrough
+    amount: '{n}'
+design:
+  intent: 'Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player.'
+  role:
+  - keyword_template
+  - combat_capability
+  assumptions:
+  - Static damage-assignment capability evaluated by RESET-17C; no trigger and no prompt.
+  - Only while blocked; uses final effective power after Vigil/temporary modifiers; N=3 only on approved tier_3 elite cards.
+  source_decision: reset-r16-keyword-templates

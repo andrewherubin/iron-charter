@@ -25,37 +25,80 @@
     },
     "status": {
       "type": "string",
-      "enum": ["draft", "experimental", "accepted", "archived"],
+      "enum": [
+        "draft",
+        "experimental",
+        "accepted",
+        "archived"
+      ],
       "description": "Content lifecycle status. Only 'accepted' entries compile into the runtime pool; draft/experimental compile into the dev bundle and manifest; archived entries are recorded but excluded from compiled pools."
     },
     "faction_id": {
       "type": "string",
-      "enum": ["industry", "military", "commerce", "government", "underworld"]
+      "enum": [
+        "industry",
+        "military",
+        "commerce",
+        "government",
+        "underworld"
+      ]
     },
     "card_type": {
       "type": "string",
-      "enum": ["unit", "infrastructure", "directive", "operation"]
+      "enum": [
+        "unit",
+        "infrastructure",
+        "directive",
+        "operation"
+      ]
     },
     "stats": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["power", "toughness"],
+      "required": [
+        "power",
+        "toughness"
+      ],
       "properties": {
-        "power": {"type": "integer", "minimum": 0, "maximum": 99},
-        "toughness": {"type": "integer", "minimum": 1, "maximum": 99}
+        "power": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "toughness": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        }
       }
     },
     "resource_id": {
       "type": "string",
-      "enum": ["industry", "military", "commerce", "government", "underworld", "generic"]
+      "enum": [
+        "industry",
+        "military",
+        "commerce",
+        "government",
+        "underworld",
+        "generic"
+      ]
     },
     "duration": {
       "type": "string",
-      "enum": ["until_end_of_turn", "while_source_on_battlefield", "permanent"]
+      "enum": [
+        "until_end_of_turn",
+        "while_source_on_battlefield",
+        "permanent"
+      ]
     },
     "processing_destination": {
       "type": "string",
-      "enum": ["hand", "graveyard", "battlefield", "deck_top"]
+      "enum": [
+        "hand",
+        "graveyard",
+        "battlefield",
+        "deck_top"
+      ]
     },
     "effect_op": {
       "type": "string",
@@ -87,9 +130,11 @@
         "return_from_exile",
         "add_counter",
         "remove_counter",
-        "add_status"
+        "move_counter",
+        "add_status",
+        "breakthrough"
       ],
-      "description": "Closed compiled effect vocabulary. Mirrors schema-v2 effect_op; RESET-17A adds player counter/status ops. tools/content_lint.py rejects legacy/reserved ops for reset content."
+      "description": "Closed compiled effect vocabulary. Mirrors schema-v2 effect_op; reset-only ops arrive when RESET-13/17 extend schema v2. tools/content_lint.py rejects legacy/reserved ops for reset content."
     },
     "trigger_event": {
       "type": "string",
@@ -145,22 +190,39 @@
     },
     "condition_id": {
       "type": "string",
-      "enum": ["destroyed_nontoken", "another_card", "sacrificed_nontoken"]
+      "enum": [
+        "destroyed_nontoken",
+        "another_card",
+        "sacrificed_nontoken"
+      ]
     },
     "placeholder": {
       "type": "string",
-      "pattern": "^\\{[a-z][a-z0-9_]*\\}$"
+      "pattern": "^-?\\{[a-z][a-z0-9_]*\\}$",
+      "description": "Typed keyword parameter placeholder such as {n} or -{n}. Valid only inside keyword abilities."
     },
     "effect_value": {
       "oneOf": [
-        {"type": "integer", "minimum": -20, "maximum": 99},
-        {"$ref": "#/$defs/placeholder"}
+        {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 99
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
       ]
     },
     "effect_count": {
       "oneOf": [
-        {"type": "integer", "minimum": 0, "maximum": 99},
-        {"$ref": "#/$defs/placeholder"}
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
       ]
     },
     "selector_relation": {
@@ -208,17 +270,45 @@
     },
     "selector_filter": {
       "oneOf": [
-        {"$ref": "#/$defs/id"},
+        {
+          "$ref": "#/$defs/id"
+        },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "properties": {
-            "id": {"$ref": "#/$defs/id"},
-            "value": {"type": "integer", "minimum": -20, "maximum": 99},
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "value": {
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": -20,
+                  "maximum": 99
+                },
+                {
+                  "$ref": "#/$defs/placeholder"
+                }
+              ]
+            },
             "params": {
               "type": "object",
-              "additionalProperties": {"type": "integer", "minimum": -20, "maximum": 99}
+              "additionalProperties": {
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -20,
+                    "maximum": 99
+                  },
+                  {
+                    "$ref": "#/$defs/placeholder"
+                  }
+                ]
+              }
             }
           }
         }
@@ -227,105 +317,443 @@
     "selector": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["controller"],
+      "required": [
+        "controller"
+      ],
       "properties": {
-        "controller": {"$ref": "#/$defs/selector_relation"},
-        "zone": {"$ref": "#/$defs/selector_zone"},
+        "controller": {
+          "$ref": "#/$defs/selector_relation"
+        },
+        "zone": {
+          "$ref": "#/$defs/selector_zone"
+        },
         "kinds": {
           "type": "array",
-          "items": {"$ref": "#/$defs/selector_kind"},
+          "items": {
+            "$ref": "#/$defs/selector_kind"
+          },
           "minItems": 1,
           "maxItems": 4,
           "uniqueItems": true
         },
         "filters": {
           "type": "array",
-          "items": {"$ref": "#/$defs/selector_filter"},
+          "items": {
+            "$ref": "#/$defs/selector_filter"
+          },
           "maxItems": 6,
           "uniqueItems": true
         },
-        "count": {"type": "integer", "minimum": 0, "maximum": 6},
-        "min": {"type": "integer", "minimum": 0, "maximum": 6},
-        "optional": {"type": "boolean"},
-        "all": {"type": "boolean"},
-        "chooser": {"type": "string", "enum": ["controller", "opponent"]}
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "chooser": {
+          "type": "string",
+          "enum": [
+            "controller",
+            "opponent"
+          ]
+        },
+        "event_binding": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Optional block-trigger window event binding (for example 'attacker' for Vigil; RESET-17C hook contract)."
+        }
       }
     },
     "effect": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["op"],
+      "required": [
+        "op"
+      ],
       "properties": {
-        "op": {"$ref": "#/$defs/effect_op"},
-        "selector": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$"
+        "op": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/effect_op"
+            },
+            {
+              "$ref": "#/$defs/ast_node_id"
+            }
+          ]
         },
-        "amount": {"$ref": "#/$defs/effect_value"},
-        "count": {"$ref": "#/$defs/effect_count"},
-        "faction": {"$ref": "#/$defs/resource_id"},
-        "token": {"$ref": "#/$defs/id"},
-        "counter": {"type": "string", "minLength": 1},
-        "status": {"type": "string", "minLength": 1},
-        "cause": {"type": "string", "enum": ["debt", "effect", "cost"]},
-        "power": {"$ref": "#/$defs/effect_value"},
-        "toughness": {"$ref": "#/$defs/effect_value"},
-        "duration": {"$ref": "#/$defs/duration"},
-        "destination": {"$ref": "#/$defs/processing_destination"},
-        "description": {"type": "string", "minLength": 1, "maxLength": 240}
+        "selector": {
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ]
+        },
+        "amount": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "count": {
+          "$ref": "#/$defs/effect_count"
+        },
+        "faction": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "token": {
+          "$ref": "#/$defs/id"
+        },
+        "power": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "toughness": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "destination": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "counter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "controller": {
+          "type": "string",
+          "enum": [
+            "controller",
+            "self",
+            "owner",
+            "active_player",
+            "defending_player",
+            "target_player"
+          ]
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "maxItems": 8
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "effects"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/effect"
+                },
+                "minItems": 1,
+                "maxItems": 8
+              },
+              "condition": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/expression"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "cost": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/expression"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "store": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 40
+        },
+        "as": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 40
+        },
+        "up_to": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "either",
+            "source_to_destination",
+            "destination_to_source"
+          ]
+        },
+        "target_from": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "cause": {
+          "type": "string",
+          "enum": [
+            "debt",
+            "effect",
+            "cost"
+          ]
+        }
       }
     },
     "ability": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["kind", "effects"],
+      "required": [
+        "kind",
+        "effects"
+      ],
       "properties": {
-        "kind": {"type": "string", "enum": ["static", "triggered", "activated"]},
-        "name": {"type": "string", "minLength": 1, "maxLength": 80},
-        "trigger": {"$ref": "#/$defs/trigger_event"},
-        "condition": {"$ref": "#/$defs/condition_id"},
-        "source_zone": {"type": "string", "enum": ["battlefield", "graveyard"]},
+        "kind": {
+          "type": "string",
+          "enum": [
+            "static",
+            "triggered",
+            "activated"
+          ]
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "trigger": {
+          "$ref": "#/$defs/trigger_event"
+        },
+        "condition": {
+          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution.",
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "destroyed_nontoken",
+                "another_card",
+                "sacrificed_nontoken"
+              ]
+            },
+            {
+              "type": "null"
+            },
+            {
+              "$ref": "#/$defs/expression"
+            }
+          ]
+        },
+        "source_zone": {
+          "type": "string",
+          "enum": [
+            "battlefield",
+            "graveyard"
+          ]
+        },
         "effects": {
           "type": "array",
-          "items": {"$ref": "#/$defs/effect"},
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
           "minItems": 1,
           "maxItems": 8
         },
         "selectors": {
           "type": "object",
-          "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
-          "additionalProperties": {"$ref": "#/$defs/selector"},
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/selector"
+          },
           "maxProperties": 3
         },
-        "once_per_turn": {"type": "boolean"},
-        "timing": {"type": "string", "enum": ["development", "combat", "any"]}
+        "once_per_turn": {
+          "type": "boolean"
+        },
+        "timing": {
+          "type": "string",
+          "enum": [
+            "development",
+            "combat",
+            "any"
+          ]
+        },
+        "event_filter": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/expression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Trigger event filter expression evaluated before condition (self-subject / actor / active-seat bindings)."
+        },
+        "resolve_after_leave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Snapshot-before-leave trigger (Fallback): ability resolves after the source leaves the battlefield."
+        },
+        "keyword_id": {
+          "$ref": "#/$defs/id",
+          "description": "Optional origin keyword id for compile-time expanded keyword abilities."
+        }
       },
       "allOf": [
         {
           "if": {
-            "properties": {"kind": {"const": "triggered"}},
-            "required": ["kind"]
+            "properties": {
+              "kind": {
+                "const": "triggered"
+              }
+            },
+            "required": [
+              "kind"
+            ]
           },
-          "then": {"required": ["trigger"]}
+          "then": {
+            "required": [
+              "trigger"
+            ]
+          }
         },
         {
           "if": {
-            "properties": {"kind": {"const": "activated"}},
-            "required": ["kind"]
+            "properties": {
+              "kind": {
+                "const": "activated"
+              }
+            },
+            "required": [
+              "kind"
+            ]
           },
           "then": {
             "properties": {
-              "timing": {"type": "string", "enum": ["development", "combat", "any"]}
+              "timing": {
+                "type": "string",
+                "enum": [
+                  "development",
+                  "combat",
+                  "any"
+                ]
+              }
             }
           }
         },
         {
           "if": {
-            "properties": {"source_zone": {"const": "graveyard"}},
-            "required": ["source_zone"]
+            "properties": {
+              "source_zone": {
+                "const": "graveyard"
+              }
+            },
+            "required": [
+              "source_zone"
+            ]
           },
           "then": {
-            "properties": {"kind": {"const": "triggered"}}
+            "properties": {
+              "kind": {
+                "const": "triggered"
+              }
+            }
           }
         }
       ],
@@ -337,33 +765,57 @@
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id"],
+          "required": [
+            "id"
+          ],
           "properties": {
-            "id": {"$ref": "#/$defs/id"}
+            "id": {
+              "$ref": "#/$defs/id"
+            }
           },
           "description": "Bare keyword reference; declared parameter defaults are filled by the compiler."
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "n"],
+          "required": [
+            "id",
+            "n"
+          ],
           "properties": {
-            "id": {"$ref": "#/$defs/id"},
-            "n": {"type": "integer", "minimum": 0, "maximum": 99}
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "n": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 99
+            }
           }
         },
         {
           "type": "object",
           "additionalProperties": false,
-          "required": ["id", "params"],
+          "required": [
+            "id",
+            "params"
+          ],
           "properties": {
-            "id": {"$ref": "#/$defs/id"},
+            "id": {
+              "$ref": "#/$defs/id"
+            },
             "params": {
               "type": "object",
               "minProperties": 1,
               "maxProperties": 3,
-              "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
-              "additionalProperties": {"type": "integer", "minimum": 0, "maximum": 99}
+              "propertyNames": {
+                "pattern": "^[a-z][a-z0-9_]*$"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 99
+              }
             }
           }
         }
@@ -372,25 +824,54 @@
     "design": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["intent"],
+      "required": [
+        "intent"
+      ],
       "properties": {
-        "intent": {"type": "string", "minLength": 1, "maxLength": 400},
+        "intent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
         "role": {
           "type": "array",
-          "items": {"$ref": "#/$defs/id"},
+          "items": {
+            "$ref": "#/$defs/id"
+          },
           "maxItems": 8,
           "uniqueItems": true
         },
-        "archetype": {"type": "string", "minLength": 1, "maxLength": 80},
+        "archetype": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
         "assumptions": {
           "type": "array",
-          "items": {"type": "string", "minLength": 1, "maxLength": 300},
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          },
           "maxItems": 8
         },
-        "source_decision": {"type": "string", "minLength": 1, "maxLength": 120},
-        "balance_notes": {"type": "string", "maxLength": 800},
-        "playtest_status": {"type": "string", "maxLength": 120},
-        "notes": {"type": "string", "maxLength": 800},
+        "source_decision": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "balance_notes": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "playtest_status": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 800
+        },
         "keyword_pair_approval": {
           "type": "string",
           "minLength": 1,
@@ -403,9 +884,50 @@
           "maxLength": 120,
           "description": "Required when a card exceeds the default complexity budget (more than 2 ability slots; at most 2 such cards per faction per CANONICAL_LEXICON section 2.8)."
         },
-        "replaced_by": {"$ref": "#/$defs/id"},
-        "archive_reason": {"type": "string", "maxLength": 300}
+        "replaced_by": {
+          "$ref": "#/$defs/id"
+        },
+        "archive_reason": {
+          "type": "string",
+          "maxLength": 300
+        }
       }
+    },
+    "ast_node_id": {
+      "type": "string",
+      "enum": [
+        "if",
+        "may",
+        "choose_one",
+        "for_each",
+        "choose"
+      ],
+      "description": "Bounded AST composite node id (RESET-15); valid in schema-v2 effect.op alongside atomic ops."
+    },
+    "expression": {
+      "description": "Closed expression grammar (RESET-11): condition/event_filter expression object or boolean literal; legacy condition ids are strings handled by the separate enum branch.",
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "cost": {
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object"
+          }
+        }
+      ],
+      "description": "Source authoring cost shape for optional triggered costs (legacy resource shorthand or component list). Costs on played cards/activated abilities are derived by the compiler."
     }
   }
 }

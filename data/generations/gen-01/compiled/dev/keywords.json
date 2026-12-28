@@ -1,11 +1,12 @@
 [
   {
     "schema_version": 2,
-    "id": "fallback",
-    "name": "Fallback",
+    "id": "assemble",
+    "name": "Assemble",
     "generation": "gen-01",
-    "description": "When this unit is destroyed, create N 1/1 Citizen tokens.",
-    "cost_points_per_amount": 1.5,
+    "description": "At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens.",
+    "origin": "industry",
+    "cost_points_per_amount": 1.0115,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -17,14 +18,527 @@
     "abilities": [
       {
         "kind": "triggered",
+        "name": "Assemble {n}",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": "{n}",
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": [
+              {
+                "type": "commit",
+                "target": "self_unit"
+              }
+            ],
+            "prompt": "Exert this unit to create {n} 1/1 Citizen tokens?"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "assess",
+    "name": "Assess",
+    "generation": "gen-01",
+    "description": "Whenever this unit attacks, the defending player gains N Debt.",
+    "origin": "government",
+    "cost_points_per_amount": 0.495,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": "{n}",
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "breakthrough",
+    "name": "Breakthrough",
+    "generation": "gen-01",
+    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
+    "origin": "military",
+    "cost_points_per_amount": 3.3,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough {n}",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": "{n}"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "buyout",
+    "name": "Buyout",
+    "generation": "gen-01",
+    "description": "When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit.",
+    "origin": "commerce",
+    "cost_points_per_amount": 0.0952,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Buyout {n}",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_counter",
+                "selector": "self_unit",
+                "amount": "{n}",
+                "counter": "+1/+1"
+              }
+            ],
+            "cost": [
+              {
+                "type": "sacrifice",
+                "target": "other_unit"
+              }
+            ],
+            "prompt": "Sacrifice another friendly unit to put {n} +1/+1 counters on this unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "collect",
+    "name": "Collect",
+    "generation": "gen-01",
+    "description": "Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn.",
+    "origin": "commerce",
+    "cost_points_per_amount": 0.33,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 3,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Collect {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "ref",
+            "path": "player.defending_player.debt"
+          },
+          "right": 1
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": "{n}",
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "command",
+    "name": "Command",
+    "generation": "gen-01",
+    "description": "When this unit enters from your hand, gain N Command.",
+    "origin": "military",
+    "cost_points_per_amount": 0.352,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Command {n}",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": "{n}",
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "extort",
+    "name": "Extort",
+    "generation": "gen-01",
+    "description": "Whenever this unit attacks, gain N Leverage.",
+    "origin": "underworld",
+    "cost_points_per_amount": 0.44,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Extort {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": "{n}",
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "fallback",
+    "name": "Fallback",
+    "generation": "gen-01",
+    "description": "When this unit is destroyed, create N 1/1 Citizen tokens.",
+    "origin": "underworld",
+    "cost_points_per_amount": 0.9075,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fallback {n}",
         "trigger": "unit_destroyed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.instance_id"
+              }
+            },
+            {
+              "op": "not",
+              "arg": {
+                "op": "is_token",
+                "target": "source"
+              }
+            }
+          ]
+        },
+        "resolve_after_leave": true,
         "effects": [
           {
             "op": "create_token",
             "count": "{n}",
-            "token": "citizen_token"
+            "token": "citizen_token",
+            "controller": "owner"
           }
         ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mobilize",
+    "name": "Mobilize",
+    "generation": "gen-01",
+    "description": "Whenever you process a Unit card, this unit gets +N/+0 until end of turn.",
+    "origin": "military",
+    "cost_points_per_amount": 0.33,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize {n}",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": "{n}",
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [
@@ -38,7 +552,8 @@
     "name": "Muster",
     "generation": "gen-01",
     "description": "When this unit enters from your hand, create N 1/1 Citizen tokens.",
-    "cost_points_per_amount": 1.5,
+    "origin": "government",
+    "cost_points_per_amount": 1.32,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -50,14 +565,249 @@
     "abilities": [
       {
         "kind": "triggered",
+        "name": "Muster {n}",
         "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
         "effects": [
           {
             "op": "create_token",
             "count": "{n}",
-            "token": "citizen_token"
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "refit",
+    "name": "Refit",
+    "generation": "gen-01",
+    "description": "When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit.",
+    "origin": "industry",
+    "cost_points_per_amount": 0.2618,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Refit {n}",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": "{n}",
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to {n} +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "vigil",
+    "name": "Vigil",
+    "generation": "gen-01",
+    "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+    "origin": "military",
+    "cost_points_per_amount": 0.4538,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vigil {n}",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": "-{n}",
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "warrant",
+    "name": "Warrant",
+    "generation": "gen-01",
+    "description": "Whenever this unit attacks, you may pin target opposing unit with power N or less.",
+    "origin": "government",
+    "cost_points_per_amount": 1.7,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 3,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Warrant {n}",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target",
+                "status": "pinned"
+              }
+            ],
+            "prompt": "Pin target opposing unit with power {n} or less?"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "power_lte",
+                "params": {
+                  "n": "{n}"
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [

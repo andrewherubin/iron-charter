@@ -1,0 +1,45 @@
+id: assess
+name: Assess
+set: core
+status: experimental
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+    elite_max: 3
+reminder: Whenever this unit attacks, the defending player gains {n} Debt.
+abilities:
+- kind: triggered
+  name: Assess {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    defending_player:
+      controller: defending_player
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: '{n}'
+    selector: defending_player
+design:
+  intent: 'Ownerless Debt keyword template: unit_attacks adds N Debt to the defending player.'
+  role:
+  - keyword_template
+  - attack_payoff
+  assumptions:
+  - Debt is clamped at cap 3 with overflow logging (RESET-17A); N=3 only on approved tier_3 elite cards.
+  - Multi-defender combat uses each attacker's own defending player; trigger resolves before blockers.
+  source_decision: reset-r16-keyword-templates

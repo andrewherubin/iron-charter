@@ -1,0 +1,60 @@
+id: buyout
+name: Buyout
+set: core
+status: experimental
+origin: commerce
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put {n} +1/+1 counters on this unit.
+abilities:
+- kind: triggered
+  name: Buyout {n}
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+    other_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: other
+      count: 1
+      optional: true
+  effects:
+  - op: may
+    cost:
+    - type: sacrifice
+      target: other_unit
+    prompt: Sacrifice another friendly unit to put {n} +1/+1 counters on this unit?
+    then:
+    - op: add_counter
+      counter: +1/+1
+      amount: '{n}'
+      selector: self_unit
+design:
+  intent: 'Ownerless sacrifice-payoff keyword template: optional sacrifice of another friendly unit adds N +1/+1 counters.'
+  role:
+  - keyword_template
+  - counter_growth
+  assumptions:
+  - Optional may auto-skips when no other friendly unit exists (no prompt).
+  - Sacrifice is not destruction (no destroy triggers); tokens sacrificed emit unit_sacrificed and vanish.
+  source_decision: reset-r16-keyword-templates
