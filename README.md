@@ -38,7 +38,23 @@ python -m pip install -r tools/requirements-dev.txt
 python tools/ci.py
 ```
 
-`python tools/ci.py` is the one-command quality gate: schema-v2 content and fixture validation, YAML source compile check, content lint, generation manifest check, deterministic card/keyword cost-model check, generated site check, Python validator/cost-model/manifest/content-contract/YAML-compiler tests, GDScript formatting and lint, headless Godot import, headless GDScript test suite, and the headless smoke check. Individual commands are listed in [`TESTING.md`](TESTING.md).
+`python tools/ci.py` is the one-command full quality gate (parallelized safe DAG): schema-v2 content and fixture validation, YAML source compile/format/lint checks, generation manifest check, deterministic card/keyword cost-model check, generated site check, Python validator/cost-model/manifest/content-contract/YAML-compiler tests, GDScript formatting and lint, headless Godot import, default headless GDScript test suite, and the headless smoke check.
+
+Faster local loops (see [`TESTING.md`](TESTING.md) section 3.0 for tiers, targets, and caveats):
+
+```bash
+python tools/ci.py --fast                       # Tier 0: changed files only
+python tools/ci.py --fast --file res://tests/unit/ai/heuristic_bot_test.gd
+python tools/ci.py --since origin/main          # Tier 1: impact-mapped checks
+python tools/ci.py --step content python --jobs 4 --timings
+python tools/ci.py --list-steps
+godot --headless --path . --script res://tests/run_tests.gd -- --file res://tests/unit/ai/heuristic_bot_test.gd --timings
+godot --headless --path . --script res://tests/run_tests.gd -- --shard 1/2
+# Tier 3 deep suite (full 7-format balance simulation; also runs nightly in CI):
+python tools/ci.py --step import deep --jobs 1
+```
+
+The full 7-format `BalanceSuite.run_all` test lives in `tests/deep/` and runs in the nightly/manual `Deep tests` workflow and release balance gates, not in the default PR gate; the default PR gate still runs the full content, Python, format/lint, Godot, and smoke suites aggregated under the required `quality-gate` check.
 
 ## Website and Windows installer
 
@@ -101,7 +117,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 reset alpha content: accepted YAML source (`source/`) compiled to schema-v2 `compiled/runtime` + `compiled/dev`; 65 cards (45 Unit/9 Infrastructure/9 Directive/2 Operation), 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, 4 tiers, 2 active reset formats, 10 legal decks; legacy 56-card snapshot archived in `archive/gen-01-iteration-1/` |
-| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (626 tests across 104 test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
+| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (654 default tests + 1 deep nightly balance simulation test across 107 default test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |

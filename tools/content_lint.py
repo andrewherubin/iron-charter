@@ -267,6 +267,7 @@ class ContentLinter:
         text_only: bool = False,
         pool_shape: bool | None = None,
         profile: str = "release",
+        bundle: content_compile.SourceBundle | None = None,
     ) -> None:
         if profile not in ("release", "lab"):
             raise ValueError(f"unknown lint profile '{profile}'")
@@ -277,7 +278,14 @@ class ContentLinter:
         self.pool_shape_override = pool_shape
         self.profile = profile
         self.lab_lane = profile == "lab" and content_compile.is_lab_generation(generation_id)
-        self.bundle = content_compile.load_source_bundle(self.root, self.generation_id)
+        # Callers that already compiled the source (for example
+        # `content_compile --check` or cached test snapshots) can pass the
+        # bundle to avoid a second YAML parse/compile pass.
+        self.bundle = (
+            bundle
+            if bundle is not None
+            else content_compile.load_source_bundle(self.root, self.generation_id)
+        )
         self.issues: list[LintIssue] = []
         self.pool_shape_report: dict[str, Any] = {"checked": False, "reason": "disabled"}
         registry_path = self.root / "data" / "content" / "effect-vocabulary.json"
@@ -1794,6 +1802,7 @@ def lint_source(
     text_only: bool = False,
     pool_shape: bool | None = None,
     profile: str = "release",
+    bundle: content_compile.SourceBundle | None = None,
 ) -> list[LintIssue]:
     """Return deterministic sorted lint issues for the YAML source tree."""
     linter = ContentLinter(
@@ -1803,6 +1812,7 @@ def lint_source(
         text_only=text_only,
         pool_shape=pool_shape,
         profile=profile,
+        bundle=bundle,
     )
     return linter.run()
 

@@ -12,6 +12,7 @@ Exit codes: 0 = valid, 1 = validation errors, 2 = command-line error.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -127,6 +128,30 @@ def format_path(parts: Iterable[Any]) -> str:
     return out
 
 
+_SCHEMA_VALIDATOR_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def _schema_cache_key(schema_dir: Path, schema_v2_dir: Path) -> str:
+    """Content-only key so temp copies of identical schema trees share validators."""
+    digest = hashlib.sha256()
+    for label, directory in (("v1", schema_dir), ("v2", schema_v2_dir)):
+        digest.update(label.encode("utf-8"))
+        digest.update(b"\0")
+        if not directory.is_dir():
+            digest.update(b"<missing>\0")
+            continue
+        files = sorted(
+            (p for p in directory.rglob("*.json") if p.is_file()),
+            key=lambda p: p.relative_to(directory).as_posix(),
+        )
+        for path in files:
+            digest.update(path.relative_to(directory).as_posix().encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\0")
+    return digest.hexdigest()
+
+
 class ContentValidator:
     """Schema and semantic validator for Iron Charter content."""
 
@@ -140,7 +165,23 @@ class ContentValidator:
         self.schemas_v2: dict[str, dict[str, Any]] = {}
         self._validators_v2: dict[str, Draft202012Validator] = {}
         self._generation_content: dict[str, dict[str, Any]] = {}
+        cache_key = _schema_cache_key(self.schema_dir, self.schema_v2_dir)
+        cached = _SCHEMA_VALIDATOR_CACHE.get(cache_key)
+        if cached is not None:
+            self.schema_errors = list(cached["schema_errors"])
+            self.schemas = dict(cached["schemas"])
+            self._validators = dict(cached["validators"])
+            self.schemas_v2 = dict(cached["schemas_v2"])
+            self._validators_v2 = dict(cached["validators_v2"])
+            return
         self._load_schemas()
+        _SCHEMA_VALIDATOR_CACHE[cache_key] = {
+            "schema_errors": list(self.schema_errors),
+            "schemas": dict(self.schemas),
+            "validators": dict(self._validators),
+            "schemas_v2": dict(self.schemas_v2),
+            "validators_v2": dict(self._validators_v2),
+        }
 
     # ------------------------------------------------------------------ schemas
     def _load_schemas(self) -> None:

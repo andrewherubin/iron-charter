@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 ## is exercised in a deterministic synthetic board and produces measurable deltas.
 
 const ContentDBScript = preload("res://src/content/content_db.gd")
+const ProbeCache = preload("res://tests/framework/probe_cache.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 const ScenarioProbeVocabScript = preload("res://src/sim/scenario_probe_vocab.gd")
 
@@ -11,7 +12,7 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 	var manifest = ContentDBScript.load_manifest("gen-01")
 	assert_true(manifest is Dictionary, "manifest should load")
 	var counts: Dictionary = (manifest as Dictionary).get("counts", {}) if manifest is Dictionary else {}
-	var result: Dictionary = ScenarioProbeScript.run_all({})
+	var result: Dictionary = ProbeCache.run_all_default()
 	var errors: Array = result.get("errors", [])
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 8)))
 	assert_eq((result.get("cards", {}) as Dictionary).size(), int(counts.get("cards", -1)), "all cards probed")
@@ -108,8 +109,21 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 	)
 
 
+func test_probe_cache_returns_isolated_copies_of_default_probe_result() -> void:
+	var first: Dictionary = ProbeCache.run_all_default()
+	var second: Dictionary = ProbeCache.run_all_default()
+	assert_true(first.get("ok", false), "default probe result should succeed")
+	var original_cards := (second.get("cards", {}) as Dictionary).size()
+	assert_greater(original_cards, 0, "cached probe result should include probed cards")
+	first.erase("cards")
+	first["ok"] = false
+	var third: Dictionary = ProbeCache.run_all_default()
+	assert_eq((third.get("cards", {}) as Dictionary).size(), original_cards, "cache must not be mutated")
+	assert_true(bool(third.get("ok", false)), "cached ok flag must not be mutated")
+
+
 func test_scenario_probe_covers_compiled_dev_content_and_launch_coverage_manifest() -> void:
-	var result: Dictionary = ScenarioProbeScript.run_all({})
+	var result: Dictionary = ProbeCache.run_all_default()
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var dev_cards: Dictionary = result.get("dev_cards", {})
 	var dev_leaders: Dictionary = result.get("dev_leaders", {})
