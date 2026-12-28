@@ -56,8 +56,8 @@ static func prepare_probe_state(engine, trigger: String, ability: Dictionary) ->
 	if p0.is_empty() or p1.is_empty():
 		return
 	if trigger == "unit_attacks" and text.find("debt") != -1:
-		if DerivedState.get_player_counter(p1, "debt") < 3:
-			DerivedState.set_player_counter(p1, "debt", 3)
+		if DerivedState.get_player_counter(p1, "debt") < 2:
+			DerivedState.set_player_counter(p1, "debt", 2)
 	if trigger in ["counter_removed", "counter_added"] and text.find("debt") != -1:
 		if text.find("player.self.debt") != -1 and DerivedState.get_player_counter(p0, "debt") < 1:
 			DerivedState.set_player_counter(p0, "debt", 1)

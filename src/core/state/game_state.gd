@@ -89,8 +89,9 @@ var next_event_seq: int = 1
 ## "reset" (accepted reset hooks: Debt/Ward/Start pipeline/initiative).
 ## Additive and omitted from serialization while legacy for golden parity.
 var rules_mode: String = "legacy"
-## Reset format rules (starting_life, second_player_bonus_capacity_turns,
-## second_player_first_turn_extra_draw). Empty for legacy matches.
+## Reset format rules (starting_life, opening_hand,
+## second_player_bonus_capacity_turns, second_player_first_turn_extra_draw).
+## Empty for legacy matches.
 var format_rules: Dictionary = {}
 ## Designated initiative seat (second player after the first player) and count
 ## of initiative bonus turns already applied. Omitted while default/zero.

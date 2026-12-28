@@ -19,5 +19,5 @@ design:
   - debt_payoff
   assumptions:
   - Collect 1 is a launch keyword template; printed costs are derived by the deterministic cost model.
-  - Debt is capped at 3 and Collect only grants its bonus while the defending player owes Debt.
+  - Debt is capped at 2 and Collect only grants its bonus while the defending player owes Debt.
   source_decision: reset-alpha-com

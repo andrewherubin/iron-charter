@@ -263,7 +263,9 @@ static func _seed_condition_probe_counters(engine, ability: Dictionary) -> void:
 	if text.contains("command") and DerivedState.get_player_counter(p0, "command") < 2:
 		DerivedState.set_player_counter(p0, "command", 2)
 	if text.contains('"counter":"debt"') or text.contains('"counter": "debt"'):
-		var need := 3 if text.contains('"n":3') or text.contains('"n": 3') else 1
+		var need := 1
+		if text.contains('"n":2') or text.contains('"n": 2') or text.contains('"n":3') or text.contains('"n": 3'):
+			need = 2
 		if DerivedState.get_player_counter(p1, "debt") < need:
 			DerivedState.set_player_counter(p1, "debt", need)
 

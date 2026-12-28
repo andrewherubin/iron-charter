@@ -146,6 +146,7 @@ func _setup_state(config: Dictionary) -> void:
 	state.winner_seat = -1
 	TurnFlowScript.configure_rules(state, config)
 
+	var opening_hand := clampi(int(config.get("opening_hand", OPENING_HAND_SIZE)), 0, 20)
 	var players_config: Array = config.get("players", [])
 	for i in range(players_config.size()):
 		var player_config: Dictionary = players_config[i]
@@ -163,7 +164,7 @@ func _setup_state(config: Dictionary) -> void:
 		TurnFlowScript.configure_initiative_seat(state)
 
 	for player in state.players:
-		_setup_player_cards(player, rng)
+		_setup_player_cards(player, rng, opening_hand)
 	_apply_persistent_doctrine_effects()
 	StatEffects.recompute(self)
 
@@ -588,7 +589,7 @@ func _err(code: String) -> Dictionary:
 	return {"ok": false, "error": code}
 
 
-func _setup_player_cards(player: Dictionary, rng: DeterministicRng) -> void:
+func _setup_player_cards(player: Dictionary, rng: DeterministicRng, opening_hand: int = OPENING_HAND_SIZE) -> void:
 	var seat := int(player.get("seat", -1))
 	var primary := str(player.get("primary_faction", ""))
 	var leader_config: Dictionary = player.get("leader_config", {})
@@ -612,7 +613,7 @@ func _setup_player_cards(player: Dictionary, rng: DeterministicRng) -> void:
 	if not player["zones"]["deck"].is_empty():
 		rng.shuffle(player["zones"]["deck"])
 
-	for _i in range(OPENING_HAND_SIZE):
+	for _i in range(maxi(0, opening_hand)):
 		if player["zones"]["deck"].is_empty():
 			break
 		_draw_one_card(player)

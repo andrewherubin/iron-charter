@@ -1,13 +1,14 @@
 class_name DebtHook
 extends RefCounted
-## RESET-17A Debt rule (D-02, LEX 3.2.1):
-## cap 3; Start S7 auto-pays 1 available primary resource per Debt (no prompt,
+## Debt rule (D-02, LEX 3.2.1; Debt v2 accepted 2026-12-28):
+## cap 2; Start S7 auto-pays 1 available primary resource per Debt (no prompt,
 ## no underpay, generic/secondary never eligible); each unpaid point causes 1
-## life loss via lose_life; Debt persists until paid; self-Debt allowed.
+## life loss via lose_life; all Debt then clears (one-shot obligation);
+## self-Debt allowed.
 
-const CAP := 3
+const CAP := 2
 const PENALTY_PER_POINT := 1
-const PERSIST := true
+const PERSIST := false
 
 
 static func debt_of(player: Dictionary) -> int:
@@ -128,22 +129,14 @@ static func collect_at_start(engine, seat: int, events: Array) -> Dictionary:
 	var unpaid := debt - paid
 	if paid > 0:
 		resources[primary]["available"] = available - paid
-	var remaining := debt - paid
-	# Debt persists until paid: only the paid amount is removed.
-	if paid > 0:
-		DerivedState.remove_player_counter(
-			engine,
-			player,
-			PlayerCounters.DEBT,
-			paid,
-			events,
-			{"seat": seat, "reason": "debt_paid", "emit_event": false}
-		)
+	# Debt v2 is a one-shot obligation: S7 clears ALL Debt, paid and unpaid.
+	DerivedState.set_player_counter(player, PlayerCounters.DEBT, 0)
+	StatEffects.recompute(engine)
 	var info := {
 		"total_debt": debt,
 		"paid": paid,
 		"unpaid": unpaid,
-		"remaining_debt": remaining,
+		"remaining_debt": 0,
 		"faction": primary,
 		"source_kind": "start_s7",
 	}
@@ -156,13 +149,14 @@ static func collect_at_start(engine, seat: int, events: Array) -> Dictionary:
 		result["eliminated"] = bool(loss.get("eliminated", false))
 	result["paid"] = paid
 	result["unpaid"] = unpaid
-	result["remaining"] = remaining
+	result["remaining"] = 0
 	return result
 
 
 ## Projected S7 auto-payment and life loss from public state for PlayerView/bots.
+## Debt clears after collection, so projected post-S7 Debt is always 0.
 static func project_next_collection(state: GameState, seat: int) -> Dictionary:
-	var result := {"payment": 0, "life_loss": 0, "life_after": 0, "debt": 0}
+	var result := {"payment": 0, "life_loss": 0, "life_after": 0, "debt": 0, "debt_after": 0}
 	var player: Dictionary = state.get_player(seat)
 	if player.is_empty():
 		return result

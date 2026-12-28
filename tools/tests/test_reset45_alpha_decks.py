@@ -173,6 +173,17 @@ class ResetAlphaDeckPresetTests(unittest.TestCase):
                 self.assertEqual(len(expected_pool), 13)
                 self.assertEqual(seen_ids, expected_pool)
 
+    def test_live_debt_threshold_cards_use_cap_two_condition(self) -> None:
+        for card_id in ("com_u_arrears_adjudicator", "com_x_receivership_order"):
+            with self.subTest(card=card_id):
+                card = self.cards_by_id[card_id]
+                self.assertIn("2 or more Debt", card["rules_text"])
+                self.assertNotIn("3 or more Debt", card["rules_text"])
+                abilities_text = json.dumps(card["abilities"])
+                self.assertIn('"counter": "debt"', abilities_text)
+                self.assertIn('"n": 2', abilities_text)
+                self.assertNotIn('"n": 3', abilities_text)
+
     def test_starter_and_standard_split_both_leaders_and_both_doctrines(self) -> None:
         for faction in FACTIONS:
             with self.subTest(faction=faction):

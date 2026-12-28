@@ -29,17 +29,20 @@ static func run() -> Dictionary:
 	var p1: Dictionary = engine.state.get_player(PLAYER_SEAT)
 	var p2: Dictionary = engine.state.get_player(OPPONENT_SEAT)
 	_collect_events(events, exercised_events)
-	# Player counters: debt (cap 3), ward, command, leverage (cap 6 + overflow).
+	# Player counters: debt (cap 2, cleared at S7), ward, command, leverage (cap 6 + overflow).
 	var debt := EffectExecutor.apply_effect(
 		engine,
 		0,
-		{"op": "add_counter", "counter": "debt", "amount": 3, "target": {"scope": "any_opponent"}},
+		{"op": "add_counter", "counter": "debt", "amount": 2, "target": {"scope": "any_opponent"}},
 		{},
 		events,
 		{"seat": OPPONENT_SEAT}
 	)
-	if not bool(debt.get("ok", false)) or DerivedState.get_player_counter(p2, "debt") != 3:
+	if not bool(debt.get("ok", false)) or DerivedState.get_player_counter(p2, "debt") != 2:
 		errors.append({"error": "DEBT_ADD_FAILED"})
+	# Keep primary capacity at 0 before the initiative bonus so S7 partially pays
+	# 1 of 2 Debt and exercises both debt_paid and debt_unpaid/clears-all.
+	p2["resources"]["military"] = {"capacity": 0, "available": 0}
 	var ward := EffectExecutor.apply_effect(
 		engine,
 		0,
@@ -125,9 +128,9 @@ static func run() -> Dictionary:
 		errors.append({"error": "WARD_DID_NOT_EXPIRE"})
 	if int(p2.get("life", 0)) != 22:
 		errors.append({"error": "DEBT_UNPAID_LIFE_MISMATCH"})
-	if DerivedState.get_player_counter(p2, "debt") != 1:
-		errors.append({"error": "DEBT_DID_NOT_PERSIST"})
-	if int((p2.get("resources", {}) as Dictionary)["military"]["capacity"]) != 2:
+	if DerivedState.get_player_counter(p2, "debt") != 0:
+		errors.append({"error": "DEBT_DID_NOT_CLEAR"})
+	if int((p2.get("resources", {}) as Dictionary)["military"]["capacity"]) != 1:
 		errors.append({"error": "INITIATIVE_BONUS_MISSING"})
 	if DerivedState.has_status(engine.state.card_instances[str(unit_id)], "pinned"):
 		errors.append({"error": "PIN_NOT_CLEARED"})

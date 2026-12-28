@@ -283,7 +283,8 @@ func test_schedule_of_fines_debt_given_triggers_life_loss_once_per_turn() -> voi
 	# Opponent giving Debt does not trigger the Doctrine owner's ability.
 	_give_debt(engine, 1, 0, 1)
 	assert_eq(int(p1["life"]), 24, "opponent's Debt gift does not trigger")
-	# Next global turn resets once-per-turn: trigger fires again.
+	# Next global turn resets once-per-turn: trigger fires again (clear capped Debt first).
+	_set_player_counter(engine, 1, "debt", 0)
 	resource_reset_next_turn(engine)
 	_give_debt(engine, 0, 1, 1)
 	assert_eq(int(p2["life"]), 23, "next turn trigger is available again")
@@ -451,7 +452,7 @@ func test_compound_ledger_attack_against_indebted_player() -> void:
 	assert_true(_pass_to_combat(engine, 0), "P1 reaches combat")
 	# Attack with non-qualifying defender state bypass? One defender only; first attack triggers.
 	assert_true(bool(_attack(engine, 0, attacker, 1).get("ok", false)), "first attack")
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 3, "defender gains 1 Debt")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 2, "defender at Debt cap 2 stays at 2 (overflow ignored)")
 	assert_eq(int(p2["life"]), 23, "defender loses 1 life")
 	# Second attacker same turn does not trigger again.
 	# Need new combat? Cannot declare attackers twice; use direct unit_attacks event to test cap.
