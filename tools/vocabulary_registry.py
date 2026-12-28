@@ -611,6 +611,8 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
             if stripped.startswith('"'):
                 implemented_ops.extend(re.findall(r'"([a-z0-9_]+)"', line))
     implemented_ops = sorted(set(implemented_ops))
+    combat_modifiers_text = _read(src / "core" / "combat_modifiers.gd")
+    implemented_static_ops = _extract_const_array(combat_modifiers_text, "IMPLEMENTED_STATIC_OPS")
 
     targeting_text = _read(src / "core" / "effect_targeting.gd")
     targeting_ops: set[str] = set()
@@ -696,6 +698,7 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
     return {
         "implemented_cost_components": implemented_cost_components,
         "implemented_ops": implemented_ops,
+        "implemented_static_ops": implemented_static_ops,
         "targeting_ops": sorted(targeting_ops),
         "restrictions": restrictions,
         "implemented_filters": implemented_filters,

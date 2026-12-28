@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.9.0",
+  "registry_version": "0.10.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -494,8 +494,8 @@
       "params": {
         "amount": "int"
       },
-      "handler": "CombatActions.breakthrough_damage_cap",
-      "handler_status": "planned",
+      "handler": "CombatModifiers.compute_attack_assignment",
+      "handler_status": "implemented",
       "cost_weight": "reset_effect_points.breakthrough_per_point",
       "probe": "scenario_probe:keyword:breakthrough"
     }
