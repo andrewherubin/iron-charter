@@ -91,7 +91,7 @@ static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) 
 		chosen = _first_of_type(candidates, "start_match")
 	else:
 		var phase := int(view.get("phase", -1))
-		if phase == GameStateScript.Phase.DEVELOPMENT:
+		if GameStateScript._is_development_phase(phase):
 			chosen = _choose_development(view, seat, candidates)
 		elif phase == GameStateScript.Phase.COMBAT:
 			chosen = _choose_combat_declaration(view, seat, candidates)

@@ -92,7 +92,7 @@ func _start_to_development(engine: GameEngine) -> void:
 
 
 func _pass_full_turn(engine: GameEngine, actor: int) -> void:
-	for _i in range(5):
+	for _i in range(6):
 		_require_ok(engine, actor, "end_phase", {})
 
 
@@ -170,6 +170,7 @@ func test_generic_refresh_at_start_and_no_carryover() -> void:
 	assert_eq(int(_resource(p1, "generic").get("capacity", 0)), 2, "spending does not reduce generic capacity")
 	assert_eq(int(_resource(p1, "industry").get("available", 0)), 1, "colored pool untouched")
 	# Finish P1 turn and pass P2's turn back: P1 refreshes generic to capacity.
+	_require_ok(engine, 0, "end_phase", {})
 	_require_ok(engine, 0, "end_phase", {})
 	_require_ok(engine, 0, "end_phase", {})
 	_require_ok(engine, 0, "end_phase", {})
@@ -356,7 +357,7 @@ func test_debt_excludes_generic_and_processing_adds_colored_capacity_only() -> v
 	p2["debt"] = 3
 	p2["resources"]["military"] = {"capacity": 1, "available": 0}
 	p2["resources"]["generic"] = {"capacity": 5, "available": 5}
-	for _i in range(5):
+	for _i in range(6):
 		_require_ok(engine, 0, "end_phase", {})
 	assert_eq(int(engine.state.active_seat), 1)
 	assert_eq(engine.state.phase, GameStateScript.Phase.START)

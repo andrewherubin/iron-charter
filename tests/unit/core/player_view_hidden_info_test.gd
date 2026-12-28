@@ -216,7 +216,7 @@ func test_pending_operation_trigger_is_redacted_for_non_owner_seats() -> void:
 		{"action_id": 4, "actor": 0, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}}
 	)
 	assert_true(set_result.get("ok", false), "operation should set: %s" % str(set_result))
-	for _i in range(8):
+	for _i in range(10):
 		var actor := int(engine.state.active_seat)
 		var advance: Dictionary = (
 			engine

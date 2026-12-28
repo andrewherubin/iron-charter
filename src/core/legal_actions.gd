@@ -132,7 +132,7 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		)
 		if not forced_attackers_lock_combat:
 			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
-		if state.phase == GameState.Phase.DEVELOPMENT:
+		if GameState._is_development_phase(state.phase):
 			_append_process_actions(engine, actor, actions)
 			_append_hand_play_actions(engine, actor, actions)
 			_append_deploy_leader_actions(engine, actor, actions)
@@ -305,11 +305,11 @@ static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
 	var phase := engine.state.phase
 	match timing:
 		"development":
-			return phase == GameState.Phase.DEVELOPMENT
+			return GameState._is_development_phase(phase)
 		"combat":
 			return phase == GameState.Phase.COMBAT
 		"any":
-			return phase == GameState.Phase.DEVELOPMENT or phase == GameState.Phase.COMBAT
+			return GameState._is_development_phase(phase) or phase == GameState.Phase.COMBAT
 	return false
 
 
@@ -381,14 +381,14 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 	if str(pending.get("type", "")) != "combat":
 		return
 	if str(pending.get("step", "")) == "blocks":
+		# Simultaneous block declaration: every defender that has not yet
+		# submitted may submit their entire block set (or skip) in any order;
+		# submissions stay hidden until all defenders have submitted.
 		var pending_defenders: Array = pending.get("pending_defenders", [])
-		if pending_defenders.is_empty():
-			return
-		var current_defender := int(pending_defenders[0])
-		actions.append({"actor": current_defender, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
-		if actor != current_defender:
-			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
-		_append_blocker_assignment_options(engine, current_defender, pending, actions)
+		for raw_defender in pending_defenders:
+			var defender := int(raw_defender)
+			actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
+			_append_blocker_assignment_options(engine, defender, pending, actions)
 	elif str(pending.get("step", "")) == "resolve":
 		(
 			actions

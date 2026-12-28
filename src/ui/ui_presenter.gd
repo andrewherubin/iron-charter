@@ -20,8 +20,10 @@ const PHASE_STEPS: Array[Dictionary] = [
 	{"phase": 2, "name": "Draw"},
 	{"phase": 3, "name": "Development"},
 	{"phase": 4, "name": "Combat"},
-	{"phase": 5, "name": "End"},
+	{"phase": 5, "name": "Post-Combat"},
+	{"phase": 6, "name": "End"},
 ]
+const PHASE_GAME_OVER := 7
 
 
 static func phase_step_states(phase: int) -> Array[Dictionary]:
@@ -29,7 +31,7 @@ static func phase_step_states(phase: int) -> Array[Dictionary]:
 	for step in PHASE_STEPS:
 		var step_phase := int(step.get("phase", 0))
 		var state := "upcoming"
-		if phase == 6:
+		if phase == PHASE_GAME_OVER:
 			state = "done"
 		elif phase == step_phase:
 			state = "active"
@@ -42,6 +44,8 @@ static func phase_step_states(phase: int) -> Array[Dictionary]:
 static func phase_hint(phase: int) -> String:
 	if phase == 4:
 		return "Drag a ready unit onto the opponent's LIFE bar to attack, or onto attackers to block"
+	if phase == 5:
+		return "Post-Combat Development: deploy, process, or activate abilities before ending the turn"
 	return "Drag cards to sections, or click a card to act or inspect"
 
 
@@ -62,7 +66,16 @@ static func category_title(category: String) -> String:
 
 
 static func phase_name(phase: int) -> String:
-	var names := {0: "SETUP", 1: "START", 2: "DRAW", 3: "DEVELOPMENT", 4: "COMBAT", 5: "END", 6: "GAME_OVER"}
+	var names := {
+		0: "SETUP",
+		1: "START",
+		2: "DRAW",
+		3: "DEVELOPMENT",
+		4: "COMBAT",
+		5: "POST-COMBAT DEVELOPMENT",
+		6: "END",
+		7: "GAME_OVER",
+	}
 	return str(names.get(phase, str(phase)))
 
 

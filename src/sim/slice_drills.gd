@@ -248,7 +248,7 @@ static func _choose_action(engine, seat: int, candidates: Array, strategy: Strin
 		chosen = _choose_decision_action(engine, candidates, decision)
 	elif not pending.is_empty():
 		chosen = _choose_legacy_pending(candidates, str(pending.get("type", "")))
-	elif seat != 0 or phase == 4 or phase != 3:
+	elif seat != 0 or phase == 4 or not GameState._is_development_phase(phase):
 		chosen = _passive_action(candidates)
 	elif strategy == "industry":
 		chosen = _choose_industry_development(engine, candidates)

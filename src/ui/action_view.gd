@@ -41,20 +41,50 @@ static func deciding_seat(state) -> int:
 	return deciding_seat_for_pending(pending, int(state.active_seat))
 
 
-static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> int:
+static func deciding_seats_for_pending(pending: Dictionary, active_seat: int) -> Array[int]:
+	var seats: Array[int] = []
 	if pending.is_empty():
-		return active_seat
+		seats.append(active_seat)
+		return seats
 	if pending.has("kind") and not pending.has("type"):
-		return int(pending.get("seat", active_seat))
+		seats.append(int(pending.get("seat", active_seat)))
+		return seats
 	var ptype := str(pending.get("type", ""))
 	if ptype in ["operation_trigger", "ability_trigger", "trigger_order"]:
-		return int(pending.get("seat", active_seat))
+		seats.append(int(pending.get("seat", active_seat)))
+		return seats
 	if ptype == "combat":
 		var defenders = pending.get("pending_defenders", [])
-		if str(pending.get("step", "")) == "blocks" and defenders is Array and not defenders.is_empty():
-			return int(defenders[0])
-		return int(pending.get("attacker_seat", active_seat))
-	return active_seat
+		if str(pending.get("step", "")) == "blocks" and defenders is Array and not (defenders as Array).is_empty():
+			for raw_defender in defenders as Array:
+				seats.append(int(raw_defender))
+			return seats
+		seats.append(int(pending.get("attacker_seat", active_seat)))
+		return seats
+	seats.append(active_seat)
+	return seats
+
+
+static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> int:
+	var seats := deciding_seats_for_pending(pending, active_seat)
+	return seats[0] if not seats.is_empty() else active_seat
+
+
+static func can_seat_act_for_pending(pending: Dictionary, seat: int, active_seat: int) -> bool:
+	return deciding_seats_for_pending(pending, active_seat).has(seat)
+
+
+static func can_seat_act_for_view(view: Dictionary, seat: int) -> bool:
+	if view.is_empty():
+		return false
+	var raw_decisions = view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return int((raw_first as Dictionary).get("seat", -1)) == seat
+	var raw_pending = view.get("pending_decision", {})
+	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
+	return can_seat_act_for_pending(pending, seat, int(view.get("active_seat", -1)))
 
 
 static func pending_decision_for_view(view: Dictionary) -> Dictionary:

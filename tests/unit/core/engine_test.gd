@@ -110,13 +110,17 @@ func test_end_phase_advances_and_wraps_turn() -> void:
 	var r3 = engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r3.get("ok", false))
 	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
-	# COMBAT -> END
+	# COMBAT -> POST_COMBAT_DEVELOPMENT
 	var r4 = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r4.get("ok", false))
-	assert_eq(engine.state.phase, GameStateScript.Phase.END)
-	# END -> next player's START
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	# POST_COMBAT_DEVELOPMENT -> END
 	var r5 = engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r5.get("ok", false))
+	assert_eq(engine.state.phase, GameStateScript.Phase.END)
+	# END -> next player's START
+	var r6 = engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r6.get("ok", false))
 	assert_eq(engine.state.phase, GameStateScript.Phase.START)
 	assert_eq(engine.state.turn_number, 2)
 	assert_eq(engine.state.active_seat, 1)
@@ -130,6 +134,7 @@ func test_replay_same_actions_produces_identical_hash_and_events() -> void:
 		{"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}},
 		{"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}},
 		{"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}},
+		{"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}},
 	]
 
 	var engine_a = GameEngineScript.create_match(_make_config())

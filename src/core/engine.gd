@@ -68,6 +68,8 @@ const ERROR_CODES := {
 	"COMBAT_ALREADY_DECLARED": "COMBAT_ALREADY_DECLARED",
 	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
 	"INVALID_BLOCKER": "INVALID_BLOCKER",
+	"BLOCKS_ALREADY_SUBMITTED": "BLOCKS_ALREADY_SUBMITTED",
+	"NOT_DEFENDING_PLAYER": "NOT_DEFENDING_PLAYER",
 	"INVALID_COMBAT_STATE": "INVALID_COMBAT_STATE",
 	"CARD_NOT_OPERATION": "CARD_NOT_OPERATION",
 	"CARD_NOT_DIRECTIVE": "CARD_NOT_DIRECTIVE",
@@ -474,17 +476,6 @@ func _validate_end_phase(actor: int) -> Dictionary:
 	if actor != state.active_seat:
 		return _err(ERROR_CODES.NOT_ACTIVE_PLAYER)
 	if (
-		state.phase
-		not in [
-			GameState.Phase.START,
-			GameState.Phase.DRAW,
-			GameState.Phase.DEVELOPMENT,
-			GameState.Phase.COMBAT,
-			GameState.Phase.END
-		]
-	):
-		return _err(ERROR_CODES.WRONG_PHASE)
-	if (
 		state.phase == GameState.Phase.COMBAT
 		and state.pending_decision.is_empty()
 		and state.pending_decisions.is_empty()
@@ -509,6 +500,8 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 		GameState.Phase.DEVELOPMENT:
 			state.phase = GameState.Phase.COMBAT
 		GameState.Phase.COMBAT:
+			state.phase = GameState.Phase.POST_COMBAT_DEVELOPMENT
+		GameState.Phase.POST_COMBAT_DEVELOPMENT:
 			state.phase = GameState.Phase.END
 		_:
 			pass
@@ -561,7 +554,7 @@ func _validate_concede(actor: int) -> Dictionary:
 
 
 func _apply_concede(actor: int, events: Array) -> void:
-	_eliminate_player(actor)
+	_eliminate_player(actor, "", events)
 	_append_event(events, "player_conceded", actor, {"seat": actor})
 	_check_victory(events)
 	if not state.game_over and actor == state.active_seat:
@@ -753,7 +746,7 @@ func _validate_active_development(actor: int) -> Dictionary:
 		return _err(ERROR_CODES.MATCH_NOT_STARTED)
 	if actor != state.active_seat:
 		return _err(ERROR_CODES.NOT_ACTIVE_PLAYER)
-	if state.phase != GameState.Phase.DEVELOPMENT:
+	if not GameState._is_development_phase(state.phase):
 		return _err(ERROR_CODES.WRONG_PHASE)
 	return {"ok": true}
 

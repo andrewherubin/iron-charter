@@ -1,6 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 
 const GameEngineScript = preload("res://src/core/engine.gd")
+const GameStateScript = preload("res://src/core/state/game_state.gd")
 
 
 func _config() -> Dictionary:
@@ -33,12 +34,15 @@ func test_end_phase_clears_end_of_turn_temporary_effects() -> void:
 		{"duration": "end_of_turn", "source_instance_id": 1, "op": "modify_power"},
 		{"duration": "while_source", "source_instance_id": 2, "op": "modify_power"},
 	]
-	# START->DRAW->DEVELOPMENT->COMBAT->END
+	# START->DRAW->DEVELOPMENT->COMBAT->POST-COMBAT DEVELOPMENT->END
 	assert_true(e.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_eq(e.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	assert_eq(e.state.temporary_effects.size(), 2, "until-end effects persist through Post-Combat Development")
 	# Enter END phase (triggers end cleanup).
-	var r = e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	var r = e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "end phase transition should work: %s" % str(r))
 	assert_eq(e.state.temporary_effects.size(), 1)
 	assert_eq(str(e.state.temporary_effects[0].get("duration", "")), "while_source")

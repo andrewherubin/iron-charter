@@ -331,34 +331,17 @@ func test_deck_with_no_operations_is_fully_playable() -> void:
 		}
 	)
 	assert_true(play.get("ok", false), "deploy unit should work: %s" % str(play))
-	# Advance through rest of turn without issues.
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+	# Advance through rest of turn without issues (COMBAT, POST-COMBAT DEV, END, next START).
+	for _i in range(4):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
 			)
-			. get("ok", false)
 		)
-	)
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
-			)
-			. get("ok", false)
-		)
-	)
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
-			)
-			. get("ok", false)
-		)
-	)
 	assert_eq(int(engine.state.active_seat), 1)
 	assert_false(engine.state.game_over)
 

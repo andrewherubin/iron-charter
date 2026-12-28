@@ -118,7 +118,20 @@ func test_combat_damage_clears_at_end_and_does_not_persist() -> void:
 	assert_true(engine.state.get_player(1)["zones"]["graveyard"].has(952), "blocker should be destroyed")
 	assert_true(engine.state.get_player(0)["zones"]["battlefield"].has(951), "attacker should survive")
 	assert_eq(int(engine.state.card_instances["951"].get("damage", -1)), 1, "attacker should have 1 damage")
-	# COMBAT -> END clears damage.
+	# COMBAT -> POST-COMBAT DEVELOPMENT keeps damage; END clears damage.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	assert_eq(
+		int(engine.state.card_instances["951"].get("damage", -1)), 1, "damage persists in Post-Combat Development"
+	)
 	assert_true(
 		(
 			engine
@@ -140,7 +153,7 @@ func test_combat_damage_clears_at_end_and_does_not_persist() -> void:
 			. get("ok", false)
 		)
 	)
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine
@@ -194,7 +207,7 @@ func test_unblocked_overkill_damage_clamps_life_to_zero() -> void:
 		(
 			engine
 			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "skip_blocks", "payload": {}}
+				{"action_id": int(engine.state.next_action_id), "actor": 1, "type": "skip_blocks", "payload": {}}
 			)
 			. get("ok", false)
 		)

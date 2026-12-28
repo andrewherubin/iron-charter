@@ -107,7 +107,7 @@ static func help_sections() -> Array[Dictionary]:
 			[
 				(
 					"Reduce your opponent to 0 life (24 life in live reset formats). "
-					+ "Each turn moves through Start, Draw, Development, Combat, and End."
+					+ "Each turn moves through Start, Draw, Development, Combat, Post-Combat Development, and End."
 				),
 			],
 		},
@@ -165,11 +165,14 @@ static func help_sections() -> Array[Dictionary]:
 			[
 				(
 					"In Combat, drag or click a ready unit to stage an attack on the opponent's LIFE bar, "
-					+ "then click Confirm Attack. Click a staged unit again or Clear to reset staging."
+					+ "then click Confirm Attack. All attackers are declared together in one attack declaration. "
+					+ "Click a staged unit again or Clear to reset staging."
 				),
 				(
 					"When blocking, drag or click a ready unit onto an attacking enemy to stage a block, "
-					+ "then click Confirm Blocks. Click a staged unit again or Clear to change it, or click Skip Blocks."
+					+ "then click Confirm Blocks. Click a staged unit again or Clear to change it, or click Skip Blocks. "
+					+ "Every defending player submits all of their blocks simultaneously; other defenders' "
+					+ "choices stay hidden until all defenders have submitted, then all blocks are revealed together."
 				),
 				"Combat choices never submit on click or drag alone; they wait for Confirm Attack or Confirm Blocks.",
 				(
@@ -182,6 +185,11 @@ static func help_sections() -> Array[Dictionary]:
 			"title": "PHASES & SAFETY",
 			"lines":
 			[
+				(
+					"Development and Post-Combat Development both allow deploying, processing (once per turn total), "
+					+ "setting Operations, playing Directives, and activating development-timed abilities. "
+					+ "Combat is followed by Post-Combat Development before End."
+				),
 				"When you have no action other than ending the phase, the game advances automatically after a short pause.",
 				(
 					"Click the center-bar button to end a phase early or resolve a prompt. "

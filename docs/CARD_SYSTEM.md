@@ -2,6 +2,8 @@
 
 **Status:** Live reset-alpha content system after the 2026-12-28 cutover (RESET-50). Rules version **`0.2-reset`**.
 
+**Timing alignment (2026-12-28 accepted directives):** timing values `development` (and `any`) are usable in both Development Phases (pre-combat Development and Post-Combat Development); turn-scoped limits/processing/Doctrine allowances are shared across both phases. Combat uses atomic simultaneous attack declaration and hidden-until-complete simultaneous multi-defender block declaration; see `GAME_RULES.md` §5.1/§6.1/§6.3.
+
 The Gen-1 reset alpha is the active game: **65 cards** (13 per faction; 45 Units and 20 non-Units), **10 Leaders** (2/faction), **10 Doctrines** (2/faction), **13 ownerless keywords**, **2 token profiles**, **4 tiers** (`tier_1`/`tier_2`/`tier_3`/`leader`), **2 live formats** (`standard`, `solo_starter`), and **10 legal decks** (5 Solo Starters + 5 Standard presets). Card numbers, costs, and tuning remain coding-agent-authored under delegated design authority and are **not balance-certified**; the initial balance screen is in [`docs/design-reset/reset-alpha-initial-screen.md`](design-reset/reset-alpha-initial-screen.md).
 
 The legacy 56-card iteration is preserved untouched under `archive/gen-01-iteration-1/` and is never loaded by default. Legacy compiler/fixture bundles live under `tests/fixtures/archive/gen-01-iteration-1/`; legacy-only tests live under `tests/archive/gen-01-iteration-1/`. Full card and keyword references remain in [`docs/design-reset/reset-alpha-pool.md`](design-reset/reset-alpha-pool.md) and [`docs/design-reset/CANONICAL_LEXICON.md`](design-reset/CANONICAL_LEXICON.md).

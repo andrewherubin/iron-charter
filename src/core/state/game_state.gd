@@ -9,6 +9,7 @@ enum Phase {
 	DRAW,
 	DEVELOPMENT,
 	COMBAT,
+	POST_COMBAT_DEVELOPMENT,
 	END,
 	GAME_OVER,
 }
@@ -125,6 +126,13 @@ func can_resolve_pending_triggers() -> bool:
 		and pending_decision.is_empty()
 		and pending_decisions.is_empty()
 	)
+
+
+## True during either Development Phase (pre-combat Development and
+## Post-Combat Development). Both phases share the turn's development actions
+## and once-per-turn limits.
+static func _is_development_phase(phase_value: int) -> bool:
+	return phase_value == Phase.DEVELOPMENT or phase_value == Phase.POST_COMBAT_DEVELOPMENT
 
 
 func get_player(seat: int) -> Dictionary:

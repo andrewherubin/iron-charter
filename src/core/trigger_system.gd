@@ -740,6 +740,19 @@ static func promote_deferred_combat(engine, events: Array) -> void:
 	if resume_step == "resolve" or resume_step == "damage":
 		engine.state.step = GameState.Step.COMBAT_DAMAGE
 		return
+	# Attack triggers can resolve before blocks open; defenders eliminated in
+	# that window no longer submit blocks. If none remain, go straight to resolve.
+	var raw_defenders = engine.state.pending_decision.get("pending_defenders", [])
+	var living_defenders: Array = []
+	if raw_defenders is Array:
+		for raw_defender in raw_defenders:
+			if engine.state.is_player_alive(int(raw_defender)):
+				living_defenders.append(int(raw_defender))
+	engine.state.pending_decision["pending_defenders"] = living_defenders
+	if living_defenders.is_empty():
+		engine.state.pending_decision["step"] = "resolve"
+		engine.state.step = GameState.Step.COMBAT_DAMAGE
+		return
 	engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	(
 		engine

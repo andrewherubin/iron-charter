@@ -439,6 +439,8 @@ func test_ward_absorbs_combat_damage_and_expires_s6() -> void:
 	_add_counter_effect(engine, 0, "ward", 2, "any_opponent", {"seat": 1}, setup_events)
 	# Ward expires at S6 of the warded player's next Start (before S7/S8).
 	_require_ok(engine, 0, "end_phase")
+	assert_eq(int(engine.state.phase), GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	_require_ok(engine, 0, "end_phase")
 	assert_eq(int(engine.state.phase), GameStateScript.Phase.END)
 	var advance := _require_ok(engine, 0, "end_phase")
 	assert_eq(int(engine.state.active_seat), 1)

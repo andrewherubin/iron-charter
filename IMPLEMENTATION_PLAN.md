@@ -204,7 +204,7 @@ Core engineering rules:
 | M2.3 | Action protocol and validation: `Action{id, actor, type, payload}` → engine validates → events + state transitions | Single entry point used by humans, AI, network |
 | M2.4 | Deterministic services: seeded RNG, shuffle, event log, state hash, replay format | Same seed + actions ⇒ identical event log hash |
 | M2.5 | Resources and Processing: colored capacities, refresh, spend, process from hand, dual-faction choice | No destruction/death triggers |
-| M2.6 | Turn/phase state machine: Start, Draw, Development, Combat, End; first-turn rule; commit/ready | No general priority/stack; explicit decision windows only |
+| M2.6 | Turn/phase state machine: Start, Draw, Development, Combat, Post-Combat Development, End (six phases per 2026-12-28 directive); first-turn rule; commit/ready | No general priority/stack; explicit decision windows only |
 | M2.7 | Card play and effect runtime: deploy unit/leader, infrastructure, directive, set operation, activated abilities, static effects, triggered effects | Closed effect vocabulary; machine-readable target scopes |
 | M2.8 | Combat: declare attackers and per-attacker targets, blockers, damage assignment order, simultaneous damage, destruction, leader replacement to Leader Zone, tax | Multiplayer target rules included from the start |
 | M2.9 | Doctrine engine: persistent effect + once-per-turn activated ability | Selected pre-match, not a card |

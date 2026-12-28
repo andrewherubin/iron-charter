@@ -131,6 +131,7 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 		"declarations": declarations,
 		"blockers": [],
 		"pending_defenders": ordered_defenders,
+		"block_submissions": {},
 	}
 	engine.state.step = GameState.Step.COMBAT_DECLARE_ATTACKERS
 	var canonical_declarations: Variant = GameState.canonicalize(declarations)
@@ -164,7 +165,11 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 	var state := engine.state
 	if state.game_over:
 		result = engine._err(engine.ERROR_CODES.GAME_OVER)
-	elif str(pending.get("type", "")) != "combat" or str(pending.get("step", "")) != "blocks":
+	elif (
+		state.phase != GameState.Phase.COMBAT
+		or str(pending.get("type", "")) != "combat"
+		or str(pending.get("step", "")) != "blocks"
+	):
 		result = engine._err(engine.ERROR_CODES.NOT_IN_COMBAT)
 	else:
 		var assignments: Array = action.get("payload", {}).get("assignments", [])
@@ -200,10 +205,19 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
 		if result.get("ok", false):
-			var pending_defenders: Array = pending.get("pending_defenders", [])
-			if not pending_defenders.is_empty() and int(pending_defenders[0]) != actor:
-				result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
+			result = _validate_defender_may_submit(engine, pending, actor)
 	return result
+
+
+static func _validate_defender_may_submit(engine: GameEngine, pending: Dictionary, actor: int) -> Dictionary:
+	var pending_defenders: Array = pending.get("pending_defenders", [])
+	for raw_defender in pending_defenders:
+		if int(raw_defender) == actor:
+			return {"ok": true}
+	var submissions = pending.get("block_submissions", {})
+	if submissions is Dictionary and (submissions as Dictionary).has(str(actor)):
+		return engine._err(engine.ERROR_CODES.BLOCKS_ALREADY_SUBMITTED)
+	return engine._err(engine.ERROR_CODES.NOT_DEFENDING_PLAYER)
 
 
 static func _find_declaration(pending: Dictionary, attacker_id: int) -> Dictionary:
@@ -213,31 +227,98 @@ static func _find_declaration(pending: Dictionary, attacker_id: int) -> Dictiona
 	return {}
 
 
+static func _record_block_submission(pending: Dictionary, actor: int, assignments: Array, skipped: bool) -> void:
+	var raw_submissions = pending.get("block_submissions", {})
+	var submissions: Dictionary = raw_submissions if raw_submissions is Dictionary else {}
+	submissions[str(actor)] = {"assignments": assignments.duplicate(true), "skipped": skipped}
+	pending["block_submissions"] = submissions
+	var remaining: Array = []
+	for raw_defender in pending.get("pending_defenders", []):
+		if int(raw_defender) != actor:
+			remaining.append(int(raw_defender))
+	pending["pending_defenders"] = remaining
+
+
 static func apply_assign_blockers(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:
 	var pending: Dictionary = engine.state.pending_decision
-	var blockers: Array = pending.get("blockers", [])
-	for a in action.get("payload", {}).get("assignments", []):
-		var blocker_id := int(a.get("blocker_instance_id", -1))
-		var attacker_id := int(a.get("attacker_instance_id", -1))
-		var blocker: Dictionary = engine.state.card_instances[str(blocker_id)]
-		ZoneMover.commit_card(engine, blocker, events, {"reason": "block", "actor_seat": actor, "source": blocker_id})
-		blockers.append(
-			{"blocker_instance_id": blocker_id, "attacker_instance_id": attacker_id, "defender_seat": actor}
-		)
-	pending["blockers"] = blockers
-	var pending_defenders: Array = pending.get("pending_defenders", [])
-	if not pending_defenders.is_empty() and int(pending_defenders[0]) == actor:
-		pending_defenders.pop_front()
-	pending["pending_defenders"] = pending_defenders
-	if pending_defenders.is_empty():
-		pending["step"] = "resolve"
-		engine.state.step = GameState.Step.COMBAT_DAMAGE
+	var normalized: Array = []
+	for raw_assignment in action.get("payload", {}).get("assignments", []):
+		if raw_assignment is Dictionary:
+			(
+				normalized
+				. append(
+					{
+						"blocker_instance_id": int((raw_assignment as Dictionary).get("blocker_instance_id", -1)),
+						"attacker_instance_id": int((raw_assignment as Dictionary).get("attacker_instance_id", -1)),
+					}
+				)
+			)
+	_record_block_submission(pending, actor, normalized, false)
+	engine._append_event(events, "blocks_submitted", actor, {})
+	if (pending.get("pending_defenders", []) as Array).is_empty():
+		_finalize_block_submissions(engine, pending, events)
 	else:
 		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
-	engine._append_event(events, "blockers_assigned", actor, {"assignments": GameState.canonicalize(blockers)})
-	if pending_defenders.is_empty():
-		_emit_block_events(engine, pending, events)
-		_open_block_trigger_window(engine, events)
+
+
+## Applies every defender's hidden block submission atomically once all
+## defenders have submitted: commits blockers, reveals blockers_assigned /
+## blocks_skipped batches in APNAP order, emits unit_blocks/unit_blocked, and
+## opens the pre-damage block-trigger window.
+static func _finalize_block_submissions(engine: GameEngine, pending: Dictionary, events: Array) -> void:
+	var raw_submissions = pending.get("block_submissions", {})
+	var submissions: Dictionary = raw_submissions if raw_submissions is Dictionary else {}
+	var target_seats: Array = []
+	for raw_decl in pending.get("declarations", []):
+		if raw_decl is Dictionary:
+			var target_seat := int((raw_decl as Dictionary).get("target_seat", -1))
+			if target_seat >= 0 and not target_seats.has(target_seat):
+				target_seats.append(target_seat)
+	var ordered_defenders: Array = engine._apnap_order(target_seats)
+	var blockers: Array = []
+	for raw_defender in ordered_defenders:
+		var defender := int(raw_defender)
+		if not engine.state.is_player_alive(defender):
+			continue
+		var raw_submission = submissions.get(str(defender), {})
+		var submission: Dictionary = raw_submission if raw_submission is Dictionary else {}
+		var raw_assignments = submission.get("assignments", [])
+		var assignments: Array = raw_assignments if raw_assignments is Array else []
+		var skipped := bool(submission.get("skipped", true)) if not submission.is_empty() else true
+		var revealed: Array = []
+		for raw_assignment in assignments:
+			if not (raw_assignment is Dictionary):
+				continue
+			var blocker_id := int((raw_assignment as Dictionary).get("blocker_instance_id", -1))
+			var attacker_id := int((raw_assignment as Dictionary).get("attacker_instance_id", -1))
+			var blocker: Dictionary = engine.state.card_instances.get(str(blocker_id), {})
+			if blocker.is_empty() or str(blocker.get("zone", "")) != "battlefield":
+				continue
+			if int(blocker.get("controller_seat", -1)) != defender:
+				continue
+			ZoneMover.commit_card(
+				engine, blocker, events, {"reason": "block", "actor_seat": defender, "source": blocker_id}
+			)
+			var record := {
+				"blocker_instance_id": blocker_id,
+				"attacker_instance_id": attacker_id,
+				"defender_seat": defender,
+			}
+			blockers.append(record)
+			revealed.append(record)
+		if not revealed.is_empty():
+			engine._append_event(
+				events, "blockers_assigned", defender, {"assignments": GameState.canonicalize(revealed)}
+			)
+		elif skipped:
+			engine._append_event(events, "blocks_skipped", defender, {"skipped_all": false})
+	pending["blockers"] = blockers
+	pending["block_submissions"] = {}
+	pending["pending_defenders"] = []
+	pending["step"] = "resolve"
+	engine.state.step = GameState.Step.COMBAT_DAMAGE
+	_emit_block_events(engine, pending, events)
+	_open_block_trigger_window(engine, events)
 
 
 static func _open_block_trigger_window(engine: GameEngine, events: Array) -> void:
@@ -366,18 +447,16 @@ static func _emit_block_events(engine: GameEngine, pending: Dictionary, events: 
 
 
 static func validate_skip_blocks(engine: GameEngine, actor: int) -> Dictionary:
-	var result := {"ok": true}
 	var pending: Dictionary = engine.state.pending_decision
 	if engine.state.game_over:
-		result = engine._err(engine.ERROR_CODES.GAME_OVER)
-	elif str(pending.get("type", "")) != "combat" or str(pending.get("step", "")) != "blocks":
-		result = engine._err(engine.ERROR_CODES.NOT_IN_COMBAT)
-	else:
-		var pending_defenders: Array = pending.get("pending_defenders", [])
-		var is_current_defender := not pending_defenders.is_empty() and int(pending_defenders[0]) == actor
-		if actor != int(pending.get("attacker_seat", -1)) and not is_current_defender:
-			result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
-	return result
+		return engine._err(engine.ERROR_CODES.GAME_OVER)
+	if (
+		engine.state.phase != GameState.Phase.COMBAT
+		or str(pending.get("type", "")) != "combat"
+		or str(pending.get("step", "")) != "blocks"
+	):
+		return engine._err(engine.ERROR_CODES.NOT_IN_COMBAT)
+	return _validate_defender_may_submit(engine, pending, actor)
 
 
 static func _is_defender_for_pending(pending: Dictionary, actor: int) -> bool:
@@ -389,26 +468,12 @@ static func _is_defender_for_pending(pending: Dictionary, actor: int) -> bool:
 
 static func apply_skip_blocks(engine: GameEngine, actor: int, events: Array) -> void:
 	var pending: Dictionary = engine.state.pending_decision
-	var pending_defenders: Array = pending.get("pending_defenders", [])
-	var skipped_all := false
-	if (
-		actor == int(pending.get("attacker_seat", -1))
-		and actor != (int(pending_defenders[0]) if not pending_defenders.is_empty() else -2)
-	):
-		pending_defenders.clear()
-		skipped_all = true
-	elif not pending_defenders.is_empty() and int(pending_defenders[0]) == actor:
-		pending_defenders.pop_front()
-	pending["pending_defenders"] = pending_defenders
-	if pending_defenders.is_empty():
-		pending["step"] = "resolve"
-		engine.state.step = GameState.Step.COMBAT_DAMAGE
+	_record_block_submission(pending, actor, [], true)
+	engine._append_event(events, "blocks_submitted", actor, {})
+	if (pending.get("pending_defenders", []) as Array).is_empty():
+		_finalize_block_submissions(engine, pending, events)
 	else:
 		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
-	engine._append_event(events, "blocks_skipped", actor, {"skipped_all": skipped_all})
-	if pending_defenders.is_empty():
-		_emit_block_events(engine, pending, events)
-		_open_block_trigger_window(engine, events)
 
 
 static func validate_resolve_combat(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:

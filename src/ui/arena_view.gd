@@ -171,11 +171,10 @@ func update_view(
 	_block_selection = block_selection
 	_decision_minimized = decision_minimized
 	var raw_pending = _view.get("pending_decision", {})
-	var deciding := UiActionView.deciding_seat_for_view(_view)
 	_interactive = (
 		not _view.is_empty()
 		and not bool(_view.get("game_over", false))
-		and deciding == _human_seat
+		and UiActionView.can_seat_act_for_view(_view, _human_seat)
 		and not (raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty())
 	)
 	var playable := UiActionContext.playable_ids(_legal_actions, _view)
@@ -284,7 +283,6 @@ func _update_side(
 	nodes["life"].add_theme_color_override("font_color", UiTheme.RED if life <= 5 else UiTheme.TEXT)
 	UiArenaLayout.update_player_badges(nodes, player, view, _ui_scale)
 	var active_seat := int(view.get("active_seat", -1))
-	var deciding := UiActionView.deciding_seat_for_view(view)
 	var raw_pending = view.get("pending_decision", {})
 	var has_pending: bool = raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty()
 	var status_text := "WAITING"
@@ -292,7 +290,7 @@ func _update_side(
 	if int(player.get("status", 0)) != 0:
 		status_text = "ELIMINATED"
 		status_color = UiTheme.RED
-	elif deciding == seat and has_pending:
+	elif has_pending and UiActionView.can_seat_act_for_view(view, seat):
 		status_text = "DECIDING"
 		status_color = UiTheme.AMBER_BRIGHT
 	elif active_seat == seat:
@@ -646,10 +644,9 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 			status_text = UiPresenter.phase_hint(phase)
 			status_color = Color(0.75, 0.92, 0.82, 1)
 	else:
-		var deciding := UiActionView.deciding_seat_for_view(view)
 		var raw_pending = view.get("pending_decision", {})
 		var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
-		if deciding != human_seat:
+		if not UiActionView.can_seat_act_for_view(view, human_seat):
 			status_text = "Opponent is acting - %s" % UiPresenter.phase_name(phase).capitalize()
 		elif not pending.is_empty():
 			if _decision_minimized:
@@ -683,7 +680,7 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 	_clear(_primary_box)
 	if view.is_empty() or bool(view.get("game_over", false)):
 		return
-	if UiActionView.deciding_seat_for_view(view) != human_seat:
+	if not UiActionView.can_seat_act_for_view(view, human_seat):
 		return
 	var raw_pending = view.get("pending_decision", {})
 	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
