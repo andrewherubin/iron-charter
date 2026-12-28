@@ -61,6 +61,8 @@ const EVENT_PROBE_IDS = [
 	"player_eliminated",
 	"game_ended",
 ]
+const TOKEN_PROFILE_IDS: Array[String] = ["citizen_token", "conscript_token"]
+const CAPABILITY_FLAG_IDS: Array[String] = ["cannot_block", "must_attack"]
 
 
 static func event_probe_ids() -> Array:
@@ -78,6 +80,35 @@ static func event_probe_summary() -> Dictionary:
 	return {
 		"source": "scenario_probe",
 		"events": EVENT_PROBE_IDS.duplicate(),
+		"probes": probes,
+	}
+
+
+static func token_probe_ids() -> Array:
+	var probes: Array = []
+	for token_id in TOKEN_PROFILE_IDS:
+		probes.append("scenario_probe:token:%s" % token_id)
+	return probes
+
+
+static func capability_flag_probe_ids() -> Array:
+	var probes: Array = []
+	for flag_id in CAPABILITY_FLAG_IDS:
+		probes.append("scenario_probe:capability_flag:%s" % flag_id)
+	return probes
+
+
+static func hook_probe_summary() -> Dictionary:
+	var probes: Array = []
+	probes.append_array(token_probe_ids())
+	probes.append_array(capability_flag_probe_ids())
+	for op_id in ["add_counter", "remove_counter", "move_counter"]:
+		probes.append("scenario_probe:op:%s" % op_id)
+	return {
+		"source": "scenario_probe",
+		"tokens": TOKEN_PROFILE_IDS.duplicate(),
+		"capability_flags": CAPABILITY_FLAG_IDS.duplicate(),
+		"ops": ["add_counter", "remove_counter", "move_counter"],
 		"probes": probes,
 	}
 

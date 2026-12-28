@@ -14,7 +14,25 @@
           "token_profile"
         ],
         "assumptions": [
-          "Neutral token has no faction; capability flags arrive with RESET-17B token schema support."
+          "Neutral token has no faction and no capability flags."
+        ],
+        "source_decision": "reset-alpha-tokens"
+      },
+      "ability_summary": []
+    },
+    "conscript_token": {
+      "id": "conscript_token",
+      "kind": "token",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/tokens/conscript_token.yaml",
+      "design": {
+        "intent": "Neutral 1/1 flagged Unit token profile (cannot_block and must_attack) for Conscript card text (LEX 1.4, 3.3, 3.4).",
+        "role": [
+          "token_profile"
+        ],
+        "assumptions": [
+          "Capability flags are token-definition intrinsics, not removable statuses."
         ],
         "source_decision": "reset-alpha-tokens"
       },

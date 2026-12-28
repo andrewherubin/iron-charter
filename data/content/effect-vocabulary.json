@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.6.0",
+  "registry_version": "0.7.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -189,8 +189,8 @@
         "target": "selector_ref"
       },
       "handler": "EffectExecutor.add_counter",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.add_counter",
       "probe": "scenario_probe:op:add_counter"
     },
     {
@@ -204,8 +204,8 @@
         "target": "selector_ref"
       },
       "handler": "EffectExecutor.remove_counter",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.remove_counter",
       "probe": "scenario_probe:op:remove_counter"
     },
     {
@@ -220,8 +220,8 @@
         "destination": "selector_ref"
       },
       "handler": "EffectExecutor.move_counter",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.move_counter",
       "probe": "scenario_probe:op:move_counter"
     },
     {
@@ -2588,9 +2588,9 @@
         "cap": null,
         "expiry": "removed_when_card_leaves_battlefield",
         "overflow_event": null,
-        "handler_status": "planned",
+        "handler_status": "implemented",
         "cost_weight": "none",
-        "probe": "TBD:RESET-18"
+        "probe": "scenario_probe:counter:plus_one"
       },
       {
         "id": "build",
@@ -2640,9 +2640,9 @@
       "description": "Token intrinsic capability flag: token cannot be declared as a blocker (Conscript token only at launch).",
       "follow_up_wp": "RESET-17B",
       "scope": "token",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:capability_flag:cannot_block"
     },
     {
       "id": "must_attack",
@@ -2650,9 +2650,9 @@
       "description": "Token intrinsic capability flag: token must be declared as an attacker in each controller Combat Phase if able (ready, not sick/committed/pinned, legal defender exists).",
       "follow_up_wp": "RESET-17B",
       "scope": "token",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:capability_flag:must_attack"
     }
   ],
   "tokens": [
@@ -2666,9 +2666,9 @@
       "toughness": 1,
       "factions": [],
       "capability_flags": [],
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:token:citizen_token"
     },
     {
       "id": "conscript_token",
@@ -2683,9 +2683,9 @@
         "cannot_block",
         "must_attack"
       ],
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:token:conscript_token"
     },
     {
       "id": "ind_worker_token",

@@ -107,6 +107,8 @@ SOURCE_KIND_DIRS = {
 EFFECT_FIELD_ORDER = (
     "op",
     "selector",
+    "counter",
+    "source",
     "amount",
     "count",
     "faction",
@@ -698,6 +700,19 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         token_id = str(effect.get("token", ""))
         info = {"name": token_id.replace("_token", "").replace("_", " ").title(), "power": 1, "toughness": 1}
         return f"create {count} {info['power']}/{info['toughness']} {info['name']} tokens"
+    if op == "add_counter":
+        counter = str(effect.get("counter", "counter"))
+        return f"put {amount} {counter} counter(s) on {target or 'target'}"
+    if op == "remove_counter":
+        counter = str(effect.get("counter", "counter"))
+        return f"remove {amount} {counter} counter(s) from {target or 'target'}"
+    if op == "move_counter":
+        counter = str(effect.get("counter", "counter"))
+        source_slot = str(effect.get("source", ""))
+        dest_slot = str(effect.get("destination", ""))
+        source_phrase = selector_phrase(selectors[source_slot]) if source_slot in selectors else "one unit"
+        dest_phrase = selector_phrase(selectors[dest_slot]) if dest_slot in selectors else "another unit"
+        return f"move up to {amount} {counter} counter(s) from {source_phrase} to {dest_phrase}"
     if op == "destroy_permanent":
         return f"destroy {target or 'target permanent'}"
     if op == "sacrifice":
@@ -941,6 +956,21 @@ def _normalize_ability(
                 owner_id,
             )
             ok = False
+        if str(effect.get("op", "")) == "move_counter":
+            for pair_field in ("source", "destination"):
+                pair_value = effect.get(pair_field)
+                if isinstance(pair_value, str):
+                    if pair_value not in selectors:
+                        bundle.add(
+                            "UNKNOWN_SELECTOR",
+                            rel_path,
+                            f"ability[{index}] effect 'move_counter' references unknown selector '{pair_value}'",
+                            owner_id,
+                        )
+                        ok = False
+                elif isinstance(pair_value, dict):
+                    if "controller" in pair_value:
+                        effect[pair_field] = _normalize_selector(pair_value)
         if allow_placeholders:
             declared = keyword_param_names or set()
             for field in PLACEHOLDER_VALUE_FIELDS:
@@ -1500,6 +1530,9 @@ def _compile_token(
     }
     if "rules_text" in raw:
         compiled["rules_text"] = str(raw["rules_text"])
+    raw_flags = raw.get("capability_flags", None)
+    if isinstance(raw_flags, list) and raw_flags:
+        compiled["capability_flags"] = sorted(str(flag) for flag in raw_flags)
     compiled["abilities"] = abilities
     compiled["tags"] = ["token", *factions, gen_tag]
     return compiled

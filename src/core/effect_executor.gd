@@ -55,11 +55,17 @@ static func _validate_single_effect(
 		if op == "reclaim_processed" and int(effect.get("count", 1)) < 0:
 			return {"ok": false, "error": "INVALID_EFFECT"}
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
+	var scope := EffectTargeting._effect_scope(engine, effect)
 	var restrictions: Array = target_spec.get("restrictions", [])
 	var is_each := bool(effect.get("each", false))
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
-	if op in EffectTargeting.TARGET_PLAYER_OPS:
+	if op in ["add_counter", "remove_counter", "move_counter"]:
+		if is_each and op in ["add_counter", "remove_counter"]:
+			var shape := CounterOps.validate_effect(engine, actor, effect, {}, context, {})
+			result = {"ok": true} if str(shape.get("error", "")) != "INVALID_COUNTER" else shape
+		else:
+			result = CounterOps.validate_effect(engine, actor, effect, target, context, {})
+	elif EffectTargeting.TARGET_PLAYER_OPS.has(op):
 		result = {"ok": true}
 		if is_each:
 			if not EffectTargeting.has_any_player_target(engine.state, actor, scope, context):
@@ -138,10 +144,7 @@ static func apply_effect(
 	context: Dictionary = {}
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
-	if (
-		bool(effect.get("each", false))
-		and (EffectTargeting.is_target_card_op(op) or op in EffectTargeting.TARGET_PLAYER_OPS)
-	):
+	if bool(effect.get("each", false)) and EffectTargeting._effect_target_kind(effect) in ["card", "player"]:
 		return _apply_each(engine, actor, effect, source, events, context)
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
@@ -175,6 +178,12 @@ static func apply_effect(
 			result = _modify_stats(engine, actor, effect, events, target, source, context)
 		"create_token":
 			result = _create_token(engine, actor, effect, events, source)
+		"add_counter":
+			result = CounterOps.add_counter(engine, actor, effect, events, target, source, context)
+		"remove_counter":
+			result = CounterOps.remove_counter(engine, actor, effect, events, target, source, context)
+		"move_counter":
+			result = CounterOps.move_counter(engine, actor, effect, events, target, source, context)
 		"gain_shield":
 			result = _gain_shield(engine, actor, effect, events)
 		"add_debt":
@@ -199,9 +208,10 @@ static func _apply_each(
 	var each_effect: Dictionary = effect.duplicate(true)
 	each_effect["each"] = false
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
+	var scope := EffectTargeting._effect_scope(engine, effect)
 	var restrictions: Array = target_spec.get("restrictions", [])
-	if op in EffectTargeting.TARGET_PLAYER_OPS:
+	var target_kind := EffectTargeting._effect_target_kind(effect)
+	if target_kind == "player":
 		var seats := EffectTargeting.get_legal_player_targets(engine.state, actor, scope, context)
 		for seat in seats:
 			if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
@@ -386,14 +396,18 @@ static func _create_token(
 	var token_id := str(effect.get("token", ""))
 	if token_id == "":
 		return {"ok": false, "error": "INVALID_EFFECT"}
+	if not engine.token_defs.has(token_id):
+		return {"ok": false, "error": "UNKNOWN_TOKEN"}
 	var count := maxi(0, int(effect.get("count", 1)))
+	if count <= 0:
+		return {"ok": true}
 	var created: Array = []
 	for _i in range(count):
 		var iid := engine.create_token_instance(actor, token_id)
 		if iid < 0:
 			return {"ok": false, "error": "UNKNOWN_TOKEN"}
 		created.append(iid)
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
+	var source_id := int((source as Dictionary).get("instance_id", -1)) if source is Dictionary else -1
 	EventEmitters.emit_token_created_batch(engine, events, actor, token_id, created, source_id)
 	return {"ok": true}
 

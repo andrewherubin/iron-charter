@@ -22,6 +22,35 @@ static func is_target_card_op(op: String) -> bool:
 	return op in TARGET_CARD_OPS or op in EXILE_CARD_OPS
 
 
+static func _effect_target_kind(effect: Dictionary) -> String:
+	var op := str(effect.get("op", ""))
+	if op in ["add_counter", "remove_counter"]:
+		var counter_id := str(effect.get("counter", ""))
+		var meta = DerivedState.COUNTER_META.get(counter_id, {})
+		if meta is Dictionary:
+			var scope_kind := str((meta as Dictionary).get("scope", ""))
+			if scope_kind == "player":
+				return "player"
+			if scope_kind == "card":
+				return "card"
+		return "none"
+	if op in TARGET_PLAYER_OPS:
+		return "player"
+	if is_target_card_op(op):
+		return "card"
+	return "none"
+
+
+static func _effect_scope(engine: GameEngine, effect: Dictionary) -> String:
+	var raw_target_spec = effect.get("target", null)
+	if raw_target_spec is Dictionary and (raw_target_spec as Dictionary).has("scope"):
+		return str((raw_target_spec as Dictionary).get("scope", ""))
+	var op := str(effect.get("op", ""))
+	if op in ["add_counter", "remove_counter"]:
+		return "self" if _effect_target_kind(effect) == "player" else "any_unit"
+	return default_scope(engine, op)
+
+
 static func _is_ast_effect(effect: Dictionary) -> bool:
 	if effect.has("node"):
 		return AST_NODE_IDS.has(str(effect.get("node", "")))
@@ -43,6 +72,10 @@ static func effect_requires_target(effect: Dictionary) -> bool:
 	if _is_ast_effect(effect) or effect.has("target_from"):
 		return false
 	var op := str(effect.get("op", ""))
+	if op == "move_counter":
+		return false
+	if op in ["add_counter", "remove_counter"]:
+		return _effect_target_kind(effect) != "none"
 	return is_target_card_op(op) or op in TARGET_PLAYER_OPS
 
 
@@ -209,14 +242,15 @@ static func target_options_for_effects(
 	var effect: Dictionary = effects[idx]
 	var op := str(effect.get("op", ""))
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", default_scope(engine, op)))
+	var scope := _effect_scope(engine, effect)
 	var restrictions: Array = target_spec.get("restrictions", [])
 	var ctx := normalize_context(engine, context, source)
 	var candidates: Array = []
-	if op in TARGET_PLAYER_OPS:
+	var target_kind := _effect_target_kind(effect)
+	if target_kind == "player":
 		for seat in get_legal_player_targets(engine.state, actor, scope, ctx):
 			candidates.append({"seat": int(seat)})
-	elif is_target_card_op(op):
+	elif target_kind == "card":
 		for tid in get_legal_card_targets(engine, actor, scope, restrictions, ctx, op == "sacrifice"):
 			candidates.append({"instance_id": int(tid)})
 	else:
@@ -245,12 +279,13 @@ static func has_any_legal_target(
 		var op := str(effect.get("op", ""))
 		var raw_target = effect.get("target", {})
 		var target_spec: Dictionary = raw_target if raw_target is Dictionary else {}
-		var scope := str(target_spec.get("scope", default_scope(engine, op)))
+		var scope := _effect_scope(engine, effect)
 		var restrictions: Array = target_spec.get("restrictions", [])
-		if op in TARGET_PLAYER_OPS:
+		var target_kind := _effect_target_kind(effect)
+		if target_kind == "player":
 			if has_any_player_target(engine.state, actor, scope, ctx):
 				return true
-		elif is_target_card_op(op):
+		elif target_kind == "card":
 			if has_any_card_target(engine, actor, scope, restrictions, ctx, op == "sacrifice"):
 				return true
 	return false

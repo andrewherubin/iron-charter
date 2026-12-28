@@ -193,6 +193,12 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = raw * float(weights["modify_stats_per_point"]) * multiplier
     elif op == "create_token":
         points = float(effect.get("count", 1)) * float(weights["create_token"])
+    elif op == "add_counter":
+        points = float(effect.get("amount", 1)) * float(weights["add_counter"])
+    elif op == "remove_counter":
+        points = float(effect.get("amount", 1)) * float(weights["remove_counter"])
+    elif op == "move_counter":
+        points = float(effect.get("amount", 1)) * float(weights["move_counter"])
     elif op == "gain_shield":
         points = float(effect.get("amount", 0)) * float(weights["gain_shield"])
     elif op == "add_debt":

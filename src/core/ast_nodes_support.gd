@@ -116,13 +116,14 @@ static func _target_valid_for_effect(
 	var op := str(effect.get("op", ""))
 	var raw_target_spec = effect.get("target", {})
 	var target_spec: Dictionary = raw_target_spec if raw_target_spec is Dictionary else {}
-	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
+	var scope := EffectTargeting._effect_scope(engine, effect)
 	var source: Dictionary = frame.get("source", {}) if frame.get("source", {}) is Dictionary else {}
 	var ctx := EffectTargeting.with_source(context, source)
 	var valid := false
-	if EffectTargeting.TARGET_PLAYER_OPS.has(op):
+	var target_kind := EffectTargeting._effect_target_kind(effect)
+	if target_kind == "player":
 		valid = EffectTargeting.is_valid_player_target(state, seat, int(target.get("seat", -1)), scope, ctx)
-	else:
+	elif target_kind == "card":
 		var restrictions: Array = []
 		if target_spec.get("restrictions", []) is Array:
 			restrictions = target_spec.get("restrictions", [])
@@ -180,7 +181,7 @@ static func _block_has_legal(
 			var op := str(effect.get("op", ""))
 			if op == "":
 				continue
-			var atomic := _atomic_block_verdict(engine, seat, effect, op, source, context)
+			var atomic := _atomic_block_verdict(engine, seat, effect, source, context)
 			if not bool(atomic.get("possible", true)):
 				possible = false
 				break
@@ -228,13 +229,11 @@ static func _node_block_verdict(
 
 
 static func _atomic_block_verdict(
-	engine, seat: int, effect: Dictionary, op: String, source: Dictionary, context: Dictionary
+	engine, seat: int, effect: Dictionary, source: Dictionary, context: Dictionary
 ) -> Dictionary:
 	var verdict := {"possible": true, "effectful": false}
 	var each_flag := bool(effect.get("each", false))
-	var needs_target := (
-		not each_flag and (EffectTargeting.is_target_card_op(op) or EffectTargeting.TARGET_PLAYER_OPS.has(op))
-	)
+	var needs_target := not each_flag and EffectTargeting._effect_target_kind(effect) in ["card", "player"]
 	if not needs_target:
 		verdict["effectful"] = true
 		return verdict

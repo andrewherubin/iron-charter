@@ -389,6 +389,9 @@
         "spend_resource",
         "modify_stats",
         "create_token",
+        "add_counter",
+        "remove_counter",
+        "move_counter",
         "destroy_permanent",
         "sacrifice",
         "return_to_hand",
@@ -657,6 +660,29 @@
         "token": {
           "$ref": "#/$defs/id"
         },
+        "counter": {
+          "type": "string",
+          "enum": [
+            "+1/+1",
+            "debt",
+            "ward",
+            "command",
+            "leverage"
+          ],
+          "description": "Registered counter id for add_counter/remove_counter/move_counter."
+        },
+        "source": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ],
+          "description": "Source selector slot or inline selector for move_counter."
+        },
         "power": {
           "$ref": "#/$defs/effect_value"
         },
@@ -667,7 +693,19 @@
           "$ref": "#/$defs/duration"
         },
         "destination": {
-          "$ref": "#/$defs/processing_destination"
+          "anyOf": [
+            {
+              "$ref": "#/$defs/processing_destination"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ],
+          "description": "Processing destination for move/reclaim ops; destination selector slot or inline selector for move_counter."
         },
         "description": {
           "type": "string",
@@ -675,6 +713,96 @@
           "maxLength": 240
         }
       },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "add_counter",
+                  "remove_counter"
+                ]
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "counter"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "move_counter"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "counter",
+              "source",
+              "destination"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "move_counter"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "properties": {
+              "destination": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "$ref": "#/$defs/selector"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "reclaim_processed",
+                  "move_from_processing"
+                ]
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "properties": {
+              "destination": {
+                "$ref": "#/$defs/processing_destination"
+              }
+            }
+          }
+        }
+      ],
       "description": "Schema v2 atomic effect. Targets are referenced by selector slot name; target/each/targets are forbidden."
     },
     "ability": {

@@ -115,6 +115,11 @@ class CardNewTests(unittest.TestCase):
         self.assertEqual(design_index["entries"]["gov_u_tax_collector"]["status"], "draft")
 
     def test_scaffold_all_kinds_and_card_types_compile_and_lint(self) -> None:
+        # Both launch token profiles now exist in repository source; remove one in
+        # the temp copy so the token scaffolder still exercises creating it.
+        existing_token = content_compile.source_dir(self.root) / "tokens" / "conscript_token.yaml"
+        if existing_token.is_file():
+            existing_token.unlink()
         requests = [
             ("--type", "unit", "--faction", "military", "--name", "Line Holder"),
             ("--type", "infrastructure", "--faction", "industry", "--name", "Work Bench"),

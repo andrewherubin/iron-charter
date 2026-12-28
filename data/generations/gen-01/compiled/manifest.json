@@ -18,14 +18,14 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:7a56fc580ef56e979ba03f65ef4984bbfe42e17925aa2a591adca74a47f9b491",
-  "content_fingerprint": "sha256:605c6adee0b3653fb74e6ef87d68042825160d92619ecb2b842714db1096540f",
+  "content_hash": "sha256:10c976176850dee251996d3f6fff4b622112fa49fae298e22c39949288b2353e",
+  "content_fingerprint": "sha256:ca9cdae727ace69ae676603a2d8c3f28ba8fe237a277b5bf35fb5798ae2cee01",
   "counts": {
     "cards": 3,
     "leaders": 1,
     "doctrines": 1,
     "keywords": 2,
-    "tokens": 1,
+    "tokens": 2,
     "tiers": 4,
     "factions": 5,
     "formats": 0,
@@ -72,7 +72,7 @@
     },
     "entries_by_status": {
       "accepted": 9,
-      "experimental": 8
+      "experimental": 9
     }
   },
   "active_pool": {
@@ -176,6 +176,15 @@
       {
         "id": "citizen_token",
         "name": "Citizen",
+        "kind": "token",
+        "type": "token",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "conscript_token",
+        "name": "Conscript",
         "kind": "token",
         "type": "token",
         "factions": [],
@@ -300,7 +309,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:085088484dd01d7d82386d3149e2dce34c3d7d5116c264b6023e12d352e0be9c",
+  "source_hash": "sha256:87d492b178d402e7eadc752ef07fa9b382c80bdb37087015de9443fb798ee3f1",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -318,7 +327,7 @@
       "status": "draft"
     }
   ],
-  "source_file_count": 9,
+  "source_file_count": 10,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

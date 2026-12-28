@@ -60,6 +60,8 @@ TARGET_REQUIRING_OPS = frozenset(
         "return_to_hand",
         "modify_stats",
         "pin_unit",
+        "add_counter",
+        "remove_counter",
         "move_from_processing",
         "exile",
         "blink",
@@ -1177,6 +1179,15 @@ class ContentValidator:
                 errors.append(
                     f"{where}: target-requiring effect '{op}' must reference a named selector"
                 )
+            if op == "move_counter":
+                for pair_field in ("source", "destination"):
+                    pair_ref = effect.get(pair_field)
+                    if isinstance(pair_ref, str):
+                        if pair_ref not in selectors:
+                            errors.append(
+                                f"{where}: effect 'move_counter' references unknown selector '{pair_ref}'"
+                            )
+                        used_selectors.add(pair_ref)
             if "each" in effect or "target" in effect:
                 errors.append(
                     f"{where}: schema v2 effect '{op}' must not use legacy target/each fields"

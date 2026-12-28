@@ -27,7 +27,7 @@ python tools/ci.py
 
 Top-level metadata (required by the validator):
 
-- `registry_version` - registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events; `0.3.0` after the 2026-12-27 accepted-decisions metadata/description update; `0.4.0` after RESET-11 implemented selector filters/relations/expression operators; `0.5.0` after RESET-13 implemented canonical event emitters/aliases/probes and RESET-15 implemented decision kinds/AST nodes and registered decision log events; `0.6.0` after RESET-14 implemented the 8 cost components).
+- `registry_version` - registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events; `0.3.0` after the 2026-12-27 accepted-decisions metadata/description update; `0.4.0` after RESET-11 implemented selector filters/relations/expression operators; `0.5.0` after RESET-13 implemented canonical event emitters/aliases/probes and RESET-15 implemented decision kinds/AST nodes and registered decision log events; `0.6.0` after RESET-14 implemented the 8 cost components; `0.7.0` after RESET-17B implemented `add_counter`/`remove_counter`/`move_counter`, the two launch token profiles, both capability flags, and the `+1/+1` card counter).
 - `rules_version` — label for the target rules baseline (`0.2-reset`, accepted reset delta 2026-12-27 per `DECISIONS.md` §4; normative `GAME_RULES.md` v0.2 text merges with cutover/RESET-23; legacy `GAME_RULES.md` v0.1 remains normative for live legacy content until cutover).
 - `rules_version_label`, `classification` (`Accepted`; validator allows `Proposed`/`Accepted`), `authority`, `registry_snapshot`, `status_values` (`launch`, `legacy`, `reserved`), `placeholder_policy`.
 

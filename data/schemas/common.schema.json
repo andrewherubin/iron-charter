@@ -209,6 +209,9 @@
         "spend_resource",
         "modify_stats",
         "create_token",
+        "add_counter",
+        "remove_counter",
+        "move_counter",
         "destroy_permanent",
         "sacrifice",
         "return_to_hand",
@@ -279,6 +282,16 @@
         },
         "token": {
           "$ref": "#/$defs/id"
+        },
+        "counter": {
+          "type": "string",
+          "enum": ["+1/+1", "debt", "ward", "command", "leverage"]
+        },
+        "source": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ]
         },
         "power": {
           "type": "integer",
@@ -530,6 +543,16 @@
         },
         "token": {
           "$ref": "#/$defs/id"
+        },
+        "counter": {
+          "type": "string",
+          "enum": ["+1/+1", "debt", "ward", "command", "leverage"]
+        },
+        "source": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ]
         },
         "power": {
           "$ref": "#/$defs/keyword_amount"

@@ -14,6 +14,8 @@ static func create_token(engine, seat: int, token_id: String) -> int:
 	var instance_id: int = engine._create_card_instance(seat, config, "battlefield")
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
 	card["is_token"] = true
+	if token_id in ["citizen_token", "conscript_token"]:
+		card["is_launch_token"] = true
 	var raw_flags = config.get("capability_flags", null)
 	if raw_flags is Array and not (raw_flags as Array).is_empty():
 		var flags: Array = []
@@ -27,4 +29,5 @@ static func create_token(engine, seat: int, token_id: String) -> int:
 	card["committed"] = false
 	card["summoning_sick"] = true
 	card["damage"] = 0
+	DerivedState._ensure_card_maps(card)
 	return instance_id

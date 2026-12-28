@@ -505,7 +505,15 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 		if str(key) == "selector":
 			continue
 		var value = effect[key]
-		if value is Dictionary or value is Array:
+		if (
+			str(effect.get("op", "")) == "move_counter"
+			and str(key) in ["source", "destination"]
+			and value is String
+			and selectors.has(str(value))
+			and selectors.get(str(value), null) is Dictionary
+		):
+			out[key] = (selectors[str(value)] as Dictionary).duplicate(true)
+		elif value is Dictionary or value is Array:
 			out[key] = (value as Variant).duplicate(true)
 		else:
 			out[key] = value
