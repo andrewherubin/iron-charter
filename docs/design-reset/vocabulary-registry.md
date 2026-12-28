@@ -1,8 +1,8 @@
 # Closed-Vocabulary Registry v0 (RESET-04)
 
-**Status:** **Proposed** registry and drift-audit harness for the Gen-1 design reset.
-**Authority:** `docs/design-reset/CANONICAL_LEXICON.md` (names, dispositions) plus the current pre-reset engine surface (`EffectExecutor`, `EffectTargeting`, `TriggerSystem`, schemas, cost model, scenario probe). Where the lexicon is Proposed, this registry is Proposed; it does not promote anything to Established.
-**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`; schema hygiene cleanup at registry 0.2.0 on `main` at `1228722` (RESET-06).
+**Status:** **Accepted** registry and drift-audit harness for the Gen-1 design reset (decisions D-01..D-16 accepted 2026-12-27 in `DECISIONS.md` §4; D-11 resolved to option B so Edicts are **reserved only / deferred to post-alpha expansion**; grounding review `docs/design-reset/grounding-review.md`). Registry version 0.3.0 updates metadata/classification and Edict descriptions to the accepted launch scope; vocabulary counts are unchanged.
+**Authority:** `docs/design-reset/CANONICAL_LEXICON.md` (names, dispositions; accepted launch scope per `DECISIONS.md` §4) plus the current pre-reset engine surface (`EffectExecutor`, `EffectTargeting`, `TriggerSystem`, schemas, cost model, scenario probe). Reserved/cut items remain outside accepted launch scope; this registry does not promote any reserved item.
+**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`; schema hygiene cleanup at registry 0.2.0 on `main` at `1228722` (RESET-06); accepted-decisions metadata update at registry 0.3.0 on `main` at `eb76ba6` (2026-12-27).
 **Scope:** RESET-04 was additive only (registry JSON, Python loader/validator, drift test, this document; no schema/engine/validator/cost/src changes). RESET-06 burns down the RESET-06 quarantine group by removing dead schema vocabulary and aligning the schema enums, `EffectExecutor` dispatch, cost-model keys, and registry entries.
 
 ## Files
@@ -27,9 +27,9 @@ python tools/ci.py
 
 Top-level metadata (required by the validator):
 
-- `registry_version` — registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events).
-- `rules_version` — label for the target rules baseline (`0.2-reset`, Proposed reset delta; legacy `GAME_RULES.md` v0.1 remains normative for live legacy content until cutover).
-- `rules_version_label`, `classification` (`Proposed`), `authority`, `registry_snapshot`, `status_values` (`launch`, `legacy`, `reserved`), `placeholder_policy`.
+- `registry_version` — registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events; `0.3.0` after the 2026-12-27 accepted-decisions metadata/description update).
+- `rules_version` — label for the target rules baseline (`0.2-reset`, accepted reset delta 2026-12-27 per `DECISIONS.md` §4; normative `GAME_RULES.md` v0.2 text merges with cutover/RESET-23; legacy `GAME_RULES.md` v0.1 remains normative for live legacy content until cutover).
+- `rules_version_label`, `classification` (`Accepted`; validator allows `Proposed`/`Accepted`), `authority`, `registry_snapshot`, `status_values` (`launch`, `legacy`, `reserved`), `placeholder_policy`.
 
 Tables (each entry has `id`, `status`, `description`, and `follow_up_wp`; table-specific fields are enforced by the validator):
 
@@ -49,7 +49,7 @@ Tables (each entry has `id`, `status`, `description`, and `follow_up_wp`; table-
 | `tokens` | `citizen_token`, `conscript_token` launch; legacy `ind_worker_token`, `mil_recruit_token`. |
 | `keyword_param_types` | `bounded_int` launch (display `N`); reserved non-launch param types. |
 | `keywords` | 13 launch keywords with bounded `params.n`, `flagship`, `cross_status`, `cross_notes`, `allowed_card_types`, `trigger_event`, `handler_status`, `cost_weight`, `probe`; 15 legacy keywords; reserved names. |
-| `subsystems` | `core_launch_mechanics`, `processing`, `combat_extension` (D-10 gate), `edicts` (reserved conditional launch, D-11 gate). |
+| `subsystems` | `core_launch_mechanics`, `processing`, `combat_extension` (D-10 accepted), `edicts` (reserved only — deferred by D-11 to post-alpha expansion; not launch). |
 | `target_scopes` | Legacy schema `target_scope` values (for drift audit; replaced by selector relations). |
 | `selector_relations` | Launch controller relations and player scope tokens (`self`, `friendly`, `opposing`, `any`, `owner`, `event_subject`, `target_player`, `defending_player`, `attacking_player`, `active_player`, `target_opponent`, `each_opponent`). |
 | `durations`, `processing_destinations`, `timings`, `ability_kinds`, `card_types`, `zones` | Closed supporting tables used by content, probe vocab, schema enums, and cost-model keys. |
@@ -60,9 +60,9 @@ Notable launch table counts: 15 ops, 5 AST nodes, 53 events, 19 selector filters
 
 ### Status rules
 
-- `launch` — part of the reset launch vocabulary per `CANONICAL_LEXICON.md` (Proposed until designer ratification). Must carry complete metadata and a `follow_up_wp`; pending engine/schema work is carried explicitly by `handler_status`/`emitter_status` and `cost_weight`/`probe` placeholders (`TBD:RESET-nn`) rather than by hiding the entry.
+- `launch` — part of the accepted reset launch vocabulary per `CANONICAL_LEXICON.md` and `DECISIONS.md` §4 (D-01..D-16 accepted 2026-12-27; guardrails G-R1..G-R6; launch vocabulary frozen by G-R2). Must carry complete metadata and a `follow_up_wp`; pending engine/schema work is carried explicitly by `handler_status`/`emitter_status` and `cost_weight`/`probe` placeholders (`TBD:RESET-nn`) rather than by hiding the entry.
 - `legacy` — exists in the pre-reset 56-card iteration / schema v1 / legacy engine and is retained for drift coverage and migration. Legacy names are reserved for reset use unless the lexicon explicitly reuses one (`assess`, etc. are launch ids, not legacy). Legacy entries may not carry compiler aliases.
-- `reserved` — expansion/cut names held to prevent collisions or marked conditional on a designer decision (`edicts` gated by D-11). No launch card or launch ability may use a reserved entry without a registry PR and decision update.
+- `reserved` — expansion/cut names held to prevent collisions; **`edicts` and the Edict ops/events are reserved only — deferred by D-11 (2026-12-27) to post-alpha expansion, not built in reset alpha.** No launch card or launch ability may use a reserved entry without a new designer-approved registry PR and decision update (G-R2/G-R6).
 
 ### Aliases
 
@@ -85,7 +85,7 @@ Per lexicon §2.10, a card PR may not smuggle in vocabulary. A vocabulary PR mus
 2. Add the engine handler/emitter, selector/expression support, cost weight, probe, and AI/telemetry note in the owning work package (RESET-10..18 etc.).
 3. Update schema enums / generated data / traceability when the required decision allows; keep legacy entries until the cleanup WP removes them.
 4. Add/adjust tests (including drift test expectations) and run `python tools/ci.py`.
-5. Bump `registry_version` for data-shape changes; keep `classification: Proposed` until the designer ratifies the underlying decision (`D-01..D-16`).
+5. Bump `registry_version` for data-shape changes. `classification` is `Accepted` for the accepted D-01..D-16 launch scope (`DECISIONS.md` §4, 2026-12-27; D-11 defers Edicts); keep `Proposed` only for an unratified future proposal.
 
 ## Drift audit and quarantine rules
 
@@ -119,5 +119,5 @@ Quarantine is for legacy/schema gaps only, not for launch vocabulary metadata: e
 ## Assumptions and follow-ups
 
 - Engine/schema/cost/probe scans are text-based on purpose for v0 (no Godot runtime needed in Python tests; no edits to engine files). New handlers or schema enums added without a registry entry fail `test_no_unquarantined_drift`.
-- `data/content/effect-vocabulary.json` intentionally registers all current legacy vocabulary as `legacy` so drift checks can distinguish "known legacy" from "new/unregistered"; RESET-06 removed the dead enums and burned down its quarantine group, RESET-13/17A replace the remaining legacy event aliases, and RESET-16/10/11/12/14/15/17B/17C/46/21 consume the launch entries.
+- `data/content/effect-vocabulary.json` intentionally registers all current legacy vocabulary as `legacy` so drift checks can distinguish "known legacy" from "new/unregistered"; RESET-06 removed the dead enums and burned down its quarantine group, RESET-13/17A replace the remaining legacy event aliases, and RESET-16/10/11/12/14/15/17B/17C/46 consume the launch entries. RESET-21 (Edicts) is **deferred by D-11**, so the reserved Edict entries are not part of launch implementation work.
 - Schema formatting/codegen from this registry is deliberately out of scope for RESET-04; later WPs read the same tables.

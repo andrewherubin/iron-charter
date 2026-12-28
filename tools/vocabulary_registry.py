@@ -4,8 +4,9 @@ effect-vocabulary registry (RESET-04).
 
 The registry lives in ``data/content/effect-vocabulary.json`` and is the
 machine-readable form of ``docs/design-reset/CANONICAL_LEXICON.md`` combined
-with the pre-reset engine surface. It is classified **Proposed**; nothing in
-the registry changes runtime behavior.
+with the pre-reset engine surface. It is classified **Accepted** (D-01..D-16
+accepted 2026-12-27; D-11 defers Edicts to post-alpha expansion, reserved
+only); nothing in the registry changes runtime behavior.
 
 Usage from tools/tests/test_vocabulary_drift.py (or ad-hoc checks)::
 
@@ -255,8 +256,8 @@ def validate_registry(registry: dict[str, Any]) -> list[str]:
     for field in TOP_LEVEL_REQUIRED:
         if field not in registry:
             errors.append(f"missing top-level field '{field}'")
-    if registry.get("classification") != "Proposed":
-        errors.append("classification must be 'Proposed'")
+    if registry.get("classification") not in ("Proposed", "Accepted"):
+        errors.append("classification must be 'Proposed' or 'Accepted'")
     if registry.get("status_values") != list(STATUS_VALUES):
         errors.append(f"status_values must be {list(STATUS_VALUES)!r}")
     if "registry_version" in registry and not _is_nonempty_str(registry.get("registry_version")):
