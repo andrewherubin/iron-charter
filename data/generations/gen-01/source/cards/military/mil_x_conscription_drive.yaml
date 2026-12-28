@@ -15,11 +15,12 @@ abilities:
     count: 2
     controller: controller
 design:
-  intent: Military one-shot Directive using the card-text Conscript template to create two flagged Conscript tokens.
+  intent: Military alpha one-shot Directive retained from the vertical slice; uses card-text Conscript creation to make two flagged Conscript tokens.
   role:
   - token_maker
   - attack_pressure
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
   - Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack.
-  source_decision: reset-r30-vertical-slice
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

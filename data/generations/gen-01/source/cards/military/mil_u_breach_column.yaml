@@ -14,13 +14,13 @@ keywords:
 - id: breakthrough
   n: 1
 design:
-  intent: Military vertical slice unit; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.
+  intent: Military alpha officer-striker retained from the vertical slice; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.
   role:
   - attacker
   - currency_source
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Military).
+  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget; retained as Military's one two-keyword card (one of up to two per faction).
   - Printed costs are derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Military, one of up to two per faction)
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-mil

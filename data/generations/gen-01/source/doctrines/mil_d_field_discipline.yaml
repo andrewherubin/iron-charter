@@ -40,12 +40,12 @@ rules_text: 'Friendly units get +1/+0.
 
   Development: Pay 2 Military and spend 2 Command: Create 2 1/1 Conscript tokens. (once each turn)'
 design:
-  intent: Military vertical slice Doctrine; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.
+  intent: Military alpha Doctrine retained from the vertical slice; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.
   role:
   - doctrine
   - token_maker
   - currency_sink
   assumptions:
-  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
+  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
   - Command is spent as a real spend_counter ability cost (2 Command plus 2 Military paid on activation; no if-gated remove_counter stand-in and no fallback activation without Command).
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-mil

@@ -1,0 +1,42 @@
+id: mil_u_field_adjutant
+name: Field Adjutant
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 2
+keywords:
+- id: command
+  n: 2
+abilities:
+- kind: triggered
+  name: Pressed Recruits
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  effects:
+  - op: create_token
+    token: conscript_token
+    count: 1
+    controller: controller
+rules_text: When this unit enters from your hand, create a 1/1 Conscript token.
+design:
+  intent: Tier-2 officer that banks 2 Command and presses one Conscript on entry; card-text Conscript token creation without Muster.
+  role:
+  - officer
+  - currency_source
+  - token_maker
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Conscript creation is plain card-text create_token for conscript_token (cannot_block and must_attack), not the Muster keyword.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

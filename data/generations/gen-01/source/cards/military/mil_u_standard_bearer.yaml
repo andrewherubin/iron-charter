@@ -1,0 +1,23 @@
+id: mil_u_standard_bearer
+name: Standard Bearer
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: command
+  n: 1
+design:
+  intent: Low-tier Military officer body; banks 1 Command on entry so the Command sink suite comes online early.
+  role:
+  - officer
+  - attacker
+  - currency_source
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

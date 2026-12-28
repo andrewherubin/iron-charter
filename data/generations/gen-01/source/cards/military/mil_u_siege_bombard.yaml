@@ -1,0 +1,46 @@
+id: mil_u_siege_bombard
+name: Siege Bombard
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_3
+stats:
+  power: 3
+  toughness: 3
+keywords:
+- id: breakthrough
+  n: 3
+abilities:
+- kind: activated
+  name: Bombardment
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: command
+    amount: 2
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: deal_damage
+    amount: 2
+    selector: target_unit
+rules_text: 'Development: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)'
+design:
+  intent: Tier-3 elite siege unit; Breakthrough 3 is the elite capped reach cap, and 2 Command buys a repeatable 2-damage bombardment.
+  role:
+  - attacker
+  - reach
+  - currency_sink
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Breakthrough 3 uses the approved tier_3 elite_max cap; it only spills damage while blocked and still needs real power.
+  - Command is spent as a canonical spend_counter ability cost component (once each turn).
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil
