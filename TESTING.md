@@ -213,7 +213,8 @@ python tools/ci.py --step import deep --jobs 1
 # Run one fixture directory (used by the runner self-tests)
 godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests/fixtures/runner/pass
 
-# Headless smoke check (no autoloads, RNG vectors, boot scene instantiation)
+# Headless smoke check (no autoloads, RNG vectors, boot scene instantiation,
+# Match Setup -> Start Match -> opening hands -> first Development hand cards)
 godot --headless --path . --script res://tools/ci_smoke.gd
 
 # One-command local quality gate (full default gate; parallel safe DAG, all checks included)
