@@ -142,16 +142,29 @@ def _content_files(root: Path, generation_dir: Path) -> list[Path]:
     return sorted(unique.values(), key=lambda path: path.resolve().relative_to(root.resolve()).as_posix())
 
 
-def _hash_files(root: Path, files: list[Path]) -> str:
-    resolved_root = root.resolve()
+def hash_content_map(entries: list[tuple[str, bytes]]) -> str:
+    """Hash ``(repository-relative posix path, bytes)`` pairs deterministically.
+
+    Used for in-memory compiled bundles (RESET-19 source compiler) while
+    ``_hash_files`` hashes files on disk; both share this exact framing so the
+    manifest ``content_hash`` contract is identical.
+    """
     digest = hashlib.sha256()
-    for path in sorted(files, key=lambda item: item.resolve().relative_to(resolved_root).as_posix()):
-        rel = path.resolve().relative_to(resolved_root).as_posix()
+    for rel, data in sorted(entries, key=lambda item: item[0]):
         digest.update(rel.encode("utf-8"))
         digest.update(b"\0")
-        digest.update(path.read_bytes())
+        digest.update(data)
         digest.update(b"\0")
     return f"sha256:{digest.hexdigest()}"
+
+
+def _hash_files(root: Path, files: list[Path]) -> str:
+    resolved_root = root.resolve()
+    entries: list[tuple[str, bytes]] = []
+    for path in files:
+        rel = path.resolve().relative_to(resolved_root).as_posix()
+        entries.append((rel, path.read_bytes()))
+    return hash_content_map(entries)
 
 
 def _canonical_fingerprint(
@@ -420,6 +433,174 @@ def _counts(
     }
 
 
+def _status_view(
+    item: dict[str, Any],
+    status_lookup: dict[str, str] | None,
+    *,
+    fallback_id: str | None = None,
+) -> dict[str, Any]:
+    """Return a copy carrying an explicit status from a side-channel index.
+
+    Schema v2 compiled definitions are closed (``additionalProperties: false``)
+    so lifecycle status lives in the source manifest/design index rather than
+    inside the compiled definition. This lets the same manifest composer carry
+    status metadata (RESET-19) without altering the compiled JSON contract.
+    """
+    if not status_lookup:
+        return item
+    entry_id = str(item.get("id", fallback_id or ""))
+    status = status_lookup.get(entry_id)
+    if not status:
+        return item
+    updated = dict(item)
+    updated["status"] = status
+    return updated
+
+
+def compose_manifest(
+    root: Path,
+    generation_id: str,
+    *,
+    generation: dict[str, Any],
+    factions: list[dict[str, Any]],
+    leaders: list[dict[str, Any]],
+    doctrines: list[dict[str, Any]],
+    keywords: list[dict[str, Any]],
+    tokens: list[dict[str, Any]],
+    tiers: list[dict[str, Any]],
+    cards: list[dict[str, Any]],
+    format_pairs: list[tuple[str, dict[str, Any]]] | None = None,
+    deck_pairs: list[tuple[str, dict[str, Any]]] | None = None,
+    content_files: list[Path] | None = None,
+    content_hash_value: str | None = None,
+    rules_version: str | None = None,
+    status_lookup: dict[str, str] | None = None,
+    active_statuses: tuple[str, ...] | list[str] | None = None,
+    schema_version: int | None = None,
+    extra_fields: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Compose a deterministic manifest from already-loaded definitions.
+
+    ``build_manifest`` calls this for the live generation; ``tools/content_compile.py``
+    calls it for the YAML source bundle so both share one manifest/fingerprint contract
+    (RESET-07 + RESET-19). Defaults preserve the live manifest output byte-for-byte.
+    """
+    root = Path(root)
+    format_pairs = list(format_pairs or [])
+    deck_pairs = list(deck_pairs or [])
+    active_statuses_tuple = tuple(active_statuses) if active_statuses is not None else ACTIVE_STATUSES
+    rules_value = rules_version if rules_version is not None else RULES_VERSION
+
+    if str(generation.get("id", "")) != generation_id:
+        raise ManifestError(
+            f"generation id '{generation.get('id', '')}' does not match '{generation_id}'"
+        )
+
+    factions = _sorted_by_id(list(factions))
+    leaders = _sorted_by_id(list(leaders))
+    doctrines = _sorted_by_id(list(doctrines))
+    keywords = _sorted_by_id(list(keywords))
+    tokens = _sorted_by_id(list(tokens))
+    tiers = _sorted_by_id(list(tiers))
+    cards = _sorted_by_id(list(cards))
+    formats = [definition for _file, definition in format_pairs]
+    decks = [definition for _file, definition in deck_pairs]
+
+    generation_factions_raw = generation.get("factions", [])
+    if not isinstance(generation_factions_raw, list):
+        raise ManifestError("generation factions must be an array")
+    generation_factions = [str(faction) for faction in generation_factions_raw]
+
+    all_definitions: list[dict[str, Any]] = [
+        generation,
+        *factions,
+        *leaders,
+        *doctrines,
+        *keywords,
+        *tiers,
+        *tokens,
+        *cards,
+        *formats,
+        *decks,
+    ]
+    resolved_schema_version = (
+        int(schema_version) if schema_version is not None else _schema_version(all_definitions)
+    )
+
+    entries: dict[str, list[dict[str, Any]]] = {
+        "cards": [_card_entry(_status_view(card, status_lookup)) for card in cards],
+        "leaders": [_leader_entry(_status_view(leader, status_lookup)) for leader in leaders],
+        "doctrines": [_doctrine_entry(_status_view(doctrine, status_lookup)) for doctrine in doctrines],
+        "keywords": [_keyword_entry(_status_view(keyword, status_lookup)) for keyword in keywords],
+        "tokens": [_token_entry(_status_view(token, status_lookup)) for token in tokens],
+        "tiers": [_tier_entry(_status_view(tier, status_lookup)) for tier in tiers],
+        "factions": [_faction_entry(_status_view(faction, status_lookup)) for faction in factions],
+        "formats": [
+            _format_entry(rel, definition)
+            for rel, definition in sorted(format_pairs, key=lambda pair: str(pair[1].get("id", "")))
+        ],
+        "decks": [
+            _deck_entry(
+                rel,
+                _status_view(definition, status_lookup, fallback_id=Path(rel).stem),
+            )
+            for rel, definition in sorted(
+                deck_pairs, key=lambda pair: str(pair[1].get("id", Path(pair[0]).stem))
+            )
+        ],
+    }
+
+    active_pool: dict[str, list[str]] = {
+        kind: sorted(
+            str(entry["id"])
+            for entry in entries[kind]
+            if str(entry.get("status", "")) in active_statuses_tuple
+        )
+        for kind in CONTENT_KINDS
+    }
+
+    if content_hash_value is not None:
+        content_hash = content_hash_value
+    else:
+        content_hash = _hash_files(root, list(content_files or []))
+
+    active_set: dict[str, Any] = {
+        "id": generation_id,
+        "generation": generation_id,
+        "active_statuses": list(active_statuses_tuple),
+        "kinds": list(CONTENT_KINDS),
+    }
+    manifest: dict[str, Any] = {
+        "manifest_version": MANIFEST_VERSION,
+        "schema_version": resolved_schema_version,
+        "rules_version": rules_value,
+        "generation": generation_id,
+        "generation_name": str(generation.get("name", generation_id)),
+        "active_set": active_set,
+        "content_hash": content_hash,
+        "content_fingerprint": _canonical_fingerprint(
+            schema_version=resolved_schema_version,
+            rules_version=rules_value,
+            generation_id=generation_id,
+            cards=cards,
+            leaders=leaders,
+            doctrines=doctrines,
+            keywords=keywords,
+            tokens=tokens,
+            tiers=tiers,
+            factions=factions,
+            formats=formats,
+            decks=decks,
+        ),
+        "counts": _counts(entries, generation_factions, [str(tier["id"]) for tier in tiers], active_pool),
+        "active_pool": active_pool,
+        "entries": entries,
+    }
+    if extra_fields:
+        manifest.update(extra_fields)
+    return manifest
+
+
 def build_manifest(root: Path = REPO_ROOT, generation_id: str = DEFAULT_GENERATION) -> dict[str, Any]:
     """Build the deterministic manifest dictionary for a generation."""
     root = Path(root)
@@ -436,96 +617,31 @@ def build_manifest(root: Path = REPO_ROOT, generation_id: str = DEFAULT_GENERATI
             f"does not match directory '{generation_id}'"
         )
 
-    factions = _sorted_by_id(_read_list(generation_dir / "factions.json"))
-    leaders = _sorted_by_id(_read_list(generation_dir / "leaders.json"))
-    doctrines = _sorted_by_id(_read_list(generation_dir / "doctrines.json"))
-    keywords = _sorted_by_id(_read_list(generation_dir / "keywords.json"))
-    tiers = _sorted_by_id(_read_list(generation_dir / "tiers.json"))
-    tokens = _sorted_by_id(_read_list(generation_dir / "tokens.json"))
-    cards = _sorted_by_id(content_io.load_cards(generation_dir))
+    factions = _read_list(generation_dir / "factions.json")
+    leaders = _read_list(generation_dir / "leaders.json")
+    doctrines = _read_list(generation_dir / "doctrines.json")
+    keywords = _read_list(generation_dir / "keywords.json")
+    tiers = _read_list(generation_dir / "tiers.json")
+    tokens = _read_list(generation_dir / "tokens.json")
+    cards = content_io.load_cards(generation_dir)
     format_pairs = _load_formats(root)
     deck_pairs = _load_decks(root)
-    formats = [definition for _file, definition in format_pairs]
-    decks = [definition for _file, definition in deck_pairs]
 
-    generation_factions_raw = generation.get("factions", [])
-    if not isinstance(generation_factions_raw, list):
-        raise ManifestError(f"{generation_dir / 'generation.json'}: factions must be an array")
-    generation_factions = [str(faction) for faction in generation_factions_raw]
-
-    all_definitions: list[dict[str, Any]] = [
-        generation,
-        *factions,
-        *leaders,
-        *doctrines,
-        *keywords,
-        *tiers,
-        *tokens,
-        *cards,
-        *formats,
-        *decks,
-    ]
-    schema_version = _schema_version(all_definitions)
-
-    entries: dict[str, list[dict[str, Any]]] = {
-        "cards": [_card_entry(card) for card in cards],
-        "leaders": [_leader_entry(leader) for leader in leaders],
-        "doctrines": [_doctrine_entry(doctrine) for doctrine in doctrines],
-        "keywords": [_keyword_entry(keyword) for keyword in keywords],
-        "tokens": [_token_entry(token) for token in tokens],
-        "tiers": [_tier_entry(tier) for tier in tiers],
-        "factions": [_faction_entry(faction) for faction in factions],
-        "formats": [
-            _format_entry(rel, definition)
-            for rel, definition in sorted(format_pairs, key=lambda pair: str(pair[1].get("id", "")))
-        ],
-        "decks": [
-            _deck_entry(rel, definition)
-            for rel, definition in sorted(deck_pairs, key=lambda pair: str(pair[1].get("id", Path(pair[0]).stem)))
-        ],
-    }
-
-    active_pool: dict[str, list[str]] = {
-        kind: sorted(
-            str(entry["id"])
-            for entry in entries[kind]
-            if str(entry.get("status", "")) in ACTIVE_STATUSES
-        )
-        for kind in CONTENT_KINDS
-    }
-
-    manifest: dict[str, Any] = {
-        "manifest_version": MANIFEST_VERSION,
-        "schema_version": schema_version,
-        "rules_version": RULES_VERSION,
-        "generation": generation_id,
-        "generation_name": str(generation.get("name", generation_id)),
-        "active_set": {
-            "id": generation_id,
-            "generation": generation_id,
-            "active_statuses": list(ACTIVE_STATUSES),
-            "kinds": list(CONTENT_KINDS),
-        },
-        "content_hash": _hash_files(root, _content_files(root, generation_dir)),
-        "content_fingerprint": _canonical_fingerprint(
-            schema_version=schema_version,
-            rules_version=RULES_VERSION,
-            generation_id=generation_id,
-            cards=cards,
-            leaders=leaders,
-            doctrines=doctrines,
-            keywords=keywords,
-            tokens=tokens,
-            tiers=tiers,
-            factions=factions,
-            formats=formats,
-            decks=decks,
-        ),
-        "counts": _counts(entries, generation_factions, [str(tier["id"]) for tier in tiers], active_pool),
-        "active_pool": active_pool,
-        "entries": entries,
-    }
-    return manifest
+    return compose_manifest(
+        root,
+        generation_id,
+        generation=generation,
+        factions=factions,
+        leaders=leaders,
+        doctrines=doctrines,
+        keywords=keywords,
+        tokens=tokens,
+        tiers=tiers,
+        cards=cards,
+        format_pairs=format_pairs,
+        deck_pairs=deck_pairs,
+        content_files=_content_files(root, generation_dir),
+    )
 
 
 def render_manifest(manifest: dict[str, Any]) -> str:

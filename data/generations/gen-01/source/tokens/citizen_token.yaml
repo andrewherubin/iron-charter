@@ -1,0 +1,16 @@
+id: citizen_token
+name: Citizen
+set: core
+status: experimental
+factions: []
+power: 1
+toughness: 1
+rules_text: ''
+abilities: []
+design:
+  intent: Neutral 1/1 vanilla Unit token profile used by all vanilla token makers (LEX 1.4).
+  role:
+  - token_profile
+  assumptions:
+  - Neutral token has no faction; capability flags arrive with RESET-17B token schema support.
+  source_decision: reset-alpha-tokens

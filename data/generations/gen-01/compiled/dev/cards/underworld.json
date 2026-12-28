@@ -1,0 +1,40 @@
+[
+  {
+    "schema_version": 2,
+    "id": "und_u_grave_runner",
+    "name": "Grave Runner",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "fallback",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  }
+]

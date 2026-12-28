@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/leader.schema.json",
+  "title": "Iron Charter YAML Leader source (RESET-19)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "faction", "stats", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/name"},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "faction": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+    "stats": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/stats"},
+    "keywords": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/keyword_ref"},
+      "maxItems": 4
+    },
+    "abilities": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},
+      "maxItems": 6
+    },
+    "rules_text": {"type": "string", "maxLength": 800},
+    "flavor": {"type": "string", "minLength": 1, "maxLength": 300},
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  },
+  "anyOf": [
+    {
+      "required": ["keywords"],
+      "properties": {"keywords": {"minItems": 1}}
+    },
+    {
+      "required": ["abilities"],
+      "properties": {"abilities": {"minItems": 1}}
+    }
+  ]
+}

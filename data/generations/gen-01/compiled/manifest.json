@@ -1,0 +1,343 @@
+{
+  "manifest_version": 1,
+  "schema_version": 2,
+  "rules_version": "0.2-reset",
+  "generation": "gen-01",
+  "generation_name": "Generation 01",
+  "active_set": {
+    "id": "gen-01",
+    "generation": "gen-01",
+    "active_statuses": [
+      "accepted"
+    ],
+    "kinds": [
+      "cards",
+      "leaders",
+      "doctrines",
+      "keywords",
+      "tokens"
+    ]
+  },
+  "content_hash": "sha256:7a56fc580ef56e979ba03f65ef4984bbfe42e17925aa2a591adca74a47f9b491",
+  "content_fingerprint": "sha256:605c6adee0b3653fb74e6ef87d68042825160d92619ecb2b842714db1096540f",
+  "counts": {
+    "cards": 3,
+    "leaders": 1,
+    "doctrines": 1,
+    "keywords": 2,
+    "tokens": 1,
+    "tiers": 4,
+    "factions": 5,
+    "formats": 0,
+    "decks": 0,
+    "cards_by_type": {
+      "directive": 0,
+      "infrastructure": 1,
+      "operation": 0,
+      "unit": 2
+    },
+    "cards_by_tier": {
+      "leader": 0,
+      "tier_1": 2,
+      "tier_2": 1,
+      "tier_3": 0
+    },
+    "cards_by_faction": {
+      "commerce": 0,
+      "government": 1,
+      "industry": 1,
+      "military": 0,
+      "underworld": 1
+    },
+    "leaders_by_faction": {
+      "commerce": 0,
+      "government": 1,
+      "industry": 0,
+      "military": 0,
+      "underworld": 0
+    },
+    "doctrines_by_faction": {
+      "commerce": 0,
+      "government": 1,
+      "industry": 0,
+      "military": 0,
+      "underworld": 0
+    },
+    "active_by_kind": {
+      "cards": 0,
+      "leaders": 0,
+      "doctrines": 0,
+      "keywords": 0,
+      "tokens": 0
+    },
+    "entries_by_status": {
+      "accepted": 9,
+      "experimental": 8
+    }
+  },
+  "active_pool": {
+    "cards": [],
+    "leaders": [],
+    "doctrines": [],
+    "keywords": [],
+    "tokens": []
+  },
+  "entries": {
+    "cards": [
+      {
+        "id": "gov_u_tax_assessor",
+        "name": "Tax Assessor",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "muster"
+        ]
+      },
+      {
+        "id": "ind_i_assembly_jig",
+        "name": "Assembly Jig",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_u_grave_runner",
+        "name": "Grave Runner",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "fallback"
+        ]
+      }
+    ],
+    "leaders": [
+      {
+        "id": "gov_l_magistrate_aldous",
+        "name": "Magistrate Aldous",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "government"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      }
+    ],
+    "doctrines": [
+      {
+        "id": "gov_d_civic_ledger",
+        "name": "Civic Ledger",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "keywords": [
+      {
+        "id": "fallback",
+        "name": "Fallback",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "muster",
+        "name": "Muster",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "tokens": [
+      {
+        "id": "citizen_token",
+        "name": "Citizen",
+        "kind": "token",
+        "type": "token",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "tiers": [
+      {
+        "id": "leader",
+        "name": "Leader",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 4,
+        "shared_copy_limit": 1,
+        "mana_worth_ratio": 1.6
+      },
+      {
+        "id": "tier_1",
+        "name": "Line",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 1,
+        "shared_copy_limit": 20,
+        "mana_worth_ratio": 1.0
+      },
+      {
+        "id": "tier_2",
+        "name": "Specialist",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 2,
+        "shared_copy_limit": 12,
+        "mana_worth_ratio": 1.2
+      },
+      {
+        "id": "tier_3",
+        "name": "Elite",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 3,
+        "shared_copy_limit": 8,
+        "mana_worth_ratio": 1.4
+      }
+    ],
+    "factions": [
+      {
+        "id": "commerce",
+        "name": "Commerce",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Commerce"
+      },
+      {
+        "id": "government",
+        "name": "Government",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Government"
+      },
+      {
+        "id": "industry",
+        "name": "Industry",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "industry"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Industry"
+      },
+      {
+        "id": "military",
+        "name": "Military",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Military"
+      },
+      {
+        "id": "underworld",
+        "name": "Underworld",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "underworld"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Underworld"
+      }
+    ],
+    "formats": [],
+    "decks": []
+  },
+  "compiler": "content_compile",
+  "compiler_version": "1",
+  "source_hash": "sha256:e4946635faa4092c0c956add24b3807c63a4a3dd1c81665bc3e036151a0bf4b5",
+  "source_status_filter": {
+    "runtime_statuses": [
+      "accepted"
+    ],
+    "dev_statuses": [
+      "accepted",
+      "experimental",
+      "draft"
+    ]
+  },
+  "sets": [
+    {
+      "id": "core",
+      "name": "Core Set",
+      "status": "draft"
+    }
+  ],
+  "source_file_count": 9,
+  "archived_ids": [],
+  "pool_targets": {
+    "cards_total": {
+      "min": 65,
+      "max": 70
+    },
+    "per_faction_cards": {
+      "min": 13,
+      "max": 14
+    },
+    "per_faction_units_min": 8,
+    "per_faction_non_units_min": 4,
+    "per_faction_non_unit_types_min": 2,
+    "leaders_per_faction": 2,
+    "doctrines_per_faction": 2,
+    "tier_share_targets": {
+      "tier_1": 0.5,
+      "tier_2": 0.3,
+      "tier_3": 0.2
+    }
+  }
+}

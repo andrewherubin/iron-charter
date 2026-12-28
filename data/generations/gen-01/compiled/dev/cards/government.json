@@ -1,0 +1,40 @@
+[
+  {
+    "schema_version": 2,
+    "id": "gov_u_tax_assessor",
+    "name": "Tax Assessor",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "muster",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "mana_value": 3
+  }
+]

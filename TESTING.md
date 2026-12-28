@@ -45,6 +45,21 @@ python tools/validate_content.py
 # Includes expected-failure schema fixtures
 python tools/validate_content.py --fixtures
 
+# YAML source compiler (RESET-19): compile / stale-output + text-drift check /
+# single-card compile / canonical formatting. Also in tools/ci.py.
+python tools/content_compile.py compile
+python tools/content_compile.py --check
+python tools/content_compile.py compile --card gov_u_tax_assessor
+python tools/content_compile.py format
+python tools/content_compile.py format --check
+
+# Shared content lint rules (RESET-19; extended by RESET-20). Also in tools/ci.py.
+python tools/content_lint.py
+python tools/content_lint.py --card gov_u_tax_assessor
+
+# YAML source scaffolder (stable semantic IDs, draft status, design metadata)
+python tools/card_new.py --faction government --type unit --name "Tax Assessor"
+
 # Deterministic card/keyword cost-model check (also in tools/ci.py)
 python tools/card_cost.py --check
 python tools/card_cost.py --explain ind_card_01
@@ -58,8 +73,11 @@ python tools/build_site_cards.py --check
 python tools/build_manifest.py
 python tools/build_manifest.py --check
 
-# Python validator/cost-model/manifest/content-contract tests (stdlib unittest)
+# Python validator/cost-model/manifest/content-contract/YAML-compiler tests (stdlib unittest)
 python -m unittest discover -s tools/tests -v
+
+# Focused RESET-19 suites (compiler determinism/status/staleness, lint rules, scaffolder)
+python -m unittest tools.tests.test_content_compile tools.tests.test_content_lint tools.tests.test_card_new -v
 
 # Formatting / lint (gdtoolkit 4.8.0; configs in .gdformatrc and .gdlintrc)
 gdformat --check src tests tools
@@ -82,7 +100,9 @@ godot --headless --path . --script res://tools/ci_smoke.gd
 python tools/ci.py
 ```
 
-`tools/ci.py` requires Godot 4.8 (`GODOT_BIN`, or `godot`/`godot4` on `PATH`) and resolves `gdformat`/`gdlint` from the running Python environment first, then `PATH`. Local tooling works on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable with a verified Linux archive checksum.
+`tools/ci.py` requires Godot 4.8 (`GODOT_BIN`, or `godot`/`godot4` on `PATH`) and resolves `gdformat`/`gdlint` from the running Python environment first, then `PATH`. Python tooling in `tools/requirements-dev.txt` pins `gdtoolkit`, `jsonschema`, and `PyYAML` (the YAML source compiler/lint/scaffolder dependency). Local tooling works on Windows PowerShell and in Linux CI. CI uses Python 3.13 and pinned Godot 4.8 stable with a verified Linux archive checksum.
+
+RESET-19 YAML source tools keep reset content isolated from the live 56-card legacy pool: compiled output is committed under `data/generations/gen-01/compiled/` (`runtime/` accepted-only, `dev/` all non-archived, `manifest.json`, `design-index.json`) and checked with `content_compile.py --check`; see `docs/CARD_SYSTEM.md` §9.
 
 ### 3.2 Available (M2/M3 simulation bridge)
 
@@ -304,7 +324,10 @@ The release profile is configured in `data/sim/release-requirements.json` (curre
 Current checks in `quality-gate`:
 
 - content validator against current data plus expected-failure schema fixtures;
-- Python validator tests (`unittest`);
+- YAML source compilation check (`python tools/content_compile.py --check`: deterministic output current, stale/edited output, text drift);
+- YAML source content lint (`python tools/content_lint.py`);
+- compiled schema v2 legacy content check (`legacy_v2_compiler.py --check`), generation manifest check (`build_manifest.py --check`), card/keyword cost check, and site card-list check;
+- Python validator/cost-model/manifest/content-contract/YAML-compiler tests (`unittest`);
 - `gdformat --check src tests tools` and `gdlint src tests tools`;
 - headless Godot import (`--import`);
 - headless Godot test suite (unit and runner CLI integration tests, including pass/fail/exit-code/filter behavior);

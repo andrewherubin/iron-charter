@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/doctrine.schema.json",
+  "title": "Iron Charter YAML Doctrine source (RESET-19)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "faction", "abilities", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/name"},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "faction": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+    "abilities": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},
+      "minItems": 1,
+      "maxItems": 6
+    },
+    "rules_text": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 800,
+      "description": "Optional hand-authored rules text; generated from abilities when omitted."
+    },
+    "flavor": {"type": "string", "minLength": 1, "maxLength": 300},
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  }
+}

@@ -1,0 +1,48 @@
+[
+  {
+    "schema_version": 2,
+    "id": "ind_i_assembly_jig",
+    "name": "Assembly Jig",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Industry: Draw a card (once each turn).",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Run the Jig",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  }
+]

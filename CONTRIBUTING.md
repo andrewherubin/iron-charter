@@ -8,7 +8,7 @@ Milestone 1 (project foundation) is implemented. The project uses:
 - Python **3.13**
 - `git`
 
-Python tooling is pinned in `tools/requirements-dev.txt` (`gdtoolkit==4.8.0`, `jsonschema==4.26.0`).
+Python tooling is pinned in `tools/requirements-dev.txt` (`gdtoolkit==4.8.0`, `jsonschema==4.26.0`, `PyYAML==6.0.5`).
 
 ### Setup
 

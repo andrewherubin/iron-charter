@@ -1,0 +1,17 @@
+{
+  "schema_version": 2,
+  "id": "gen-01",
+  "name": "Generation 01",
+  "description": "The first Iron Charter Generation: five competing factions and the reset alpha card pool. Legacy 56-card content remains the live pool until the reset cutover; YAML source drafts compile into a separate dev bundle.",
+  "factions": [
+    "industry",
+    "military",
+    "commerce",
+    "government",
+    "underworld"
+  ],
+  "status": "draft",
+  "tags": [
+    "first_generation"
+  ]
+}
