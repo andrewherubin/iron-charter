@@ -158,16 +158,30 @@ static func doctrine_preview(doctrine_def: Dictionary) -> String:
 	var rules := str(doctrine_def.get("rules_text", "")).strip_edges()
 	if rules != "":
 		lines.append(rules)
-	var passive = doctrine_def.get("persistent_effect", {})
-	if passive is Dictionary:
-		var description := str((passive as Dictionary).get("description", "")).strip_edges()
-		if description != "":
-			lines.append("Passive: %s" % description)
-	var activated = doctrine_def.get("activated_ability", {})
-	if activated is Dictionary:
-		var ability_name := str((activated as Dictionary).get("name", "")).strip_edges()
-		if ability_name != "":
-			lines.append("Activate: %s" % ability_name)
+	var raw_abilities = doctrine_def.get("abilities", null)
+	if raw_abilities is Array and not (raw_abilities as Array).is_empty():
+		for raw_ability in raw_abilities as Array:
+			if not (raw_ability is Dictionary):
+				continue
+			var ability: Dictionary = raw_ability
+			var ability_name := str(ability.get("name", "")).strip_edges()
+			if ability_name == "":
+				continue
+			if str(ability.get("kind", "")) == "activated":
+				lines.append("Activate: %s" % ability_name)
+			else:
+				lines.append("Passive: %s" % ability_name)
+	else:
+		var passive = doctrine_def.get("persistent_effect", {})
+		if passive is Dictionary:
+			var description := str((passive as Dictionary).get("description", "")).strip_edges()
+			if description != "":
+				lines.append("Passive: %s" % description)
+		var activated = doctrine_def.get("activated_ability", {})
+		if activated is Dictionary:
+			var ability_name2 := str((activated as Dictionary).get("name", "")).strip_edges()
+			if ability_name2 != "":
+				lines.append("Activate: %s" % ability_name2)
 	var flavor := str(doctrine_def.get("flavor_text", "")).strip_edges()
 	if flavor != "":
 		lines.append("“%s”" % flavor)

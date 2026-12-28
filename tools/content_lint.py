@@ -614,6 +614,7 @@ class ContentLinter:
             self._check_names_and_ids()
             self._check_keywords()
             self._check_complexity()
+            self._check_doctrines()
             self._check_allow_lists_and_vocab()
             self._check_each_opponent_and_cost_modifiers()
             self._check_pool_shape()
@@ -1192,6 +1193,192 @@ class ContentLinter:
                     f"({faction} has {len(ordered)})",
                     str(card["id"]),
                 )
+
+    # ------------------------------------------------------------------ doctrines
+    @staticmethod
+    def _doctrine_abilities(definition: dict[str, Any]) -> list[dict[str, Any]]:
+        """Return ability specs, falling back to legacy flattened Doctrine fields."""
+        raw_abilities = definition.get("abilities")
+        if isinstance(raw_abilities, list) and raw_abilities:
+            return [ability for ability in raw_abilities if isinstance(ability, dict)]
+        fallback: list[dict[str, Any]] = []
+        persistent = definition.get("persistent_effect")
+        if isinstance(persistent, dict):
+            effects = persistent.get("effects", [])
+            if isinstance(effects, list) and effects:
+                static_ability: dict[str, Any] = {"kind": "static", "effects": effects}
+                if persistent.get("condition") is not None:
+                    static_ability["condition"] = persistent.get("condition")
+                fallback.append(static_ability)
+        activated = definition.get("activated_ability")
+        if isinstance(activated, dict) and activated:
+            legacy_activated = dict(activated)
+            if not legacy_activated.get("kind"):
+                legacy_activated["kind"] = "activated"
+            fallback.append(legacy_activated)
+        return fallback
+
+    @staticmethod
+    def _doctrine_limits_bounded(ability: dict[str, Any]) -> bool:
+        if bool(ability.get("once_per_turn", False)):
+            return True
+        raw_limits = ability.get("limits")
+        if not isinstance(raw_limits, dict):
+            return False
+        for key in ("per_turn", "per_game"):
+            value = raw_limits.get(key)
+            if (
+                isinstance(value, int)
+                and not isinstance(value, bool)
+                and value > 0
+            ):
+                return True
+        return False
+
+    def _check_doctrine_shape(
+        self,
+        definition_id: str,
+        path: str,
+        definition: dict[str, Any],
+        design: dict[str, Any],
+    ) -> None:
+        abilities = self._doctrine_abilities(definition)
+        if not abilities:
+            self.add(
+                "DOCTRINE_NEEDS_PASSIVE",
+                path,
+                "Doctrine must declare at least one passive (static or triggered) ability",
+                definition_id,
+            )
+            return
+        kinds = [str(ability.get("kind", "")) for ability in abilities]
+        for kind in kinds:
+            if kind not in ("static", "triggered", "activated"):
+                self.add(
+                    "DOCTRINE_ABILITY_KIND",
+                    path,
+                    f"Doctrine ability kind '{kind}' is not static, triggered, or activated",
+                    definition_id,
+                )
+        complex_approval = design.get("complex_approval") if isinstance(design, dict) else None
+        if (
+            len(abilities) > MAX_ABILITIES_PER_CARD
+            and (not isinstance(complex_approval, str) or not complex_approval.strip())
+        ):
+            self.add(
+                "DOCTRINE_ABILITY_LIMIT",
+                path,
+                f"Doctrine has {len(abilities)} abilities; default maximum is {MAX_ABILITIES_PER_CARD} "
+                "without design.complex_approval",
+                definition_id,
+            )
+        if not any(kind in ("static", "triggered") for kind in kinds):
+            self.add(
+                "DOCTRINE_NEEDS_PASSIVE",
+                path,
+                "Doctrine must have at least one passive (static or triggered) ability",
+                definition_id,
+            )
+        activated = [
+            ability for ability in abilities if str(ability.get("kind", "")) == "activated"
+        ]
+        if len(activated) > 1:
+            self.add(
+                "DOCTRINE_ACTIVATED_LIMIT",
+                path,
+                f"Doctrine has {len(activated)} activated abilities; maximum is 1",
+                definition_id,
+            )
+        for ability in activated:
+            if not self._doctrine_limits_bounded(ability):
+                self.add(
+                    "DOCTRINE_ACTIVATED_LIMIT",
+                    path,
+                    "activated Doctrine ability must be bounded by once_per_turn or explicit limits",
+                    definition_id,
+                )
+        for ability in abilities:
+            if str(ability.get("kind", "")) != "static":
+                continue
+            selectors = ability.get("selectors")
+            selectors_map = selectors if isinstance(selectors, dict) else {}
+            effects = ability.get("effects", [])
+            if not isinstance(effects, list) or not effects:
+                self.add(
+                    "DOCTRINE_STATIC_SHAPE",
+                    path,
+                    "static Doctrine ability requires modify_stats effects with while_source_on_battlefield",
+                    definition_id,
+                )
+                continue
+            for effect in effects:
+                if not isinstance(effect, dict):
+                    self.add(
+                        "DOCTRINE_STATIC_SHAPE",
+                        path,
+                        "static Doctrine ability effects must be objects",
+                        definition_id,
+                    )
+                    continue
+                op = str(effect.get("op", ""))
+                duration = str(effect.get("duration", "until_end_of_turn"))
+                if op != "modify_stats" or duration != "while_source_on_battlefield":
+                    self.add(
+                        "DOCTRINE_STATIC_SHAPE",
+                        path,
+                        "static Doctrine abilities must use modify_stats with duration "
+                        "while_source_on_battlefield",
+                        definition_id,
+                    )
+                    continue
+                selector_ref = effect.get("selector")
+                selector = (
+                    selectors_map.get(str(selector_ref))
+                    if isinstance(selector_ref, str)
+                    else None
+                )
+                if not isinstance(selector, dict):
+                    self.add(
+                        "DOCTRINE_STATIC_SHAPE",
+                        path,
+                        "static Doctrine modify_stats must reference a named selector slot",
+                        definition_id,
+                    )
+                    continue
+                kinds_list = [str(kind) for kind in selector.get("kinds", []) or []]
+                if str(selector.get("controller", "")) != "friendly" or not any(
+                    kind in ("unit", "leader") for kind in kinds_list
+                ):
+                    self.add(
+                        "DOCTRINE_STATIC_SHAPE",
+                        path,
+                        "static Doctrine modify_stats selector must target friendly units or leaders",
+                        definition_id,
+                    )
+
+    def _check_doctrines(self) -> None:
+        checked_ids: set[str] = set()
+        for doctrine in self.bundle.doctrines:
+            definition_id = str(doctrine.get("id", ""))
+            checked_ids.add(definition_id)
+            path = self.bundle.path_by_id.get(definition_id, "")
+            design = self.bundle.design_by_id.get(definition_id, {})
+            self._check_doctrine_shape(definition_id, path, doctrine, design)
+        # Fallback for raw Doctrine definitions that did not compile (for example
+        # schema-invalid legacy flattened fields or partial test fixtures).
+        for item in self._raw_items():
+            if str(item.get("kind", "")) != "doctrine":
+                continue
+            raw = item.get("data")
+            if not isinstance(raw, dict):
+                continue
+            definition_id = str(raw.get("id", ""))
+            if definition_id in checked_ids:
+                continue
+            design = raw.get("design") if isinstance(raw.get("design"), dict) else {}
+            self._check_doctrine_shape(
+                definition_id, str(item.get("path", "")), raw, design
+            )
 
     # ------------------------------------------------------------------ pool shape
     def _pool_shape_enabled(self) -> tuple[bool, str]:

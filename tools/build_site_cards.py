@@ -209,12 +209,32 @@ def _render_doctrine(doctrine: dict[str, Any]) -> str:
             </div>
             <div class="meta-row">
               <span class="faction-tag">{_esc(faction.capitalize())}</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">{_doctrine_shape_label(doctrine)}</span>
               <span class="id-tag">{_esc(doctrine.get("id", ""))}</span>
             </div>
             <p class="rules">{_esc(doctrine.get("rules_text", ""))}</p>
             <p class="flavor">{_esc(doctrine.get("flavor_text", ""))}</p>
           </article>"""
+
+
+def _doctrine_shape_label(doctrine: dict[str, Any]) -> str:
+    abilities = doctrine.get("abilities", [])
+    kinds: list[str] = []
+    if isinstance(abilities, list):
+        for ability in abilities:
+            if isinstance(ability, dict):
+                kind = str(ability.get("kind", ""))
+                if kind and kind not in kinds:
+                    kinds.append(kind)
+    if not kinds:
+        kinds = ["static", "activated"]
+    has_activated = "activated" in kinds
+    has_passive = any(kind in ("static", "triggered") for kind in kinds)
+    if has_passive and has_activated:
+        return "Passive + activated"
+    if has_activated:
+        return "Activated"
+    return "Passive"
 
 
 def _render_tier(tier: dict[str, Any]) -> str:
@@ -663,7 +683,7 @@ def render_site(root: Path = REPO_ROOT) -> str:
 
       <section data-section="doctrines">
         <h2>Doctrines <span class="count" data-count-for="doctrine">{len(doctrines)}</span></h2>
-        <p class="lead">Doctrines are selected before the match and provide a persistent effect plus a once-per-turn Development ability.</p>
+        <p class="lead">Doctrines are selected before the match and provide a persistent strategic posture through passive abilities; an activated ability is optional and bounded when present.</p>
         <div class="card-grid">{doctrine_html}
         </div>
       </section>

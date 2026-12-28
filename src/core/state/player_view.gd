@@ -101,10 +101,19 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		zone_counts[zone_name] = ids.size()
 
 	var doctrine: Dictionary = {"id": str(player.get("doctrine", {}).get("id", ""))}
-	if reveal_private:
-		var config = player.get("doctrine", {}).get("config", {})
-		if config is Dictionary:
-			doctrine["effects"] = GameState.canonicalize((config as Dictionary).get("effects", []))
+	var raw_doctrine_config = player.get("doctrine", {}).get("config", {})
+	if raw_doctrine_config is Dictionary:
+		var doctrine_config: Dictionary = raw_doctrine_config
+		doctrine["has_activated_ability"] = ContentRuntime.doctrine_config_has_activated_ability(doctrine_config)
+		var raw_abilities = doctrine_config.get("abilities", [])
+		doctrine["abilities"] = GameState.canonicalize(raw_abilities if raw_abilities is Array else [])
+		var doctrine_text := str(doctrine_config.get("text", ""))
+		if doctrine_text != "":
+			doctrine["text"] = doctrine_text
+		if reveal_private:
+			doctrine["effects"] = GameState.canonicalize(doctrine_config.get("effects", []))
+	elif reveal_private:
+		doctrine["effects"] = []
 
 	var counters: Dictionary = DerivedState.get_player_counters(player)
 	return {

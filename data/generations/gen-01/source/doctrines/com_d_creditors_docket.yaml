@@ -4,63 +4,32 @@ set: core
 status: accepted
 faction: commerce
 abilities:
-- kind: static
-  name: Priority of Claims
-  selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
-      kinds:
-      - unit
-      all: true
-  effects:
-  - op: modify_stats
-    selector: allies
-    power: 0
-    toughness: 1
-    duration: while_source_on_battlefield
-- kind: activated
+- kind: triggered
   name: Call the Docket
-  timing: development
+  trigger: debt_paid
   once_per_turn: true
-  cost:
-  - type: resources
-    generic: 0
-    pips:
-      commerce: 2
-  selectors:
-    target_opponent:
-      controller: opposing
-      kinds:
-      - player
-      count: 1
-    allies:
-      controller: friendly
-      zone: battlefield
-      kinds:
-      - unit
-      all: true
+  condition:
+    op: neq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: player.self.seat
   effects:
-  - op: add_counter
-    counter: debt
-    amount: 1
-    selector: target_opponent
-  - op: modify_stats
-    selector: allies
-    power: 1
-    toughness: 0
-    duration: until_end_of_turn
-rules_text: 'Friendly units get +0/+1.
-
-  Development: Pay 2 Commerce: Target opponent gains 1 Debt. Friendly units get +1/+0 until end of turn. (once each turn)'
-flavor: When the docket is called, even the patient creditors stand a little straighter.
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: The first time each turn another player pays Debt, create a 1/1 Citizen token.
+flavor: When the docket is called, the patient creditors collect.
 design:
-  intent: Commerce Doctrine pairing a persistent defensive aura with a paid once-per-turn Debt-and-burst engine that turns an obligation into a board-wide attack swing.
+  intent: Commerce passive Doctrine; the first time another player pays Debt each turn creates a 1/1 Citizen token.
   role:
   - doctrine
-  - board_buff
-  - debt_source
+  - token_maker
+  - debt_payoff
   assumptions:
-  - One persistent static modify_stats aura plus one costed Development activation (RESET-14 resources component cost, 2 Commerce, once per turn).
-  - Temporary burst expires at End E2; no draw, drain, token, or capacity effects.
-  source_decision: reset-alpha-com
+  - Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.
+  - Team-safe 'another player pays Debt' wording using subject != owner; triggers on Start S7 or card-driven debt_paid events.
+  source_decision: reset-doctrine-v2-com

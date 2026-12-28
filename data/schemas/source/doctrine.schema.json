@@ -2,6 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemas.iron-charter.invalid/source/doctrine.schema.json",
   "title": "Iron Charter YAML Doctrine source (RESET-19)",
+  "description": "Passive-first Doctrine contract (E-07 rev): 1-2 abilities, at least one passive (static or triggered), at most one optional bounded activated ability.",
   "type": "object",
   "additionalProperties": false,
   "required": ["id", "name", "status", "faction", "abilities", "design"],

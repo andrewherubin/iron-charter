@@ -522,6 +522,23 @@ func test_detail_text_for_cards_leaders_doctrines_and_hidden_items() -> void:
 	assert_false(doctrine_text.contains("draw_cards"))
 	var enemy_doctrine: String = UiBoardView.detail_text(view, cards, content, -1, 1)
 	assert_true(enemy_doctrine.contains("Command Charter"))
+	var v2_content: Dictionary = _content()
+	var v2_doc: Dictionary = (v2_content["doctrines_by_id"] as Dictionary)["doc_ind"]
+	v2_doc.erase("persistent_effect")
+	v2_doc.erase("activated_ability")
+	v2_doc["abilities"] = [
+		{
+			"kind": "triggered",
+			"name": "Quiet Ledger",
+			"trigger": "turn_started",
+			"once_per_turn": true,
+		}
+	]
+	var v2_doctrine_text: String = UiBoardView.detail_text(view, cards, v2_content, -1, 0)
+	assert_true(v2_doctrine_text.contains("Passive: Quiet Ledger"))
+	assert_true(v2_doctrine_text.contains("Triggered"))
+	assert_true(v2_doctrine_text.contains("when turn starts"))
+	assert_false(v2_doctrine_text.contains("Activate:"))
 	var no_doctrine_view := _fake_view()
 	var p0: Dictionary = no_doctrine_view["players"][0]
 	p0["doctrine"] = {"id": ""}

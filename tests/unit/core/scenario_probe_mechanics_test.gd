@@ -33,9 +33,14 @@ func test_scenario_probe_records_new_core_mechanics() -> void:
 		"life_lost",
 		"damage_to_units",
 		"cards_entered_graveyard",
-		"doctrines_activated"
+		"triggers_resolved",
 	]:
 		assert_greater(int(event_totals.get(key, 0)), 0, "probe should observe reset event total %s" % key)
+	assert_eq(
+		int(event_totals.get("doctrines_activated", -1)),
+		0,
+		"passive-only Doctrines never emit doctrine activation in probes",
+	)
 	# Reset alpha vocabulary does not rely on legacy-only Shield/Recover effects.
 	var launch_coverage: Dictionary = mechanics.get("launch_coverage", {})
 	assert_true(bool(launch_coverage.get("all_covered", false)), "reset launch coverage manifest should be complete")

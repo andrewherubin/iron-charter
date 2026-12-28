@@ -148,7 +148,12 @@ static func ability_text(ab: Dictionary) -> String:
 		meta.append("when %s" % _friendly_trigger(trigger))
 	if _optional_text(ab, "source_zone") == "graveyard":
 		meta.append("while in Graveyard")
-	var condition := _friendly_condition(_optional_text(ab, "condition"))
+	var raw_condition = ab.get("condition", null)
+	var condition := ""
+	if raw_condition is Dictionary:
+		condition = "its condition is met"
+	elif raw_condition is String:
+		condition = _friendly_condition(str(raw_condition))
 	if condition != "":
 		meta.append("if %s" % condition)
 	var cost_text := UiPresenter.friendly_cost(ab.get("cost", null))
@@ -203,6 +208,8 @@ static func _friendly_trigger(trigger: String) -> String:
 		"status_added": "a status is added",
 		"status_removed": "a status is removed",
 		"debt_added": "Debt is gained",
+		"debt_paid": "Debt is paid",
+		"debt_unpaid": "Debt goes unpaid",
 		"ward_absorbed": "Ward absorbs damage",
 		"ward_expired": "Ward expires",
 	}
@@ -819,14 +826,25 @@ static func _doctrine_detail(view: Dictionary, content: Dictionary, seat: int) -
 	var rules := str(def.get("rules_text", "")).strip_edges()
 	if rules != "":
 		lines.append(rules)
-	var pe_raw = def.get("persistent_effect", {})
-	if pe_raw is Dictionary:
-		var desc := str((pe_raw as Dictionary).get("description", "")).strip_edges()
-		if desc != "":
-			lines.append("Passive: " + desc)
-	var aa_raw = def.get("activated_ability", {})
-	if aa_raw is Dictionary and not (aa_raw as Dictionary).is_empty():
-		lines.append("Activate: " + ability_text(aa_raw as Dictionary))
+	var raw_abilities = def.get("abilities", null)
+	if raw_abilities is Array and not (raw_abilities as Array).is_empty():
+		for ab_raw in raw_abilities as Array:
+			if not (ab_raw is Dictionary):
+				continue
+			var ab: Dictionary = ab_raw
+			if str(ab.get("kind", "")) == "activated":
+				lines.append("Activate: " + ability_text(ab))
+			else:
+				lines.append("Passive: " + ability_text(ab))
+	else:
+		var pe_raw = def.get("persistent_effect", {})
+		if pe_raw is Dictionary:
+			var desc := str((pe_raw as Dictionary).get("description", "")).strip_edges()
+			if desc != "":
+				lines.append("Passive: " + desc)
+		var aa_raw = def.get("activated_ability", {})
+		if aa_raw is Dictionary and not (aa_raw as Dictionary).is_empty():
+			lines.append("Activate: " + ability_text(aa_raw as Dictionary))
 	var flavor := str(def.get("flavor_text", "")).strip_edges()
 	if flavor != "":
 		lines.append("“%s”" % flavor)

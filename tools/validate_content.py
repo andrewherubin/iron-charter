@@ -1391,7 +1391,11 @@ class ContentValidator:
                 continue
             stats["compiled_v2_bundles"] += 1
             target_label = self._rel(target)
-            self._validate_v2_semantics(target_label, bundle_definitions, errors)
+            # Legacy v2 compiler bundles (archived fixtures) predate Model B's
+            # passive-first Doctrine contract; keep them schema-valid only.
+            self._validate_v2_semantics(
+                target_label, bundle_definitions, errors, enforce_doctrine_model_b=False
+            )
             actual_counts = {
                 "cards": len(loaded["cards"]),
                 "leaders": len(loaded["leaders"]),
@@ -1431,6 +1435,8 @@ class ContentValidator:
         label: str,
         definitions: dict[str, list[dict[str, Any]]],
         errors: list[str],
+        *,
+        enforce_doctrine_model_b: bool = True,
     ) -> None:
         keyword_defs = {str(kw.get("id", "")): kw for kw in definitions.get("keywords", [])}
         seen_ids: dict[str, str] = {}
@@ -1474,6 +1480,10 @@ class ContentValidator:
                 for ability in definition.get("abilities", []) or []:
                     self._validate_v2_ability(
                         f"{label}/{definition_id}", ability, {}, allow_placeholder=False, errors=errors
+                    )
+                if key == "doctrines" and enforce_doctrine_model_b:
+                    self._validate_v2_doctrine(
+                        f"{label}/{definition_id}", definition, errors
                     )
                 for ref in definition.get("keywords", []) or []:
                     if not isinstance(ref, dict):
@@ -1519,6 +1529,87 @@ class ContentValidator:
                             errors.append(
                                 f"{label}/{definition_id}: keyword '{keyword_id}' missing param '{param_name}'"
                             )
+
+    def _validate_v2_doctrine(
+        self, where: str, doctrine: dict[str, Any], errors: list[str]
+    ) -> None:
+        abilities = doctrine.get("abilities", [])
+        if not isinstance(abilities, list):
+            abilities = []
+        kinds = [
+            str(ability.get("kind", ""))
+            for ability in abilities
+            if isinstance(ability, dict)
+        ]
+        if not any(kind in ("static", "triggered") for kind in kinds):
+            errors.append(
+                f"{where}: DOCTRINE_NEEDS_PASSIVE: Doctrine must have at least one passive (static or triggered) ability"
+            )
+        activated = [
+            ability
+            for ability in abilities
+            if isinstance(ability, dict) and str(ability.get("kind", "")) == "activated"
+        ]
+        if len(activated) > 1:
+            errors.append(
+                f"{where}: DOCTRINE_ACTIVATED_LIMIT: Doctrine may have at most one activated ability"
+            )
+        for ability in activated:
+            bounded = bool(ability.get("once_per_turn", False))
+            limits = ability.get("limits", {})
+            if isinstance(limits, dict):
+                for limit_key in ("per_turn", "per_game"):
+                    value = limits.get(limit_key)
+                    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+                        bounded = True
+            if not bounded:
+                errors.append(
+                    f"{where}: DOCTRINE_ACTIVATED_LIMIT: activated Doctrine ability must be bounded by once_per_turn or explicit limits"
+                )
+        for ability in abilities:
+            if not isinstance(ability, dict) or str(ability.get("kind", "")) != "static":
+                continue
+            selectors = ability.get("selectors", {})
+            selectors = selectors if isinstance(selectors, dict) else {}
+            effects = ability.get("effects", [])
+            if not isinstance(effects, list) or not effects:
+                errors.append(
+                    f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine ability requires modify_stats effects"
+                )
+                continue
+            for effect in effects:
+                if not isinstance(effect, dict):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine effect must be an object"
+                    )
+                    continue
+                if (
+                    str(effect.get("op", "")) != "modify_stats"
+                    or str(effect.get("duration", "until_end_of_turn"))
+                    != "while_source_on_battlefield"
+                ):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine abilities must use modify_stats with duration while_source_on_battlefield"
+                    )
+                    continue
+                selector_ref = effect.get("selector")
+                selector = (
+                    selectors.get(str(selector_ref))
+                    if isinstance(selector_ref, str)
+                    else None
+                )
+                if not isinstance(selector, dict):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine modify_stats must reference a named selector slot"
+                    )
+                    continue
+                kinds_list = [str(kind) for kind in selector.get("kinds", []) or []]
+                if str(selector.get("controller", "")) != "friendly" or not any(
+                    kind in ("unit", "leader") for kind in kinds_list
+                ):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine selector must target friendly units or leaders"
+                    )
 
     def _validate_v2_ability(
         self,

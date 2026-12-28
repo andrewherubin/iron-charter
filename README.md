@@ -101,7 +101,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 reset alpha content: accepted YAML source (`source/`) compiled to schema-v2 `compiled/runtime` + `compiled/dev`; 65 cards (45 Unit/9 Infrastructure/9 Directive/2 Operation), 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, 4 tiers, 2 active reset formats, 10 legal decks; legacy 56-card snapshot archived in `archive/gen-01-iteration-1/` |
-| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (626 tests across 104 test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
+| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (648 tests across 106 test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |
@@ -129,7 +129,7 @@ Build the deterministic headless rules engine and its automated test suite first
 
 ## Next steps
 
-1. **Reset alpha confirmation (RESET-46/47/51):** calibrate the cost model and three reviewed Doctrine overrides, run confirmation balance banks, and have the designer review reset-alpha balance; the 2026-12-28 initial screen is small-sample observations only (Military underperformance, Industry/Government strength, starter deck-out/stall risk), not certification.
+1. **Reset alpha confirmation (RESET-46/47/51):** calibrate the cost model (the former three Doctrine activation overrides were removed by the passive-only Doctrine v2 revision), run confirmation balance banks, and have the designer review reset-alpha balance; the 2026-12-28 initial screen is small-sample observations only (Military underperformance, Industry/Government strength, starter deck-out/stall risk), not certification.
 2. **M4 — Factions and coalitions:** review alpha content names/numbers, add dual-faction/ordered-coalition cards and preset decks, complete the 150-card Gen-1 target, and validate the 20 ordered pairings.
 3. **M5 — AI and balancing:** multiple bot tiers, reproducible simulation reports, balance passes from playtest + simulation evidence, and guardrail calibration.
 4. **M6/M7:** host-authoritative multiplayer over Tailscale/LAN, full setup/deckbuilder UX, content freeze, and release candidate.

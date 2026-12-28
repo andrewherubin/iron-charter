@@ -583,16 +583,33 @@ def _contract_errors(root: Path, generation_id: str = GENERATION_ID) -> list[str
             errors.append(f"doctrine {doctrine_id}: unknown faction")
         if is_v2:
             abilities = doctrine.get("abilities", [])
+            ability_list = abilities if isinstance(abilities, list) else []
+            passive = [
+                ability
+                for ability in ability_list
+                if isinstance(ability, dict) and ability.get("kind") in ("static", "triggered")
+            ]
+            if not passive:
+                errors.append(f"doctrine {doctrine_id}: at least one passive ability is required")
             activated = [
                 ability
-                for ability in abilities
+                for ability in ability_list
                 if isinstance(ability, dict) and ability.get("kind") == "activated"
-            ] if isinstance(abilities, list) else []
-            if not activated:
-                errors.append(f"doctrine {doctrine_id}: activated ability is required")
+            ]
+            if len(activated) > 1:
+                errors.append(f"doctrine {doctrine_id}: at most one activated ability is allowed")
             for ability in activated:
-                if ability.get("timing") != "development" or not bool(ability.get("once_per_turn", False)):
-                    errors.append(f"doctrine {doctrine_id}: activated ability must be development once_per_turn")
+                limits = ability.get("limits", {})
+                bounded = bool(ability.get("once_per_turn", False))
+                if isinstance(limits, dict):
+                    bounded = bounded or any(
+                        isinstance(limits.get(key), int) and limits.get(key) > 0
+                        for key in ("per_turn", "per_game")
+                    )
+                if not bounded:
+                    errors.append(f"doctrine {doctrine_id}: activated ability must be bounded once_per_turn or by limits")
+                if ability.get("timing") != "development":
+                    errors.append(f"doctrine {doctrine_id}: activated ability must be development timing")
                 if not isinstance(ability.get("cost"), (dict, list)):
                     errors.append(f"doctrine {doctrine_id}: activated ability requires a cost")
         else:

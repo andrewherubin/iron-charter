@@ -1046,8 +1046,8 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
                 for ability in doctrine.get("abilities", []) or []
                 if isinstance(ability, dict) and str(ability.get("kind", "")) == "activated"
             ]
+            # Model B: activated abilities are optional on passive-first Doctrines.
             if not activated_abilities:
-                errors.append(f"{where}: missing activated ability")
                 continue
             for activated_ability in activated_abilities:
                 expected = _resolved_ability_cost(activated_ability, [faction], model)
