@@ -32,6 +32,11 @@ static func validate(config: Dictionary) -> Dictionary:
 			elif config.has("starting_life") and int(config.get("starting_life", 0)) <= 0:
 				result = {"ok": false, "error": "INVALID_STARTING_LIFE"}
 			elif (
+				config.has("opening_hand")
+				and (int(config.get("opening_hand", 0)) < 0 or int(config.get("opening_hand", 0)) > 20)
+			):
+				result = {"ok": false, "error": "INVALID_OPENING_HAND"}
+			elif (
 				int(config.get("second_player_bonus_capacity_turns", 0)) < 0
 				or int(config.get("second_player_bonus_capacity_turns", 0)) > 2
 			):

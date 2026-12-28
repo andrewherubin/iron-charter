@@ -133,8 +133,14 @@ func test_debt_scoring_pay_unpaid_lethal_and_self_debt_avoidance() -> void:
 	assert_less(
 		LaunchMechanics.debt_remove_score(_view(p0, enemy_debtor), 0, 1, 1), 0, "removing enemy Debt is negative"
 	)
-	var capped := _player(1, "commerce", 24, 3, 3)
-	assert_eq(LaunchMechanics.debt_add_score(_view(p0, capped), 0, 1, 2), 0, "Debt at cap has no gain")
+	var capped := _player(1, "commerce", 24, 3, 2)
+	assert_eq(LaunchMechanics.debt_add_score(_view(p0, capped), 0, 1, 2), 0, "Debt at cap 2 has no gain")
+	var partial_cap := _player(1, "commerce", 24, 3, 1)
+	assert_eq(
+		LaunchMechanics.debt_add_score(_view(p0, partial_cap), 0, 1, 2),
+		LaunchMechanics.debt_add_score(_view(p0, _player(1, "commerce", 24, 3, 0)), 0, 1, 1),
+		"Debt gain clamps at cap 2",
+	)
 
 
 func test_ward_scoring_and_damage_absorption() -> void:

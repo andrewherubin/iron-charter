@@ -897,7 +897,7 @@ func _probe_compound(slice: Dictionary, _doctrine: Dictionary) -> Dictionary:
 	)
 	assert_true(bool(attack.get("ok", false)), "friendly unit attacks indebted player")
 	Fixture._drain_pending(engine)
-	assert_eq(DerivedState.get_player_counter(engine.state.get_player(1), "debt"), 3, "defender gains 1 Debt")
+	assert_eq(DerivedState.get_player_counter(engine.state.get_player(1), "debt"), 2, "defender at Debt cap 2")
 	assert_eq(int(engine.state.get_player(1)["life"]), 23, "defender loses 1 life")
 	return _result("com_d_compound_ledger", ["Compound the Interest"])
 

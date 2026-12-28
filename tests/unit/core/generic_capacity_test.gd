@@ -354,7 +354,7 @@ func test_debt_excludes_generic_and_processing_adds_colored_capacity_only() -> v
 	var engine := _two_player_engine(_filler_deck("industry"), _filler_deck("military"))
 	_require_ok(engine, 0, "start_match", {})
 	var p2: Dictionary = engine.state.get_player(1)
-	p2["debt"] = 3
+	p2["debt"] = 2
 	p2["resources"]["military"] = {"capacity": 1, "available": 0}
 	p2["resources"]["generic"] = {"capacity": 5, "available": 5}
 	for _i in range(6):
@@ -378,8 +378,8 @@ func test_debt_excludes_generic_and_processing_adds_colored_capacity_only() -> v
 		elif str(ev.get("type", "")) == "debt_unpaid":
 			unpaid_event = ev
 	assert_eq(int((collected.get("payload", {}) as Dictionary).get("paid", -1)), 1)
-	assert_eq(int((collected.get("payload", {}) as Dictionary).get("unpaid", -1)), 2)
-	assert_eq(int((unpaid_event.get("payload", {}) as Dictionary).get("unpaid", -1)), 2)
+	assert_eq(int((collected.get("payload", {}) as Dictionary).get("unpaid", -1)), 1)
+	assert_eq(int((unpaid_event.get("payload", {}) as Dictionary).get("unpaid", -1)), 1)
 	# Processing still adds capacity to the processed card's colored faction.
 	var proc_engine := _two_player_engine(_filler_deck("industry"), _filler_deck("military"))
 	_start_to_development(proc_engine)

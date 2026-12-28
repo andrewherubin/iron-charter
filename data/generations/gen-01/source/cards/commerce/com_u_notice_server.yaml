@@ -19,5 +19,5 @@ design:
   - cross_exemplar
   assumptions:
   - Assess 1 is a launch keyword template used off-flagship to prove keywords are ownerless.
-  - Debt added on attack resolves before blockers and persists into the defending player's next Start.
+  - Debt added on attack resolves before blockers and stays on the defending player until their next Start S7, then clears after collection.
   source_decision: reset-alpha-com

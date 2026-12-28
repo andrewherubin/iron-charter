@@ -158,7 +158,7 @@ static func debt_value(view: Dictionary, target_seat: int, amount: int) -> int:
 		return amount * DEBT_WEIGHT
 	var capacity := maxi(0, int(_as_dict(resources[primary]).get("capacity", 0)))
 	var payable := mini(amount, maxi(0, capacity - maxi(0, int(player.get("debt", 0)))))
-	# Debt beyond next-turn primary capacity still has minor future value.
+	# Debt beyond next-turn primary capacity is unpaid and still costs life at S7.
 	return payable * DEBT_WEIGHT + (amount - payable)
 
 

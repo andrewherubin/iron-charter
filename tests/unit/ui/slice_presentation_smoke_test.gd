@@ -217,8 +217,8 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	var combined_labels: Array[String] = []
 	combined_labels.append_array(labels)
 	combined_labels.append_array(opponent_labels)
-	assert_true(_label_visible(combined_labels, "DEBT 1/3"), "Debt badge rendered")
-	assert_true(_label_visible(combined_labels, "DEBT 2/3"), "opponent Debt badge rendered")
+	assert_true(_label_visible(combined_labels, "DEBT 1/2"), "Debt badge rendered")
+	assert_true(_label_visible(combined_labels, "DEBT 2/2"), "opponent Debt badge rendered")
 	assert_true(_label_visible(labels, "WARD 2"), "Ward badge rendered")
 	assert_true(_label_visible(labels, "CMD 1/5"), "Command badge rendered")
 	assert_true(_label_visible(labels, "LEV 2/6"), "Leverage badge rendered")
@@ -226,7 +226,7 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	var all_tips := "\n".join(tooltips) + "\n" + "\n".join(opponent_tooltips)
 	assert_true(all_tips.contains("absorbs damage"), "Ward tooltip")
 	assert_true(all_tips.contains("expires at start of your next turn"), "Ward expiry tooltip")
-	assert_true(all_tips.contains("Debt (cap 3)"), "Debt tooltip")
+	assert_true(all_tips.contains("Debt (cap 2)"), "Debt tooltip")
 	arena.free()
 	# Military real engine state: Conscription Drive creates flagged Conscript tokens.
 	var mil = Fixture._new_engine(slice, {"p1_faction": "military", "p2_faction": "government"})

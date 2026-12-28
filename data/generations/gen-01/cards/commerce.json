@@ -154,7 +154,7 @@
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Development: Pay 2 Commerce: If each opponent has 3 or more Debt, destroy target opposing unit. (once each turn)",
+    "rules_text": "Development: Pay 2 Commerce: If each opponent has 2 or more Debt, destroy target opposing unit. (once each turn)",
     "flavor_text": "The docket is short when the debtor cannot answer the summons.",
     "abilities": [
       {
@@ -209,7 +209,7 @@
                           "params": {
                             "player": "controller",
                             "counter": "debt",
-                            "n": 3
+                            "n": 2
                           }
                         }
                       ]
@@ -1136,7 +1136,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: If each opponent has 3 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.",
+    "rules_text": "Development: If each opponent has 2 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.",
     "flavor_text": "The court does not ask whether the debt is fair, only whether it is owed.",
     "abilities": [
       {
@@ -1182,7 +1182,7 @@
                           "params": {
                             "player": "controller",
                             "counter": "debt",
-                            "n": 3
+                            "n": 2
                           }
                         }
                       ]

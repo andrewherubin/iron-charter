@@ -50,7 +50,7 @@
           "attack_payoff"
         ],
         "assumptions": [
-          "Debt is clamped at cap 3 with overflow logging (RESET-17A); N=3 only on approved tier_3 elite cards.",
+          "Debt is clamped at cap 2 with overflow logging (Debt v2, 2026-12-28); N=3 only on approved tier_3 elite cards (overflow above the cap is ignored/logged).",
           "Multi-defender combat uses each attacker's own defending player; trigger resolves before blockers."
         ],
         "source_decision": "reset-r16-keyword-templates"
@@ -281,7 +281,7 @@
         ],
         "assumptions": [
           "Carried over from the RESET-30 vertical slice as the tier_2 non-Unit of the reset-alpha Commerce pool.",
-          "Debt is a public player counter capped at 3; excess is ignored and logged."
+          "Debt is a public player counter capped at 2; excess is ignored and logged."
         ],
         "source_decision": "reset-alpha-com"
       },
@@ -471,13 +471,13 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_arrears_adjudicator.yaml",
       "design": {
-        "intent": "Tier_3 Debt-gated removal body; a repeatable but costed and once-per-turn Foreclosure-style ability rewarding opponents pushed to 3 Debt.",
+        "intent": "Tier_3 Debt-gated removal body; a repeatable but costed and once-per-turn Foreclosure-style ability rewarding opponents pushed to 2 Debt (the Debt cap).",
         "role": [
           "removal",
           "debt_payoff"
         ],
         "assumptions": [
-          "Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.",
+          "Debt gate uses a closed expression (every opponent has debt 2 or more) inside an AST if node, so any target's controller owes at least 2 Debt; identical to the canonical Foreclosure gate in 1v1.",
           "Activated ability uses an authored RESET-14 resources component cost of 2 Commerce and once-per-turn limits; if the gate is unmet the ability resolves without destroying."
         ],
         "source_decision": "reset-alpha-com"
@@ -747,7 +747,7 @@
         ],
         "assumptions": [
           "Collect 1 is a launch keyword template; printed costs are derived by the deterministic cost model.",
-          "Debt is capped at 3 and Collect only grants its bonus while the defending player owes Debt."
+          "Debt is capped at 2 and Collect only grants its bonus while the defending player owes Debt."
         ],
         "source_decision": "reset-alpha-com"
       },
@@ -797,7 +797,7 @@
         ],
         "assumptions": [
           "Assess 1 is a launch keyword template used off-flagship to prove keywords are ownerless.",
-          "Debt added on attack resolves before blockers and persists into the defending player's next Start."
+          "Debt added on attack resolves before blockers and stays on the defending player until their next Start S7, then clears after collection."
         ],
         "source_decision": "reset-alpha-com"
       },
@@ -1008,14 +1008,14 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_x_receivership_order.yaml",
       "design": {
-        "intent": "Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 3 Debt (the target's controller in 1v1) and leaves a Citizen behind.",
+        "intent": "Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 2 Debt (the Debt cap; the target's controller in 1v1) and leaves a Citizen behind.",
         "role": [
           "removal",
           "debt_payoff",
           "token_maker"
         ],
         "assumptions": [
-          "Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.",
+          "Debt gate uses a closed expression (every opponent has debt 2 or more) inside an AST if node, so any target's controller owes at least 2 Debt; identical to the canonical Foreclosure gate in 1v1.",
           "Directive has one target-requiring effect (conditional destroy) plus targetless token creation; no activation cost."
         ],
         "source_decision": "reset-alpha-com"
@@ -1088,7 +1088,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 3 Debt.",
+        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 2 Debt.",
         "role": [
           "standard_preset"
         ],
@@ -1296,7 +1296,7 @@
         "assumptions": [
           "Experimental reset alpha Government card; not part of the live legacy pool.",
           "Activation cost is derived by the deterministic cost model and checked against rules text.",
-          "Debt is a public player counter capped at 3; excess gains are ignored and logged."
+          "Debt is a public player counter capped at 2; excess gains are ignored and logged."
         ],
         "source_decision": "reset-alpha-gov"
       },
@@ -1631,7 +1631,7 @@
         ],
         "assumptions": [
           "Experimental reset alpha Government card; not part of the live legacy pool.",
-          "Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 3 and unpaid Debt costs 1 life per point at Start S7.",
+          "Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 2, unpaid Debt costs 1 life per point at Start S7, and all Debt clears after S7 collection.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"

@@ -39,7 +39,7 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 3 Debt.'
+  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 2 Debt.'
   role:
   - standard_preset
   assumptions:

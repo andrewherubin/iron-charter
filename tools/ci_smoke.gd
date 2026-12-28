@@ -135,10 +135,10 @@ func _check_boot_start_stage(instance: Node) -> bool:
 		var zones: Dictionary = player.get("zones", {})
 		var hand_count: int = (zones.get("hand", []) as Array).size()
 		var deck_count: int = (zones.get("deck", []) as Array).size()
-		if hand_count != 5:
-			_failures.append("seat %d opening hand has %d cards, expected 5" % [seat, hand_count])
-		if deck_count != 35:
-			_failures.append("seat %d deck has %d cards after opening hand, expected 35" % [seat, deck_count])
+		if hand_count != 6:
+			_failures.append("seat %d opening hand has %d cards, expected 6" % [seat, hand_count])
+		if deck_count != 34:
+			_failures.append("seat %d deck has %d cards after opening hand, expected 34" % [seat, deck_count])
 	return true
 
 
@@ -159,8 +159,8 @@ func _check_boot_development_stage(instance: Node) -> void:
 	var you: Dictionary = view.get("you", {})
 	var you_hand: Dictionary = (you.get("zones", {}) as Dictionary).get("hand", {})
 	var hand_cards: Array = you_hand.get("cards", [])
-	if hand_cards.size() != 5:
-		_failures.append("human PlayerView hand has %d cards, expected 5" % hand_cards.size())
+	if hand_cards.size() != 6:
+		_failures.append("human PlayerView hand has %d cards, expected 6" % hand_cards.size())
 
 	var arena = instance.get("_arena")
 	var hand_box = arena.get("_hand_box") if arena != null else null
@@ -171,8 +171,8 @@ func _check_boot_development_stage(instance: Node) -> void:
 		for child: Node in (hand_box as HBoxContainer).get_children():
 			if not child.is_queued_for_deletion() and child is Control:
 				rendered_hand_widgets += 1
-		if rendered_hand_widgets != 5:
-			_failures.append("arena rendered %d hand cards, expected 5" % rendered_hand_widgets)
+		if rendered_hand_widgets != 6:
+			_failures.append("arena rendered %d hand cards, expected 6" % rendered_hand_widgets)
 
 	var log_lines = instance.get("_log_lines")
 	if log_lines is Array and not (log_lines as Array).has("New match: Industry (You) vs Military (CPU) - seed 1"):

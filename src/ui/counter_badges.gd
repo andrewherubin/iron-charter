@@ -11,12 +11,12 @@ const COUNTER_INFO := {
 	{
 		"id": "debt",
 		"name": "Debt",
-		"cap": 3,
+		"cap": 2,
 		"color": Color(1.0, 0.72, 0.36, 1),
 		"rules_text":
 		(
-			"Debt (cap 3): At the start of your turn, auto-pay 1 available primary resource per Debt. "
-			+ "Each unpaid Debt causes 1 life loss (lose_life, not damage). Debt persists until paid."
+			"Debt (cap 2): At the start of your turn, auto-pay 1 available primary resource per Debt. "
+			+ "Each unpaid Debt causes 1 life loss (lose_life, not damage). All Debt then clears."
 		),
 	},
 	"ward":
