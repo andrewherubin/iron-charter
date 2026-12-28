@@ -1,0 +1,23 @@
+id: mil_u_ration_runner
+name: Ration Runner
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: mobilize
+  n: 1
+design:
+  intent: Cheap Military line unit that turns the once-per-turn Unit processing action into +1 power until end of turn.
+  role:
+  - attacker
+  - processing_payoff
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Mobilize triggers only on unit_processed (process action), never on token creation or recall.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

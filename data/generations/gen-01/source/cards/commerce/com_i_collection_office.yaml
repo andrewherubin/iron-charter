@@ -22,12 +22,13 @@ abilities:
     amount: 1
     selector: target_opponent
 rules_text: 'Development: Pay 1 Commerce: Target opponent gains 1 Debt. (once each turn)'
+flavor: One clerk, one stamp, and a standing stack of arrears.
 design:
-  intent: Commerce vertical slice Infrastructure; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.
+  intent: Commerce Infrastructure carried from the vertical slice; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.
   role:
   - infrastructure
   - debt_source
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Carried over from the RESET-30 vertical slice as the tier_2 non-Unit of the reset-alpha Commerce pool.
   - Debt is a public player counter capped at 3; excess is ignored and logged.
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-com

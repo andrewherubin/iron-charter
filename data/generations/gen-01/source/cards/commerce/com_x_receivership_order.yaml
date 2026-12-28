@@ -1,0 +1,69 @@
+id: com_x_receivership_order
+name: Receivership Order
+set: core
+status: experimental
+faction: commerce
+type: directive
+tier: tier_3
+abilities:
+- kind: activated
+  name: Receivership Order
+  timing: development
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: if
+    condition:
+      op: all
+      args:
+      - op: gte
+        left:
+          op: count
+          selector:
+            controller: opposing
+            kinds:
+            - player
+        right: 1
+      - op: eq
+        left:
+          op: count
+          selector:
+            controller: opposing
+            kinds:
+            - player
+            filters:
+            - id: player_counter_gte
+              params:
+                player: controller
+                counter: debt
+                n: 3
+        right:
+          op: count
+          selector:
+            controller: opposing
+            kinds:
+            - player
+    then:
+    - op: destroy_permanent
+      selector: target_unit
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: 'Development: If each opponent has 3 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.'
+flavor: The court does not ask whether the debt is fair, only whether it is owed.
+design:
+  intent: Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 3 Debt (the target's controller in 1v1) and leaves a Citizen behind.
+  role:
+  - removal
+  - debt_payoff
+  - token_maker
+  assumptions:
+  - Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.
+  - Directive has one target-requiring effect (conditional destroy) plus targetless token creation; no activation cost.
+  source_decision: reset-alpha-com

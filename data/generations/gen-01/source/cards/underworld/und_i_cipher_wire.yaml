@@ -1,0 +1,64 @@
+id: und_i_cipher_wire
+name: Cipher Wire
+set: core
+status: experimental
+faction: underworld
+type: infrastructure
+tier: tier_3
+abilities:
+- kind: triggered
+  name: Traffic in Whispers
+  trigger: turn_started
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: active_seat
+    right:
+      op: ref
+      path: source.controller
+  condition:
+    op: gte
+    left:
+      op: ref
+      path: player.self.leverage
+    right: 3
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+- kind: activated
+  name: Cut the Wire
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: leverage
+    amount: 3
+  selectors:
+    target_infrastructure:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - infrastructure
+      count: 1
+  effects:
+  - op: destroy_permanent
+    selector: target_infrastructure
+rules_text: 'At the start of your turn, if you have 3 or more Leverage, create a 1/1 Citizen token.
+
+
+  Development: Spend 3 Leverage: Destroy target opposing Infrastructure. (once each turn)'
+design:
+  intent: Elite Underworld network Infrastructure; one bounded Racket-style start-of-turn Citizen (plain text) plus a Leverage-funded sabotage sink against opposing Infrastructure.
+  role:
+  - infrastructure
+  - token_maker
+  - currency_sink
+  - removal
+  assumptions:
+  - Threshold start-of-turn Citizen token text is plain card text (not a keyword); bounded to one token per own turn and requires holding 3+ Leverage.
+  - Activated sabotage uses a real spend_counter ability cost (3 Leverage), once per turn; printed cost after credit may read low on the current cost model (RESET-46 calibration).
+  - Condition reads public controller Leverage; no hidden zones.
+  source_decision: reset-alpha-und

@@ -42,11 +42,12 @@ rules_text: 'Friendly units get +0/+1.
 
   Development: Pay 1 Industry: Put a +1/+1 counter on target friendly unit. (once each turn)'
 design:
-  intent: Industry vertical slice Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.
+  intent: Industry alpha Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.
   role:
   - leader
+  - defense
   - counter_growth
   assumptions:
-  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Retained from the RESET-30 vertical slice with identical mechanics and stats.
   - +1/+1 is the only launch card counter; base stats are never mutated.
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-ind

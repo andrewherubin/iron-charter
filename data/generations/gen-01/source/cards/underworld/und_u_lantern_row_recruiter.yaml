@@ -1,0 +1,22 @@
+id: und_u_lantern_row_recruiter
+name: Lantern Row Recruiter
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: muster
+  n: 2
+design:
+  intent: Off-faction Muster exemplar for Underworld; enters from hand with two Citizen lookouts to widen the board.
+  role:
+  - token_maker
+  - board_width
+  assumptions:
+  - Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

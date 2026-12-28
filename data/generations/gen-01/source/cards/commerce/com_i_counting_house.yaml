@@ -1,0 +1,51 @@
+id: com_i_counting_house
+name: Counting House
+set: core
+status: experimental
+faction: commerce
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: triggered
+  name: Collect the Day's Book
+  trigger: turn_started
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: active_seat
+    right:
+      op: ref
+      path: source.controller
+  condition:
+    op: gte
+    left:
+      op: count
+      selector:
+        controller: opposing
+        kinds:
+        - player
+        filters:
+        - id: player_counter_gte
+          params:
+            player: controller
+            counter: debt
+            n: 1
+    right: 1
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: At the start of your turn, if an opponent has Debt, create a 1/1 Citizen token.
+flavor: The clerks arrive before the creditors and count what is left.
+design:
+  intent: Tier_1 Commerce Infrastructure that turns an opponent's outstanding Debt into a Citizen body once per own turn.
+  role:
+  - infrastructure
+  - debt_payoff
+  - token_maker
+  assumptions:
+  - Condition uses the closed expression grammar and the player_counter_gte selector filter (opponent Debt 1 or more).
+  - Bounded once per controller turn_started; tokens enter ready with summoning sickness and never trigger unit_deployed.
+  source_decision: reset-alpha-com

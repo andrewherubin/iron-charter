@@ -1,0 +1,23 @@
+id: com_u_consolidator
+name: Consolidator
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_2
+stats:
+  power: 3
+  toughness: 3
+keywords:
+- id: buyout
+  n: 2
+flavor: One ledger absorbs the rest; the survivors answer to it.
+design:
+  intent: Tier_2 Buyout payoff that turns a spare unit or Citizen into two +1/+1 counters and a 5/5 attack threat.
+  role:
+  - attacker
+  - counter_growth
+  assumptions:
+  - Buyout 2 is a launch keyword template; sacrifice is paid through the RESET-14 sacrifice component and is not destruction.
+  - Printed costs are derived by the deterministic cost model.
+  source_decision: reset-alpha-com

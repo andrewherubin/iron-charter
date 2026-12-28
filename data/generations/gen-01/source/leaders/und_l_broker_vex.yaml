@@ -47,13 +47,13 @@ rules_text: 'Whenever this Leader attacks, gain 1 Leverage.
 
   Development: Pay 1 Underworld: Target opponent loses 1 life. (once each turn)'
 design:
-  intent: Underworld vertical slice Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.
+  intent: Underworld alpha Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.
   role:
   - leader
   - currency_source
   - reach
   assumptions:
-  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Retained from the RESET-30 vertical slice as Underworld's first Leader.
   - Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.
-  - Life loss uses lose_life so Ward never absorbs it.
-  source_decision: reset-r30-vertical-slice
+  - Life loss uses lose_life so Ward never absorbs it; targets one opposing player.
+  source_decision: reset-alpha-und

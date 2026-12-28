@@ -1,0 +1,39 @@
+id: mil_o_killing_ground
+name: Killing Ground
+set: core
+status: experimental
+faction: military
+type: operation
+tier: tier_3
+abilities:
+- kind: triggered
+  name: Killing Ground
+  trigger: attacked
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 2
+    toughness: 2
+    duration: until_end_of_turn
+  - op: draw_cards
+    count: 1
+rules_text: Whenever you are attacked, friendly units get +2/+2 until end of turn. Draw a card.
+design:
+  intent: Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 until end of turn and replaces itself when you are attacked.
+  role:
+  - operation
+  - defense
+  - combat_modifier
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - 'One-shot trap: triggers once on attacked, resolves in the attack-trigger window before blockers, then moves to the graveyard.'
+  - Buff expires at End E2; draw is part of the one-shot trigger, not a repeating draw engine.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

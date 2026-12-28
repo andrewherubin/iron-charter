@@ -1,0 +1,36 @@
+id: com_x_collection_notice
+name: Collection Notice
+set: core
+status: experimental
+faction: commerce
+type: directive
+tier: tier_1
+abilities:
+- kind: activated
+  name: Collection Notice
+  timing: development
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: target_opponent
+  - op: draw_cards
+    count: 1
+rules_text: 'Development: Target opponent gains 1 Debt. Draw a card.'
+flavor: One sheet of paper starts the clock and another keeps the clerks moving.
+design:
+  intent: Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself.
+  role:
+  - interaction
+  - card_quality
+  - debt_source
+  assumptions:
+  - Single targeted effect (target opponent gains 1 Debt) plus targetless draw keeps directive targeting on the standard engine path.
+  - One-shot draw only; no repeatable free draw engine.
+  source_decision: reset-alpha-com

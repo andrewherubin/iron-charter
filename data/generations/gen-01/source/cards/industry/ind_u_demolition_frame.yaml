@@ -1,0 +1,22 @@
+id: ind_u_demolition_frame
+name: Demolition Frame
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_2
+stats:
+  power: 4
+  toughness: 3
+keywords:
+- id: breakthrough
+  n: 1
+design:
+  intent: Heavy demolition unit carrying capped excess combat damage through blockers as Industry reach and off-faction Breakthrough exemplar.
+  role:
+  - attacker
+  - reach
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Breakthrough is a static combat capability with cap 1 per combat; damage to the defending player is ordinary damage absorbed by Ward.
+  source_decision: reset-alpha-ind

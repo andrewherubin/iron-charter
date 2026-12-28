@@ -1,0 +1,32 @@
+id: mil_i_signal_relay
+name: Signal Relay
+set: core
+status: experimental
+faction: military
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Relay Orders
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: command
+    amount: 2
+  effects:
+  - op: draw_cards
+    count: 1
+rules_text: 'Development: Spend 2 Command: Draw a card. (once each turn)'
+design:
+  intent: Tier-1 Military Infrastructure engine; converts 2 Command into a card each turn as a real banked-currency sink.
+  role:
+  - engine
+  - card_flow
+  - currency_sink
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - 'Card draw is not free: it is bounded to once each turn and requires paying 2 Command as a spend_counter ability cost.'
+  - No capacity ramp or extra processing; only draws at most one card per turn.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

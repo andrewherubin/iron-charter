@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Government Starter (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "solo_starter_reset",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_l_magistrate_aldous",
+  "doctrine": "gov_d_civic_ledger",
+  "cards": [
+    {
+      "card": "gov_u_tax_assessor",
+      "count": 8
+    },
+    {
+      "card": "gov_u_pound_warden",
+      "count": 8
+    },
+    {
+      "card": "gov_u_street_works_crew",
+      "count": 8
+    },
+    {
+      "card": "gov_i_assessment_bureau",
+      "count": 8
+    },
+    {
+      "card": "gov_x_notice_of_assessment",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter_reset",
+    "government",
+    "gen01",
+    "reset_alpha"
+  ]
+}

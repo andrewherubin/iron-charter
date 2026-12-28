@@ -827,6 +827,20 @@ formats and decks remain unchanged and valid until RESET-50 cutover. Synthetic
 passing/failing fixtures live in `tests/fixtures/decks/` (also covering
 RESET-32 starter shape fixtures).
 
+**Reset alpha source decks (RESET-45).** The ten experimental reset presets are
+authored as explicit-card-list YAML source in
+`data/generations/gen-01/source/decks/` (`<faction>_starter.yaml` and
+`<faction>_standard.yaml`; schema `data/schemas/source/deck.schema.json`) and
+compile to `data/generations/gen-01/compiled/dev/decks/*.json` (never to
+`compiled/runtime/` or live `data/decks/` while `status: experimental`).
+Starters use `solo_starter_reset` (40 cards, 8 copies × 3 tier_1 Units + 1
+Infrastructure + 1 Directive/Operation); Standard presets use `standard_reset`
+(40 cards, max 4 copies, 27 Units, all 13 faction pool cards, tier totals within
+24/16/12). Each faction splits its two Leaders and two Doctrines across its
+starter and standard preset. Deck legality and shape contracts are covered by
+`tests/unit/core/reset_alpha_decks_test.gd` and
+`tools/tests/test_reset45_alpha_decks.py`.
+
 ### 9.5 Scaffolder (`tools/card_new.py`)
 
 Assigns a stable semantic ID from faction/type/name (for example Government
@@ -898,16 +912,48 @@ comments.
   renderer and lint allow-lists.
 - RESET-20: pool-shape/composition, cross-exemplar, complexity-budget lint
   rules built on `ContentLinter`/manifest targets.
-- RESET-45: deck recipes/derivation and starter/Standard source decks;
-  RESET-48: v2-aware site/catalog rendering (`build_site_cards.py` still reads
-  legacy v1 keyword `amount` shape; live `site/cards.html` is unchanged).
+- RESET-45: explicit starter/Standard source decks and 65-card alpha dev
+  bundle are integrated (`data/generations/gen-01/source/decks/` →
+  `compiled/dev/decks/`; see §9.9 and `docs/design-reset/reset-alpha-pool.md`);
+  recipe/derivation macros remain out of scope. RESET-48: v2-aware
+  site/catalog rendering (`build_site_cards.py` still reads legacy v1 keyword
+  `amount` shape; live `site/cards.html` is unchanged).
 - Godot loading: the compiled dev bundle is schema-v2 validated and mirrors the
-  RESET-10 v2 bundle shape, but `ContentDB.load_compiled_v2` still targets the
-  fixed legacy `data/compiled/gen-01-v2/` path; wiring a dev-bundle load path
-  belongs with the vertical slice/cutover integration rather than RESET-19.
+  RESET-10 v2 bundle shape; `ContentDB.load_dev_content("gen-01")` loads the
+  read-only compiled dev bundle for dev/test harnesses, probes, and UI preview
+  without touching the live legacy path (`ContentDB.load_content`), which stays
+  live until cutover. `ContentDB.load_compiled_v2` still targets the fixed
+  legacy `data/compiled/gen-01-v2/` path.
 - No legacy 56-card YAML migration (D-13a); no spreadsheet import/round-trip
   (D-16); no full NLG rules text for arbitrary ASTs; no macros/fragments/
   archetypes; no generated behavior tests or dashboards.
+
+### 9.9 Reset alpha dev bundle, decks, and initial screen (RESET-45/47)
+
+The compiled dev bundle `data/generations/gen-01/compiled/dev/` now carries the
+full experimental reset alpha pool and presets: **65 cards** (13/faction = 9
+Units + 4 non-Units), **10 Leaders**, **10 Doctrines**, **13 keyword
+templates**, **2 tokens**, **10 compiled decks**, **118 compiled abilities**
+including keyword expansions. All entries/decks remain `status: experimental`;
+the runtime accepted pool is empty (`active_cards=0`) and live legacy 56-card
+content/formats/decks/site/golden replay are untouched until RESET-50.
+
+- **Content reference:** `docs/design-reset/reset-alpha-pool.md` (per-faction
+  index, keyword/cross-exemplar matrix, decklists, derived cost observations).
+- **Initial screen report:** `docs/design-reset/reset-alpha-initial-screen.md`
+  (small-sample observations only; not certification).
+- **Scenario probe:** `godot --headless --path . --script res://tools/scenario_probe.gd -- --out reports/scenario-probe.json`
+  covers all 85 dev entries and 118/118 compiled dev abilities plus launch
+  coverage (`all_covered=true`).
+- **Alpha dev harness/tests:** `src/sim/alpha_smoke.gd` + `tools/alpha_smoke.gd`
+  (dev-only seeded smoke over compiled dev content/decks; no production
+  formats/decks), bounded in CI by `tests/unit/sim/alpha_smoke_test.gd`.
+  Curated engine tests: `tests/unit/core/alpha_dev_fixture.gd`,
+  `alpha_dev_test.gd`, `alpha_dev_probe_test.gd`, `alpha_mechanics_test.gd`,
+  `reset_alpha_decks_test.gd`; Python deck contracts:
+  `tools/tests/test_reset45_alpha_decks.py`. The historical RESET-31
+  `SliceProxy`/`slice_smoke` dev helpers now read the same full compiled dev
+  bundle and its compiled standard preset decks (no filler Units).
 
 ## 10. Keyword template pipeline and 13 launch keyword templates (RESET-16)
 

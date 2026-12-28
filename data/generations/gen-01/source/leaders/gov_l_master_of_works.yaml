@@ -1,0 +1,63 @@
+id: gov_l_master_of_works
+name: Master of Works
+set: core
+status: experimental
+faction: government
+stats:
+  power: 2
+  toughness: 4
+abilities:
+- kind: triggered
+  name: Draft the Works
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+- kind: activated
+  name: Condemn the Site
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: commit
+    target: self
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: power_lte
+        params:
+          n: 2
+      count: 1
+  effects:
+  - op: add_status
+    status: pinned
+    selector: target_unit
+rules_text: 'Whenever you process a Unit card, create a 1/1 Citizen token.
+
+  Development: Exert this unit: Pin target opposing unit with power 2 or less. (once each turn)'
+flavor: Let the clerks sort the paper; someone has to pour the concrete.
+design:
+  intent: Government token and Exert engine Leader; processing a Unit card recruits a Citizen, and exerting the Leader pins a small opposing unit to clear the streets.
+  role:
+  - leader
+  - token_maker
+  - pin_control
+  assumptions:
+  - Experimental reset alpha Government Leader; not part of any accepted reset alpha batch until designer sign-off.
+  - Processing is once per own Development Phase, so the Citizen trigger is naturally capped at one per turn per controller.
+  - Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov

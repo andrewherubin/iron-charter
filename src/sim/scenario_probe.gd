@@ -196,7 +196,8 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		var source_zone := _ability_source_zone(ab)
 		if kind_ab == "activated":
 			_seed_probe_cost_counters(engine, ab.get("cost", null))
-		var measurement := _exercise_ability(engine, target_id, kind_ab, trigger, timing, preferred, source_zone)
+		ProbeHelpers._prepare_ability_probe_state(engine, target_id, ab)
+		var measurement := _exercise_ability(engine, target_id, kind_ab, trigger, timing, preferred, source_zone, ab)
 		if kind == "directive":
 			# Directive effects resolve as part of the play_directive action.
 			measurement = {"measured": true, "error": ""}
@@ -278,7 +279,8 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		var source_zone := _ability_source_zone(ab)
 		if kind_ab == "activated":
 			_seed_probe_cost_counters(engine, ab.get("cost", null))
-		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred, source_zone)
+		ProbeHelpers._prepare_ability_probe_state(engine, leader_iid, ab)
+		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred, source_zone, ab)
 		var leader_ability_entry := {
 			"id": ProbeHelpers._ability_key(leader_id, idx),
 			"source_id": leader_id,
@@ -455,7 +457,8 @@ static func _exercise_ability(
 	trigger: String,
 	timing: String,
 	preferred_side: String = "",
-	source_zone: String = "battlefield"
+	source_zone: String = "battlefield",
+	_ability_def: Dictionary = {}
 ) -> Dictionary:
 	var outcome := {"measured": false, "error": "UNKNOWN_ABILITY_KIND"}
 	if kind == "static":

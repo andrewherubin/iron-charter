@@ -512,7 +512,7 @@ class KeywordCostTests(unittest.TestCase):
                 / "government.json"
             ).read_text(encoding="utf-8")
         )
-        card = dev_cards[0]
+        card = next(c for c in dev_cards if c["id"] == "gov_u_tax_assessor")
         breakdown = card_cost.card_breakdown(card, model, keywords, tiers)
         self.assertEqual(len(breakdown["keyword_expansions"]), 2)
         expansion = next(e for e in breakdown["keyword_expansions"] if e["id"] == "muster")

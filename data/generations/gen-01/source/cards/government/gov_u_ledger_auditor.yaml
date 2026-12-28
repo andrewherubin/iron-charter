@@ -1,0 +1,44 @@
+id: gov_u_ledger_auditor
+name: Assessment Auditor
+set: core
+status: experimental
+faction: government
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+keywords:
+- id: assess
+  n: 1
+abilities:
+- kind: activated
+  name: Seal the Accounts
+  timing: development
+  cost:
+  - type: commit
+    target: self
+  selectors:
+    self_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: ward
+    amount: 1
+    selector: self_player
+rules_text: 'Development: Exert this unit: You gain 1 Ward.'
+flavor: The columns must close, or someone pays the difference.
+design:
+  intent: Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor administers 1 Ward instead of fighting.
+  role:
+  - attacker
+  - defense
+  - administrative_exert
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Exert is the launch commit cost verb; a ready non-summoning-sick unit may exert and a pinned unit may still exert.
+  - Printed card cost is derived by the deterministic cost model; the activated ability has an authored Exert cost.
+  source_decision: reset-alpha-gov

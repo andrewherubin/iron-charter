@@ -32,11 +32,11 @@ rules_text: 'Friendly units get +1/+0.
 
   Development: Pay 1 Industry: Create a 1/1 Citizen token. (once each turn)'
 design:
-  intent: Industry vertical slice Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.
+  intent: Industry alpha Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.
   role:
   - doctrine
   - token_maker
   assumptions:
-  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
-  - No printed capacity ramp or extra processing; the token engine costs resources each turn.
-  source_decision: reset-r30-vertical-slice
+  - Retained from the RESET-30 vertical slice with identical mechanics and rules text.
+  - No printed capacity ramp or extra processing; the token engine costs 1 Industry each turn.
+  source_decision: reset-alpha-ind

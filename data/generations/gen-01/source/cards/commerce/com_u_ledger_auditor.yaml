@@ -1,0 +1,54 @@
+id: com_u_ledger_auditor
+name: Ledger Auditor
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Mark the Arrears
+  trigger: debt_added
+  event_filter:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: source.controller
+    - op: neq
+      left:
+        op: event_field
+        field: subject
+      right:
+        op: ref
+        path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: self_unit
+rules_text: Whenever you give an opponent Debt, put a +1/+1 counter on this unit.
+flavor: Every overdue account is another line in the auditor's favor.
+design:
+  intent: Tier_2 Debt payoff unit that grows with +1/+1 counters each time the controller adds Debt to another player.
+  role:
+  - debt_payoff
+  - counter_growth
+  assumptions:
+  - Triggers on the canonical debt_added event when the controller is the adding actor and the subject is another player.
+  - add_counter +1/+1 on self is the only card counter at launch; base stats are never mutated.
+  source_decision: reset-alpha-com

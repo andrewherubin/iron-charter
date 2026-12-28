@@ -18,50 +18,50 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:b1665c8279c25aae5d001c45c3ba2c90f7f441fff6f7a65282faaa13ea05b209",
-  "content_fingerprint": "sha256:ac0ddf5f95f4fb10c5c4bd2dedf4a638c235b2002aeaa821f6642f6d9c36a1b0",
+  "content_hash": "sha256:b6c8f8ab927712eddc7d91a2993402e143cec5016f3eff36a98fec49aeb130c9",
+  "content_fingerprint": "sha256:68b47050a87ad9adb867dee5e6d50fa64fb0ee70f4ff53cbb877b899d0d061b2",
   "counts": {
-    "cards": 10,
-    "leaders": 5,
-    "doctrines": 5,
+    "cards": 65,
+    "leaders": 10,
+    "doctrines": 10,
     "keywords": 13,
     "tokens": 2,
     "tiers": 4,
     "factions": 5,
     "formats": 0,
-    "decks": 0,
+    "decks": 10,
     "cards_by_type": {
-      "directive": 3,
-      "infrastructure": 2,
-      "operation": 0,
-      "unit": 5
+      "directive": 9,
+      "infrastructure": 9,
+      "operation": 2,
+      "unit": 45
     },
     "cards_by_tier": {
       "leader": 0,
-      "tier_1": 3,
-      "tier_2": 7,
-      "tier_3": 0
+      "tier_1": 30,
+      "tier_2": 20,
+      "tier_3": 15
     },
     "cards_by_faction": {
+      "commerce": 13,
+      "government": 13,
+      "industry": 13,
+      "military": 13,
+      "underworld": 13
+    },
+    "leaders_by_faction": {
       "commerce": 2,
       "government": 2,
       "industry": 2,
       "military": 2,
       "underworld": 2
     },
-    "leaders_by_faction": {
-      "commerce": 1,
-      "government": 1,
-      "industry": 1,
-      "military": 1,
-      "underworld": 1
-    },
     "doctrines_by_faction": {
-      "commerce": 1,
-      "government": 1,
-      "industry": 1,
-      "military": 1,
-      "underworld": 1
+      "commerce": 2,
+      "government": 2,
+      "industry": 2,
+      "military": 2,
+      "underworld": 2
     },
     "active_by_kind": {
       "cards": 0,
@@ -72,7 +72,7 @@
     },
     "entries_by_status": {
       "accepted": 9,
-      "experimental": 35
+      "experimental": 110
     }
   },
   "active_pool": {
@@ -97,6 +97,44 @@
         "keywords": []
       },
       {
+        "id": "com_i_counting_house",
+        "name": "Counting House",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "com_u_arrears_adjudicator",
+        "name": "Arrears Adjudicator",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "com_u_bond_enforcer",
+        "name": "Bond Enforcer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "extort"
+        ]
+      },
+      {
         "id": "com_u_collection_agent",
         "name": "Collection Agent",
         "kind": "card",
@@ -109,6 +147,233 @@
         "keywords": [
           "collect",
           "buyout"
+        ]
+      },
+      {
+        "id": "com_u_consolidator",
+        "name": "Consolidator",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "buyout"
+        ]
+      },
+      {
+        "id": "com_u_ledger_auditor",
+        "name": "Ledger Auditor",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "com_u_ledger_runner",
+        "name": "Ledger Runner",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "collect"
+        ]
+      },
+      {
+        "id": "com_u_notice_server",
+        "name": "Notice Server",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "assess"
+        ]
+      },
+      {
+        "id": "com_u_principal_receiver",
+        "name": "Principal Receiver",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "assess",
+          "collect"
+        ]
+      },
+      {
+        "id": "com_u_repossession_crew",
+        "name": "Repossession Crew",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "buyout"
+        ]
+      },
+      {
+        "id": "com_x_collection_notice",
+        "name": "Collection Notice",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "com_x_receivership_order",
+        "name": "Receivership Order",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "gov_i_assessment_bureau",
+        "name": "Assessment Bureau",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "gov_i_high_tribunal",
+        "name": "High Tribunal",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "gov_u_census_clerk",
+        "name": "Census Clerk",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "muster"
+        ]
+      },
+      {
+        "id": "gov_u_circuit_reeve",
+        "name": "Circuit Reeve",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "warrant"
+        ]
+      },
+      {
+        "id": "gov_u_grand_assessor",
+        "name": "Grand Assessor",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "assess"
+        ]
+      },
+      {
+        "id": "gov_u_high_constable",
+        "name": "High Constable",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "gov_u_ledger_auditor",
+        "name": "Assessment Auditor",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "assess"
+        ]
+      },
+      {
+        "id": "gov_u_pound_warden",
+        "name": "Pound Warden",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "warrant"
+        ]
+      },
+      {
+        "id": "gov_u_street_works_crew",
+        "name": "Street Works Crew",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "mobilize"
         ]
       },
       {
@@ -127,6 +392,18 @@
         ]
       },
       {
+        "id": "gov_u_ward_constable",
+        "name": "Ward Constable",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
         "id": "gov_x_enforcement_order",
         "name": "Enforcement Order",
         "kind": "card",
@@ -135,6 +412,18 @@
           "government"
         ],
         "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "gov_x_notice_of_assessment",
+        "name": "Notice of Assessment",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
         "status": "experimental",
         "keywords": []
       },
@@ -149,6 +438,98 @@
         "tier": "tier_2",
         "status": "experimental",
         "keywords": []
+      },
+      {
+        "id": "ind_i_treadle_mill",
+        "name": "Treadle Mill",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "ind_u_acquisition_broker",
+        "name": "Acquisition Broker",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "buyout"
+        ]
+      },
+      {
+        "id": "ind_u_boiler_tender",
+        "name": "Boiler Tender",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "ind_u_charterworks_crew",
+        "name": "Charterworks Crew",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "assemble"
+        ]
+      },
+      {
+        "id": "ind_u_cogwork_leviathan",
+        "name": "Cogwork Leviathan",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "refit"
+        ]
+      },
+      {
+        "id": "ind_u_crane_overseer",
+        "name": "Crane Overseer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "ind_u_demolition_frame",
+        "name": "Demolition Frame",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "breakthrough"
+        ]
       },
       {
         "id": "ind_u_line_crew",
@@ -166,6 +547,82 @@
         ]
       },
       {
+        "id": "ind_u_rivet_fitters",
+        "name": "Rivet Fitters",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "refit"
+        ]
+      },
+      {
+        "id": "ind_u_shift_bell_crew",
+        "name": "Shift Bell Crew",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "assemble"
+        ]
+      },
+      {
+        "id": "ind_x_pressure_release",
+        "name": "Pressure Release",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "ind_x_rolling_line",
+        "name": "Rolling Line",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "industry"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "mil_i_signal_relay",
+        "name": "Signal Relay",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "mil_o_killing_ground",
+        "name": "Killing Ground",
+        "kind": "card",
+        "type": "operation",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
         "id": "mil_u_breach_column",
         "name": "Breach Column",
         "kind": "card",
@@ -181,12 +638,212 @@
         ]
       },
       {
+        "id": "mil_u_checkpoint_guard",
+        "name": "Checkpoint Guard",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "vigil"
+        ]
+      },
+      {
+        "id": "mil_u_field_adjutant",
+        "name": "Field Adjutant",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "command"
+        ]
+      },
+      {
+        "id": "mil_u_rampart_captain",
+        "name": "Rampart Captain",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "vigil"
+        ]
+      },
+      {
+        "id": "mil_u_ramshead_sapper",
+        "name": "Ramshead Sapper",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "breakthrough"
+        ]
+      },
+      {
+        "id": "mil_u_ration_runner",
+        "name": "Ration Runner",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "mobilize"
+        ]
+      },
+      {
+        "id": "mil_u_siege_bombard",
+        "name": "Siege Bombard",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "breakthrough"
+        ]
+      },
+      {
+        "id": "mil_u_standard_bearer",
+        "name": "Standard Bearer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "command"
+        ]
+      },
+      {
+        "id": "mil_u_supply_sergeant",
+        "name": "Supply Sergeant",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "mobilize"
+        ]
+      },
+      {
         "id": "mil_x_conscription_drive",
         "name": "Conscription Drive",
         "kind": "card",
         "type": "directive",
         "factions": [
           "military"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "mil_x_fire_mission",
+        "name": "Fire Mission",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_i_backroom_ledger",
+        "name": "Backroom Ledger",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_i_cipher_wire",
+        "name": "Cipher Wire",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_o_quiet_knock",
+        "name": "Quiet Knock",
+        "kind": "card",
+        "type": "operation",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_u_chopshop_fitter",
+        "name": "Chopshop Fitter",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": [
+          "refit"
+        ]
+      },
+      {
+        "id": "und_u_cinder_row_reckoner",
+        "name": "Cinder Row Reckoner",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "fallback"
+        ]
+      },
+      {
+        "id": "und_u_dockside_bagman",
+        "name": "Dockside Bagman",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
         ],
         "tier": "tier_2",
         "status": "experimental",
@@ -208,6 +865,74 @@
         ]
       },
       {
+        "id": "und_u_harbor_fixer",
+        "name": "Harbor Fixer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_3",
+        "status": "experimental",
+        "keywords": [
+          "extort"
+        ]
+      },
+      {
+        "id": "und_u_lantern_row_recruiter",
+        "name": "Lantern Row Recruiter",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "muster"
+        ]
+      },
+      {
+        "id": "und_u_sootline_lookout",
+        "name": "Sootline Lookout",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "fallback"
+        ]
+      },
+      {
+        "id": "und_u_tallyhouse_enforcer",
+        "name": "Tallyhouse Enforcer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_2",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "und_u_wharf_tallyman",
+        "name": "Wharf Tallyman",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "extort"
+        ]
+      },
+      {
         "id": "und_x_call_in_favors",
         "name": "Call in Favors",
         "kind": "card",
@@ -221,6 +946,18 @@
       }
     ],
     "leaders": [
+      {
+        "id": "com_l_guildmaster_orla_vey",
+        "name": "Guildmaster Orla Vey",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "commerce"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      },
       {
         "id": "com_l_sera_quill",
         "name": "Bailiff Sera Quill",
@@ -246,12 +983,48 @@
         "keywords": []
       },
       {
+        "id": "gov_l_master_of_works",
+        "name": "Master of Works",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "government"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "ind_l_director_maren_holt",
+        "name": "Director Maren Holt",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "industry"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
         "id": "ind_l_foreman_kessler",
         "name": "Foreman Kessler",
         "kind": "leader",
         "type": "leader",
         "factions": [
           "industry"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "mil_l_intendant_harrow",
+        "name": "Intendant Harrow",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "military"
         ],
         "tier": "leader",
         "status": "experimental",
@@ -280,6 +1053,18 @@
         "tier": "leader",
         "status": "experimental",
         "keywords": []
+      },
+      {
+        "id": "und_l_dockboss_sable",
+        "name": "Dockboss Sable",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "underworld"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
       }
     ],
     "doctrines": [
@@ -295,12 +1080,45 @@
         "status": "experimental"
       },
       {
+        "id": "com_d_creditors_docket",
+        "name": "Creditors' Docket",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
         "id": "gov_d_civic_ledger",
         "name": "Civic Ledger",
         "kind": "doctrine",
         "type": "doctrine",
         "factions": [
           "government"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "gov_d_schedule_of_fines",
+        "name": "Schedule of Fines",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "ind_d_artificer_guilds",
+        "name": "Artificer Guilds",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "industry"
         ],
         "tier": null,
         "status": "experimental"
@@ -323,6 +1141,28 @@
         "type": "doctrine",
         "factions": [
           "military"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "mil_d_officer_cadre",
+        "name": "Officer Cadre",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "und_d_long_ledger",
+        "name": "The Long Ledger",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "underworld"
         ],
         "tier": null,
         "status": "experimental"
@@ -591,11 +1431,202 @@
       }
     ],
     "formats": [],
-    "decks": []
+    "decks": [
+      {
+        "id": "commerce_standard",
+        "name": "Commerce Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/commerce_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "commerce",
+        "secondary_faction": null,
+        "leader": "com_l_guildmaster_orla_vey",
+        "doctrine": "com_d_creditors_docket",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "commerce_starter",
+        "name": "Commerce Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/commerce_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "commerce",
+        "secondary_faction": null,
+        "leader": "com_l_sera_quill",
+        "doctrine": "com_d_compound_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "government_standard",
+        "name": "Government Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/government_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "government",
+        "secondary_faction": null,
+        "leader": "gov_l_master_of_works",
+        "doctrine": "gov_d_schedule_of_fines",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "government_starter",
+        "name": "Government Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/government_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "government",
+        "secondary_faction": null,
+        "leader": "gov_l_magistrate_aldous",
+        "doctrine": "gov_d_civic_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "industry_standard",
+        "name": "Industry Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "industry"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/industry_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "industry",
+        "secondary_faction": null,
+        "leader": "ind_l_director_maren_holt",
+        "doctrine": "ind_d_artificer_guilds",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "industry_starter",
+        "name": "Industry Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "industry"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/industry_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "industry",
+        "secondary_faction": null,
+        "leader": "ind_l_foreman_kessler",
+        "doctrine": "ind_d_output_quota",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "military_standard",
+        "name": "Military Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/military_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "military",
+        "secondary_faction": null,
+        "leader": "mil_l_marshal_vane",
+        "doctrine": "mil_d_officer_cadre",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "military_starter",
+        "name": "Military Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/military_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "military",
+        "secondary_faction": null,
+        "leader": "mil_l_intendant_harrow",
+        "doctrine": "mil_d_field_discipline",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "underworld_standard",
+        "name": "Underworld Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "underworld"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/underworld_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "underworld",
+        "secondary_faction": null,
+        "leader": "und_l_broker_vex",
+        "doctrine": "und_d_street_network",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "underworld_starter",
+        "name": "Underworld Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "underworld"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/underworld_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "underworld",
+        "secondary_faction": null,
+        "leader": "und_l_dockboss_sable",
+        "doctrine": "und_d_long_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      }
+    ]
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:b901eb068121a252d3b626d6b89686c509316547090ef5c98c5a8bbb3c819d15",
+  "source_hash": "sha256:6ce93957c59d60cb59b51eeddf82975cea540b61ca2b0fdaf6ed8f99b836adc1",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -613,7 +1644,7 @@
       "status": "draft"
     }
   ],
-  "source_file_count": 36,
+  "source_file_count": 111,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

@@ -185,7 +185,7 @@ static func analyze_events(engine, ability_keywords: Dictionary, coverage: Dicti
 			entries_total += 1
 			if int((dict as Dictionary)[key]) > 0:
 				entries_observed += 1
-	coverage["all_entries_observed"] = entries_observed == entries_total and entries_total == 20
+	coverage["all_entries_observed"] = entries_observed == entries_total and entries_total > 0
 	var mechanics_observed := 0
 	for key2 in MECHANIC_KEYS:
 		if int(mechanics[key2]) > 0:
@@ -236,7 +236,7 @@ static func finalize(coverage: Dictionary) -> Dictionary:
 	return {
 		"entries_total": entries_total,
 		"entries_observed": entries_observed,
-		"all_entries_observed": entries_observed == entries_total and entries_total == 20,
+		"all_entries_observed": entries_observed == entries_total and entries_total > 0,
 		"cards": card_list,
 		"leaders": leader_list,
 		"doctrines": doctrine_list,
@@ -326,12 +326,8 @@ static func _analyze_trigger(
 		ability["observed"] = true
 		ability["count"] = int(ability.get("count", 0)) + 1
 	var keyword_id := str(ability_keywords.get(ability_key, ""))
-	if KEYWORD_MECHANICS.has(keyword_id):
+	if mechanics.has(keyword_id):
 		mechanics[keyword_id] = int(mechanics[keyword_id]) + 1
-	if card_id == "mil_l_marshal_vane" and trigger == "unit_blocks":
-		mechanics["vigil"] = int(mechanics["vigil"]) + 1
-	if card_id == "mil_l_marshal_vane" and trigger == "unit_processed":
-		mechanics["mobilize"] = int(mechanics["mobilize"]) + 1
 
 
 static func _analyze_counter(etype: String, payload: Dictionary, ctx: Dictionary, mechanics: Dictionary) -> void:

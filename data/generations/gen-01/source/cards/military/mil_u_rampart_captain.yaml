@@ -1,0 +1,49 @@
+id: mil_u_rampart_captain
+name: Rampart Captain
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_3
+stats:
+  power: 3
+  toughness: 4
+keywords:
+- id: vigil
+  n: 2
+abilities:
+- kind: triggered
+  name: Hold and Signal
+  trigger: unit_blocks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: command
+    amount: 1
+    selector: controller_player
+rules_text: Whenever this unit blocks, gain 1 Command.
+design:
+  intent: Tier-3 Military anchor; a disciplined 3/4 Vigil 2 blocker that banks 1 Command whenever it blocks.
+  role:
+  - defender
+  - currency_source
+  - combat_modifier
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Vigil 2 applies -2 power until end of turn to the blocked attacker in the pre-damage block-trigger window.
+  - Block Command gain is bounded by the once-per-combat block commitment of this unit.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

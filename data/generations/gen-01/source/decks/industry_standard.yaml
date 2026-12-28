@@ -1,0 +1,49 @@
+id: industry_standard
+name: Industry Standard (Reset Alpha)
+set: core
+status: experimental
+format: standard_reset
+primary_faction: industry
+leader: ind_l_director_maren_holt
+doctrine: ind_d_artificer_guilds
+cards:
+- card: ind_u_line_crew
+  count: 4
+- card: ind_u_boiler_tender
+  count: 3
+- card: ind_u_rivet_fitters
+  count: 3
+- card: ind_u_shift_bell_crew
+  count: 2
+- card: ind_u_charterworks_crew
+  count: 4
+- card: ind_u_demolition_frame
+  count: 3
+- card: ind_u_acquisition_broker
+  count: 3
+- card: ind_u_cogwork_leviathan
+  count: 3
+- card: ind_u_crane_overseer
+  count: 2
+- card: ind_i_treadle_mill
+  count: 4
+- card: ind_x_pressure_release
+  count: 3
+- card: ind_i_assembly_jig
+  count: 4
+- card: ind_x_rolling_line
+  count: 2
+tags:
+- standard
+- standard_reset
+- industry
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and Exert labor into Citizens and +1/+1 counters with Artificer Guilds.'
+  role:
+  - standard_preset
+  assumptions:
+  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.
+  - Uses Director Maren Holt + Artificer Guilds; the paired Industry starter uses Foreman Kessler + Output Quota.
+  source_decision: reset-alpha-decks

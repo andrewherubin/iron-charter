@@ -1,0 +1,41 @@
+id: und_o_quiet_knock
+name: Quiet Knock
+set: core
+status: experimental
+faction: underworld
+type: operation
+tier: tier_1
+abilities:
+- kind: triggered
+  name: A Quiet Knock
+  trigger: attacked
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: may
+    cost:
+    - type: spend_counter
+      counter: leverage
+      amount: 1
+    prompt: Spend 1 Leverage to pin target opposing unit?
+    then:
+    - op: add_status
+      status: pinned
+      selector: target_unit
+rules_text: Whenever you are attacked, you may spend 1 Leverage to pin target opposing unit.
+design:
+  intent: Pre-set Underworld defensive Operation that trades 1 Leverage for a combat pin when attacked.
+  role:
+  - operation
+  - interaction
+  - currency_sink
+  assumptions:
+  - Optional triggered component cost (spend_counter Leverage 1) paid via the AST may/pay_cost path; declining or lacking Leverage leaves the Operation to resolve with no effect and be consumed.
+  - Targets a single opposing unit; no each-opponent scope.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

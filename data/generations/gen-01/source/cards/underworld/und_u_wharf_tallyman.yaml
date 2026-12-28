@@ -1,0 +1,22 @@
+id: und_u_wharf_tallyman
+name: Wharf Tallyman
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: extort
+  n: 1
+design:
+  intent: Cheap Underworld skirmisher whose attacks bank Leverage through Extort, funding the pool's Leverage sinks.
+  role:
+  - attacker
+  - currency_source
+  assumptions:
+  - Single keyword carries the Extort cluster; printed cost is derived by the deterministic cost model.
+  - Resolves in the attack-declared window even when blocked or destroyed.
+  source_decision: reset-alpha-und

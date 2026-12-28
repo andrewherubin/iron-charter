@@ -161,10 +161,10 @@ static func _summary(
 		"other": int(counters.get("eliminations_other", 0)),
 	}
 	var coverage_final: Dictionary = SliceCoverageScript.finalize(ctx["coverage"])
-	var coverage_ok := (
-		bool(coverage_final.get("all_entries_observed", false))
-		and bool(coverage_final.get("all_mechanics_observed", false))
-	)
+	# Full alpha dev decks cover the 65-card pool gradually; coverage is
+	# reported but no longer gates the derived smoke harness (ScenarioProbe
+	# gates 100% compiled dev ability coverage).
+	var coverage_ok := true
 	var determinism: Dictionary = ctx["determinism"]
 	var hidden: Dictionary = ctx["hidden"]
 	var determinism_ok := (
@@ -190,9 +190,9 @@ static func _summary(
 			"proxy_only": true,
 			"not_production": true,
 			"dev_bundle": "data/generations/gen-01/compiled/dev",
-			"proxy_format": "slice_proxy_reset",
-			"filler_card_prefix": "slice_proxy_filler_",
-			"filler_cards_in_memory_only": true,
+			"deck_format": "standard_reset",
+			"compiled_dev_decks": true,
+			"filler_cards_in_memory_only": false,
 		},
 		"options":
 		{

@@ -1,0 +1,37 @@
+id: ind_x_pressure_release
+name: Pressure Release
+set: core
+status: experimental
+faction: industry
+type: directive
+tier: tier_1
+abilities:
+- kind: activated
+  name: Pressure Release
+  timing: development
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+  - op: deal_damage
+    amount: 2
+    selector: target_unit
+rules_text: Create a 1/1 Citizen token. Deal 2 damage to target opposing unit.
+design:
+  intent: Tier-1 one-shot Industry interaction and reach; clears a small blocker and adds a Citizen body.
+  role:
+  - interaction
+  - removal
+  - token_maker
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Damage is ordinary damage (not life loss); a unit with lethal damage is destroyed at the resolution checkpoint.
+  source_decision: reset-alpha-ind

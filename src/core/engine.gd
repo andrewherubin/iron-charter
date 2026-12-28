@@ -385,6 +385,10 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 	# Resolve any automatically queued triggers before checking turn advancement.
 	if state.can_resolve_pending_triggers():
 		_resolve_pending_triggers(events)
+	# A resumable decision (e.g. optional attack trigger Warrant) can finish
+	# while a combat window is parked in deferred_combat; resume when clear.
+	if not state.deferred_combat.is_empty():
+		TriggerSystem.promote_deferred_combat(self, events)
 	# If active player was eliminated during action resolution, advance turn (P-10/§1.5).
 	if not state.game_over and state.phase != GameState.Phase.SETUP and state.phase != GameState.Phase.GAME_OVER:
 		var active := state.get_player(state.active_seat)
@@ -829,10 +833,6 @@ func _resolve_pending_triggers(events: Array) -> void:
 
 func _resolve_trigger_entry(entry: Dictionary, targets: Array, events: Array) -> bool:
 	return TriggerSystem.resolve_entry(self, entry, targets, events)
-
-
-func _promote_deferred_combat(events: Array) -> void:
-	TriggerSystem.promote_deferred_combat(self, events)
 
 
 func _run_checkpoint(events: Array) -> void:

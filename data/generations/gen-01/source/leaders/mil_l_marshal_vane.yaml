@@ -60,12 +60,13 @@ rules_text: 'When this Leader blocks, the blocked attacker gets -1 power until e
 
   Whenever you process a Unit card, this Leader gets +1/+0 until end of turn.'
 design:
-  intent: Military vertical slice Leader; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.
+  intent: Military alpha Leader retained from the vertical slice; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.
   role:
   - leader
   - defender
   - processing_payoff
   assumptions:
-  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
   - Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities.
-  source_decision: reset-r30-vertical-slice
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

@@ -269,7 +269,14 @@ static func event_probe_context(
 			"reason": "probe",
 		}
 	elif trigger in ["unit_committed", "unit_ready"]:
-		result = {"instance_id": source_id, "card_id": source_card_id, "unit": source_id, "reason": "exert"}
+		result = {
+			"instance_id": source_id,
+			"subject": source_id,
+			"card_id": source_card_id,
+			"unit": source_id,
+			"actor_seat": 0,
+			"reason": "exert",
+		}
 	elif trigger in ["counter_added", "counter_removed", "counter_moved"]:
 		result = {
 			"counter_id": "+1/+1",
@@ -297,7 +304,15 @@ static func event_probe_context(
 			"instance_id": source_id,
 		}
 	elif trigger in ["debt_added", "debt_paid", "debt_unpaid", "ward_absorbed", "ward_expired"]:
-		result = {"seat": 1, "target_seat": 1, "amount": 1, "cause": "effect", "source": "probe"}
+		result = {
+			"seat": 1,
+			"target_seat": 1,
+			"subject": 1,
+			"actor_seat": 0,
+			"amount": 1,
+			"cause": "effect",
+			"source": "probe",
+		}
 	elif trigger in ["operation_triggered", "operation_resolved"]:
 		result = {"instance_id": source_id, "card_id": source_card_id, "trigger": "turn_started"}
 	return result

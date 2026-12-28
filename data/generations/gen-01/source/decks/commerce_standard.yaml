@@ -1,0 +1,49 @@
+id: commerce_standard
+name: Commerce Standard (Reset Alpha)
+set: core
+status: experimental
+format: standard_reset
+primary_faction: commerce
+leader: com_l_guildmaster_orla_vey
+doctrine: com_d_creditors_docket
+cards:
+- card: com_u_notice_server
+  count: 4
+- card: com_u_ledger_runner
+  count: 4
+- card: com_u_repossession_crew
+  count: 3
+- card: com_u_bond_enforcer
+  count: 2
+- card: com_u_collection_agent
+  count: 4
+- card: com_u_consolidator
+  count: 3
+- card: com_u_ledger_auditor
+  count: 3
+- card: com_u_principal_receiver
+  count: 2
+- card: com_u_arrears_adjudicator
+  count: 2
+- card: com_i_counting_house
+  count: 4
+- card: com_x_collection_notice
+  count: 2
+- card: com_i_collection_office
+  count: 4
+- card: com_x_receivership_order
+  count: 3
+tags:
+- standard
+- standard_reset
+- commerce
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey token swarms, Creditors Docket team bursts, and Foreclosure payoffs at 3 Debt.'
+  role:
+  - standard_preset
+  assumptions:
+  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.
+  - Uses Guildmaster Orla Vey + Creditors' Docket; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger.
+  source_decision: reset-alpha-decks

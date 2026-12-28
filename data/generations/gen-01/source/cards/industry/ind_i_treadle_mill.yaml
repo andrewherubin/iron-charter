@@ -1,0 +1,38 @@
+id: ind_i_treadle_mill
+name: Treadle Mill
+set: core
+status: experimental
+faction: industry
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Tread the Wheel
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: commit
+    target: friendly_unit
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: target_unit
+rules_text: 'Development: Exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)'
+design:
+  intent: Tier-1 active Infrastructure engine that converts one unit's readiness into a permanent +1/+1 counter once each turn.
+  role:
+  - infrastructure
+  - counter_growth
+  - engine
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Cost is Exert of a ready, non-summoning-sick friendly unit; the effect target may be any friendly unit.
+  source_decision: reset-alpha-ind

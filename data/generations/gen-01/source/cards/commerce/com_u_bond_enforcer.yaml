@@ -1,0 +1,23 @@
+id: com_u_bond_enforcer
+name: Bond Enforcer
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: extort
+  n: 1
+flavor: Bonds are signed in ink and collected in leverage.
+design:
+  intent: Commerce cross-exemplar for the Underworld-flagship Extort keyword; an early attacker that converts protection work into public Leverage.
+  role:
+  - attacker
+  - cross_exemplar
+  assumptions:
+  - Extort 1 is a launch keyword template used off-flagship; exactly one Commerce Unit carries Extort in the alpha pool.
+  - Leverage is a public player counter capped at 6 and persists between turns.
+  source_decision: reset-alpha-com

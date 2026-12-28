@@ -1,0 +1,22 @@
+id: und_u_sootline_lookout
+name: Sootline Lookout
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: fallback
+  n: 1
+design:
+  intent: Early defensive Underworld Unit whose Fallback leaves a Citizen token behind, making trades and removal soft.
+  role:
+  - defender
+  - resilience
+  assumptions:
+  - Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

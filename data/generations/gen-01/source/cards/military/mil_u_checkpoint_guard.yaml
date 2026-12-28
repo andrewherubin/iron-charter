@@ -1,0 +1,43 @@
+id: mil_u_checkpoint_guard
+name: Checkpoint Guard
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: vigil
+  n: 1
+abilities:
+- kind: activated
+  name: Wave the Line Through
+  timing: development
+  cost:
+  - type: commit
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: target_unit
+    power: 2
+    toughness: 0
+    duration: until_end_of_turn
+rules_text: 'Development: Exert this unit: Target friendly unit gets +2/+0 until end of turn.'
+design:
+  intent: Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power.
+  role:
+  - defender
+  - support
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

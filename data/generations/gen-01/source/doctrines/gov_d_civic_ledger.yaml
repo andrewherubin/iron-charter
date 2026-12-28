@@ -32,12 +32,12 @@ rules_text: 'Friendly units get +0/+1.
 
   Development: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)'
 design:
-  intent: Government vertical slice Doctrine; defensive aura plus a repeatable Citizen body (Muster-style mechanic as plain text).
+  intent: Government reset alpha Doctrine; defensive aura plus a once-per-turn Citizen body (Muster-style mechanic as plain text).
   role:
   - doctrine
   - defense
   - token_maker
   assumptions:
-  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
-  - Uses player-level Ward elsewhere; this Doctrine supplies defensive aura and Citizen bodies.
-  source_decision: reset-r30-vertical-slice
+  - Retained from the RESET-30 Government vertical slice; static aura, activation, and derived cost are unchanged for the reset alpha pool.
+  - Token creation is capped at one per turn and costs resources; no free token loop or capacity ramp.
+  source_decision: reset-alpha-gov

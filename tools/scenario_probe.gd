@@ -33,7 +33,7 @@ func _initialize() -> void:
 		(
 			(
 				"SCENARIO_PROBE ok=%s cards=%d leaders=%d doctrines=%d abilities=%d/%d ops=%d/%d "
-				+ "dev_cards=%d dev_abilities=%d/%d launch_covered=%s errors=%d"
+				+ "dev_cards=%d dev_leaders=%d dev_doctrines=%d dev_abilities=%d/%d launch_covered=%s errors=%d"
 			)
 			% [
 				str(result.get("ok", false)),
@@ -45,6 +45,8 @@ func _initialize() -> void:
 				(mechanics.get("ops_exercised", []) as Array).size(),
 				(mechanics.get("ops_defined", []) as Array).size(),
 				(result.get("dev_cards", {}) as Dictionary).size(),
+				(result.get("dev_leaders", {}) as Dictionary).size(),
+				(result.get("dev_doctrines", {}) as Dictionary).size(),
 				int((mechanics.get("dev_content", {}) as Dictionary).get("abilities_measured", 0)),
 				int((mechanics.get("dev_content", {}) as Dictionary).get("abilities_total", 0)),
 				str(coverage.get("all_covered", false)),

@@ -1,0 +1,23 @@
+id: und_u_harbor_fixer
+name: Harbor Fixer
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_3
+stats:
+  power: 4
+  toughness: 5
+keywords:
+- id: extort
+  n: 2
+design:
+  intent: Top-end Underworld attacker that banks 2 Leverage per attack, cashing in on a stalled or crowded board.
+  role:
+  - attacker
+  - currency_source
+  - finisher
+  assumptions:
+  - Higher-cost Extort 2 carrier completes the Underworld flagship cluster (Extort 1-2).
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

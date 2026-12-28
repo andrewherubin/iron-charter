@@ -7,7 +7,7 @@ extends "res://tests/framework/test_case.gd"
 ## wiring, and hidden-info fail-closed checks. UI only renders PlayerView/registry.
 
 const SliceProxyScript = preload("res://src/sim/slice_proxy.gd")
-const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
+const Fixture = preload("res://tests/unit/core/alpha_dev_fixture.gd")
 const DevBootContentScript = preload("res://src/ui/dev_boot_content.gd")
 const DeckValidationScript = preload("res://src/core/deck_validation.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
@@ -55,26 +55,27 @@ func test_slice_proxy_format_boot_wiring_and_live_isolation() -> void:
 	var slice_content: Dictionary = SliceProxyScript.content()
 	assert_true(bool(slice_content.get("ok", false)), "slice proxy content loads")
 	assert_true(slice_content.has("proxy_fixture"), "proxy fixture is labeled in-memory only")
-	assert_eq((slice_content.get("cards", []) as Array).size(), 55, "10 slice cards + 45 proxy filler types")
-	assert_eq(SliceProxyScript.slice_entry_ids(slice_content).size(), 20, "20 slice entries")
-	var proxy_format: Dictionary = (slice_content.get("formats", {}) as Dictionary).get("slice_proxy_reset", {})
-	assert_true(bool(proxy_format.get("tags", []).has("dev_only")), "proxy format tagged dev_only")
-	assert_true(bool(proxy_format.get("tags", []).has("reset")), "proxy format keeps reset rules")
+	assert_eq((slice_content.get("cards", []) as Array).size(), 65, "65 alpha dev cards")
+	assert_eq((slice_content.get("leaders", []) as Array).size(), 10, "10 alpha dev Leaders")
+	assert_eq((slice_content.get("doctrines", []) as Array).size(), 10, "10 alpha dev Doctrines")
+	assert_eq(SliceProxyScript.slice_entry_ids(slice_content).size(), 85, "85 alpha dev entries")
+	var proxy_format: Dictionary = (slice_content.get("formats", {}) as Dictionary).get("standard_reset", {})
+	assert_true(bool(proxy_format.get("tags", []).has("reset")), "dev format keeps reset rules")
 	assert_false(FileAccess.file_exists("res://data/formats/slice_proxy_reset.json"), "no production proxy format")
 	assert_false(FileAccess.file_exists("res://data/decks/slice_proxy_government.json"), "no production proxy deck")
 	var deck_count := 0
 	for faction in SliceProxyScript.SLICE_FACTIONS:
 		var deck := SliceProxyScript.deck_def(faction, slice_content)
-		assert_false(deck.is_empty(), "%s proxy deck builds" % faction)
-		assert_eq(str(deck.get("format", "")), "slice_proxy_reset")
+		assert_false(deck.is_empty(), "%s dev deck builds" % faction)
+		assert_eq(str(deck.get("format", "")), "standard_reset")
 		var total := 0
 		for raw_entry in deck.get("cards", []):
 			total += int((raw_entry as Dictionary).get("count", 0))
-		assert_eq(total, 40, "%s proxy deck has 40 cards" % faction)
+		assert_eq(total, 40, "%s dev deck has 40 cards" % faction)
 		var validation: Dictionary = DeckValidationScript.validate_deck(deck, slice_content, proxy_format)
-		assert_true(bool(validation.get("ok", false)), "%s proxy deck validates: %s" % [faction, str(validation)])
+		assert_true(bool(validation.get("ok", false)), "%s dev deck validates: %s" % [faction, str(validation)])
 		deck_count += 1
-	assert_eq(deck_count, 5, "all five factions have legal proxy decks")
+	assert_eq(deck_count, 5, "all five factions have legal compiled dev decks")
 	# Dev/test boot flag wiring resolves slice content; default stays legacy 56-card content.
 	assert_true(DevBootContentScript.slice_proxy_requested(PackedStringArray(["--slice-proxy"])))
 	assert_false(DevBootContentScript.slice_proxy_requested(PackedStringArray([])))
@@ -109,14 +110,14 @@ func test_slice_proxy_format_boot_wiring_and_live_isolation() -> void:
 	screen.configure(slice_content)
 	var selection: Dictionary = screen.selections()
 	assert_eq(str(selection.get("p1_faction", "")), "industry")
-	assert_eq(str(selection.get("p1_leader", "")), "ind_l_foreman_kessler")
-	assert_eq(str(selection.get("p1_doctrine", "")), "ind_d_output_quota")
-	assert_eq(str(selection.get("p2_leader", "")), "mil_l_marshal_vane")
+	assert_true(str(selection.get("p1_leader", "")) in ["ind_l_director_maren_holt", "ind_l_foreman_kessler"])
+	assert_true(str(selection.get("p1_doctrine", "")) in ["ind_d_artificer_guilds", "ind_d_output_quota"])
+	assert_true(str(selection.get("p2_leader", "")) in ["mil_l_intendant_harrow", "mil_l_marshal_vane"])
 	screen.free()
 
 
 func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_reminders() -> void:
-	var slice: Dictionary = Fixture._load_slice()
+	var slice: Dictionary = Fixture._load_dev()
 	var slice_content: Dictionary = SliceProxyScript.content()
 	# Government real engine state: Muster Citizens, Ward, pinned enemy, Enforcement Order.
 	var gov = (
@@ -486,7 +487,7 @@ func test_slice_decision_modals_cost_components_and_hidden_info_fail_closed() ->
 		"pay entry label"
 	)
 	# Real engine Assemble pay_cost decision + opponent hidden-info fail-closed.
-	var slice: Dictionary = Fixture._load_slice()
+	var slice: Dictionary = Fixture._load_dev()
 	var crew_engine = Fixture._new_engine(slice, {"p1_faction": "industry", "p2_faction": "military"})
 	assert_true(Fixture._start_to_development(crew_engine))
 	var crew_iid := Fixture._give_card_to_hand(crew_engine, 0, Fixture._card_runtime(slice, "ind_u_line_crew"))
@@ -612,7 +613,7 @@ func test_slice_combat_preview_initiative_and_elimination_displays() -> void:
 		steps += 1
 	assert_eq(int(engine.state.active_seat), 1, "reached P1 turn in slice proxy match")
 	var p1_view: Dictionary = engine.get_player_view(1)
-	var indicator := UiCounterBadges.initiative_indicator(p1_view, 1, slice_content["formats"]["slice_proxy_reset"])
+	var indicator := UiCounterBadges.initiative_indicator(p1_view, 1, slice_content["formats"]["standard_reset"])
 	assert_true(bool(indicator.get("visible", false)), "initiative indicator visible in reset view")
 	assert_true(bool(indicator.get("active", false)), "initiative bonus active on P1 turn")
 	assert_true(str(indicator.get("text", "")).contains("your +1 temporary primary bonus"), "initiative active text")

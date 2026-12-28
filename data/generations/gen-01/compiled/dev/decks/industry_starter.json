@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Industry Starter (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "solo_starter_reset",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_l_foreman_kessler",
+  "doctrine": "ind_d_output_quota",
+  "cards": [
+    {
+      "card": "ind_u_line_crew",
+      "count": 8
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 8
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 8
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 8
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter_reset",
+    "industry",
+    "gen01",
+    "reset_alpha"
+  ]
+}

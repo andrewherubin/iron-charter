@@ -1,0 +1,22 @@
+id: ind_u_charterworks_crew
+name: Charterworks Crew
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 2
+keywords:
+- id: assemble
+  n: 2
+design:
+  intent: Higher-tier Assemble carrier that trades its combat turn for two Citizen tokens each start.
+  role:
+  - token_maker
+  - midrange_unit
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Assemble 2 costs Exert at start of controller's turn; the Exert choice is optional and leaves the unit ready if declined.
+  source_decision: reset-alpha-ind

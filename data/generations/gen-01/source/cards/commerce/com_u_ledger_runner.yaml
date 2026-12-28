@@ -1,0 +1,23 @@
+id: com_u_ledger_runner
+name: Ledger Runner
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: collect
+  n: 1
+flavor: A satchel of accounts and a head start on the arrears.
+design:
+  intent: Cheap tier_1 Collect attacker that rewards early Debt pressure and turns the Debt clock into combat damage.
+  role:
+  - attacker
+  - debt_payoff
+  assumptions:
+  - Collect 1 is a launch keyword template; printed costs are derived by the deterministic cost model.
+  - Debt is capped at 3 and Collect only grants its bonus while the defending player owes Debt.
+  source_decision: reset-alpha-com

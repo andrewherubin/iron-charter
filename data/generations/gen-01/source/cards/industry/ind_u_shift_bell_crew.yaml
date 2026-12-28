@@ -1,0 +1,22 @@
+id: ind_u_shift_bell_crew
+name: Shift Bell Crew
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 1
+keywords:
+- id: assemble
+  n: 1
+design:
+  intent: Cheap Assemble carrier that converts an Exert each turn into Citizen bodies.
+  role:
+  - token_maker
+  - early_unit
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Assemble costs Exert (commit self) at start of controller's turn; tokens enter ready with summoning sickness.
+  source_decision: reset-alpha-ind

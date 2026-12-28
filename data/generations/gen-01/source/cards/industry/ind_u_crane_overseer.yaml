@@ -1,0 +1,53 @@
+id: ind_u_crane_overseer
+name: Crane Overseer
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_3
+stats:
+  power: 5
+  toughness: 5
+abilities:
+- kind: triggered
+  name: By the Sweat of the Crew
+  trigger: unit_committed
+  event_filter:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: source.controller
+    - op: eq
+      left:
+        op: event_field
+        field: reason
+      right: exert
+  once_per_turn: true
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: self_unit
+rules_text: Whenever you exert a friendly unit, put a +1/+1 counter on this unit. (once each turn)
+design:
+  intent: Elite Industry payoff for Exert labor; grows once each turn when the controller exerts a unit.
+  role:
+  - elite_unit
+  - counter_growth
+  - exert_payoff
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Triggers on unit_committed with reason exert for the controller's units, limited to once each turn.
+  source_decision: reset-alpha-ind

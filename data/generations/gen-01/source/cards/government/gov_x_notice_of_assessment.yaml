@@ -1,0 +1,40 @@
+id: gov_x_notice_of_assessment
+name: Notice of Assessment
+set: core
+status: experimental
+faction: government
+type: directive
+tier: tier_1
+abilities:
+- kind: activated
+  name: Notice of Assessment
+  timing: development
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: target_opponent
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: 'Development: Target opponent gains 1 Debt. Create a 1/1 Citizen token.'
+flavor: Ignoring it only changes the amount.
+design:
+  intent: Tier 1 Government one-shot law Directive; a modest Debt notice plus a Citizen body, fitting the solo starter's Directive slot.
+  role:
+  - directive
+  - debt_source
+  - token_maker
+  - proactive_interaction
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Directive keeps one target-requiring effect (Debt to target opponent) plus a targetless token creation so legal-action target enumeration stays single-target.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov

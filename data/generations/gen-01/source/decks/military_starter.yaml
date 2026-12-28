@@ -1,0 +1,33 @@
+id: military_starter
+name: Military Starter (Reset Alpha)
+set: core
+status: experimental
+format: solo_starter_reset
+primary_faction: military
+leader: mil_l_intendant_harrow
+doctrine: mil_d_field_discipline
+cards:
+- card: mil_u_checkpoint_guard
+  count: 8
+- card: mil_u_ramshead_sapper
+  count: 8
+- card: mil_u_standard_bearer
+  count: 8
+- card: mil_i_signal_relay
+  count: 8
+- card: mil_x_fire_mission
+  count: 8
+tags:
+- starter
+- solo_starter_reset
+- military
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers push Breakthrough, and Standard Bearers bank Command for Signal Relay, Fire Mission, and Field Discipline.'
+  role:
+  - starter
+  assumptions:
+  - Exactly 3 tier_1 Unit designs x8 (Checkpoint Guard, Ramshead Sapper, Standard Bearer), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission).
+  - Uses Intendant Harrow + Field Discipline; the paired Military Standard preset uses Marshal Vane + Officer Cadre.
+  source_decision: reset-alpha-decks

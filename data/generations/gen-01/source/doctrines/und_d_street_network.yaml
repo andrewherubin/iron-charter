@@ -23,12 +23,13 @@ abilities:
     controller: controller
 rules_text: 'Development: Pay 2 Underworld and spend 2 Leverage: Create 2 1/1 Citizen tokens. (once each turn)'
 design:
-  intent: Underworld vertical slice Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.
+  intent: Underworld alpha Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.
   role:
   - doctrine
   - token_maker
   - currency_sink
   assumptions:
-  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
-  - Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no if-gated remove_counter stand-in and no fallback activation without Leverage).
-  source_decision: reset-r30-vertical-slice
+  - Retained from the RESET-30 vertical slice as Underworld's first Doctrine.
+  - Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no fallback activation without Leverage).
+  - Token creation is bounded once per turn at a real resource plus Leverage cost.
+  source_decision: reset-alpha-und

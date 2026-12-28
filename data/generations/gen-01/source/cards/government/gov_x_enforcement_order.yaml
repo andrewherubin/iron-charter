@@ -25,12 +25,15 @@ abilities:
     count: 1
     controller: controller
 rules_text: 'Development: Pin target opposing unit. Create a 1/1 Citizen token.'
+flavor: The seal goes on before the argument begins.
 design:
-  intent: Government one-shot law Directive that pins an opposing unit (Warrant-style mechanic as plain card text) and creates a Citizen token.
+  intent: Government one-shot law Directive that pins an opposing unit and creates a Citizen token, clearing a blocker while adding a body.
   role:
+  - directive
   - removal
   - token_maker
   assumptions:
-  - Experimental vertical slice card; plain text pin has no power cap because source-authored selector filter parameters are not propagated by the current runtime (follow-up documented in slice review).
-  - Directive keeps a single target-requiring effect so legal-action target enumeration works with the current engine.
-  source_decision: reset-r30-vertical-slice
+  - Retained from the RESET-30 Government vertical slice; mechanics, tier, and derived cost are unchanged for the reset alpha pool.
+  - Plain pin has no power cap and is resolved through the normal add_status(pinned) op; pin clears at the victim's next Start S5.
+  - Directive keeps one target-requiring effect (pin) plus a targetless token creation so legal-action target enumeration stays single-target.
+  source_decision: reset-alpha-gov

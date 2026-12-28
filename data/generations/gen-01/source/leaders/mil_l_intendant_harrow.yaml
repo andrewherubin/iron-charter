@@ -1,0 +1,68 @@
+id: mil_l_intendant_harrow
+name: Intendant Harrow
+set: core
+status: experimental
+faction: military
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Supply Ledger
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: command
+    amount: 1
+    selector: controller_player
+- kind: activated
+  name: Command the Line
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: command
+    amount: 2
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: target_unit
+    power: 2
+    toughness: 2
+    duration: until_end_of_turn
+rules_text: 'Whenever you process a Unit card, gain 1 Command.
+
+  Development: Spend 2 Command: Target friendly unit gets +2/+2 until end of turn. (once each turn)'
+design:
+  intent: Logistics officer Leader; processing a Unit card banks 1 Command, and 2 Command once per turn turns into a +2/+2 combat boost.
+  role:
+  - leader
+  - currency_source
+  - currency_sink
+  - processing_payoff
+  assumptions:
+  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Processing Command gain is bounded by the once-per-turn processing allowance; the activation spends Command via a canonical spend_counter ability cost.
+  - Leader has no keywords (launch keywords are unit-only) and uses plain closed-vocabulary abilities only.
+  - Printed cost is derived by the deterministic card cost model.
+  source_decision: reset-alpha-mil

@@ -1,12 +1,15 @@
 extends "res://tests/framework/test_case.gd"
-## RESET-30 vertical slice probe: runs every card, Leader, and Doctrine in the
-## compiled dev slice through deterministic engine scenarios and tracks ability
-## coverage. Component-cost optional triggers (Assemble Exert, Buyout sacrifice,
+## Reset alpha dev probe coverage:
+## 1) curated engine scenarios for the 20 slice-derived entries (exact real
+##    cost/decision/selector runtime paths, no workaround seeding), and
+## 2) full ScenarioProbe coverage over all 85 compiled dev entries
+##    (65 cards + 10 Leaders + 10 Doctrines) and all 118 compiled abilities.
+## Component-cost optional triggers (Assemble Exert, Buyout sacrifice,
 ## Call in Favors Leverage), spend_counter doctrine costs, Refit direction/
-## selection, and Warrant filter parameters execute through the real cost/
-## decision/selector runtime with no workaround seeding.
+## selection, and Warrant filter parameters execute through the real runtime.
 
-const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
+const Fixture = preload("res://tests/unit/core/alpha_dev_fixture.gd")
+const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 
 const EXPECTED_IDS := [
 	"com_d_compound_ledger",
@@ -72,18 +75,14 @@ func _effect_list_has_cost_type(effects: Array, cost_type: String) -> bool:
 func _probe_all(slice: Dictionary) -> Dictionary:
 	var results: Dictionary = {}
 	var blocked: Array = []
-	for raw in slice["cards"]:
-		if raw is Dictionary:
-			var card: Dictionary = raw
-			results[str(card["id"])] = _probe_card(slice, card)
-	for raw2 in slice["leaders"]:
-		if raw2 is Dictionary:
-			var leader: Dictionary = raw2
-			results[str(leader["id"])] = _probe_leader(slice, leader)
-	for raw3 in slice["doctrines"]:
-		if raw3 is Dictionary:
-			var doctrine: Dictionary = raw3
-			results[str(doctrine["id"])] = _probe_doctrine(slice, doctrine)
+	for raw_id in EXPECTED_IDS:
+		var entry_id := str(raw_id)
+		if (slice["cards_by_id"] as Dictionary).has(entry_id):
+			results[entry_id] = _probe_card(slice, slice["cards_by_id"][entry_id])
+		elif (slice["leaders_by_id"] as Dictionary).has(entry_id):
+			results[entry_id] = _probe_leader(slice, slice["leaders_by_id"][entry_id])
+		elif (slice["doctrines_by_id"] as Dictionary).has(entry_id):
+			results[entry_id] = _probe_doctrine(slice, slice["doctrines_by_id"][entry_id])
 	for id in results.keys():
 		for name in (results[id] as Dictionary).get("blocked", []):
 			if not blocked.has(name):
@@ -841,26 +840,24 @@ func _probe_street_network(slice: Dictionary, _doctrine: Dictionary) -> Dictiona
 	return _result("und_d_street_network", ["Work the Network"])
 
 
-func test_slice_probe_covers_every_entry_and_ability() -> void:
-	var slice := Fixture._load_slice()
+func test_slice_derived_entries_curated_probe_covers_every_ability() -> void:
+	var slice := Fixture._load_dev()
 	var probe := _probe_all(slice)
 	var results: Dictionary = probe["results"]
 	var ids: Array = results.keys()
 	ids.sort()
 	var expected := EXPECTED_IDS.duplicate()
 	expected.sort()
-	assert_eq(ids, expected, "all 20 slice entries are probed")
+	assert_eq(ids, expected, "all 20 curated slice-derived entries are probed")
 	var blocked: Array = probe["blocked"]
-	assert_true(blocked.is_empty(), "slice runtime probe has no blocked abilities: %s" % str(blocked))
+	assert_true(blocked.is_empty(), "curated runtime probe has no blocked abilities: %s" % str(blocked))
 	var total_abilities := 0
 	var exercised_total := 0
-	var definitions: Array = []
-	definitions.append_array(slice["cards"])
-	definitions.append_array(slice["leaders"])
-	definitions.append_array(slice["doctrines"])
-	for raw_def in definitions:
+	for raw_def in slice["cards"] + slice["leaders"] + slice["doctrines"]:
 		var definition: Dictionary = raw_def
 		var definition_id := str(definition["id"])
+		if not expected.has(definition_id):
+			continue
 		var probe_result: Dictionary = results.get(definition_id, {})
 		assert_true(bool(probe_result.get("ok", false)), "%s probe succeeds" % definition_id)
 		var expected_names := _ability_names(definition)
@@ -873,5 +870,40 @@ func test_slice_probe_covers_every_entry_and_ability() -> void:
 		)
 		total_abilities += expected_names.size()
 		exercised_total += exercised.size()
-	assert_eq(exercised_total, total_abilities, "probe coverage is 100% of slice abilities")
-	assert_eq(total_abilities, 33, "slice has 33 compiled abilities including keyword expansions")
+	assert_eq(exercised_total, total_abilities, "curated probe coverage is 100% of slice-derived abilities")
+	assert_greater(total_abilities, 0, "curated slice-derived entries compile abilities")
+
+
+func test_alpha_dev_scenario_probe_covers_all_85_entries_and_118_abilities() -> void:
+	var result: Dictionary = ScenarioProbeScript.run_all({})
+	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
+	var dev_cards: Dictionary = result.get("dev_cards", {})
+	var dev_leaders: Dictionary = result.get("dev_leaders", {})
+	var dev_doctrines: Dictionary = result.get("dev_doctrines", {})
+	var dev_abilities: Dictionary = result.get("dev_abilities", {})
+	assert_eq(dev_cards.size(), 65, "all 65 alpha dev cards probed")
+	assert_eq(dev_leaders.size(), 10, "all 10 alpha dev Leaders probed")
+	assert_eq(dev_doctrines.size(), 10, "all 10 alpha dev Doctrines probed")
+	for card_id in dev_cards.keys():
+		assert_true(
+			bool((dev_cards[card_id] as Dictionary).get("ok", false)), "dev card %s probe succeeds" % str(card_id)
+		)
+	for leader_id in dev_leaders.keys():
+		assert_true(
+			bool((dev_leaders[leader_id] as Dictionary).get("ok", false)),
+			"dev leader %s probe succeeds" % str(leader_id)
+		)
+	for doctrine_id in dev_doctrines.keys():
+		assert_true(
+			bool((dev_doctrines[doctrine_id] as Dictionary).get("ok", false)),
+			"dev doctrine %s probe succeeds" % str(doctrine_id),
+		)
+	var measured := 0
+	for ability_id in dev_abilities.keys():
+		if bool((dev_abilities[ability_id] as Dictionary).get("measured", false)):
+			measured += 1
+	assert_eq(dev_abilities.size(), 118, "118 compiled dev abilities including keyword expansions")
+	assert_eq(measured, 118, "all 118 compiled dev abilities are measured")
+	var coverage: Dictionary = (result.get("mechanics", {}) as Dictionary).get("launch_coverage", {})
+	assert_true(bool(coverage.get("all_covered", false)), "launch coverage manifest complete")
+	assert_eq((coverage.get("missing", []) as Array).size(), 0, "no launch coverage gaps")

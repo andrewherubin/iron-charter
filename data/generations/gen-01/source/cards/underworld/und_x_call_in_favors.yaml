@@ -37,8 +37,7 @@ design:
   - reach
   - currency_sink
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Retained intact from the RESET-30 vertical slice as the tier_2 non-Unit and a non-Leader/non-Doctrine Leverage sink.
   - Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.
-  - Optional component-cost payment runtime depends on the RESET-14/15 pay_cost wiring follow-up (AST may component costs).
-  - Life loss uses lose_life so Ward never absorbs it.
-  source_decision: reset-r30-vertical-slice
+  - Life loss uses lose_life so Ward never absorbs it; targets one opposing player.
+  source_decision: reset-alpha-und
