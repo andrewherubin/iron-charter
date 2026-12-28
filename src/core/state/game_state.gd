@@ -256,7 +256,10 @@ func to_dict() -> Dictionary:
 	return out
 
 
-static func from_dict(data: Dictionary) -> GameState:
+static func from_dict(raw_data: Dictionary) -> GameState:
+	# Normalize JSON-parsed integral floats back to ints so restored state
+	# behaves identically to cloned state for zone/card instance ids.
+	var data: Dictionary = canonicalize(raw_data)
 	var state := GameState.new()
 	state.schema_version = int(data.get("schema_version", SCHEMA_VERSION))
 	state.content_hash = str(data.get("content_hash", ""))

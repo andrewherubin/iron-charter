@@ -44,6 +44,8 @@ static func needs_interpreter(effects: Variant) -> bool:
 				return true
 			if CombatModifiers.has_implicit_event_target(item as Dictionary):
 				return true
+			if EffectTargeting._effect_uses_opponent_chooser(item as Dictionary):
+				return true
 	return false
 
 
@@ -554,7 +556,11 @@ static func _process_choose(engine, frame: Dictionary, node: Dictionary, events:
 		AstNodesSupport._log_auto(engine, events, "choose_cards", seat, true, true)
 		frame["index"] = int(frame.get("index", 0)) + 1
 		return {"ok": true}
-	var items := AstNodesSupport._selector_items_from_normalized(engine, seat, normalized, ctx)
+	var chooser_seat := seat
+	if str(normalized.get("chooser", "controller")) == "opponent":
+		chooser_seat = SelectorResolver.resolve_chooser_seat(engine.state, seat, normalized, ctx)
+	var viewer := chooser_seat if chooser_seat != seat else -1
+	var items := AstNodesSupport._selector_items_from_normalized(engine, seat, normalized, ctx, viewer)
 	var raw_kinds = normalized.get("kinds", [])
 	var kinds: Array = raw_kinds if raw_kinds is Array else []
 	var is_player := kinds.has("player") or str(normalized.get("zone", "")) == "player"
@@ -591,6 +597,8 @@ static func _process_choose(engine, frame: Dictionary, node: Dictionary, events:
 				continue
 			var iid := int((item2 as Dictionary).get("instance_id", -1))
 			var card: Dictionary = state.card_instances.get(str(iid), {})
+			if chooser_seat != seat and SelectorResolver.is_hidden_card_for_actor(state, chooser_seat, card):
+				continue
 			var card_label := str(card.get("name", ""))
 			if card_label == "":
 				card_label = "#%d" % iid
@@ -617,6 +625,13 @@ static func _process_choose(engine, frame: Dictionary, node: Dictionary, events:
 		"store": str(node.get("store", "chosen")),
 		"optional": optional,
 	}
+	var decision_context := {
+		"objective": str(node.get("purpose", "")),
+		"source_instance_id": int(ctx.get("source_instance_id", -1)),
+	}
+	if chooser_seat != seat:
+		decision_context["chooser"] = "opponent"
+		decision_context["controller_seat"] = seat
 	var spec := {
 		"prompt": str(node.get("prompt", "Choose a target" if is_player else "Choose a card")),
 		"options": options,
@@ -624,13 +639,9 @@ static func _process_choose(engine, frame: Dictionary, node: Dictionary, events:
 		"max": max_count,
 		"optional": optional,
 		"objective": str(node.get("purpose", "")),
-		"context":
-		{
-			"objective": str(node.get("purpose", "")),
-			"source_instance_id": int(ctx.get("source_instance_id", -1)),
-		},
+		"context": decision_context,
 	}
-	var result := DecisionManager.request(engine, decision_kind, seat, spec, events)
+	var result := DecisionManager.request(engine, decision_kind, chooser_seat, spec, events)
 	if str(result.get("status", "")) == "pending":
 		var pending_decision: Dictionary = result.get("decision", {})
 		awaiting["decision_id"] = int(pending_decision.get("decision_id", 0))
@@ -664,6 +675,10 @@ static func _process_atomic(engine, frame: Dictionary, effect: Dictionary, event
 		var candidate_target = (raw_targets as Array)[index]
 		if candidate_target is Dictionary and not (candidate_target as Dictionary).is_empty():
 			provided_target = candidate_target
+	if EffectTargeting._effect_uses_opponent_chooser(effect):
+		# Chooser-routed targets are always chosen by the routed opposite seat at
+		# resolution; never accept a controller-supplied target shortcut.
+		provided_target = {}
 	var result := {"ok": true}
 	if not needs_target or not provided_target.is_empty():
 		result = _apply_and_advance(engine, frame, effect, provided_target, events)
@@ -720,11 +735,12 @@ static func _open_target_decision(
 	engine, frame: Dictionary, effect: Dictionary, seat: int, ctx: Dictionary, events: Array, target_spec: Dictionary
 ) -> Dictionary:
 	var index := int(frame.get("index", 0))
+	var chooser_seat := AstNodesSupport._target_chooser_seat(engine, seat, effect, target_spec, ctx)
 	var options := AstNodesSupport._target_options(engine, seat, effect, frame.get("source", {}), ctx)
 	var result := {"ok": true}
 	if options.is_empty():
 		var optional_target := bool(target_spec.get("optional", false))
-		AstNodesSupport._log_auto(engine, events, "choose_targets", seat, optional_target, not optional_target)
+		AstNodesSupport._log_auto(engine, events, "choose_targets", chooser_seat, optional_target, not optional_target)
 		frame["index"] = index + 1
 	else:
 		var awaiting := {"kind": "choose_targets_for_effect", "decision_id": 0}
@@ -732,6 +748,16 @@ static func _open_target_decision(
 		var effect_scope := (
 			str((raw_target_spec as Dictionary).get("scope", "")) if raw_target_spec is Dictionary else ""
 		)
+		var decision_context := {
+			"source_instance_id": int(ctx.get("source_instance_id", -1)),
+			"effect_op": str(effect.get("op", "")),
+			"counter": str(effect.get("counter", "")),
+			"status": str(effect.get("status", effect.get("status_id", ""))),
+			"target_scope": effect_scope,
+		}
+		if chooser_seat != seat:
+			decision_context["chooser"] = "opponent"
+			decision_context["controller_seat"] = seat
 		var spec := {
 			"prompt": str(effect.get("prompt", "Choose a target")),
 			"options": options,
@@ -739,16 +765,9 @@ static func _open_target_decision(
 			"max": 1,
 			"optional": bool(target_spec.get("optional", false)),
 			"source": frame.get("source", {}),
-			"context":
-			{
-				"source_instance_id": int(ctx.get("source_instance_id", -1)),
-				"effect_op": str(effect.get("op", "")),
-				"counter": str(effect.get("counter", "")),
-				"status": str(effect.get("status", effect.get("status_id", ""))),
-				"target_scope": effect_scope,
-			},
+			"context": decision_context,
 		}
-		var decision_result := DecisionManager.request(engine, "choose_targets", seat, spec, events)
+		var decision_result := DecisionManager.request(engine, "choose_targets", chooser_seat, spec, events)
 		var status := str(decision_result.get("status", ""))
 		if status == "pending":
 			var pending_decision: Dictionary = decision_result.get("decision", {})

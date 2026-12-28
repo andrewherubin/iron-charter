@@ -44,6 +44,17 @@ Canonical response shapes (validated by `DecisionManager.validate_response`):
 
 Validation completes before any state mutation: rejected answers do not consume the action id, event sequence, or RNG.
 
+## Opponent chooser routing (`chooser: "opponent"`)
+
+**Implementation choice (2026-12-28; dormant selector schema field enabled; no new decision kind).** Selectors default to `chooser: "controller"` with unchanged behavior. When a selector with `chooser: "opponent"` requires choosing a card or player target at resolution — AST `choose` nodes and atomic target specs compiled from schema-v2 selectors (including `ContentRuntime` preservation of `chooser` into runtime target specs) — the engine opens the existing `choose_cards` / `choose_targets` decision with `seat` set to a living opposing seat instead of the ability controller. The ability controller remains the actor stored on the resolution frame and source/effect actor; canonical response shapes and decision kinds are unchanged. A controller-supplied `targets` payload cannot bypass the opponent decision.
+
+- **Relevant opponent seat:** explicit `target_opponent_seat` / target-player / defending / attacking context seat when it is a living opponent of the controller; else the unique living opposing controller among candidate cards/players; else the first living opponent in seat order (1v1: the only opponent; FFA/teams deterministic fallback). Teammates are never routed; with no living opponent the controller is the fallback.
+- **Responses/order:** options and legal responses stay deterministic (sorted by instance id / player seat); owning seat answers via `answer_decision`; wrong-seat/stale/duplicate/malformed rejections use existing codes (`NOT_DECISION_CONTROLLER`, `DECISION_STALE`, `DECISION_ALREADY_ANSWERED`, `INVALID_DECISION_RESPONSE`).
+- **Hidden information:** only the deciding seat receives options, legal responses, and hidden-zone identities; non-deciders (including the controller) still see only `{decision_id, kind, seat}`. Chooser-routed hidden-zone selection is allowed only for cards visible to the deciding seat (the chooser's own hand); a selector over the controller's hidden hand fails closed (mandatory auto-fail / optional auto-decline) without leaking identities.
+- **Auto-resolution:** singleton mandatory and zero-option rules are unchanged; `decision_requested`/`decision_resolved` log the routed deciding seat.
+- **UI/AI:** the generic decision modal and response entries work for the responding seat (owner projection); the controller receives the neutral pending notice. The deciding opponent's AI answers from its own `PlayerView` + legal actions; the controller's AI cannot answer for it.
+- **Out of scope (still deferred):** `demand`/`offer` kinds, public reveal, hidden-zone search/peek, `distribute`, Edicts, and scheduling. Tests: `tests/unit/core/opponent_chooser_test.gd`, `tests/unit/ui/decision_modal_test.gd::test_opponent_chooser_decision_modal_works_for_responding_seat`, `tools/tests/test_opponent_chooser.py`.
+
 ## Auto-resolution and logging
 
 - Mandatory decision with exactly one legal response → auto-resolved without a prompt (`decision_resolved` event `auto: true`).
@@ -75,7 +86,7 @@ Canonical `order_items` is used for same-seat simultaneous trigger ordering when
 
 ## Per-seat projection, UI, AI, probes
 
-- `PlayerView` adds `pending_decisions`: the owner sees the canonical decision, options, and `legal_responses`; non-owners see only `{decision_id, kind, seat}` (no prompt, options, responses, source/context, or hidden identities). `resolution_frames` and `seed` are never projected.
+- `PlayerView` adds `pending_decisions`: the deciding owner (ability controller by default, or the routed opposing seat for `chooser: opponent`) sees the canonical decision, options, and `legal_responses`; non-deciders see only `{decision_id, kind, seat}` (no prompt, options, responses, source/context, or hidden identities). `resolution_frames` and `seed` are never projected.
 - UI (`choice_modals.gd` generic decision modal, `action_panel.gd`, `action_view.gd`, `board_view.gd`, `ui_presenter.gd`, `boot.gd`) renders owner-projected decisions and submits `answer_decision`; no UI rules.
 - AI defaults (`mechanics_scoring.gd`, `heuristic_bot.gd`) select deterministic legal responses per kind: `choose_cards` highest keep value unless `objective`/`purpose` is `discard`/`worst`/`lowest`; `choose_mode` first legal option; `choose_targets` heuristic target value; `confirm`/`pay_cost` accept when legal; `order_items` preserves natural order. Ties break on canonical JSON.
 - `src/sim/decision_probes.gd` probes every decision kind (and `for_each`) through real validated actions; `ScenarioProbeVocab` reports decision-kind/AST defined and exercised coverage.
@@ -83,7 +94,7 @@ Canonical `order_items` is used for same-seat simultaneous trigger ordering when
 ## Assumptions and follow-ups
 
 - `pay_cost` supports both legacy resource costs (`{generic,pips}` or `{resources:{generic,pips}}`) and RESET-14 component-list costs (Exert/`commit`, `sacrifice`, etc.). Component-cost `may` nodes embed a read-only `cost_offer` (`CostManager.pay_cost_offer`), auto-decline unpayable/no-legal options, validate/pay the deterministic default (or optional `payment_index`/`payment`) atomically via `CostManager.pay_trigger_cost`, and consume trigger limits only after successful payment (2026-12-28 wiring landed; tests in `tests/unit/core/slice_engine_fixes_test.gd`).
-- No opponent-seat decisions, `distribute`, hidden-zone look/search, Edicts, `repeal_edict`, or `schedule` (out of launch scope / D-11).
+- `chooser: "opponent"` routes existing `choose_cards`/`choose_targets` decisions to an opponent seat (hidden hand limited to the chooser's own hand); `demand`/`offer`, `distribute`, hidden-zone look/search/reveal, Edicts, `repeal_edict`, and `schedule` remain out of launch scope / D-11.
 - Legacy `ability_trigger`/`operation_trigger` target prompts remain on the typed hot-path actions; AST/content using the canonical protocol resolves targets through `choose_targets`. A later migration can route legacy trigger prompts through `answer_decision` if desired without changing golden replay fixtures.
 - UI modal renders owner `legal_responses` as buttons (including precomputed multi-select combinations); richer multi-select interaction can be layered in RESET-22 without changing the protocol.
 - Tests: `tests/unit/core/decision_protocol_test.gd`, `tests/unit/ui/decision_modal_test.gd`, `tests/unit/sim/scenario_probe_test.gd`; full gate via `python tools/ci.py`.

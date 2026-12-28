@@ -32,8 +32,10 @@ static func _selector_items(engine, seat: int, raw_selector: Variant, context: D
 	return items
 
 
-static func _selector_items_from_normalized(engine, seat: int, normalized: Dictionary, context: Dictionary) -> Array:
-	var raw_items := SelectorResolver.legal_items(engine.state, seat, normalized, context)
+static func _selector_items_from_normalized(
+	engine, seat: int, normalized: Dictionary, context: Dictionary, viewer: int = -1
+) -> Array:
+	var raw_items := SelectorResolver.legal_items(engine.state, seat, normalized, context, viewer)
 	var items: Array = []
 	for raw_item in raw_items:
 		if not (raw_item is Dictionary):
@@ -65,8 +67,26 @@ static func item_target(item: Dictionary) -> Dictionary:
 	return target
 
 
+static func _target_chooser_seat(
+	engine, seat: int, effect: Dictionary, target_spec: Dictionary, context: Dictionary
+) -> int:
+	if not SelectorResolver._target_spec_uses_opponent_chooser(target_spec):
+		return seat
+	var scope := EffectTargeting._effect_scope(engine, effect)
+	var restrictions: Array = []
+	if target_spec.get("restrictions", []) is Array:
+		restrictions = target_spec.get("restrictions", [])
+	var is_player := EffectTargeting.target_kind_for_effect(effect) == "player"
+	var selector: Dictionary
+	if target_spec.has("controller") and not target_spec.has("scope"):
+		selector = SelectorResolver.normalize_selector(target_spec)
+	else:
+		selector = SelectorResolver.selector_from_legacy_scope(scope, restrictions, target_spec, is_player)
+	return SelectorResolver.resolve_chooser_seat(engine.state, seat, selector, context)
+
+
 static func _target_options(engine, seat: int, effect: Dictionary, source: Dictionary, context: Dictionary) -> Array:
-	var raw_options := EffectTargeting.target_options_for_effects(engine, seat, [effect], source, context)
+	var raw_options := EffectTargeting._target_options_for_atomic_effect(engine, seat, effect, source, context)
 	var options: Array = []
 	var seen: Dictionary = {}
 	for raw_option in raw_options:
@@ -314,7 +334,11 @@ static func _atomic_block_verdict(
 		else:
 			verdict["effectful"] = true
 	elif not bool(target_spec.get("optional", false)):
-		var options := EffectTargeting.target_options_for_effects(engine, seat, [effect], source, context)
+		var options: Array
+		if EffectTargeting._effect_uses_opponent_chooser(effect):
+			options = EffectTargeting._target_options_for_atomic_effect(engine, seat, effect, source, context)
+		else:
+			options = EffectTargeting.target_options_for_effects(engine, seat, [effect], source, context)
 		if options.is_empty():
 			verdict["possible"] = false
 		else:
@@ -394,7 +418,23 @@ static func _choose_has_legal(engine, seat: int, node: Dictionary, context: Dict
 	var legal := false
 	var normalized := _resolve_selector(node.get("selector", null), context)
 	if not normalized.is_empty():
-		var items := _selector_items_from_normalized(engine, seat, normalized, context)
+		var chooser_seat := seat
+		if str(normalized.get("chooser", "controller")) == "opponent":
+			chooser_seat = SelectorResolver.resolve_chooser_seat(engine.state, seat, normalized, context)
+		var viewer := chooser_seat if chooser_seat != seat else -1
+		var items := _selector_items_from_normalized(engine, seat, normalized, context, viewer)
+		if chooser_seat != seat:
+			var visible_items: Array = []
+			for raw_item in items:
+				if not (raw_item is Dictionary):
+					continue
+				var item: Dictionary = raw_item
+				if str(item.get("kind", "")) == "card":
+					var card: Dictionary = engine.state.card_instances.get(str(int(item.get("instance_id", -1))), {})
+					if SelectorResolver.is_hidden_card_for_actor(engine.state, chooser_seat, card):
+						continue
+				visible_items.append(item)
+			items = visible_items
 		var min_count := int(node.get("min", normalized.get("min", 1)))
 		legal = not items.is_empty() and items.size() >= min_count
 	return legal

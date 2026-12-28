@@ -3,6 +3,7 @@ extends "res://tests/framework/test_case.gd"
 ## using only projected PlayerView data (no rules in UI).
 
 const UiChoiceModals = preload("res://src/ui/choice_modals.gd")
+const UiDecisionModal = preload("res://src/ui/decision_modal.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiBoardView = preload("res://src/ui/board_view.gd")
@@ -251,3 +252,107 @@ func test_real_engine_pending_decision_projects_ui_entries() -> void:
 	assert_eq(int(engine.state.get_player(0).get("life", 0)), 32)
 	var opponent_view: Dictionary = engine.get_player_view(1)
 	assert_true(UiChoiceModals.decision_response_entries(opponent_view, 1).is_empty())
+
+
+func test_opponent_chooser_decision_modal_works_for_responding_seat() -> void:
+	var unit := {
+		"card_id": "modal_unit",
+		"name": "Modal Unit",
+		"kind": "unit",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 1,
+		"toughness": 1,
+		"effects": [],
+		"abilities": [],
+	}
+	var directive := {
+		"card_id": "modal_chooser_directive",
+		"name": "Opponent Chooses Directive",
+		"kind": "directive",
+		"factions": ["industry"],
+		"cost": {"generic": 0, "pips": {}},
+		"power": 0,
+		"toughness": 0,
+		"effects":
+		[
+			{
+				"op": "return_to_hand",
+				"target": {"scope": "friendly_unit", "min": 1, "max": 1, "chooser": "opponent"},
+			}
+		],
+		"trigger": "",
+		"may": false,
+		"abilities": [],
+	}
+	var engine = (
+		GameEngineScript
+		. create_match(
+			{
+				"match_id": "ui_opponent_chooser_smoke",
+				"seed": 5,
+				"first_player_seat": 0,
+				"players":
+				[
+					{"name": "P1", "primary_faction": "industry", "deck_config": [directive]},
+					{"name": "P2", "primary_faction": "military", "deck_config": [unit]},
+				],
+			}
+		)
+	)
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	for card_id in ["modal_unit_a", "modal_unit_b"]:
+		var config := unit.duplicate(true)
+		config["card_id"] = card_id
+		var iid: int = engine._create_card_instance(0, config, "battlefield")
+		engine.state.get_player(0)["zones"]["battlefield"].append(iid)
+		var card: Dictionary = engine.state.card_instances[str(iid)]
+		card["zone"] = "battlefield"
+		card["face_up"] = true
+		card["ready"] = true
+	var hand: Array = engine.state.get_player(0)["zones"]["hand"]
+	assert_true(not hand.is_empty(), "directive is in hand")
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": 4,
+					"actor": 0,
+					"type": "play_directive",
+					"payload": {"instance_id": int(hand[0]), "payment": {}},
+				}
+			)
+			. get("ok", false)
+		),
+		"chooser directive plays"
+	)
+	var opponent_view: Dictionary = engine.get_player_view(1)
+	var controller_view: Dictionary = engine.get_player_view(0)
+	assert_eq(UiActionView.deciding_seat_for_view(opponent_view), 1)
+	assert_eq(UiActionView.deciding_seat_for_view(controller_view), 1)
+	assert_true(UiActionView.can_seat_act_for_view(opponent_view, 1))
+	assert_false(UiActionView.can_seat_act_for_view(controller_view, 0))
+	var model: Dictionary = UiDecisionModal.modal_model(opponent_view, 1)
+	assert_true(bool(model.get("visible", false)), "responding human sees decision modal")
+	assert_true(bool(model.get("owner", false)), "responding seat owns the modal")
+	assert_eq(str(model.get("kind", "")), "choose_targets")
+	assert_eq((model.get("entries", []) as Array).size(), 2, "opponent modal has one button per legal target")
+	var controller_model: Dictionary = UiDecisionModal.modal_model(controller_view, 0)
+	assert_true(bool(controller_model.get("neutral", false)), "controller sees neutral opponent-deciding notice")
+	assert_true((controller_model.get("entries", []) as Array).is_empty())
+	var notice: Dictionary = UiDecisionModal.opponent_notice(controller_view, 0)
+	assert_false(notice.is_empty())
+	var entries: Array = UiChoiceModals.decision_response_entries(opponent_view, 1)
+	assert_eq(entries.size(), 2)
+	var chosen_action: Dictionary = (entries[0] as Dictionary).get("action", {})
+	assert_eq(str(chosen_action.get("type", "")), "answer_decision")
+	assert_eq(int(chosen_action.get("actor", -1)), 1, "modal submits answer as responding opponent seat")
+	var to_submit: Dictionary = chosen_action.duplicate(true)
+	to_submit["action_id"] = int(engine.state.next_action_id)
+	var resolved: Dictionary = engine.submit_action(to_submit)
+	assert_true(resolved.get("ok", false), "modal-built answer resolves: %s" % str(resolved))

@@ -41,6 +41,82 @@ static func is_opponent(state: GameState, actor: int, seat: int) -> bool:
 	return SelectorPredicates.is_opponent(state, actor, seat)
 
 
+static func _target_spec_uses_opponent_chooser(target_spec: Variant) -> bool:
+	return target_spec is Dictionary and str((target_spec as Dictionary).get("chooser", "controller")) == "opponent"
+
+
+static func _opponent_seats(state: GameState, controller: int) -> Array:
+	var seats: Array = []
+	if state != null and controller >= 0 and controller < state.players.size():
+		for seat in range(state.players.size()):
+			if state.is_player_alive(seat) and SelectorPredicates.is_opponent(state, controller, seat):
+				seats.append(seat)
+	return seats
+
+
+## Resolves the seat that answers a selector's choice. `chooser: "controller"`
+## keeps the ability actor; `chooser: "opponent"` routes to one living opposing
+## seat (team-aware, never a teammate): explicit target context first, then the
+## unique opposing controller among candidates, then the first living opponent
+## in seat order (deterministic 1v1/FFA fallback; falls back to the controller
+## only when no living opponent exists).
+static func resolve_chooser_seat(
+	state: GameState, controller: int, selector: Dictionary, context: Dictionary = {}
+) -> int:
+	var norm := normalize_selector(selector)
+	if str(norm.get("chooser", "controller")) != "opponent" or state == null:
+		return controller
+	for seat in [
+		SelectorPredicates.context_target_opponent_seat(context),
+		SelectorPredicates.context_target_seat(context),
+		SelectorPredicates.context_defending_seat(context),
+		SelectorPredicates.context_attacking_seat(context),
+	]:
+		if _is_living_opponent(state, controller, int(seat)):
+			return int(seat)
+	var from_candidates := _single_opponent_from_candidates(state, controller, norm, context)
+	if from_candidates >= 0:
+		return from_candidates
+	var opponents := _opponent_seats(state, controller)
+	if not opponents.is_empty():
+		return int(opponents[0])
+	return controller
+
+
+static func _is_living_opponent(state: GameState, controller: int, seat: int) -> bool:
+	return (
+		state != null
+		and seat >= 0
+		and seat < state.players.size()
+		and state.is_player_alive(seat)
+		and SelectorPredicates.is_opponent(state, controller, seat)
+	)
+
+
+static func _single_opponent_from_candidates(
+	state: GameState, controller: int, norm: Dictionary, context: Dictionary
+) -> int:
+	var unique := -1
+	if _is_player_selector(norm):
+		for raw_seat in legal_players(state, controller, norm, context):
+			var seat := int(raw_seat)
+			if not _is_living_opponent(state, controller, seat):
+				continue
+			if unique >= 0 and unique != seat:
+				return -1
+			unique = seat
+		return unique
+	for raw_id in legal_cards(state, controller, norm, context):
+		var card: Dictionary = state.card_instances.get(str(int(raw_id)), {})
+		var card_controller := int(card.get("controller_seat", -1))
+		if not _is_living_opponent(state, controller, card_controller):
+			continue
+		if unique >= 0 and unique != card_controller:
+			return -1
+		unique = card_controller
+	return unique
+
+
 static func normalize_selector(selector: Dictionary) -> Dictionary:
 	var controller := str(selector.get("controller", "friendly"))
 	var kinds := _normalize_kinds(selector.get("kinds", []))
@@ -137,13 +213,20 @@ static func is_hidden_card_for_actor(state: GameState, actor: int, card: Diction
 	return result
 
 
-static func legal_cards(state: GameState, actor: int, selector: Dictionary, context: Dictionary = {}) -> Array:
+static func legal_cards(
+	state: GameState, actor: int, selector: Dictionary, context: Dictionary = {}, viewer: int = -1
+) -> Array:
 	var out: Array = []
 	var norm := normalize_selector(selector)
-	if state != null and not _is_player_selector(norm) and not selector_requests_hidden_zone(norm):
+	var hidden_blocked := selector_requests_hidden_zone(norm)
+	if viewer >= 0 and viewer != actor:
+		# A non-controller chooser may only see cards visible to that viewer
+		# (own hand/public zones); deck/hidden cards are filtered per card below.
+		hidden_blocked = str(norm.get("zone", "")) == "deck"
+	if state != null and not _is_player_selector(norm) and not hidden_blocked:
 		for iid in _sorted_card_ids(state):
 			var card: Dictionary = state.card_instances.get(str(iid), {})
-			if not card.is_empty() and _card_matches_normalized(state, actor, card, norm, context):
+			if not card.is_empty() and _card_matches_normalized(state, actor, card, norm, context, viewer):
 				out.append(iid)
 	return out
 
@@ -158,27 +241,32 @@ static func legal_players(state: GameState, actor: int, selector: Dictionary, co
 	return out
 
 
-static func legal_items(state: GameState, actor: int, selector: Dictionary, context: Dictionary = {}) -> Array:
+static func legal_items(
+	state: GameState, actor: int, selector: Dictionary, context: Dictionary = {}, viewer: int = -1
+) -> Array:
 	var norm := normalize_selector(selector)
 	var out: Array = []
 	if _is_player_selector(norm):
 		for seat in legal_players(state, actor, norm, context):
 			out.append({"kind": "player", "seat": int(seat)})
 	else:
-		for iid in legal_cards(state, actor, norm, context):
+		for iid in legal_cards(state, actor, norm, context, viewer):
 			out.append({"kind": "card", "instance_id": int(iid)})
 	return out
 
 
 static func is_legal_card(
-	state: GameState, actor: int, iid: int, selector: Dictionary, context: Dictionary = {}
+	state: GameState, actor: int, iid: int, selector: Dictionary, context: Dictionary = {}, viewer: int = -1
 ) -> bool:
 	var norm := normalize_selector(selector)
 	var result := false
-	if state != null and not _is_player_selector(norm) and not selector_requests_hidden_zone(norm):
+	var hidden_blocked := selector_requests_hidden_zone(norm)
+	if viewer >= 0 and viewer != actor:
+		hidden_blocked = str(norm.get("zone", "")) == "deck"
+	if state != null and not _is_player_selector(norm) and not hidden_blocked:
 		var card: Dictionary = state.card_instances.get(str(iid), {})
 		if not card.is_empty():
-			result = _card_matches_normalized(state, actor, card, norm, context)
+			result = _card_matches_normalized(state, actor, card, norm, context, viewer)
 	return result
 
 
@@ -364,14 +452,15 @@ static func _card_kinds_match(card: Dictionary, kinds: Array) -> bool:
 
 
 static func _card_matches_normalized(
-	state: GameState, actor: int, card: Dictionary, norm: Dictionary, context: Dictionary
+	state: GameState, actor: int, card: Dictionary, norm: Dictionary, context: Dictionary, viewer: int = -1
 ) -> bool:
 	var matched := false
 	var zone := str(norm.get("zone", ""))
 	if _selector_zone_matches(card, zone):
 		var kinds: Array = norm.get("kinds", [])
 		var controller := str(norm.get("controller", ""))
-		if is_hidden_card_for_actor(state, actor, card):
+		var visibility_seat := actor if viewer < 0 else viewer
+		if is_hidden_card_for_actor(state, visibility_seat, card):
 			matched = _hidden_card_matches_opaque(state, actor, card, norm, context)
 		elif _card_kinds_match(card, kinds) and _relation_matches_card(state, actor, card, controller, context):
 			matched = true
@@ -625,6 +714,8 @@ static func _apply_legacy_counts(selector: Dictionary, target_spec: Dictionary) 
 		selector["count"] = int(target_spec.get("max", 1))
 	if target_spec.has("all"):
 		selector["all"] = bool(target_spec.get("all", false))
+	if target_spec.has("chooser"):
+		selector["chooser"] = str(target_spec.get("chooser", "controller"))
 
 
 static func _sorted_card_ids(state: GameState) -> Array:
