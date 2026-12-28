@@ -135,53 +135,37 @@
       }
     },
     "stats": null,
-    "rules_text": "If you have 2 or more Leverage, remove 2 Leverage from yourself and target opponent loses 2 life. Otherwise, target opponent loses 1 life.",
+    "rules_text": "Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 1 additional life.",
     "abilities": [
       {
         "kind": "activated",
         "name": "Call in Favors",
         "effects": [
           {
-            "op": "if",
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          },
+          {
+            "op": "may",
             "then": [
-              {
-                "op": "remove_counter",
-                "selector": "self_player",
-                "amount": 2,
-                "counter": "leverage"
-              },
-              {
-                "op": "lose_life",
-                "selector": "target_opponent",
-                "amount": 2
-              }
-            ],
-            "else": [
               {
                 "op": "lose_life",
                 "selector": "target_opponent",
                 "amount": 1
               }
             ],
-            "condition": {
-              "op": "gte",
-              "left": {
-                "op": "ref",
-                "path": "player.self.leverage"
-              },
-              "right": 2
-            }
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "leverage",
+                "amount": 2
+              }
+            ],
+            "prompt": "Spend 2 Leverage to make that opponent lose 1 additional life?"
           }
         ],
         "selectors": {
-          "self_player": {
-            "controller": "self",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          },
           "target_opponent": {
             "controller": "opposing",
             "kinds": [

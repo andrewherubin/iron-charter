@@ -218,6 +218,21 @@ LIFE_LOSS_TEXT_RE = re.compile(r"\bloses?\b[^\n.]*\blife\b", re.IGNORECASE)
 DAMAGE_TEXT_RE = re.compile(r"\bdeals?\b[^\n.]*\bdamage\b|\bdeal\b[^\n.]*\bdamage\b", re.IGNORECASE)
 DEBT_GAIN_TEXT_RE = re.compile(r"\bgains?\b[^\n.]*\bDebt\b")
 COST_PHRASE_RE = re.compile(r"\bPay\s+([^:\n.]+):")
+COST_CLAUSE_RE = re.compile(
+    r"\b((?:Pay|Spend|Exert|Sacrifice|Discard|Exile|Lose|Remove)\b[^:\n.]*):",
+    re.IGNORECASE,
+)
+SPEND_COUNTER_CAPS = {"command": 5, "leverage": 6}
+COST_COMPONENT_KEYS = {
+    "resources": frozenset({"type", "generic", "pips"}),
+    "commit": frozenset({"type", "target"}),
+    "sacrifice": frozenset({"type", "target"}),
+    "discard": frozenset({"type", "selector"}),
+    "exile": frozenset({"type", "selector"}),
+    "lose_life": frozenset({"type", "amount", "player"}),
+    "spend_counter": frozenset({"type", "counter", "amount", "player"}),
+    "remove_counter": frozenset({"type", "counter", "amount", "target"}),
+}
 
 
 @dataclass(frozen=True)
@@ -357,11 +372,14 @@ class ContentLinter:
                 key_str = str(key)
                 child_path = f"{trail}.{key_str}" if trail else key_str
                 if key_str in COST_MODIFIER_KEYS:
-                    allowed_ast_cost = key_str == "cost" and (
+                    allowed_cost_field = key_str == "cost" and (
                         isinstance(value, dict)
-                        and str(value.get("op", "")) in ("may", "if", "choose_one", "for_each")
+                        and (
+                            str(value.get("op", "")) in ("may", "if", "choose_one", "for_each")
+                            or str(value.get("kind", "")) == "activated"
+                        )
                     )
-                    if not allowed_ast_cost:
+                    if not allowed_cost_field:
                         self.add(
                             "COST_MODIFIER_NOT_ALLOWED",
                             path,
@@ -372,6 +390,220 @@ class ContentLinter:
         elif isinstance(value, list):
             for index, child in enumerate(value):
                 self._scan_cost_modifier_keys(child, path, definition_id, f"{trail}[{index}]")
+
+    @staticmethod
+    def _is_int_in_range(value: Any, minimum: int, maximum: int) -> bool:
+        return (
+            isinstance(value, int)
+            and not isinstance(value, bool)
+            and minimum <= value <= maximum
+        )
+
+    def _check_cost_pips(
+        self, pips: Any, label: str, path: str, definition_id: str
+    ) -> None:
+        if not isinstance(pips, dict):
+            self.add("COST_PARAM_INVALID", path, f"{label} pips must be an object", definition_id)
+            return
+        for raw_faction, count in pips.items():
+            faction = str(raw_faction)
+            if faction not in content_compile.FACTION_ORDER:
+                self.add(
+                    "COST_PARAM_INVALID",
+                    path,
+                    f"{label} pip faction '{faction}' is not a launch faction",
+                    definition_id,
+                )
+            if not self._is_int_in_range(count, 0, 10):
+                self.add(
+                    "COST_PARAM_BOUNDS",
+                    path,
+                    f"{label} pip count for '{faction}' must be an integer 0..10",
+                    definition_id,
+                )
+
+    def _check_cost_value(self, cost: Any, label: str, path: str, definition_id: str) -> None:
+        if isinstance(cost, dict):
+            for key in sorted(str(k) for k in cost):
+                if key not in ("generic", "pips") and key not in COST_MODIFIER_KEYS:
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{label} legacy resource map has unknown field '{key}'",
+                        definition_id,
+                    )
+            if "generic" in cost and not self._is_int_in_range(cost.get("generic"), 0, 20):
+                self.add(
+                    "COST_PARAM_BOUNDS",
+                    path,
+                    f"{label} generic cost must be an integer 0..20",
+                    definition_id,
+                )
+            if "pips" in cost:
+                self._check_cost_pips(cost.get("pips"), label, path, definition_id)
+            return
+        if not isinstance(cost, list):
+            self.add(
+                "COST_PARAM_INVALID",
+                path,
+                f"{label} must be a resource cost map or component list",
+                definition_id,
+            )
+            return
+        if len(cost) < 1 or len(cost) > 8:
+            self.add(
+                "COST_PARAM_BOUNDS",
+                path,
+                f"{label} must contain 1..8 cost components",
+                definition_id,
+            )
+        for index, raw_component in enumerate(cost):
+            component_label = f"{label}[{index}]"
+            if not isinstance(raw_component, dict):
+                self.add(
+                    "COST_PARAM_INVALID",
+                    path,
+                    f"{component_label} must be an object",
+                    definition_id,
+                )
+                continue
+            ctype = str(raw_component.get("type", ""))
+            if ctype not in content_compile.COST_COMPONENT_TYPES:
+                self.add(
+                    "COST_COMPONENT_NOT_ALLOWED",
+                    path,
+                    f"{component_label} cost component '{ctype}' is not a launch cost component",
+                    definition_id,
+                )
+                continue
+            allowed_keys = COST_COMPONENT_KEYS[ctype]
+            for key in sorted(str(k) for k in raw_component):
+                if key not in allowed_keys and key not in COST_MODIFIER_KEYS:
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} has unknown field '{key}'",
+                        definition_id,
+                    )
+            if ctype == "resources":
+                if "generic" in raw_component and not self._is_int_in_range(
+                    raw_component.get("generic"), 0, 20
+                ):
+                    self.add(
+                        "COST_PARAM_BOUNDS",
+                        path,
+                        f"{component_label} generic cost must be an integer 0..20",
+                        definition_id,
+                    )
+                if "pips" in raw_component:
+                    self._check_cost_pips(
+                        raw_component.get("pips"), component_label, path, definition_id
+                    )
+            elif ctype == "sacrifice":
+                if "target" not in raw_component:
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} sacrifice cost requires a target selector",
+                        definition_id,
+                    )
+            elif ctype in ("discard", "exile"):
+                if "selector" not in raw_component:
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} {ctype} cost requires a selector",
+                        definition_id,
+                    )
+            elif ctype == "lose_life":
+                if not self._is_int_in_range(raw_component.get("amount"), 1, 99):
+                    self.add(
+                        "COST_PARAM_BOUNDS",
+                        path,
+                        f"{component_label} lose_life amount must be an integer 1..99",
+                        definition_id,
+                    )
+                player = raw_component.get("player", "controller")
+                if str(player) not in ("controller", "self"):
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} lose_life player must be controller or self",
+                        definition_id,
+                    )
+            elif ctype == "spend_counter":
+                counter = str(raw_component.get("counter", ""))
+                if counter not in SPEND_COUNTER_CAPS:
+                    self.add(
+                        "COST_COUNTER_NOT_ALLOWED",
+                        path,
+                        f"{component_label} spend_counter counter '{counter}' is not a launch spendable player counter (command/leverage)",
+                        definition_id,
+                    )
+                else:
+                    cap = SPEND_COUNTER_CAPS[counter]
+                    if not self._is_int_in_range(raw_component.get("amount"), 1, cap):
+                        self.add(
+                            "COST_PARAM_BOUNDS",
+                            path,
+                            f"{component_label} spend_counter {counter} amount must be an integer 1..{cap}",
+                            definition_id,
+                        )
+                player = raw_component.get("player", "controller")
+                if str(player) not in ("controller", "self"):
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} spend_counter player must be controller or self",
+                        definition_id,
+                    )
+            elif ctype == "remove_counter":
+                counter = str(raw_component.get("counter", ""))
+                if counter != "+1/+1":
+                    self.add(
+                        "COST_COUNTER_NOT_ALLOWED",
+                        path,
+                        f"{component_label} remove_counter counter '{counter}' must be +1/+1",
+                        definition_id,
+                    )
+                if not self._is_int_in_range(raw_component.get("amount"), 1, 99):
+                    self.add(
+                        "COST_PARAM_BOUNDS",
+                        path,
+                        f"{component_label} remove_counter amount must be an integer 1..99",
+                        definition_id,
+                    )
+                if "target" not in raw_component:
+                    self.add(
+                        "COST_PARAM_INVALID",
+                        path,
+                        f"{component_label} remove_counter cost requires a target selector",
+                        definition_id,
+                    )
+
+    def _scan_costs(self, raw: dict[str, Any], path: str, definition_id: str) -> None:
+        raw_abilities = raw.get("abilities")
+        if isinstance(raw_abilities, list):
+            for index, ability in enumerate(raw_abilities):
+                if isinstance(ability, dict) and ability.get("cost") is not None:
+                    self._check_cost_value(
+                        ability.get("cost"),
+                        f"ability[{index}] cost",
+                        path,
+                        definition_id,
+                    )
+        seen_ids: set[int] = set()
+        for effect in self._iter_effects(raw):
+            if id(effect) in seen_ids:
+                continue
+            seen_ids.add(id(effect))
+            if effect.get("cost") is not None:
+                self._check_cost_value(
+                    effect.get("cost"),
+                    f"effect '{effect.get('op')}' cost",
+                    path,
+                    definition_id,
+                )
 
     # ------------------------------------------------------------------ entry
     def run(self) -> list[LintIssue]:
@@ -407,6 +639,7 @@ class ContentLinter:
             if not isinstance(raw, dict):
                 continue
             self._scan_cost_modifier_keys(raw, path, definition_id)
+            self._scan_costs(raw, path, definition_id)
             text_values: list[str] = []
             for key in ("rules_text", "reminder", "flavor"):
                 if isinstance(raw.get(key), str):
@@ -1465,32 +1698,69 @@ class ContentLinter:
                                 f"rules text mentions keyword '{name}' which is not on this card",
                                 definition_id,
                             )
-            # Cost phrase drift (cards, Leaders, Doctrines with derived ability costs).
+            # Cost phrase drift (cards, Leaders, Doctrines with derived or authored ability costs).
             if kind in ("card", "leader", "doctrine"):
-                expected_phrases: set[str] = set()
+                expected_clauses: set[str] = set()
+                expected_clauses_lower: set[str] = set()
                 for ability in self._abilities_for(definition):
                     if not isinstance(ability, dict):
                         continue
+                    selectors = ability.get("selectors", {})
+                    if not isinstance(selectors, dict):
+                        selectors = {}
                     cost = ability.get("cost")
                     if isinstance(cost, dict):
-                        phrase = content_compile.render_cost_phrase(cost)
-                        expected_phrases.add(phrase)
-                        if f"Pay {phrase}" not in text:
+                        phrase = content_compile.render_cost_phrase(cost, selectors)
+                        clause = f"Pay {phrase}"
+                        expected_clauses.add(clause)
+                        expected_clauses_lower.add(clause.lower())
+                        if clause not in text:
                             self.add(
                                 "TEXT_COST_MISMATCH",
                                 path,
-                                f"rules text is missing generated cost phrase 'Pay {phrase}'",
+                                f"rules text is missing generated cost phrase '{clause}'",
                                 definition_id,
                             )
-                for match in COST_PHRASE_RE.finditer(text):
-                    phrase = match.group(1).strip()
-                    if phrase not in expected_phrases:
-                        self.add(
-                            "TEXT_COST_MISMATCH",
-                            path,
-                            f"rules text cost phrase 'Pay {phrase}' does not match any derived ability cost",
-                            definition_id,
-                        )
+                    elif isinstance(cost, list):
+                        clause = content_compile.render_cost_clause(cost, selectors)
+                        if clause:
+                            expected_clauses.add(clause)
+                            expected_clauses_lower.add(clause.lower())
+                            if clause not in text:
+                                self.add(
+                                    "TEXT_COST_MISMATCH",
+                                    path,
+                                    f"rules text is missing generated cost phrase '{clause}'",
+                                    definition_id,
+                                )
+                    if ability.get("keyword_id"):
+                        continue
+                    for effect in self._iter_effects(ability):
+                        effect_cost = effect.get("cost")
+                        if not isinstance(effect_cost, (dict, list)):
+                            continue
+                        clause = content_compile.render_cost_clause(effect_cost, selectors)
+                        if not clause:
+                            continue
+                        expected_clauses.add(clause)
+                        expected_clauses_lower.add(clause.lower())
+                        if clause.lower() not in text.lower():
+                            self.add(
+                                "TEXT_COST_MISMATCH",
+                                path,
+                                f"rules text is missing optional cost phrase '{clause}'",
+                                definition_id,
+                            )
+                for match in COST_CLAUSE_RE.finditer(text):
+                    clause = match.group(1).strip()
+                    if clause in expected_clauses or clause.lower() in expected_clauses_lower:
+                        continue
+                    self.add(
+                        "TEXT_COST_MISMATCH",
+                        path,
+                        f"rules text cost phrase '{clause}' does not match any ability or optional cost",
+                        definition_id,
+                    )
 
 
 def lint_source(

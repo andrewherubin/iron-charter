@@ -124,6 +124,10 @@ func _scan_definition(definition: Dictionary, found: Dictionary) -> void:
 		var ability_cost = ability.get("cost", null)
 		if ability_cost is Dictionary:
 			(found["cost_types"] as Array).append("resources")
+		elif ability_cost is Array:
+			for raw_comp in ability_cost as Array:
+				if raw_comp is Dictionary:
+					(found["cost_types"] as Array).append(str((raw_comp as Dictionary).get("type", "")))
 		_scan_effects(ability.get("effects", []), found)
 		var selectors = ability.get("selectors", {})
 		if selectors is Dictionary:
@@ -364,6 +368,47 @@ func test_compiled_slice_structure_and_vocabulary_coverage() -> void:
 	assert_true(cost_types.has("resources"), "resource costs are used")
 	assert_true(cost_types.has("commit"), "Exert/commit cost is used by Assemble")
 	assert_true(cost_types.has("sacrifice"), "sacrifice cost is used by Buyout")
+	assert_true(cost_types.has("spend_counter"), "Command/Leverage sinks use spend_counter cost components")
+	assert_false(_unique_sorted(found["ops"]).has("remove_counter"), "no if-gated remove_counter sink stand-ins remain")
+	# Slice Command/Leverage sinks are real ability/may cost components, not effects.
+	var field_doctrine: Dictionary = slice["doctrines_by_id"]["mil_d_field_discipline"]
+	var field_activated: Dictionary = {}
+	for raw_field_ability in field_doctrine.get("abilities", []):
+		if raw_field_ability is Dictionary and str((raw_field_ability as Dictionary).get("kind", "")) == "activated":
+			field_activated = raw_field_ability
+	var field_cost: Array = field_activated.get("cost", [])
+	assert_eq(field_cost.size(), 2, "Field Discipline pays resources plus Command")
+	assert_eq(str((field_cost[1] as Dictionary).get("type", "")), "spend_counter")
+	assert_eq(str((field_cost[1] as Dictionary).get("counter", "")), "command")
+	assert_eq(int((field_cost[1] as Dictionary).get("amount", 0)), 2)
+	for raw_field_effect in field_activated.get("effects", []):
+		if raw_field_effect is Dictionary:
+			assert_eq(str((raw_field_effect as Dictionary).get("op", "")), "create_token")
+			assert_eq(int((raw_field_effect as Dictionary).get("count", 0)), 2)
+	var street_doctrine: Dictionary = slice["doctrines_by_id"]["und_d_street_network"]
+	var street_activated: Dictionary = {}
+	for raw_street_ability in street_doctrine.get("abilities", []):
+		if raw_street_ability is Dictionary and str((raw_street_ability as Dictionary).get("kind", "")) == "activated":
+			street_activated = raw_street_ability
+	var street_cost: Array = street_activated.get("cost", [])
+	assert_eq(street_cost.size(), 2, "Street Network pays resources plus Leverage")
+	assert_eq(str((street_cost[1] as Dictionary).get("type", "")), "spend_counter")
+	assert_eq(str((street_cost[1] as Dictionary).get("counter", "")), "leverage")
+	assert_eq(int((street_cost[1] as Dictionary).get("amount", 0)), 2)
+	var call_in_favors: Dictionary = slice["cards_by_id"]["und_x_call_in_favors"]
+	var call_may: Dictionary = {}
+	for raw_call_ability in call_in_favors.get("abilities", []):
+		if not (raw_call_ability is Dictionary):
+			continue
+		for raw_call_effect in (raw_call_ability as Dictionary).get("effects", []):
+			if raw_call_effect is Dictionary and str((raw_call_effect as Dictionary).get("op", "")) == "may":
+				call_may = raw_call_effect
+	assert_false(call_may.is_empty(), "Call in Favors uses an optional cost component")
+	var call_may_cost: Array = call_may.get("cost", [])
+	assert_eq(call_may_cost.size(), 1, "Call in Favors optional cost has one spend_counter component")
+	assert_eq(str((call_may_cost[0] as Dictionary).get("type", "")), "spend_counter")
+	assert_eq(str((call_may_cost[0] as Dictionary).get("counter", "")), "leverage")
+	assert_eq(int((call_may_cost[0] as Dictionary).get("amount", 0)), 2)
 	for cost_type in cost_types:
 		var cost_entry: Dictionary = maps["cost_components"].get(cost_type, {})
 		assert_eq(str(cost_entry.get("status", "")), "launch", "cost component is launch: %s" % cost_type)

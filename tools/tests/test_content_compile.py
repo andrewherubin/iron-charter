@@ -169,6 +169,38 @@ class RepositorySourceTests(unittest.TestCase):
             doctrine["rules_text"],
             "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)",
         )
+        # Slice Command/Leverage sinks use canonical component costs, not if-gated remove_counter stand-ins.
+        field_discipline = next(d for d in bundle.doctrines if d["id"] == "mil_d_field_discipline")
+        field_activated = next(a for a in field_discipline["abilities"] if a["kind"] == "activated")
+        self.assertEqual(
+            field_activated["cost"],
+            [
+                {"type": "resources", "generic": 0, "pips": {"military": 2}},
+                {"type": "spend_counter", "counter": "command", "amount": 2},
+            ],
+        )
+        self.assertEqual(field_activated["effects"][0]["op"], "create_token")
+        self.assertEqual(field_activated["effects"][0]["count"], 2)
+        self.assertIn("Pay 2 Military and spend 2 Command", field_discipline["rules_text"])
+        street_network = next(d for d in bundle.doctrines if d["id"] == "und_d_street_network")
+        street_activated = next(a for a in street_network["abilities"] if a["kind"] == "activated")
+        self.assertEqual(
+            street_activated["cost"],
+            [
+                {"type": "resources", "generic": 0, "pips": {"underworld": 2}},
+                {"type": "spend_counter", "counter": "leverage", "amount": 2},
+            ],
+        )
+        self.assertEqual(street_activated["effects"][0]["op"], "create_token")
+        self.assertEqual(street_activated["effects"][0]["count"], 2)
+        self.assertIn("Pay 2 Underworld and spend 2 Leverage", street_network["rules_text"])
+        call_in_favors = cards["und_x_call_in_favors"]
+        may_effect = next(e for e in call_in_favors["abilities"][0]["effects"] if e["op"] == "may")
+        self.assertEqual(
+            may_effect["cost"],
+            [{"type": "spend_counter", "counter": "leverage", "amount": 2}],
+        )
+        self.assertNotIn("remove_counter", json.dumps([*bundle.cards, *bundle.leaders, *bundle.doctrines]))
         keywords = {str(kw["id"]): kw for kw in bundle.keywords}
         self.assertEqual(
             keywords["muster"]["description"],
@@ -224,6 +256,41 @@ class RepositorySourceTests(unittest.TestCase):
             src_defs["condition_id"]["enum"],
             v2_defs["ability"]["properties"]["condition"]["oneOf"][0]["enum"],
         )
+
+    def test_source_cost_components_match_schema_v2(self) -> None:
+        src_common = read_json(REPO_ROOT / "data" / "schemas" / "source" / "common.schema.json")
+        v2_common = read_json(REPO_ROOT / "data" / "schemas" / "schema-v2" / "common.schema.json")
+        src_branches = src_common["$defs"]["cost_component"]["oneOf"]
+        v2_branches = v2_common["$defs"]["cost_component"]["oneOf"]
+        src_types = sorted(branch["properties"]["type"]["const"] for branch in src_branches)
+        v2_types = sorted(branch["properties"]["type"]["const"] for branch in v2_branches)
+        self.assertEqual(src_types, v2_types)
+        self.assertEqual(
+            src_types,
+            [
+                "commit",
+                "discard",
+                "exile",
+                "lose_life",
+                "remove_counter",
+                "resources",
+                "sacrifice",
+                "spend_counter",
+            ],
+        )
+        src_by_type = {branch["properties"]["type"]["const"]: branch for branch in src_branches}
+        v2_by_type = {branch["properties"]["type"]["const"]: branch for branch in v2_branches}
+        for ctype in src_types:
+            self.assertEqual(
+                sorted(src_by_type[ctype]["properties"]),
+                sorted(v2_by_type[ctype]["properties"]),
+                ctype,
+            )
+            self.assertEqual(
+                src_by_type[ctype].get("required"),
+                v2_by_type[ctype].get("required"),
+                ctype,
+            )
 
     def test_pyyaml_is_pinned(self) -> None:
         requirements = (REPO_ROOT / "tools" / "requirements-dev.txt").read_text(encoding="utf-8")
@@ -482,6 +549,223 @@ class CompileBehaviorTests(TempRepoCase):
         write_source_yaml(self.root, "cards/military/mil_u_placeholder.yaml", placeholder)
         bundle = content_compile.load_source_bundle(self.root)
         self.assertIn("PLACEHOLDER_NOT_ALLOWED", [d.code for d in bundle.diagnostics])
+
+    def test_activated_component_cost_authoring_and_text_generation(self) -> None:
+        fixture = sample_unit(
+            "mil_u_component_costs",
+            name="Component Costs Fixture",
+            abilities=[
+                {
+                    "kind": "activated",
+                    "name": "All Components",
+                    "timing": "development",
+                    "once_per_turn": True,
+                    "selectors": {
+                        "ally": {"controller": "friendly", "zone": "battlefield", "kinds": ["unit"]}
+                    },
+                    "cost": [
+                        {"type": "resources", "generic": 0, "pips": {"military": 1}},
+                        {"type": "commit", "target": "self"},
+                        {"type": "sacrifice", "target": "friendly_unit"},
+                        {"type": "discard", "selector": "own_hand"},
+                        {"type": "exile", "selector": "own_graveyard"},
+                        {"type": "lose_life", "amount": 1},
+                        {"type": "spend_counter", "counter": "command", "amount": 2},
+                        {"type": "remove_counter", "counter": "+1/+1", "amount": 1, "target": "ally"},
+                    ],
+                    "effects": [{"op": "draw_cards", "count": 1}],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_component_costs.yaml", fixture)
+        legacy_map = sample_unit(
+            "mil_u_legacy_map_cost",
+            name="Legacy Map Cost Fixture",
+            abilities=[
+                {
+                    "kind": "activated",
+                    "name": "Map Cost",
+                    "timing": "development",
+                    "once_per_turn": True,
+                    "cost": {"generic": 1, "pips": {"military": 1}},
+                    "effects": [{"op": "draw_cards", "count": 1}],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_legacy_map_cost.yaml", legacy_map)
+        triggered_may = sample_unit(
+            "mil_u_optional_cost",
+            name="Optional Cost Fixture",
+            abilities=[
+                {
+                    "kind": "triggered",
+                    "name": "Optional Exert",
+                    "trigger": "unit_deployed",
+                    "selectors": {
+                        "self_unit": {"controller": "self", "zone": "battlefield", "kinds": ["unit"]}
+                    },
+                    "effects": [
+                        {
+                            "op": "may",
+                            "cost": [{"type": "commit", "target": "self_unit"}],
+                            "then": [
+                                {"op": "create_token", "token": "citizen_token", "count": 1}
+                            ],
+                        }
+                    ],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_optional_cost.yaml", triggered_may)
+        bundle, files = content_compile.compile_source(self.root)
+        self.assertEqual([d.render() for d in bundle.diagnostics], [])
+        self.assertTrue(files)
+        cards = {card["id"]: card for card in bundle.cards}
+        compiled = cards["mil_u_component_costs"]
+        ability = compiled["abilities"][0]
+        self.assertEqual(
+            ability["cost"],
+            [
+                {"type": "resources", "generic": 0, "pips": {"military": 1}},
+                {"type": "commit", "target": "self"},
+                {"type": "sacrifice", "target": "friendly_unit"},
+                {"type": "discard", "selector": "own_hand"},
+                {"type": "exile", "selector": "own_graveyard"},
+                {"type": "lose_life", "amount": 1},
+                {"type": "spend_counter", "counter": "command", "amount": 2},
+                {"type": "remove_counter", "counter": "+1/+1", "amount": 1, "target": "ally"},
+            ],
+        )
+        self.assertEqual(
+            compiled["rules_text"],
+            "Development: Pay 1 Military, exert this unit, sacrifice a friendly unit, "
+            "discard a card from your hand, exile a card from your graveyard, lose 1 life, "
+            "spend 2 Command, and remove 1 +1/+1 counter from a friendly unit: "
+            "Draw a card (once each turn).",
+        )
+        # Authored legacy resource maps are preserved and not replaced by model derivation.
+        self.assertEqual(
+            cards["mil_u_legacy_map_cost"]["abilities"][0]["cost"],
+            {"generic": 1, "pips": {"military": 1}},
+        )
+        self.assertEqual(
+            cards["mil_u_legacy_map_cost"]["rules_text"],
+            "Development: Pay 1 generic and 1 Military: Draw a card (once each turn).",
+        )
+        optional_any = next(e for e in cards["mil_u_optional_cost"]["abilities"][0]["effects"] if e["op"] == "may")
+        self.assertEqual(optional_any["cost"], [{"type": "commit", "target": "self_unit"}])
+        # Compiled output validates schema v2.
+        validator = validate_content.ContentValidator(self.root)
+        for item in (compiled, cards["mil_u_legacy_map_cost"], cards["mil_u_optional_cost"]):
+            self.assertEqual(validator.validate_schema_v2("card", item), [], item["id"])
+        # Cost-model evaluation handles component lists and repeated compiles are deterministic.
+        model = card_cost.load_model(self.root / "data" / "sim" / "card-cost-model.json")
+        self.assertEqual(
+            card_cost.mana_value(
+                [
+                    {"type": "resources", "generic": 1, "pips": {"military": 2}},
+                    {"type": "spend_counter", "counter": "command", "amount": 2},
+                ]
+            ),
+            3,
+        )
+        resource_only_cost = [{"type": "resources", "generic": 0, "pips": {"military": 1}}]
+        mixed_cost = resource_only_cost + [
+            {"type": "spend_counter", "counter": "command", "amount": 2}
+        ]
+        self.assertGreater(
+            card_cost.cost_component_points(mixed_cost, model),
+            card_cost.cost_component_points(resource_only_cost, model),
+        )
+        base_ability = {
+            "kind": "activated",
+            "effects": [{"op": "draw_cards", "count": 4}],
+        }
+        self.assertLess(
+            card_cost.ability_points({**base_ability, "cost": mixed_cost}, model),
+            card_cost.ability_points({**base_ability, "cost": resource_only_cost}, model),
+        )
+        _bundle2, files2 = content_compile.compile_source(self.root)
+        self.assertEqual(files2, files, "component-cost compile output is byte-deterministic")
+
+    def test_activated_component_cost_invalid_fixtures_rejected(self) -> None:
+        def cost_card(definition_id: str, cost: Any, *, kind: str = "activated") -> dict[str, Any]:
+            ability: dict[str, Any] = {
+                "kind": kind,
+                "name": "Cost Probe",
+                "effects": [{"op": "draw_cards", "count": 1}],
+                "cost": cost,
+            }
+            if kind == "activated":
+                ability["timing"] = "development"
+            else:
+                ability["trigger"] = "unit_deployed"
+            return sample_unit(definition_id, name=definition_id.replace("_", " ").title(), abilities=[ability])
+
+        schema_cases = {
+            "mil_u_unknown_component": [{"type": "tax", "amount": 1}],
+            "mil_u_spend_debt": [{"type": "spend_counter", "counter": "debt", "amount": 1}],
+            "mil_u_spend_zero": [{"type": "spend_counter", "counter": "command", "amount": 0}],
+            "mil_u_remove_debt": [{"type": "remove_counter", "counter": "debt", "amount": 1, "target": "self"}],
+            "mil_u_remove_no_target": [{"type": "remove_counter", "counter": "+1/+1", "amount": 1}],
+            "mil_u_resources_over": [{"type": "resources", "generic": 21, "pips": {}}],
+            "mil_u_discount_key": [
+                {"type": "resources", "generic": 1, "pips": {"military": 1}, "discount": 1}
+            ],
+            "mil_u_triggered_cost": {"generic": 1, "pips": {"military": 1}},
+            "mil_u_map_missing_pips": {"generic": 1},
+            "mil_u_empty_cost_list": [],
+        }
+        for card_id, cost in schema_cases.items():
+            kind = "triggered" if card_id == "mil_u_triggered_cost" else "activated"
+            write_source_yaml(
+                self.root,
+                f"cards/military/{card_id}.yaml",
+                cost_card(card_id, cost, kind=kind),
+            )
+            bundle = content_compile.load_source_bundle(self.root)
+            self.assertIn(
+                "SOURCE_SCHEMA",
+                [d.code for d in bundle.diagnostics],
+                f"{card_id}: {[d.render() for d in bundle.diagnostics]}",
+            )
+            (content_compile.source_dir(self.root) / "cards" / "military" / f"{card_id}.yaml").unlink()
+        # Unknown named cost selector is schema-valid but fails compiler resolution.
+        unknown_selector = cost_card(
+            "mil_u_unknown_cost_selector",
+            [{"type": "commit", "target": "missing_slot"}],
+        )
+        write_source_yaml(
+            self.root, "cards/military/mil_u_unknown_cost_selector.yaml", unknown_selector
+        )
+        bundle = content_compile.load_source_bundle(self.root)
+        matching = [d for d in bundle.diagnostics if d.code == "UNKNOWN_SELECTOR"]
+        self.assertTrue(matching, [d.render() for d in bundle.diagnostics])
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_unknown_cost_selector.yaml").unlink()
+        # Directive one-shot abilities are card-play effects; authored ability costs are rejected.
+        directive = {
+            "id": "mil_x_directive_cost",
+            "name": "Directive Cost Fixture",
+            "set": "core",
+            "status": "experimental",
+            "faction": "military",
+            "type": "directive",
+            "tier": "tier_2",
+            "abilities": [
+                {
+                    "kind": "activated",
+                    "name": "One Shot",
+                    "timing": "development",
+                    "cost": [{"type": "spend_counter", "counter": "command", "amount": 1}],
+                    "effects": [{"op": "draw_cards", "count": 1}],
+                }
+            ],
+            "rules_text": "Draw a card.",
+            "design": {"intent": "Directive cost fixture.", "source_decision": "test"},
+        }
+        write_source_yaml(self.root, "cards/military/mil_x_directive_cost.yaml", directive)
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("ABILITY_COST_NOT_ALLOWED", [d.code for d in bundle.diagnostics])
 
     def test_text_drift_is_detected_by_check_and_lint(self) -> None:
         jig_path = content_compile.source_dir(self.root) / "cards" / "industry" / "ind_i_assembly_jig.yaml"

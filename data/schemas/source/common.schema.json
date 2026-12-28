@@ -83,6 +83,201 @@
         "generic"
       ]
     },
+    "cost_selector_ref": {
+      "description": "Cost target reference: a named ability selector slot, a legacy CostManager alias (self, friendly_unit, own_hand, ...), or an inline selector object. Mirrors schema-v2 selector_ref.",
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        {
+          "$ref": "#/$defs/selector"
+        }
+      ]
+    },
+    "cost_component": {
+      "description": "Closed launch cost component list item (RESET-14 / schema v2 cost_component). No cost modifiers, discounts, surcharges, alternate costs, or temporary-resource costs are authorable.",
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "resources"
+            },
+            "generic": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "pips": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/faction_id"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "commit"
+            },
+            "target": {
+              "$ref": "#/$defs/cost_selector_ref"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "sacrifice"
+            },
+            "target": {
+              "$ref": "#/$defs/cost_selector_ref"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selector"
+          ],
+          "properties": {
+            "type": {
+              "const": "discard"
+            },
+            "selector": {
+              "$ref": "#/$defs/cost_selector_ref"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selector"
+          ],
+          "properties": {
+            "type": {
+              "const": "exile"
+            },
+            "selector": {
+              "$ref": "#/$defs/cost_selector_ref"
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "lose_life"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "player": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "self"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "counter",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "spend_counter"
+            },
+            "counter": {
+              "type": "string",
+              "enum": [
+                "command",
+                "leverage"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "player": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "self"
+              ]
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "counter",
+            "amount",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "remove_counter"
+            },
+            "counter": {
+              "type": "string",
+              "enum": [
+                "+1/+1"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "target": {
+              "$ref": "#/$defs/cost_selector_ref"
+            }
+          }
+        }
+      ]
+    },
     "duration": {
       "type": "string",
       "enum": [
@@ -753,6 +948,10 @@
             "graveyard"
           ]
         },
+        "cost": {
+          "$ref": "#/$defs/cost",
+          "description": "Authorable activated ability cost: legacy resource map or explicit component list (RESET-14). Triggered optional costs are authored on an AST `may` effect's `cost`. Non-activated abilities may not author `cost`."
+        },
         "effects": {
           "type": "array",
           "items": {
@@ -863,9 +1062,30 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "not": {
+                  "const": "activated"
+                }
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "cost"
+              ]
+            }
+          }
         }
       ],
-      "description": "Authoring form of an AbilitySpec. Activated timing defaults to 'development'; costs are always derived by the compiler from the cost model (never authored in source)."
+      "description": "Authoring form of an AbilitySpec. Activated timing defaults to 'development'. Activated ability costs may be authored as a resource map or component list; when omitted, non-Directive activated costs are derived from the cost model. Triggered optional costs use an AST `may` effect's cost."
     },
     "keyword_ref": {
       "description": "Keyword reference. Shorthand 'n' is normalized to typed params {n: value}; unknown/legacy 'amount' is rejected.",
@@ -1026,16 +1246,43 @@
     "cost": {
       "oneOf": [
         {
-          "type": "object"
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "generic",
+            "pips"
+          ],
+          "properties": {
+            "generic": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "pips": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/faction_id"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          },
+          "description": "Legacy simple resource cost map ({generic, pips}); equivalent to a resources-only component list."
         },
         {
           "type": "array",
           "items": {
-            "type": "object"
-          }
+            "$ref": "#/$defs/cost_component"
+          },
+          "minItems": 1,
+          "maxItems": 8,
+          "description": "Explicit component cost list (RESET-14): resources, commit/Exert, sacrifice, discard, exile, lose_life, spend_counter, remove_counter."
         }
       ],
-      "description": "Source authoring cost shape for optional triggered costs (legacy resource shorthand or component list). Costs on played cards/activated abilities are derived by the compiler."
+      "description": "Source authoring cost shape for activated ability costs and AST `may` optional triggered costs. No cost modifiers, discounts, surcharges, alternate costs, or temporary-resource costs are allowed."
     }
   }
 }

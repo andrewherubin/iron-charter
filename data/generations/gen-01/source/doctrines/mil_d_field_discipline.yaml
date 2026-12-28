@@ -23,44 +23,29 @@ abilities:
   name: Press the Ranks
   timing: development
   once_per_turn: true
-  selectors:
-    self_player:
-      controller: self
-      kinds:
-      - player
-      count: 1
+  cost:
+  - type: resources
+    generic: 0
+    pips:
+      military: 2
+  - type: spend_counter
+    counter: command
+    amount: 2
   effects:
-  - op: if
-    condition:
-      op: gte
-      left:
-        op: ref
-        path: player.self.command
-      right: 2
-    then:
-    - op: remove_counter
-      counter: command
-      amount: 2
-      selector: self_player
-    - op: create_token
-      token: conscript_token
-      count: 2
-      controller: controller
-    else:
-    - op: create_token
-      token: conscript_token
-      count: 1
-      controller: controller
+  - op: create_token
+    token: conscript_token
+    count: 2
+    controller: controller
 rules_text: 'Friendly units get +1/+0.
 
-  Development: Pay 2 Military: If you have 2 or more Command, remove 2 Command from yourself and create 2 1/1 Conscript tokens. Otherwise, create 1 1/1 Conscript token. (once each turn)'
+  Development: Pay 2 Military and spend 2 Command: Create 2 1/1 Conscript tokens. (once each turn)'
 design:
-  intent: Military vertical slice Doctrine; offensive aura plus a Conscript engine with a temporary Command sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.
+  intent: Military vertical slice Doctrine; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.
   role:
   - doctrine
   - token_maker
   - currency_sink
   assumptions:
   - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
-  - Source abilities cannot yet author spend_counter cost components; the Command sink is a temporary remove_counter effect and is flagged for replacement once cost components are authorable.
+  - Command is spent as a real spend_counter ability cost (2 Command plus 2 Military paid on activation; no if-gated remove_counter stand-in and no fallback activation without Command).
   source_decision: reset-r30-vertical-slice
