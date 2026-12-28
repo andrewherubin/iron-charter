@@ -1,0 +1,22 @@
+id: ind_u_acquisition_broker
+name: Acquisition Broker
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+keywords:
+- id: buyout
+  n: 1
+design:
+  intent: Midrange Industry unit that absorbs a spare unit or token into +1/+1 growth; off-faction Buyout exemplar.
+  role:
+  - counter_growth
+  - midrange_unit
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Buyout's sacrifice is optional and not destruction; tokens sacrificed this way cease to exist without entering a Graveyard.
+  source_decision: reset-alpha-ind

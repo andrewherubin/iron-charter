@@ -15,10 +15,13 @@ abilities:
     count: 1
 rules_text: 'Development: Pay 1 Industry: Draw a card (once each turn).'
 design:
-  intent: Sample Industry infrastructure with a model-derived activated cost and hand-authored rules text for drift linting.
+  intent: Industry tier-2 active Infrastructure engine; bounded once-per-turn paid card flow.
   role:
+  - infrastructure
   - card_flow
   - engine
   assumptions:
+  - Retained from the sample/vertical slice with identical mechanics and rules text.
+  - Pay 1 Industry once each turn to draw a card; costed and bounded, not free repeatable draw.
   - Hand-authored rules text exercises the lint cost-phrase drift check; update it if the cost model changes.
-  source_decision: reset-r19-yaml-compiler-sample
+  source_decision: reset-alpha-ind

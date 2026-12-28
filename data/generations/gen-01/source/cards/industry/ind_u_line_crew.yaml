@@ -14,13 +14,13 @@ keywords:
 - id: refit
   n: 1
 design:
-  intent: Industry vertical slice unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.
+  intent: Industry alpha anchor unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.
   role:
   - token_maker
   - counter_mover
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Industry).
+  - Retained from the RESET-30 vertical slice with identical mechanics and stats.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Industry, one of up to two per faction).
   - Printed costs are derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Industry, one of up to two per faction)
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-ind

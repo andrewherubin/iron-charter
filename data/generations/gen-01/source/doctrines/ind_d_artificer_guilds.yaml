@@ -1,0 +1,60 @@
+id: ind_d_artificer_guilds
+name: Artificer Guilds
+set: core
+status: experimental
+faction: industry
+abilities:
+- kind: static
+  name: Guild Standards
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 0
+    toughness: 1
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Commission the Guilds
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: resources
+    generic: 0
+    pips:
+      industry: 2
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: target_unit
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: 'Friendly units get +0/+1.
+
+  Development: Pay 2 Industry: Put a +1/+1 counter on target friendly unit. Create a 1/1 Citizen token. (once each turn)'
+design:
+  intent: Second Industry Doctrine; durable friendly-unit static aura plus a costed once-per-turn counter-and-token production activation.
+  role:
+  - doctrine
+  - counter_growth
+  - token_maker
+  assumptions:
+  - Experimental reset alpha Industry Doctrine; static + activated shape follows E-07.
+  - Activation costs 2 Industry once each turn; no free repeatable tokens, draw, or drain.
+  - No printed capacity ramp or extra processing.
+  source_decision: reset-alpha-ind

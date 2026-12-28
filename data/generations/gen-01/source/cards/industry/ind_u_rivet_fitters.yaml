@@ -1,0 +1,22 @@
+id: ind_u_rivet_fitters
+name: Rivet Fitters
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: refit
+  n: 1
+design:
+  intent: Cheap Refit carrier that moves a +1/+1 counter onto a fresh chassis or off a doomed body.
+  role:
+  - counter_mover
+  - early_unit
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Refit moves existing +1/+1 counters only and emits counter_moved; it does not create counters.
+  source_decision: reset-alpha-ind

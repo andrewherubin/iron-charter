@@ -1,0 +1,22 @@
+id: ind_u_cogwork_leviathan
+name: Cogwork Leviathan
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_3
+stats:
+  power: 4
+  toughness: 5
+keywords:
+- id: refit
+  n: 2
+design:
+  intent: Elite Industry chassis that can carry or donate up to two +1/+1 counters when it enters.
+  role:
+  - elite_unit
+  - counter_mover
+  assumptions:
+  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Refit 2 moves up to two existing +1/+1 counters in one direction; it never creates counters.
+  source_decision: reset-alpha-ind

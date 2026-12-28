@@ -1,0 +1,59 @@
+id: ind_l_director_maren_holt
+name: Director Maren Holt
+set: core
+status: experimental
+faction: industry
+stats:
+  power: 3
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Shift Ledger
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+- kind: activated
+  name: Work the Floor
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: commit
+    target: friendly_unit
+  selectors:
+    self_leader:
+      controller: self
+      zone: battlefield
+      kinds:
+      - leader
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: self_leader
+rules_text: 'Whenever you process a Unit card, create a 1/1 Citizen token.
+
+  Development: Exert a friendly unit: Put a +1/+1 counter on this Leader. (once each turn)'
+design:
+  intent: Second Industry Leader; processing payoff that adds a Citizen body, plus a once-per-turn Exert labor activation that grows the Director with +1/+1 counters.
+  role:
+  - leader
+  - processing_payoff
+  - token_maker
+  - counter_growth
+  assumptions:
+  - Experimental reset alpha Industry Leader; printed costs are derived by the deterministic cost model.
+  - Leader uses plain abilities only (keywords are unit-only); processes trigger once per processed Unit card.
+  - Exert cost requires a ready, non-summoning-sick friendly Unit and does not allow the Leader itself to be exerted as the cost.
+  source_decision: reset-alpha-ind
