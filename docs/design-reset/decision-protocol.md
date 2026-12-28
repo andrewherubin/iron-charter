@@ -82,7 +82,7 @@ Canonical `order_items` is used for same-seat simultaneous trigger ordering when
 
 ## Assumptions and follow-ups
 
-- `pay_cost` currently supports resource costs (`{generic,pips}` or `{resources:{generic,pips}}`) with deterministic default payment; RESET-14 cost components (Exert/discard/etc.) should replace/extend this consumption point.
+- `pay_cost` supports both legacy resource costs (`{generic,pips}` or `{resources:{generic,pips}}`) and RESET-14 component-list costs (Exert/`commit`, `sacrifice`, etc.). Component-cost `may` nodes embed a read-only `cost_offer` (`CostManager.pay_cost_offer`), auto-decline unpayable/no-legal options, validate/pay the deterministic default (or optional `payment_index`/`payment`) atomically via `CostManager.pay_trigger_cost`, and consume trigger limits only after successful payment (2026-12-28 wiring landed; tests in `tests/unit/core/slice_engine_fixes_test.gd`).
 - No opponent-seat decisions, `distribute`, hidden-zone look/search, Edicts, `repeal_edict`, or `schedule` (out of launch scope / D-11).
 - Legacy `ability_trigger`/`operation_trigger` target prompts remain on the typed hot-path actions; AST/content using the canonical protocol resolves targets through `choose_targets`. A later migration can route legacy trigger prompts through `answer_decision` if desired without changing golden replay fixtures.
 - UI modal renders owner `legal_responses` as buttons (including precomputed multi-select combinations); richer multi-select interaction can be layered in RESET-22 without changing the protocol.

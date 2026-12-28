@@ -419,6 +419,24 @@ static func can_pay(engine, actor: int, cost_raw: Variant, options: Dictionary =
 # ---------------------------------------------------------------------------
 
 
+## Builds a read-only optional-cost offer for an AST `may` cost (legacy resource
+## dict or component-list array). Costs already inlined by ContentRuntime may
+## carry selector dictionaries; named selector strings are resolved through the
+## source ability selectors supplied in the frame context.
+static func may_cost_offer(
+	engine, seat: int, source: Dictionary, cost: Variant, context: Dictionary = {}
+) -> Dictionary:
+	var source_id := int(context.get("source_instance_id", source.get("instance_id", -1)))
+	var ability: Dictionary = {"cost": cost}
+	var raw_selectors = context.get("ability_selectors", context.get("selectors", {}))
+	if raw_selectors is Dictionary and not (raw_selectors as Dictionary).is_empty():
+		ability["selectors"] = (raw_selectors as Dictionary).duplicate(true)
+	var options: Dictionary = context.duplicate(true)
+	if not options.has("ability_selectors") and options.get("selectors", null) is Dictionary:
+		options["ability_selectors"] = (options.get("selectors", {}) as Dictionary).duplicate(true)
+	return pay_cost_offer(engine, seat, source_id, ability, options)
+
+
 ## Returns a plain-data offer for an optional triggered ability cost. RESET-15
 ## embeds this in a `pay_cost` pending decision; no decision protocol is
 ## duplicated here. An unpayable optional trigger auto-declines (`payable`
