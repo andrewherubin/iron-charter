@@ -10,7 +10,7 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "underworld": 2
       }
@@ -20,7 +20,46 @@
       "toughness": 2
     },
     "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
-    "abilities": [],
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fallback 1",
+        "trigger": "unit_destroyed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.instance_id"
+              }
+            },
+            {
+              "op": "not",
+              "arg": {
+                "op": "is_token",
+                "target": "source"
+              }
+            }
+          ]
+        },
+        "resolve_after_leave": true,
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "owner"
+          }
+        ],
+        "keyword_id": "fallback"
+      }
+    ],
     "tags": [
       "unit",
       "underworld",
@@ -35,6 +74,7 @@
         }
       }
     ],
-    "mana_value": 3
+    "keyword_expansion": "literal",
+    "mana_value": 2
   }
 ]

@@ -2,27 +2,37 @@ id: muster
 name: Muster
 set: core
 status: experimental
+origin: government
 params:
   n:
     type: bounded_int
     min: 1
     max: 2
     default: 1
-cost_points_per_amount: 1.5
 reminder: When this unit enters from your hand, create {n} 1/1 Citizen tokens.
 abilities:
 - kind: triggered
+  name: Muster {n}
   trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
   effects:
   - op: create_token
     token: citizen_token
     count: '{n}'
+    controller: controller
 design:
-  intent: Government launch keyword; sample keyword template exercising the YAML source compiler.
+  intent: 'Ownerless token keyword template: unit_deployed self trigger creates N Citizen tokens.'
   role:
   - keyword_template
   - token_maker
   assumptions:
-  - cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.
-  - Full 13-keyword template set and probes are owned by RESET-16.
-  source_decision: reset-alpha-keywords
+  - Tokens never trigger Muster themselves (unit_deployed is cards from hand only).
+  - Reanimation/blink/return does not retrigger; N=2 only on higher-cost bodies.
+  source_decision: reset-r16-keyword-templates

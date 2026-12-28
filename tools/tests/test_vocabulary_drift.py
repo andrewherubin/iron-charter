@@ -455,6 +455,7 @@ def build_drift_report(
         "cost_components",
         "decision_kinds",
         "ast_nodes",
+        "keywords",
     }
     if set(probe["vocab_summary_fields"]) != expected_summary_fields:
         findings.append(

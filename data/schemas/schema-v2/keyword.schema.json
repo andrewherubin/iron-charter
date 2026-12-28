@@ -62,6 +62,12 @@
     },
     "tags": {
       "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/tags"
+    },
+    "origin": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40,
+      "description": "Optional catalog origin metadata only; keywords are ownerless and any faction may reference them."
     }
   }
 }

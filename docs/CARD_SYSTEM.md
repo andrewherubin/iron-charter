@@ -816,9 +816,8 @@ comments.
 
 ### 9.8 Out of scope / follow-ups
 
-- RESET-16: full 13-keyword templates, typed params/probes, template-derived
-  keyword cost weights (sample keywords use placeholder
-  `cost_points_per_amount`).
+- RESET-16 completed the full 13-keyword template pipeline, typed params/probes,
+  compile-time literal expansion, and template-derived keyword cost weights (see §10).
 - RESET-13/16/17: extend schema-v2/source effect/trigger vocabulary for
   reset-only ops/events and token capability flags; then extend the phrase
   renderer and lint allow-lists.
@@ -834,3 +833,164 @@ comments.
 - No legacy 56-card YAML migration (D-13a); no spreadsheet import/round-trip
   (D-16); no full NLG rules text for arbitrary ASTs; no macros/fragments/
   archetypes; no generated behavior tests or dashboards.
+
+## 10. Keyword template pipeline and 13 launch keyword templates (RESET-16)
+
+**Classification:** Implementation choice implementing accepted designer decisions
+**D-01** (13 launch keywords, bounded integer `N`, 1 keyword/card default, ownerless)
+and **D-11** (Edicts deferred; no Edict vocabulary in launch content).
+
+### 10.1 Source definitions and ownerless schema
+
+The 13 launch keywords live as data-only YAML under
+`data/generations/gen-01/source/keywords/<keyword_id>.yaml` and follow the
+RESET-19 source pipeline (`status: experimental`, `set: core`). Every definition
+declares:
+
+- `id` (bare snake_case), `name` (Title Case), optional `origin` catalog
+  metadata only (`government`, `military`, `industry`, `commerce`, `underworld`);
+- `params.n` as `bounded_int` with per-keyword `min` / `max` / `default` and
+  optional `elite_max`;
+- `reminder` template using `{n}` (rendered as `N` for the keyword description
+  and substituted per card for rules text);
+- executable `abilities` in schema-v2 `AbilitySpec` form (placeholders allowed
+  only in keyword definitions);
+- `design` metadata (intent/role/assumptions/edge cases).
+
+Keywords are **ownerless**: there is no `faction` field, no ownership validation
+and no per-faction quota. The schema rejects a `faction` key on keyword sources;
+`origin` is catalog metadata only and any card of any faction may reference any
+keyword. `tools/content_compile.py` compiles each definition into schema-v2
+`keywords.json` (with `cost_points_per_amount` derived from the template when not
+authored), validates placeholder declarations, and enforces launch parameter
+bounds against the registry.
+
+### 10.2 Single compile-time expansion
+
+Keyword references stay typed on the card (`keywords: [{"id", "params": {"n"}}]`)
+for text/lint/design metadata, but the compiler performs the **one** expansion
+into literal canonical `AbilitySpec` abilities and writes them into the card's
+`abilities` array (keyword abilities first, each tagged `keyword_id`), setting
+`keyword_expansion: "literal"`. Reminder text is generated from the reminder
+template and appears on the compiled `rules_text` line.
+
+`ContentRuntime` consumes literal compiled abilities for schema-v2 definitions
+with `keyword_expansion: "literal"` and does not re-expand their keyword refs.
+Legacy v1 content and the legacy compiled v2 bundle (no literal marker) keep the
+existing runtime keyword interpreter for backward compatibility. `event_filter`
+expressions are evaluated by `TriggerSystem` alongside `condition`; literal
+abilities preserve their structured `event_filter`, expression `condition`, and
+named `selectors` map in the runtime ability (only for keyword-tagged literal
+abilities, keeping legacy runtime hashes byte-for-byte unchanged).
+
+### 10.3 The 13 launch keyword templates
+
+`N` bounds/defaults are enforced at compile time; `elite_max: 3` on Assess and
+Breakthrough is accepted only on `tier_3` cards. Reminder text shown on cards is
+the parenthetical wording below with `N` substituted.
+
+| Keyword (`id`) | Params `N` | Reminder text | Canonical compiled AbilitySpec |
+| --- | --- | --- | --- |
+| **Muster** (`muster`) | 1–2, default 1 | When this unit enters from your hand, create N 1/1 Citizen tokens. | `triggered` `unit_deployed`, `event_filter subject == source`, `create_token(citizen_token, count=N, controller=controller)` |
+| **Assess** (`assess`) | 1–2 (elite max 3), default 1 | Whenever this unit attacks, the defending player gains N Debt. | `triggered` `unit_attacks`, self filter, selector `defending_player` (player relation), `add_counter(debt, N, defending_player)` |
+| **Warrant** (`warrant`) | 1–3, default 1 | Whenever this unit attacks, you may pin target opposing unit with power N or less. | `triggered` `unit_attacks`, self filter, selector `target` (opposing battlefield unit, filter `power_lte n`), `may` → `add_status(pinned, target)` |
+| **Command** (`command`) | 1–2, default 1 | When this unit enters from your hand, gain N Command. | `triggered` `unit_deployed`, self filter, selector `controller_player` (`self` player), `add_counter(command, N, controller_player)` |
+| **Vigil** (`vigil`) | 1–2, default 1 | When this unit blocks, the blocked attacker gets -N power until end of turn. | `triggered` `unit_blocks`, self filter, selector `attacker` (`event_binding: attacker`), `modify_stats(power=-N, toughness=0, until_end_of_turn)` |
+| **Breakthrough** (`breakthrough`) | 1–2 (elite max 3), default 1 | When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player. | `static`, `breakthrough(amount=N)` combat capability marker (no trigger, no prompt) |
+| **Mobilize** (`mobilize`) | 1–2, default 1 | Whenever you process a Unit card, this unit gets +N/+0 until end of turn. | `triggered` `unit_processed`, `actor_seat == controller` filter, selector `self_unit`, `modify_stats(+N/+0, until_end_of_turn)` |
+| **Assemble** (`assemble`) | 1–2, default 1 | At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens. | `triggered` `turn_started`, `active_seat == controller` filter, selector `self_unit`, `may` with cost `[{type: commit, target: self_unit}]` → `create_token(citizen_token, N)` |
+| **Refit** (`refit`) | 1–2, default 1 | When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit. | `triggered` `unit_deployed`, self filter, selectors `source_unit`/`other_unit`, `may` → `choose(other_unit)` then `move_counter(+1/+1, amount=N, up_to=true, direction=either)` |
+| **Collect** (`collect`) | 1–3, default 1 | Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn. | `triggered` `unit_attacks`, self filter, condition `gte(ref player.defending_player.debt, 1)`, `modify_stats(+N/+0, until_end_of_turn)` |
+| **Buyout** (`buyout`) | 1–2, default 1 | When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit. | `triggered` `unit_deployed`, self filter, selectors `self_unit`/`other_unit`, `may` with cost `[{type: sacrifice, target: other_unit}]` → `add_counter(+1/+1, N, self_unit)` |
+| **Extort** (`extort`) | 1–2, default 1 | Whenever this unit attacks, gain N Leverage. | `triggered` `unit_attacks`, self filter, selector `controller_player`, `add_counter(leverage, N, controller_player)` |
+| **Fallback** (`fallback`) | 1–2, default 1 | When this unit is destroyed, create N 1/1 Citizen tokens. | `triggered` `unit_destroyed`, filter `subject == source AND not is_token(source)`, `resolve_after_leave: true`, `create_token(citizen_token, N, controller=owner)` |
+
+All 13 templates compile to literal schema-v2 abilities and are covered by
+Python source/compile/cost/registry-drift tests and Godot template-expansion
+probes. Muster additionally executes end-to-end through the existing
+`__unit_deployed__`/event-filter/`create_token` primitives; the other keyword
+operations resolve through the RESET-17A/B/C hook contracts below.
+
+### 10.4 Template-derived cost weights and explanation
+
+`data/sim/card-cost-model.json` adds:
+
+- `keyword_templates.by_keyword.<id>.cost_multiplier` — the per-keyword tuning
+  knob (1.0 at RESET-16; calibration belongs to RESET-46);
+- `keyword_templates.optional_effect_multiplier` — discount applied to optional
+  `may` blocks;
+- `reset_effect_points` — weights for `add_counter`, `remove_counter`,
+  `move_counter`, `add_status`, and `breakthrough`;
+- `cost_component_points` — weights for optional triggered cost components
+  (Exert/`commit`, `sacrifice`, resources, etc.).
+
+`tools/card_cost.py` expands each schema-v2 keyword template for the card's
+actual `N` and prices the expanded ability through the shared trigger/scope/
+duration/effect weights, multiplied by the keyword's `cost_multiplier`. Legacy
+keyword definitions keep the `cost_points_per_amount * amount` path. Cost
+breakdowns include a `keyword_expansions` array with params, multiplier, points
+and expanded abilities; `python tools/card_cost.py --explain <card_id>` (including
+dev compiled cards) and `python tools/card_cost.py --explain-keyword <id> --n 2`
+print the expansion. Registry keyword entries use `cost_weight:
+"card_cost:<keyword_id>"` and `probe: "scenario_probe:keyword:<keyword_id>"`.
+
+### 10.5 Schema v2 extensions used by keyword templates
+
+- `ability.event_filter` (expression), `ability.condition` expression object
+  (`anyOf` legacy id/null/expression), `ability.resolve_after_leave`,
+  `ability.keyword_id`, card/leader `keyword_expansion: "literal"`.
+- Keyword `origin` (optional catalog metadata only; no ownership validation).
+- `effect.op` accepts atomic launch ops (`add_counter`, `remove_counter`,
+  `move_counter`, `add_status`, `breakthrough` added to schema-v2/source) and
+  the five AST node ids (`if`, `may`, `choose_one`, `for_each`, `choose`).
+- Effect fields for counters/status/move/AST: `counter`, `status`, `source`,
+  `destination`, `controller`, `then`, `else`, `body`, `modes`, `cost`,
+  `condition`, `min`, `max`, `optional`, `prompt`, `purpose`, `store`, `up_to`,
+  `direction`, `target_from`; effect `selector` may be a named slot or inline
+  selector; signed placeholders `-{n}` are accepted in effect values.
+- Selector `event_binding` (block-trigger window attacker binding for Vigil) and
+  placeholder-capable filter values/params (`power_lte` with `{n}`).
+- Pipeline internals (`event_filter`, `condition` objects, selectors) are
+  runtime-honored only for literal keyword abilities; legacy definitions keep
+  their byte-identical runtime mapping and golden replay.
+
+### 10.6 Hook contracts for RESET-17A / 17B / 17C
+
+RESET-16 compiles the canonical abilities and documents these contracts; the
+library hooks themselves are owned by RESET-17A/B/C and are not duplicated here.
+
+| Keyword / op | Hook owner | Contract |
+| --- | --- | --- |
+| `add_counter` (player `debt`, `command`, `leverage`) | 17A (player counters) / 17B (op dispatch) | Target selector resolves to a player seat (`defending_player` player relation or `controller_player` self player). Adds up to cap (Debt 3, Command 5, Leverage 6), logs overflow, emits `debt_added` or `counter_added{reason:keyword}`. Trigger already resolved before blockers. |
+| `add_status` (`pinned`) | 17A | Target selector resolves to opposing battlefield unit/leader with effective power <= N at resolution. Apply via `DerivedState.add_status`; emit `status_added`; non-stacking; cleanup at victim Start S5 / leaving battlefield. Lost/invalid target does nothing; optional `may` auto-skips when zero legal targets (no prompt). |
+| `may` with component-list `cost` (Assemble Exert, Buyout sacrifice) | 14/15 follow-up + 17A/B | AstNodes/DecisionManager accept component cost arrays (`commit`, `sacrifice`): use `CostManager.pay_cost_offer` / `pay_trigger_cost`; auto-decline unaffordable/zero-legal; Exert commits source via `unit_committed{reason:"exert"}`. Assemble trigger is `turn_started` (Start S8/S9, active_seat filter). |
+| `move_counter` (Refit) | 17B | `amount=N`, `up_to:true`, `direction:either`, `source`/`destination` selector slots (`source_unit`, `other_unit`). Moves 1..min(N, source +1/+1 counters) between this unit and one other friendly unit in one direction; emits `counter_moved` only; auto-skip when no pair/counters; tokens may hold counters until leaving play. `choose` selects the other unit when a prompt is needed. |
+| `modify_stats` on `attacker` with `event_binding: attacker` (Vigil) | 17C block-trigger window | After all blockers are declared and before damage, resolve `unit_blocks` triggers (APNAP); selector with `event_binding:"attacker"` binds to event context `attacker_instance_id`; apply -N power until end of turn; stack additively; fizzle if source left play or attacker no longer attacking; expiry E2. |
+| `breakthrough` static marker | 17C combat damage | `kind: static`, `effects: [{op:"breakthrough", amount:N}]`. Combat detection scans the attacker's effective abilities for op `breakthrough`. Damage assignment: lethal-first to ordered blockers, then `min(N, max(0, power - total_lethal))` to the defending player, remainder excess to last blocker; unblocked no special effect; Ward absorbs damage 1-for-1; no prompt; cap N per combat per attacker; final effective power after Vigil. |
+| `create_token` Fallback with `resolve_after_leave` | 17B/17C + events | Trigger `unit_destroyed` only (not sacrifice/exile/return/processing); event filter excludes tokens; snapshot abilities before leave and resolve after Graveyard placement; tokens controlled by owner-at-destruction; skip if controller eliminated or game ended; tokens enter with summoning sickness and never emit `unit_deployed`. |
+| Mobilize `unit_processed` / Collect condition | 13/17A | Mobilize filter `actor_seat == source.controller` at `unit_processed`; Collect condition `gte(ref player.defending_player.debt,1)` evaluated at trigger resolution using effective player counters. |
+| Muster | executable now | Runtime-tested: `unit_deployed` self filter creates N Citizen tokens; tokens/return/blink do not retrigger; other units deploying do not trigger this Muster. |
+
+### 10.7 Tests and commands
+
+- `tools/tests/test_keyword_templates.py`: source bounds/reminders/origin,
+  schema v2 compiled keyword/card validation, ownerless any-faction use,
+  parameter rejection, boundary reminder snapshots, all 13 canonical
+  expansions, template-derived cost/explain, registry drift.
+- `tools/tests/test_vocabulary_drift.py`: 0 drift; keyword probes/weights
+  registered; 13 launch keyword set.
+- `tests/unit/core/keyword_templates_test.gd`: compiled dev templates,
+  boundary param substitution (including signed `-{n}`), literal
+  ContentRuntime consumption, legacy v2 runtime compatibility, Muster runtime
+  trigger execution.
+- `tests/unit/sim/scenario_probe_test.gd` + `src/sim/keyword_probes.gd`:
+  scenario probe cases for all 13 keywords (`scenario_probe:keyword:<id>`).
+
+```bash
+python tools/content_compile.py --check
+python tools/content_lint.py
+python -m unittest discover -s tools/tests -v
+python tools/card_cost.py --explain gov_u_tax_assessor
+python tools/card_cost.py --explain-keyword assemble --n 2
+godot --headless --path . --script res://tests/run_tests.gd
+```

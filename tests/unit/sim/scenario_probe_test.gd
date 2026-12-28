@@ -75,6 +75,7 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 		"cost_components",
 		"decision_kinds",
 		"ast_nodes",
+		"keywords",
 	]:
 		var defined: Array = mechanics.get("%s_defined" % category, [])
 		var exercised: Array = mechanics.get("%s_exercised" % category, [])
@@ -122,6 +123,17 @@ func test_decision_probes_cover_every_decision_kind_and_ast_node() -> void:
 			(result.get("ast_nodes_exercised", []) as Array).has(node_id),
 			"AST node %s should be exercised by probes" % node_id
 		)
+
+
+func test_keyword_probes_cover_all_13_launch_keyword_templates() -> void:
+	var result: Dictionary = ScenarioProbeScript.run_keyword_probes()
+	assert_true(result.get("ok", false), "keyword probes should pass: %s" % str(result.get("errors", [])))
+	var exercised: Array = result.get("keywords_exercised", [])
+	for keyword_id in ScenarioProbeVocabScript.KEYWORD_PROBE_IDS:
+		assert_true(exercised.has(keyword_id), "keyword %s should be exercised by probes" % keyword_id)
+		var probe: Dictionary = (result.get("results", {}) as Dictionary).get(keyword_id, {})
+		assert_true(bool(probe.get("ok", false)), "keyword probe %s should pass: %s" % [keyword_id, str(probe)])
+	assert_eq(exercised.size(), 13, "all 13 launch keyword templates should be probed")
 
 
 func test_selector_expression_probe_vocab_scans_selectors_and_expressions() -> void:

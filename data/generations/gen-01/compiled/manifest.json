@@ -18,13 +18,13 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:7a56fc580ef56e979ba03f65ef4984bbfe42e17925aa2a591adca74a47f9b491",
-  "content_fingerprint": "sha256:605c6adee0b3653fb74e6ef87d68042825160d92619ecb2b842714db1096540f",
+  "content_hash": "sha256:955cfdc11ad69b448983c6f619bd597211f35f16ea0234418e9b72ad2213a83e",
+  "content_fingerprint": "sha256:5b44ff29f8093e61f9173f119518fac6c71f61c327b760c0143208dff49d56e9",
   "counts": {
     "cards": 3,
     "leaders": 1,
     "doctrines": 1,
-    "keywords": 2,
+    "keywords": 13,
     "tokens": 1,
     "tiers": 4,
     "factions": 5,
@@ -72,7 +72,7 @@
     },
     "entries_by_status": {
       "accepted": 9,
-      "experimental": 8
+      "experimental": 19
     }
   },
   "active_pool": {
@@ -154,6 +154,69 @@
     ],
     "keywords": [
       {
+        "id": "assemble",
+        "name": "Assemble",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "assess",
+        "name": "Assess",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "breakthrough",
+        "name": "Breakthrough",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "buyout",
+        "name": "Buyout",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "collect",
+        "name": "Collect",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "command",
+        "name": "Command",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "extort",
+        "name": "Extort",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
         "id": "fallback",
         "name": "Fallback",
         "kind": "keyword",
@@ -163,8 +226,44 @@
         "status": "experimental"
       },
       {
+        "id": "mobilize",
+        "name": "Mobilize",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
         "id": "muster",
         "name": "Muster",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "refit",
+        "name": "Refit",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "vigil",
+        "name": "Vigil",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "warrant",
+        "name": "Warrant",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],
@@ -300,7 +399,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:085088484dd01d7d82386d3149e2dce34c3d7d5116c264b6023e12d352e0be9c",
+  "source_hash": "sha256:4088598ecbaf76bceba9e3a26c98512fbb358130d5aae17cfbb4d0697d5db5e5",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -318,7 +417,7 @@
       "status": "draft"
     }
   ],
-  "source_file_count": 9,
+  "source_file_count": 20,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

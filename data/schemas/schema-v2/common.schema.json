@@ -404,7 +404,12 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile"
+        "return_from_exile",
+        "add_counter",
+        "remove_counter",
+        "move_counter",
+        "add_status",
+        "breakthrough"
       ],
       "description": "Closed legacy/reset effect vocabulary carried by schema v2 until new launch ops land in RESET-13/17."
     },
@@ -462,8 +467,8 @@
     },
     "placeholder": {
       "type": "string",
-      "pattern": "^\\{[a-z][a-z0-9_]*\\}$",
-      "description": "Typed keyword parameter placeholder such as {n}. Valid only inside keyword abilities."
+      "pattern": "^-?\\{[a-z][a-z0-9_]*\\}$",
+      "description": "Typed keyword parameter placeholder such as {n} or -{n}. Valid only inside keyword abilities."
     },
     "effect_value": {
       "oneOf": [
@@ -550,16 +555,30 @@
               "$ref": "#/$defs/id"
             },
             "value": {
-              "type": "integer",
-              "minimum": -20,
-              "maximum": 99
+              "oneOf": [
+                {
+                  "type": "integer",
+                  "minimum": -20,
+                  "maximum": 99
+                },
+                {
+                  "$ref": "#/$defs/placeholder"
+                }
+              ]
             },
             "params": {
               "type": "object",
               "additionalProperties": {
-                "type": "integer",
-                "minimum": -20,
-                "maximum": 99
+                "oneOf": [
+                  {
+                    "type": "integer",
+                    "minimum": -20,
+                    "maximum": 99
+                  },
+                  {
+                    "$ref": "#/$defs/placeholder"
+                  }
+                ]
               }
             }
           }
@@ -626,6 +645,12 @@
             "opponent"
           ],
           "default": "controller"
+        },
+        "event_binding": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60,
+          "description": "Optional block-trigger window event binding (for example 'attacker' for Vigil; RESET-17C hook contract)."
         }
       },
       "description": "Named selector slot. Effects reference the slot by name; there is no positional target array."
@@ -638,12 +663,25 @@
       ],
       "properties": {
         "op": {
-          "$ref": "#/$defs/effect_op"
+          "oneOf": [
+            {
+              "$ref": "#/$defs/effect_op"
+            },
+            {
+              "$ref": "#/$defs/ast_node_id"
+            }
+          ]
         },
         "selector": {
-          "type": "string",
-          "pattern": "^[a-z][a-z0-9_]*$",
-          "description": "Named selector slot declared in the owning ability's selectors map."
+          "oneOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ]
         },
         "amount": {
           "$ref": "#/$defs/effect_value"
@@ -667,12 +705,165 @@
           "$ref": "#/$defs/duration"
         },
         "destination": {
-          "$ref": "#/$defs/processing_destination"
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
         },
         "description": {
           "type": "string",
           "minLength": 1,
           "maxLength": 240
+        },
+        "counter": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "controller": {
+          "type": "string",
+          "enum": [
+            "controller",
+            "self",
+            "owner",
+            "active_player",
+            "defending_player",
+            "target_player"
+          ]
+        },
+        "then": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "else": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "maxItems": 8
+        },
+        "body": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "modes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "effects"
+            ],
+            "properties": {
+              "label": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "effects": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/effect"
+                },
+                "minItems": 1,
+                "maxItems": 8
+              },
+              "condition": {
+                "oneOf": [
+                  {
+                    "$ref": "#/$defs/expression"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "minItems": 1,
+          "maxItems": 2
+        },
+        "cost": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/expression"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
+        },
+        "optional": {
+          "type": "boolean"
+        },
+        "prompt": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "purpose": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "store": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 40
+        },
+        "as": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "maxLength": 40
+        },
+        "up_to": {
+          "type": "boolean"
+        },
+        "direction": {
+          "type": "string",
+          "enum": [
+            "either",
+            "source_to_destination",
+            "destination_to_source"
+          ]
+        },
+        "target_from": {
+          "type": "string",
+          "maxLength": 40
         }
       },
       "description": "Schema v2 atomic effect. Targets are referenced by selector slot name; target/each/targets are forbidden."
@@ -710,6 +901,7 @@
           ]
         },
         "condition": {
+          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution.",
           "oneOf": [
             {
               "type": "string",
@@ -721,9 +913,11 @@
             },
             {
               "type": "null"
+            },
+            {
+              "$ref": "#/$defs/expression"
             }
-          ],
-          "description": "Legacy condition id retained for compiled legacy content; reset expressions arrive with RESET-11/15."
+          ]
         },
         "source_zone": {
           "type": "string",
@@ -785,6 +979,26 @@
             }
           ],
           "description": "Activated-ability timing window."
+        },
+        "event_filter": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/expression"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Trigger event filter expression evaluated before condition (self-subject / actor / active-seat bindings)."
+        },
+        "resolve_after_leave": {
+          "type": "boolean",
+          "default": false,
+          "description": "Snapshot-before-leave trigger (Fallback): ability resolves after the source leaves the battlefield."
+        },
+        "keyword_id": {
+          "$ref": "#/$defs/id",
+          "description": "Optional origin keyword id for compile-time expanded keyword abilities."
         }
       },
       "allOf": [
@@ -921,6 +1135,28 @@
           "maximum": 99
         }
       }
+    },
+    "ast_node_id": {
+      "type": "string",
+      "enum": [
+        "if",
+        "may",
+        "choose_one",
+        "for_each",
+        "choose"
+      ],
+      "description": "Bounded AST composite node id (RESET-15); valid in schema-v2 effect.op alongside atomic ops."
+    },
+    "expression": {
+      "description": "Closed expression grammar (RESET-11): condition/event_filter expression object or boolean literal; legacy condition ids are strings handled by the separate enum branch.",
+      "oneOf": [
+        {
+          "type": "object"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
     }
   }
 }
