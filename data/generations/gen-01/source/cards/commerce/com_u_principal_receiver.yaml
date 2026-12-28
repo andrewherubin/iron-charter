@@ -1,0 +1,27 @@
+id: com_u_principal_receiver
+name: Principal Receiver
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_3
+stats:
+  power: 4
+  toughness: 5
+keywords:
+- id: assess
+  n: 2
+- id: collect
+  n: 2
+flavor: The receiver signs for what others owe and collects on what they signed.
+design:
+  intent: Tier_3 elite that combines off-flagship Assess 2 with Commerce's Collect 2, taxing the defender and immediately profiting from the Debt.
+  role:
+  - attacker
+  - debt_source
+  - debt_payoff
+  assumptions:
+  - Second approved two-keyword card for Commerce (pair 2 of 2); not a 1-cost card.
+  - Assess resolves before Collect in the attack-trigger window, so Assess 2 can enable Collect 2 in the same combat.
+  keyword_pair_approval: reset-alpha-com Commerce pair 2 of 2 (tier_3 elite Assess 2 + Collect 2; not a 1-cost card)
+  source_decision: reset-alpha-com

@@ -46,13 +46,14 @@ abilities:
 rules_text: 'Whenever this Leader attacks, the defending player gains 1 Debt.
 
   Development: Pay 1 Commerce: Target opponent loses 1 life. (once each turn)'
+flavor: 'She keeps two books: one for what is owed, one for what is overdue.'
 design:
-  intent: Commerce vertical slice Leader; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.
+  intent: Commerce Leader carried from the vertical slice; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.
   role:
   - leader
   - debt_source
   - reach
   assumptions:
-  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Leaders.
   - Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-com

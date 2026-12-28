@@ -1,0 +1,23 @@
+id: com_u_notice_server
+name: Notice Server
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: assess
+  n: 1
+flavor: When the ledger turns red, the notice is served in person.
+design:
+  intent: Low-tier Debt source and Commerce cross-exemplar for the Government-flagship Assess keyword.
+  role:
+  - debt_source
+  - cross_exemplar
+  assumptions:
+  - Assess 1 is a launch keyword template used off-flagship to prove keywords are ownerless.
+  - Debt added on attack resolves before blockers and persists into the defending player's next Start.
+  source_decision: reset-alpha-com

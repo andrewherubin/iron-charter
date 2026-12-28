@@ -22,13 +22,14 @@ abilities:
     amount: 1
     selector: target_opponent
 rules_text: 'Development: Pay 2 Commerce: Draw a card. Target opponent gains 1 Debt. (once each turn)'
+flavor: Interest compounds quietly while the debtor sleeps.
 design:
-  intent: Commerce vertical slice Doctrine; card flow attached to recurring Debt pressure rather than free repeatable draw.
+  intent: Commerce Doctrine carried from the vertical slice; card flow attached to recurring Debt pressure rather than free repeatable draw.
   role:
   - doctrine
   - card_flow
   - debt_source
   assumptions:
-  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
+  - Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Doctrines.
   - Bounded once-per-turn draw at resource cost; no life gain and no Shield vocabulary.
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-com

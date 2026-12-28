@@ -1,0 +1,47 @@
+id: com_l_guildmaster_orla_vey
+name: Guildmaster Orla Vey
+set: core
+status: experimental
+faction: commerce
+stats:
+  power: 2
+  toughness: 4
+abilities:
+- kind: static
+  name: Charter Circle
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Issue Charters
+  timing: development
+  once_per_turn: true
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: 'Friendly units get +1/+0.
+
+  Development: Pay 1 Commerce: Create a 1/1 Citizen token. (once each turn)'
+flavor: Every charter she signs makes another pair of hands, and another mouth to feed.
+design:
+  intent: Commerce wide-board Leader; a persistent power aura plus a bounded once-per-turn Citizen token that feeds Collect attacks and Buyout sacrifice fodder.
+  role:
+  - leader
+  - token_maker
+  - board_buff
+  assumptions:
+  - Plain static and activated abilities only (launch keywords are unit-only); no generic stat-only Leader.
+  - Token creation is paid once per turn and bounded by the doctrine/leader activation allowance; no free token loop.
+  source_decision: reset-alpha-com

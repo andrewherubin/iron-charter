@@ -13,14 +13,16 @@ keywords:
   n: 1
 - id: buyout
   n: 1
+flavor: Collateral is collected politely first.
 design:
-  intent: Commerce vertical slice unit; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.
+  intent: Commerce Unit carried from the vertical slice; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.
   role:
   - attacker
+  - debt_payoff
   - counter_growth
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Commerce).
+  - Carried over from the RESET-30 vertical slice as the tier_2 Unit of the reset-alpha Commerce pool.
+  - Two-keyword pair approved in RESET-30 and retained as Commerce pair 1 of 2.
   - Printed costs are derived by the deterministic cost model.
-  keyword_pair_approval: RESET-30 vertical slice approved pair (Commerce, one of up to two per faction)
-  source_decision: reset-r30-vertical-slice
+  keyword_pair_approval: RESET-30 pair retained as reset-alpha-com Commerce pair 1 of 2
+  source_decision: reset-alpha-com
