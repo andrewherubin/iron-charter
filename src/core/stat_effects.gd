@@ -105,41 +105,6 @@ static func recompute(engine) -> void:
 static func scope_matches_static(
 	state, controller: int, source: Dictionary, target: Dictionary, scope: String, restrictions: Array = []
 ) -> bool:
-	var target_controller := int(target.get("controller_seat", -1))
-	var kind := str(target.get("kind", ""))
-	var is_unit_like := kind == "unit" or kind == "leader"
-	var is_infrastructure := kind == "infrastructure"
-	var actor_team := str(state.get_player(controller).get("team", ""))
-	var target_team := str(state.get_player(target_controller).get("team", ""))
-	var is_opponent := (
-		target_controller != controller and (actor_team == "" or target_team == "" or actor_team != target_team)
-	)
-	var matched := false
-	match scope:
-		"self":
-			matched = int(target.get("instance_id", -1)) == int(source.get("instance_id", -2))
-		"friendly_unit":
-			matched = target_controller == controller and is_unit_like
-		"friendly_leader":
-			matched = target_controller == controller and kind == "leader"
-		"opposing_unit":
-			matched = is_opponent and is_unit_like
-		"any_unit":
-			matched = is_unit_like
-		"friendly_infrastructure":
-			matched = target_controller == controller and is_infrastructure
-		"opposing_infrastructure":
-			matched = is_opponent and is_infrastructure
-		"any_infrastructure":
-			matched = is_infrastructure
-		"any_permanent":
-			matched = is_unit_like or is_infrastructure
-		"friendly_permanent":
-			matched = target_controller == controller and (is_unit_like or is_infrastructure)
-		_:
-			matched = false
-	if not matched:
-		return false
-	if restrictions.has("other") and int(target.get("instance_id", -1)) == int(source.get("instance_id", -2)):
-		return false
-	return true
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, restrictions, {})
+	var context := {"source_instance_id": int(source.get("instance_id", -2))}
+	return SelectorResolver.matches_card_selector(state, controller, target, selector, context)
