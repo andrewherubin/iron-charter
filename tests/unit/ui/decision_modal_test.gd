@@ -388,3 +388,32 @@ func test_opponent_chooser_decision_modal_works_for_responding_seat() -> void:
 	to_submit["action_id"] = int(engine.state.next_action_id)
 	var resolved: Dictionary = engine.submit_action(to_submit)
 	assert_true(resolved.get("ok", false), "modal-built answer resolves: %s" % str(resolved))
+
+
+func test_arena_shows_reopen_button_when_canonical_decision_minimized() -> void:
+	var UiArenaViewScript = load("res://src/ui/arena_view.gd")
+	var arena = UiArenaViewScript.new()
+	var pending := {
+		"kind": "choose_cards",
+		"seat": 0,
+		"source": "hand",
+		"min": 1,
+		"max": 1,
+		"allowed_instance_ids": [101],
+		"prompt": "Choose a card.",
+	}
+	var view := _view_with_decision(pending, 0)
+	view["active_seat"] = 0
+	view["phase"] = 3
+	var legal := [
+		{"type": "choose_cards", "actor": 0, "instance_ids": [101]},
+		{"type": "choose_cards", "actor": 0, "instance_ids": []},
+	]
+	arena.update_view(view, {}, {}, 0, -1, -1, legal, {}, {}, true)
+	var found := false
+	for child in arena._primary_box.get_children():
+		if child is Button and str((child as Button).text) == "Open Decision":
+			found = true
+			break
+	assert_true(found, "minimized canonical decision should expose a reopen button")
+	arena.free()
