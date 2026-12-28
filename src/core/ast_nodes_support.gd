@@ -233,11 +233,12 @@ static func _atomic_block_verdict(
 ) -> Dictionary:
 	var verdict := {"possible": true, "effectful": false}
 	var each_flag := bool(effect.get("each", false))
+	var effect_op := str(effect.get("op", ""))
 	var needs_target := not each_flag and EffectTargeting._effect_target_kind(effect) in ["card", "player"]
 	if CombatModifiers.has_implicit_event_target(effect):
 		var event_attacker := CombatModifiers.event_attacker_id(context)
 		if (
-			op != ""
+			effect_op != ""
 			and needs_target
 			and event_attacker >= 0
 			and CombatModifiers.attacker_is_attacking(engine.state, event_attacker)
