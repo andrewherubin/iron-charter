@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "ind_removed_custom_handler",
+  "name": "Removed Custom Handler Field",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: handler field was only valid for the removed custom op.",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "name": "Dead Handler",
+      "trigger": "turn_started",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1,
+          "handler": "legacy_handler"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

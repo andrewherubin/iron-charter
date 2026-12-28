@@ -71,7 +71,6 @@ func _ability(kind: String, trigger: Variant = null, timing: Variant = null) -> 
 		"trigger": trigger,
 		"condition": null,
 		"cost": {"generic": 1, "pips": {"industry": 1}} if kind == "activated" else null,
-		"targets": [],
 		"effects": [{"op": "gain_life", "amount": 1}],
 		"once_per_turn": kind == "activated",
 		"timing": timing,

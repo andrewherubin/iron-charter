@@ -28,7 +28,6 @@
         "trigger": "attack_declared",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -154,7 +153,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage",
@@ -207,7 +205,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "create_token",
@@ -336,7 +333,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "pin_unit",
@@ -428,7 +424,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -499,7 +494,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "blink",

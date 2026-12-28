@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "ind_dead_op_move_to_processing",
+  "name": "Dead Op Move To Processing",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: move_to_processing effect op was removed from the closed vocabulary.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "Dead Move",
+      "timing": "development",
+      "effects": [
+        {
+          "op": "move_to_processing"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

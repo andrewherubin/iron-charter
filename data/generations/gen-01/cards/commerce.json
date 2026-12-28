@@ -133,7 +133,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",
@@ -194,7 +193,6 @@
         "trigger": "unit_destroyed",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",
@@ -254,7 +252,6 @@
         "trigger": "attack_declared",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
@@ -347,7 +344,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage",
@@ -448,7 +444,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage",
@@ -516,7 +511,6 @@
         "condition": "another_card",
         "source_zone": "graveyard",
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",

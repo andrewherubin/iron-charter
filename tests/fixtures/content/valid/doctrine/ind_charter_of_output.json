@@ -28,7 +28,6 @@
         "industry": 1
       }
     },
-    "targets": [],
     "effects": [
       {
         "op": "draw_cards",

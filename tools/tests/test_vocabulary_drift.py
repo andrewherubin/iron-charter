@@ -59,50 +59,7 @@ def _q(area: str, item: str, reason: str, follow_up_wp: str) -> dict[str, str]:
 
 
 QUARANTINED: list[dict[str, str]] = [
-    # Schema hygiene gaps to remove/align in RESET-06.
-    _q(
-        "schema.effect_op.dead",
-        "custom",
-        "legacy schema effect_op enum value has no EffectExecutor handler; lexicon removes/never emits custom",
-        "RESET-06",
-    ),
-    _q(
-        "schema.effect_op.dead",
-        "move_to_processing",
-        "legacy schema effect_op enum value has no EffectExecutor handler; processing action covers the move",
-        "RESET-06",
-    ),
-    _q(
-        "schema.effect_op.dead",
-        "search_deck",
-        "legacy schema effect_op enum value has no EffectExecutor handler; hidden-zone search is reserved",
-        "RESET-06",
-    ),
-    _q(
-        "schema.effect_op.dead",
-        "set_operation",
-        "legacy schema effect_op enum value has no EffectExecutor handler; operations are set by their own action",
-        "RESET-06",
-    ),
-    _q(
-        "schema.target_scope.duplicate",
-        "friendly_permanent",
-        "schema target_scope enum lists friendly_permanent twice; remove the duplicate",
-        "RESET-06",
-    ),
-    _q(
-        "cost_model.scope_missing",
-        "none",
-        "schema target_scope 'none' has no explicit scope_multipliers key; cost model default 1.0 applies",
-        "RESET-06",
-    ),
     # Schema trigger enums without a current engine emitter (canonical event contract in RESET-13).
-    _q(
-        "schema.trigger_event.unemitted",
-        "block_declared",
-        "legacy schema trigger enum value has no engine emitter; superseded by unit_blocks/unit_blocked",
-        "RESET-06",
-    ),
     _q(
         "schema.trigger_event.unemitted",
         "card_played",
@@ -661,6 +618,50 @@ class VocabularyDriftTests(unittest.TestCase):
 
     def test_no_unquarantined_drift(self) -> None:
         self.assertEqual(self.report["drift"], [], format_drift_report(self.report))
+
+    def test_reset_06_removed_dead_vocabulary_is_gone(self) -> None:
+        schema = vr.scan_schema(REPO_ROOT)
+        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+            self.assertNotIn(op_id, schema["enums"]["effect_op"])
+            self.assertIsNone(vr.lookup(self.registry, "ops", op_id))
+        self.assertNotIn("block_declared", schema["enums"]["trigger_event"])
+        self.assertIsNone(vr.lookup(self.registry, "events", "block_declared"))
+        self.assertEqual(schema["duplicates"].get("target_scope"), [])
+        self.assertEqual(schema["enums"]["target_scope"].count("friendly_permanent"), 1)
+        self.assertNotIn("RESET-06", {entry["follow_up_wp"] for entry in QUARANTINED})
+
+    def test_effect_op_schema_executor_cost_model_registry_align(self) -> None:
+        schema = vr.scan_schema(REPO_ROOT)
+        engine = vr.scan_engine(REPO_ROOT)
+        cost = vr.scan_cost_model(REPO_ROOT)
+        schema_ops = set(schema["enums"]["effect_op"])
+        engine_ops = set(engine["implemented_ops"])
+        cost_ops = set(cost["effect_points_op_map"])
+        registry_implemented_ops = {
+            op_id
+            for op_id, entry in vr.entry_map(self.registry, "ops").items()
+            if entry.get("handler_status") == "implemented"
+        }
+        self.assertEqual(schema_ops, engine_ops, "schema effect_op must match EffectExecutor dispatch")
+        self.assertEqual(schema_ops, cost_ops, "schema effect_op must match cost-model effect_points")
+        self.assertEqual(
+            schema_ops,
+            registry_implemented_ops,
+            "schema effect_op must match registry implemented ops",
+        )
+
+    def test_cost_model_scope_multipliers_cover_schema_target_scopes(self) -> None:
+        schema = vr.scan_schema(REPO_ROOT)
+        cost = vr.scan_cost_model(REPO_ROOT)
+        self.assertEqual(
+            set(cost["scope_multipliers_keys"]),
+            set(schema["enums"]["target_scope"]),
+            "cost-model scope_multipliers must cover every schema target_scope exactly",
+        )
+        self.assertIn("none", cost["scope_multipliers_keys"])
+        none_entry = vr.lookup(self.registry, "target_scopes", "none")
+        self.assertIsNotNone(none_entry)
+        self.assertEqual(none_entry["cost_weight"], "scope_multipliers.none")
 
     def test_drift_report_is_deterministic(self) -> None:
         again = build_drift_report(self.registry)

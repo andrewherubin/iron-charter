@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "ind_dead_op_custom",
+  "name": "Dead Op Custom",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: custom effect op was removed from the closed vocabulary.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "Dead Custom",
+      "timing": "development",
+      "effects": [
+        {
+          "op": "custom",
+          "handler": "legacy_handler",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

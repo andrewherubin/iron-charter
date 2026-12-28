@@ -65,7 +65,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -155,7 +154,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage",
@@ -208,7 +206,6 @@
         "trigger": "unit_destroyed",
         "condition": "destroyed_nontoken",
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "create_token",
@@ -325,7 +322,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "gain_resource_capacity",
@@ -382,7 +378,6 @@
         "trigger": "attack_declared",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
@@ -445,7 +440,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -517,7 +511,6 @@
         "trigger": "processing_left",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",
@@ -538,7 +531,6 @@
             "industry": 2
           }
         },
-        "targets": [],
         "effects": [
           {
             "op": "move_from_processing",

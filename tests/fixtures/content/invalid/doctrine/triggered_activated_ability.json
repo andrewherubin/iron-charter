@@ -22,7 +22,6 @@
     "trigger": "turn_started",
     "condition": null,
     "cost": null,
-    "targets": [],
     "effects": [
       {
         "op": "draw_cards",

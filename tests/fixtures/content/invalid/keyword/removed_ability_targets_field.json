@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "removed_keyword_targets_kw",
+  "name": "Removed Keyword Targets",
+  "generation": "gen-01",
+  "description": "Invalid fixture: dead keyword_ability.targets field was removed from the schema.",
+  "cost_points_per_amount": 1.0,
+  "ability_template": {
+    "kind": "triggered",
+    "trigger": "turn_started",
+    "targets": [],
+    "effects": [
+      {
+        "op": "gain_life",
+        "amount": 1
+      }
+    ]
+  },
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}
