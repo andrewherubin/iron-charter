@@ -117,11 +117,11 @@ func test_banked_badges_are_persistent_even_at_zero_with_full_tooltips() -> void
 	assert_true(UiCounterBadges.banked_cluster_tooltip(zero).contains("Resource chips are per-turn mana"))
 
 
-func test_arena_reset_banners_render_persistent_banked_cluster_and_active_counters() -> void:
+func test_arena_reset_banners_render_banked_counters_only_when_nonzero() -> void:
 	var arena := UiArenaView.new()
 	arena.update_view(_reset_view(), {}, {}, 0, -1, -1, [], {}, {}, false)
 	var side: Dictionary = arena._player
-	assert_true((side["reset_counters"] as Control).visible, "reset counter strip visible at zero")
+	assert_true((side["reset_counters"] as Control).visible, "reset counter strip visible")
 	var cluster = side.get("banked_cluster", null)
 	assert_true(cluster is Control, "BANKED cluster is built on the player banner")
 	assert_eq(str((cluster as Control).name), "BankedCluster")
@@ -129,26 +129,14 @@ func test_arena_reset_banners_render_persistent_banked_cluster_and_active_counte
 	var tooltips: Array[String] = []
 	_collect_labels(side["reset_counters"], labels, tooltips)
 	assert_true(labels.has("BANKED"), "BANKED label present")
-	assert_true(labels.has("CMD 0/5"), "zero Command slot rendered")
-	assert_true(labels.has("LEV 0/6"), "zero Leverage slot rendered")
+	assert_false(labels.has("CMD 0/5"), "zero Command slot is not rendered")
+	assert_false(labels.has("LEV 0/6"), "zero Leverage slot is not rendered")
 	assert_false(labels.has("DEBT 0/2"), "Debt is only shown when active")
 	assert_false(labels.has("WARD 0"), "Ward is only shown when active")
-	var combined_tips := "\n".join(tooltips)
-	assert_true(combined_tips.contains("banked on this player's banner"))
-	assert_true(combined_tips.contains("pooled"))
-	assert_true(combined_tips.contains("persists across turns"))
-	assert_true(combined_tips.contains("not a per-turn faction resource"))
-	assert_true(combined_tips.contains("0/5") and combined_tips.contains("0/6"))
 	var slots: Dictionary = side.get("counter_slots", {})
-	assert_true(slots.has("command") and slots.has("leverage"), "banked slot controls are mapped")
-	assert_true((slots["leverage"] as Control).tooltip_text.contains("Leverage: 0/6 (cap 6)"))
-	assert_true((slots["command"] as Control).tooltip_text.contains("Command: 0/5 (cap 5)"))
-	var counter_labels: Dictionary = side["counter_labels"]
-	assert_true((counter_labels["leverage"] as Label).tooltip_text.contains("not a per-turn faction resource"))
-	assert_true((counter_labels["command"] as Label).tooltip_text.contains("persists across turns"))
-	var zero_width := (side["reset_counters"] as Control).get_combined_minimum_size().x
-	assert_true(zero_width <= 640.0, "zero-state counter strip fits 1280px banner (got %.1f)" % zero_width)
-	# Nonzero state keeps the banked cluster while rendering active Debt/Ward/projection badges.
+	assert_false(slots.has("command"), "zero Command slot control is not mapped")
+	assert_false(slots.has("leverage"), "zero Leverage slot control is not mapped")
+	# Nonzero state renders banked counters with full tooltips and active counters.
 	var active_player := _player(
 		{
 			"counters": {"debt": 2, "ward": 1, "command": 3, "leverage": 5},
@@ -165,6 +153,20 @@ func test_arena_reset_banners_render_persistent_banked_cluster_and_active_counte
 	assert_true(active_labels.has("DEBT 2/2"))
 	assert_true(active_labels.has("WARD 1"))
 	assert_true(active_labels.has("Start: pay 2, no life loss"))
+	var active_slots: Dictionary = side.get("counter_slots", {})
+	assert_true(
+		active_slots.has("command") and active_slots.has("leverage"), "banked slot controls are mapped when active"
+	)
+	assert_true((active_slots["leverage"] as Control).tooltip_text.contains("Leverage: 5/6 (cap 6)"))
+	assert_true((active_slots["command"] as Control).tooltip_text.contains("Command: 3/5 (cap 5)"))
+	var counter_labels: Dictionary = side["counter_labels"]
+	assert_true((counter_labels["leverage"] as Label).tooltip_text.contains("not a per-turn faction resource"))
+	assert_true((counter_labels["command"] as Label).tooltip_text.contains("persists across turns"))
+	var combined_tips := "\n".join(active_tips)
+	assert_true(combined_tips.contains("banked on this player's banner"))
+	assert_true(combined_tips.contains("pooled"))
+	assert_true(combined_tips.contains("persists across turns"))
+	assert_true(combined_tips.contains("not a per-turn faction resource"))
 	var active_width := (side["reset_counters"] as Control).get_combined_minimum_size().x
 	assert_true(active_width <= 720.0, "active counter strip fits 1280px banner (got %.1f)" % active_width)
 	var height := (side["reset_counters"] as Control).get_combined_minimum_size().y

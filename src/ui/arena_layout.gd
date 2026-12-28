@@ -223,8 +223,8 @@ static func update_player_badges(nodes: Dictionary, player: Dictionary, view: Di
 	nodes["counter_slots"] = counter_slots
 
 
-## Builds the reset counter strip: a persistent BANKED cluster with Command and
-## Leverage slots (always shown, even at 0), plus active Debt/Ward/projection/status badges.
+## Builds the reset counter strip: banked Command/Leverage slots when > 0,
+## plus active Debt/Ward/projection/status badges.
 static func _build_reset_counter_strip(
 	player: Dictionary,
 	view: Dictionary,
@@ -273,6 +273,8 @@ static func _build_reset_counter_strip(
 			continue
 		var counter_id := str(badge.get("id", ""))
 		var active := int(badge.get("value", 0)) > 0
+		if not active:
+			continue
 		var raw_color = badge.get("color", UiTheme.TEXT)
 		var accent: Color = raw_color if raw_color is Color else UiTheme.TEXT
 		var slot := PanelContainer.new()
@@ -280,11 +282,8 @@ static func _build_reset_counter_strip(
 		slot.mouse_filter = Control.MOUSE_FILTER_PASS
 		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		slot.tooltip_text = str(badge.get("tooltip", ""))
-		var slot_bg := Color(0.055, 0.07, 0.09, 0.92)
-		var slot_border := Color(accent.r, accent.g, accent.b, 0.42)
-		if active:
-			slot_bg = Color(0.03 + accent.r * 0.16, 0.04 + accent.g * 0.16, 0.05 + accent.b * 0.16, 0.98)
-			slot_border = Color(accent.r, accent.g, accent.b, 0.88)
+		var slot_bg := Color(0.03 + accent.r * 0.16, 0.04 + accent.g * 0.16, 0.05 + accent.b * 0.16, 0.98)
+		var slot_border := Color(accent.r, accent.g, accent.b, 0.88)
 		var slot_style := UiTheme.panel_style(slot_bg, slot_border, 3, 1, 0)
 		slot_style.content_margin_left = 4
 		slot_style.content_margin_right = 4
@@ -292,14 +291,14 @@ static func _build_reset_counter_strip(
 		slot_style.content_margin_bottom = 1
 		slot.add_theme_stylebox_override("panel", slot_style)
 		var label_badge := badge.duplicate(true)
-		if not active:
-			label_badge["color"] = accent.lerp(UiTheme.TEXT_DIM, 0.45)
 		var label_node := UiCounterBadges.badge_label(label_badge, badge_font_size)
 		label_node.name = "Counter_%s" % counter_id
 		slot.add_child(label_node)
 		banked_cluster.add_child(slot)
 		counter_slots[counter_id] = slot
 		counter_labels[counter_id] = label_node
+	if banked_cluster.get_child_count() == 0:
+		banked_cluster.visible = false
 	if not active_badges.is_empty():
 		var sep := ColorRect.new()
 		sep.name = "CounterSeparator"

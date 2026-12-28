@@ -647,8 +647,7 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 			status_text = UiPresenter.phase_hint(phase)
 			status_color = UiTokensScript.SEMANTIC_READY.lightened(0.32)
 	else:
-		var raw_pending = view.get("pending_decision", {})
-		var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
+		var pending: Dictionary = UiActionView.pending_decision_for_view(view)
 		if not UiActionView.can_seat_act_for_view(view, human_seat):
 			status_text = "Opponent is acting - %s" % UiPresenter.phase_name(phase).capitalize()
 		elif not pending.is_empty():
@@ -690,10 +689,13 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 		return
 	if not UiActionView.can_seat_act_for_view(view, human_seat):
 		return
-	var raw_pending = view.get("pending_decision", {})
-	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
+	var pending: Dictionary = UiActionView.pending_decision_for_view(view)
 	var pending_type := str(pending.get("type", ""))
-	if pending_type in ["operation_trigger", "ability_trigger"]:
+	var canonical_owner := (
+		pending.has("kind") and not pending.has("type") and int(pending.get("seat", -1)) == human_seat
+	)
+	var trigger_choice := pending_type in ["operation_trigger", "ability_trigger", "trigger_order"]
+	if canonical_owner or trigger_choice:
 		if _decision_minimized:
 			var reopen_button := UiTheme.button("Open Decision", "PrimaryButton")
 			reopen_button.add_theme_font_size_override("font_size", 13)
