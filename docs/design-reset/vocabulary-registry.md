@@ -2,7 +2,7 @@
 
 **Status:** **Proposed** registry and drift-audit harness for the Gen-1 design reset.
 **Authority:** `docs/design-reset/CANONICAL_LEXICON.md` (names, dispositions) plus the current pre-reset engine surface (`EffectExecutor`, `EffectTargeting`, `TriggerSystem`, schemas, cost model, scenario probe). Where the lexicon is Proposed, this registry is Proposed; it does not promote anything to Established.
-**Snapshot:** `main` at `171a443` (`2026-12-27`), legacy 56-card iteration.
+**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`.
 **Scope:** additive only. RESET-04 adds the registry JSON, its Python loader/validator, the drift test, and this document. It does not change schemas, engine behavior, `tools/validate_content.py`, `tools/card_cost.py`, or `src/`.
 
 ## Files
@@ -95,7 +95,7 @@ Per lexicon §2.10, a card PR may not smuggle in vocabulary. A vocabulary PR mus
 - **Schemas:** closed-vocabulary enums in `data/schemas/common.schema.json` and `data/schemas/card.schema.json` (effect_op, trigger_event, target_scope incl. duplicate detection, duration, processing_destination, ability kind/condition/source_zone/timing, card type).
 - **Cost model:** `data/sim/card-cost-model.json` `effect_points`, `scope_multipliers`, `trigger_multipliers`, `duration_multipliers`, `destination_multipliers` keys (mapped back to registry entries).
 - **Probe vocabulary:** `src/sim/scenario_probe_vocab.gd` summary/scanned fields and `src/sim/scenario_probe.gd` trigger probe cases/special events.
-- **Current content:** every op/trigger/condition/scope/restriction/duration/destination/timing/ability kind/source zone/token/keyword used by compiled legacy cards, Leaders, Doctrines, keywords, and tokens.
+- **Current content:** every op/trigger/condition/scope/restriction/duration/destination/timing/ability kind/source zone/token/keyword used by compiled legacy cards (`cards/*.json` loaded deterministically through the shared `tools/content_io.py` loader), Leaders, Doctrines, keywords, and tokens.
 
 The report is deterministic (sorted findings, no timestamps/environment) and has three buckets:
 

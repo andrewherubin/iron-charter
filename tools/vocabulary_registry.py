@@ -16,8 +16,15 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from pathlib import Path
 from typing import Any, Iterable
+
+try:
+    import content_io
+except ImportError:  # pragma: no cover - direct `python tools/vocabulary_registry.py` path
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import content_io
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 REGISTRY_PATH = REPO_ROOT / "data" / "content" / "effect-vocabulary.json"
@@ -720,7 +727,7 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
     """Scan current compiled legacy content for every vocabulary name it uses."""
     root = Path(root)
     gen = root / "data" / "generations" / "gen-01"
-    cards = _load_json(gen / "cards" / "cards.json")
+    cards = content_io.load_cards(gen)
     leaders = _load_json(gen / "leaders.json")
     doctrines = _load_json(gen / "doctrines.json")
     keywords = _load_json(gen / "keywords.json")
