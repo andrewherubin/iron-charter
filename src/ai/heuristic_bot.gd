@@ -63,6 +63,11 @@ static func choose_action(view: Dictionary, legal_actions: Array, seat: int) -> 
 
 static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) -> Dictionary:
 	var chosen: Dictionary = {}
+	var pending_decisions := _as_array(view.get("pending_decisions", []))
+	if not pending_decisions.is_empty() and pending_decisions[0] is Dictionary:
+		var canonical_pending: Dictionary = pending_decisions[0]
+		if int(canonical_pending.get("seat", -1)) == seat:
+			return MechanicsScoring.choose_decision_action(view, seat, candidates, canonical_pending)
 	var pending := _as_dict(view.get("pending_decision", {}))
 	var pending_type := str(pending.get("type", ""))
 	if pending_type == "operation_trigger" or pending_type == "ability_trigger":

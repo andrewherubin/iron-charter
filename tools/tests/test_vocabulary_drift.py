@@ -259,6 +259,46 @@ def build_drift_report(
                 findings.append(_finding(f"{area}.handler_mismatch", item_id, f"registry says {handler_status} but engine implements {table_name}"))
             elif handler_status == "planned":
                 pending.append({"area": area, "item": item_id, "detail": f"awaiting {entry.get('follow_up_wp')}"})
+    # RESET-15 implemented decision kinds + AST nodes align with registry launch entries.
+    implemented_decisions = set(engine.get("implemented_decision_kinds", []))
+    stats["engine.decision_kinds"] = {"checked": len(implemented_decisions)}
+    for item_id in sorted(implemented_decisions):
+        entry = decisions_map.get(item_id)
+        if entry is None:
+            findings.append(_finding("engine.decision_kinds.unregistered", item_id, "DecisionManager handles kind not in registry"))
+        elif entry.get("status") != "launch":
+            findings.append(_finding("engine.decision_kinds.unregistered", item_id, "implemented decision kind must be a launch registry entry"))
+    for item_id, entry in decisions_map.items():
+        if entry.get("status") != "launch":
+            continue
+        handler_status = entry.get("handler_status")
+        in_engine = item_id in implemented_decisions
+        if handler_status == "implemented" and not in_engine:
+            findings.append(_finding("engine.decision_kinds.handler_mismatch", item_id, "registry says implemented but DecisionManager lacks kind"))
+        elif handler_status in ("planned", "reserved", "dead") and in_engine:
+            findings.append(_finding("engine.decision_kinds.handler_mismatch", item_id, f"registry says {handler_status} but DecisionManager handles kind"))
+        elif handler_status == "planned":
+            pending.append({"area": "engine.decision_kinds", "item": item_id, "detail": f"awaiting {entry.get('follow_up_wp')}"})
+
+    ast_map = vr.entry_map(registry, "ast_nodes")
+    implemented_ast = set(engine.get("implemented_ast_nodes", []))
+    stats["engine.ast_nodes"] = {"checked": len(implemented_ast)}
+    for item_id in sorted(implemented_ast):
+        entry = ast_map.get(item_id)
+        if entry is None:
+            findings.append(_finding("engine.ast_nodes.unregistered", item_id, "AstNodes handles node not in registry"))
+        elif entry.get("status") != "launch":
+            findings.append(_finding("engine.ast_nodes.unregistered", item_id, "implemented AST node must be a launch registry entry"))
+    for item_id, entry in ast_map.items():
+        handler_status = entry.get("handler_status")
+        if handler_status is None:
+            continue
+        in_engine = item_id in implemented_ast
+        if handler_status == "implemented" and not in_engine:
+            findings.append(_finding("engine.ast_nodes.handler_mismatch", item_id, "registry says implemented but AstNodes lacks node"))
+        elif handler_status in ("planned", "reserved", "dead") and in_engine:
+            findings.append(_finding("engine.ast_nodes.handler_mismatch", item_id, f"registry says {handler_status} but AstNodes handles node"))
+
     known_durations = set(durations_map.keys()) | set(duration_aliases.keys())
     for duration in engine["duration_aliases"]:
         if duration not in known_durations:
@@ -404,6 +444,8 @@ def build_drift_report(
         "selector_relations",
         "selector_filters",
         "expression_operators",
+        "decision_kinds",
+        "ast_nodes",
     }
     if set(probe["vocab_summary_fields"]) != expected_summary_fields:
         findings.append(

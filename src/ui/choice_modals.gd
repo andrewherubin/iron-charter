@@ -44,6 +44,113 @@ static func route_human_action(host, action: Dictionary) -> bool:
 	return false
 
 
+## ---- Generic canonical decision modal (RESET-15) ------------------------
+
+
+static func answer_action(decision: Dictionary, response: Dictionary) -> Dictionary:
+	return {
+		"actor": int(decision.get("seat", -1)),
+		"type": "answer_decision",
+		"payload":
+		{
+			"decision_id": int(decision.get("decision_id", 0)),
+			"decision_kind": str(decision.get("kind", "")),
+			"response": response.duplicate(true),
+		},
+	}
+
+
+## Builds modal entries from the owner-projected legal responses (the core
+## validates major rules; UI only labels and submits answer_decision).
+static func decision_response_entries(view: Dictionary, seat: int, cards: Dictionary = {}) -> Array:
+	var decision: Dictionary = UiActionView.pending_decision_for_view(view)
+	if decision.is_empty() or int(decision.get("seat", -1)) != seat:
+		return []
+	if not decision.has("kind") or decision.has("type"):
+		return []
+	var resolved_cards: Dictionary = cards
+	if resolved_cards.is_empty():
+		resolved_cards = UiBoardView.card_lookup(view)
+	var kind := str(decision.get("kind", ""))
+	var raw_responses = decision.get("legal_responses", [])
+	var entries: Array = []
+	if raw_responses is Array:
+		for raw_response in raw_responses as Array:
+			if not (raw_response is Dictionary):
+				continue
+			var response: Dictionary = raw_response
+			(
+				entries
+				. append(
+					{
+						"label": UiActionView.response_summary(kind, decision, response, resolved_cards),
+						"response": response,
+						"action": answer_action(decision, response),
+					}
+				)
+			)
+	return entries
+
+
+static func decision_prompt(decision: Dictionary) -> String:
+	var prompt_value := str(decision.get("prompt", ""))
+	if prompt_value != "":
+		return prompt_value
+	return str(decision.get("kind", "decision")).replace("_", " ").capitalize()
+
+
+static func open_generic_decision(host) -> bool:
+	var view: Dictionary = host._view if host._view is Dictionary else {}
+	var seat := int(host._human_seat)
+	var decision: Dictionary = UiActionView.pending_decision_for_view(view)
+	if decision.is_empty() or not decision.has("kind") or decision.has("type"):
+		return false
+	if int(decision.get("seat", -1)) != seat:
+		return false
+	var cards: Dictionary = host._view_cards if host._view_cards is Dictionary else {}
+	if cards.is_empty():
+		cards = UiBoardView.card_lookup(view)
+	var entries: Array = decision_response_entries(view, seat, cards)
+	host._open_modal("decision", "DECISION REQUIRED", true)
+	host._modal_close.text = "Minimize"
+	host._modal_body.add_child(UiTheme.wrap_label(decision_prompt(decision), 15, UiTheme.AMBER_BRIGHT))
+	var raw_options = decision.get("options", [])
+	if raw_options is Array and not (raw_options as Array).is_empty():
+		var option_lines: Array[String] = []
+		for raw_option in raw_options as Array:
+			if raw_option is Dictionary:
+				var option_label := str((raw_option as Dictionary).get("label", ""))
+				if option_label != "":
+					option_lines.append("• %s" % option_label)
+		if not option_lines.is_empty():
+			host._modal_body.add_child(UiTheme.wrap_label("\n".join(option_lines), 12, UiTheme.TEXT_MUTED))
+	host._modal_body.add_child(
+		UiTheme.wrap_label(
+			"You can minimize this prompt (or press Esc) to inspect the board; it stays pending until you answer.",
+			10,
+			UiTheme.TEXT_DIM
+		)
+	)
+	host._modal_body.add_child(UiTheme.divider())
+	if entries.is_empty():
+		host._modal_body.add_child(UiTheme.wrap_label("No legal responses right now.", 12, UiTheme.TEXT_DIM))
+		return true
+	var shown := 0
+	for raw_entry in entries:
+		if not (raw_entry is Dictionary):
+			continue
+		var entry: Dictionary = raw_entry
+		var action: Dictionary = entry.get("action", {})
+		var variation := "PrimaryButton" if shown == 0 else "ActionButton"
+		var button := UiTheme.button(str(entry.get("label", "Respond")), variation)
+		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		button.pressed.connect(host._on_modal_action_pressed.bind(action))
+		host._modal_body.add_child(button)
+		shown += 1
+	return true
+
+
 ## ---- Blocker order -------------------------------------------------------
 
 

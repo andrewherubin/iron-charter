@@ -202,6 +202,7 @@ static func resolve_pending(engine, events: Array) -> void:
 		not engine.state.game_over
 		and not engine.state.pending_triggers.is_empty()
 		and engine.state.pending_decision.is_empty()
+		and engine.state.pending_decisions.is_empty()
 	):
 		if _offer_trigger_order(engine, events):
 			break
@@ -242,6 +243,8 @@ static func _offer_trigger_order(engine, events: Array) -> bool:
 		)
 	if candidates.size() <= 1:
 		return false
+	if str(engine.state.decision_protocol) == "canonical":
+		return _offer_canonical_trigger_order(engine, front_seat, candidates, events)
 	engine.state.pending_decision = {
 		"type": "trigger_order",
 		"seat": front_seat,
@@ -249,6 +252,100 @@ static func _offer_trigger_order(engine, events: Array) -> bool:
 	}
 	engine._append_event(events, "trigger_order_pending", front_seat, {"count": candidates.size()})
 	return true
+
+
+static func _offer_canonical_trigger_order(engine, seat: int, candidates: Array, events: Array) -> bool:
+	var options: Array = []
+	for raw_candidate in candidates:
+		if not (raw_candidate is Dictionary):
+			continue
+		var candidate: Dictionary = raw_candidate
+		var index := int(candidate.get("index", -1))
+		(
+			options
+			. append(
+				{
+					"option_id": "trigger_%d" % index,
+					"label": "Trigger: %s" % str(candidate.get("trigger", "trigger")),
+				}
+			)
+		)
+	var frame := ResolutionFrame.trigger_order_frame(seat, candidates)
+	engine.state.resolution_frames.append(frame)
+	var spec := {
+		"prompt": "Order your triggers",
+		"options": options,
+		"min": options.size(),
+		"max": options.size(),
+		"optional": false,
+		"context": {"source_kind": "trigger_order"},
+	}
+	var result: Dictionary = DecisionManager.request(engine, "order_items", seat, spec, events)
+	if str(result.get("status", "")) == "pending":
+		var pending_decision: Dictionary = result.get("decision", {})
+		frame["awaiting"] = {
+			"kind": "trigger_order",
+			"decision_id": int(pending_decision.get("decision_id", 0)),
+		}
+		engine._append_event(events, "trigger_order_pending", seat, {"count": candidates.size()})
+		return true
+	if str(result.get("status", "")) == "auto":
+		engine.state.resolution_frames.pop_back()
+		apply_canonical_order_answer(engine, frame, result.get("decision", {}), result.get("response", {}), events)
+		return false
+	engine.state.resolution_frames.pop_back()
+	return false
+
+
+static func apply_canonical_order_answer(
+	engine, frame: Dictionary, decision: Dictionary, response: Dictionary, events: Array
+) -> void:
+	var order_result: Dictionary = DecisionManager.ordered_indices(decision, response)
+	if not bool(order_result.get("ok", false)):
+		return
+	var candidates = frame.get("candidates", [])
+	if not (candidates is Array):
+		return
+	var chosen_indices: Array = []
+	for raw_option_index in order_result.get("indices", []):
+		var option_index := int(raw_option_index)
+		if option_index < 0 or option_index >= (candidates as Array).size():
+			continue
+		var candidate = (candidates as Array)[option_index]
+		if candidate is Dictionary:
+			chosen_indices.append(int((candidate as Dictionary).get("index", -1)))
+	var original: Array = engine.state.pending_triggers
+	var chosen_set: Dictionary = {}
+	var ordered_entries: Array = []
+	for raw_index in chosen_indices:
+		var entry_index := int(raw_index)
+		if entry_index < 0 or entry_index >= original.size() or chosen_set.has(entry_index):
+			continue
+		chosen_set[entry_index] = true
+		if original[entry_index] is Dictionary:
+			var entry: Dictionary = (original[entry_index] as Dictionary).duplicate(true)
+			entry["ordered"] = true
+			ordered_entries.append(entry)
+	var remaining: Array = []
+	for i in range(original.size()):
+		if not chosen_set.has(i):
+			remaining.append(original[i])
+	engine.state.pending_triggers = []
+	engine.state.pending_triggers.append_array(ordered_entries)
+	engine.state.pending_triggers.append_array(remaining)
+	(
+		engine
+		. _append_event(
+			events,
+			"trigger_order_chosen",
+			int(frame.get("seat", -1)),
+			{
+				"trigger_index": int(chosen_indices[0]) if not chosen_indices.is_empty() else -1,
+				"order": chosen_indices,
+			},
+		)
+	)
+	engine._resolve_pending_triggers(events)
 
 
 static func validate_trigger_order(engine, actor: int, action: Dictionary) -> Dictionary:
@@ -519,7 +616,11 @@ static func promote_deferred_combat(engine, events: Array) -> void:
 		return
 	if engine.state.deferred_combat.is_empty():
 		return
-	if not engine.state.pending_decision.is_empty() or not engine.state.pending_triggers.is_empty():
+	if (
+		not engine.state.pending_decision.is_empty()
+		or not engine.state.pending_decisions.is_empty()
+		or not engine.state.pending_triggers.is_empty()
+	):
 		return
 	if engine.state.phase != GameState.Phase.COMBAT:
 		engine.state.deferred_combat = {}

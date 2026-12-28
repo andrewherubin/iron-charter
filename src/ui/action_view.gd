@@ -32,6 +32,11 @@ static func without_type(actions: Array, action_type: String) -> Array:
 static func deciding_seat(state) -> int:
 	if state == null:
 		return -1
+	var raw_decisions = state.pending_decisions
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return int((raw_first as Dictionary).get("seat", int(state.active_seat)))
 	var pending: Dictionary = state.pending_decision if state.pending_decision is Dictionary else {}
 	return deciding_seat_for_pending(pending, int(state.active_seat))
 
@@ -39,6 +44,8 @@ static func deciding_seat(state) -> int:
 static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> int:
 	if pending.is_empty():
 		return active_seat
+	if pending.has("kind") and not pending.has("type"):
+		return int(pending.get("seat", active_seat))
 	var ptype := str(pending.get("type", ""))
 	if ptype in ["operation_trigger", "ability_trigger", "trigger_order"]:
 		return int(pending.get("seat", active_seat))
@@ -50,9 +57,26 @@ static func deciding_seat_for_pending(pending: Dictionary, active_seat: int) -> 
 	return active_seat
 
 
+static func pending_decision_for_view(view: Dictionary) -> Dictionary:
+	if view.is_empty():
+		return {}
+	var raw_decisions = view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return raw_first
+	var raw_pending = view.get("pending_decision", {})
+	return raw_pending if raw_pending is Dictionary else {}
+
+
 static func deciding_seat_for_view(view: Dictionary) -> int:
 	if view.is_empty():
 		return -1
+	var raw_decisions = view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return int((raw_first as Dictionary).get("seat", int(view.get("active_seat", -1))))
 	var raw_pending = view.get("pending_decision", {})
 	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
 	return deciding_seat_for_pending(pending, int(view.get("active_seat", -1)))
@@ -217,11 +241,81 @@ static func _base_label(
 	elif t == "resolve_operation":
 		var op_id := int(pending.get("instance_id", -1))
 		label_text = ("resolve_operation" if op_id < 0 else "resolve_operation %s" % card_name(cards, op_id))
+	elif t == "answer_decision":
+		var kind := str(payload.get("decision_kind", pending.get("kind", "decision")))
+		var response = payload.get("response", {})
+		var response_dict: Dictionary = response if response is Dictionary else {}
+		label_text = "Answer %s: %s" % [kind, response_summary(kind, pending, response_dict, cards)]
 	elif t in ["decline_operation", "concede"]:
 		label_text = t
 	else:
 		label_text = _default_action_label(t, payload, cards)
 	return label_text
+
+
+static func response_summary(kind: String, decision: Dictionary, response: Dictionary, cards: Dictionary) -> String:
+	var raw_options = decision.get("options", [])
+	var options: Array = raw_options if raw_options is Array else []
+	var summary := JSON.stringify(response)
+	if kind == "confirm":
+		summary = "Yes" if bool(response.get("accepted", false)) else "No"
+	elif kind == "pay_cost":
+		summary = "Pay" if bool(response.get("pay", false)) else "Decline"
+	elif kind == "choose_cards":
+		summary = _choose_cards_summary(response, options, cards)
+	elif kind == "choose_targets":
+		summary = targets_summary(response.get("targets", []), cards)
+	elif kind == "choose_mode":
+		summary = _choose_mode_summary(response, options)
+	elif kind == "order_items":
+		summary = _order_items_summary(response, options)
+	return summary
+
+
+static func _choose_cards_summary(response: Dictionary, options: Array, cards: Dictionary) -> String:
+	var parts: Array[String] = []
+	var raw_ids = response.get("instance_ids", [])
+	if raw_ids is Array:
+		for raw_id in raw_ids as Array:
+			var iid := int(raw_id)
+			var label := ""
+			for raw_option in options:
+				if raw_option is Dictionary and int((raw_option as Dictionary).get("instance_id", -2)) == iid:
+					label = str((raw_option as Dictionary).get("label", ""))
+					break
+			if label == "":
+				label = card_name(cards, iid)
+			parts.append(label)
+	return "Decline" if parts.is_empty() else ", ".join(parts)
+
+
+static func _choose_mode_summary(response: Dictionary, options: Array) -> String:
+	var option_id := str(response.get("option_id", ""))
+	var label := option_id
+	for raw_option in options:
+		if raw_option is Dictionary and str((raw_option as Dictionary).get("option_id", "")) == option_id:
+			label = str((raw_option as Dictionary).get("label", option_id))
+			break
+	if response.has("mode"):
+		label = str(response.get("mode", ""))
+	return label
+
+
+static func _order_items_summary(response: Dictionary, options: Array) -> String:
+	var order_parts: Array[String] = []
+	var raw_order = response.get("order", [])
+	if raw_order is Array:
+		for raw_entry in raw_order as Array:
+			if raw_entry is String:
+				var label := str(raw_entry)
+				for raw_option in options:
+					if raw_option is Dictionary and str((raw_option as Dictionary).get("option_id", "")) == label:
+						label = str((raw_option as Dictionary).get("label", label))
+						break
+				order_parts.append(label)
+			else:
+				order_parts.append("#%d" % int(raw_entry))
+	return " > ".join(order_parts)
 
 
 static func _trigger_label(cards: Dictionary, content: Dictionary, pending: Dictionary) -> String:
