@@ -54,6 +54,10 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		doctrines_out[str(doctrine_def.get("id", ""))] = result3
 		_collect_probe(result3, abilities_out, event_totals, errors)
 	var decision_probes := run_decision_probes()
+	var combat_probes := run_combat_extension_probes()
+	if not bool(combat_probes.get("ok", false)):
+		for raw_error in combat_probes.get("errors", []):
+			errors.append(raw_error)
 	var vocab_options: Dictionary = options.duplicate(true)
 	var exercised_kinds: Array = []
 	for raw_kind in (decision_probes.get("results", {}) as Dictionary).keys():
@@ -74,6 +78,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"doctrines": doctrines_out,
 		"abilities": abilities_out,
 		"decision_probes": decision_probes,
+		"combat_extension_probes": combat_probes,
 		"mechanics": mechanics,
 		"errors": errors,
 	}
@@ -935,6 +940,10 @@ static func _first_faction(def: Dictionary) -> String:
 
 static func run_decision_probes() -> Dictionary:
 	return DecisionProbes.run()
+
+
+static func run_combat_extension_probes() -> Dictionary:
+	return CombatExtensionProbes.run()
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:

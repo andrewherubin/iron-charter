@@ -49,7 +49,37 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 				if not _is_valid_attack_target(state, actor, target):
 					result = engine._err(engine.ERROR_CODES.INVALID_TARGET)
 					break
+			if result.get("ok", false):
+				for forced_id in must_attack_ids(engine, actor):
+					if not seen.has(str(int(forced_id))):
+						result = engine._err(engine.ERROR_CODES.MUST_ATTACK)
+						break
 	return result
+
+
+static func must_attack_ids(engine: GameEngine, actor: int) -> Array:
+	## Ready, able must_attack units that must be included in this combat's attack declaration.
+	var out: Array = []
+	var state := engine.state
+	if state == null or state.game_over or actor < 0 or actor >= state.players.size():
+		return out
+	if not state.is_player_alive(actor):
+		return out
+	var has_target := false
+	for seat in range(state.players.size()):
+		if _is_valid_attack_target(state, actor, seat):
+			has_target = true
+			break
+	if not has_target:
+		return out
+	var player := state.get_player(actor)
+	for raw_iid in player.get("zones", {}).get("battlefield", []):
+		var iid := int(raw_iid)
+		var card: Dictionary = state.card_instances.get(str(iid), {})
+		if DerivedState._must_attack_now(card, actor):
+			out.append(iid)
+	out.sort()
+	return out
 
 
 static func _is_valid_attack_target(state: GameState, actor: int, target: int) -> bool:
@@ -194,6 +224,95 @@ static func apply_assign_blockers(engine: GameEngine, actor: int, action: Dictio
 	engine._append_event(events, "blockers_assigned", actor, {"assignments": GameState.canonicalize(blockers)})
 	if pending_defenders.is_empty():
 		_emit_block_events(engine, pending, events)
+		_open_block_trigger_window(engine, events)
+
+
+static func _open_block_trigger_window(engine: GameEngine, events: Array) -> void:
+	## RESET-17C / LEX 3.8(3): after all defenders declared blockers and before
+	## combat damage, resolve unit_blocks/unit_blocked triggers APNAP. Combat is
+	## parked in deferred_combat so trigger-order/target decisions can open; the
+	## combat resolve step returns automatically when the window closes.
+	_synthesize_vigil_keyword_triggers(engine, engine.state.pending_decision)
+	if engine.state.pending_triggers.is_empty():
+		return
+	TriggerSystem.sort_pending_by_apnap(engine)
+	var combat_state: Dictionary = engine.state.pending_decision.duplicate(true)
+	engine.state.pending_decision = {}
+	engine.state.deferred_combat = combat_state
+	engine._resolve_pending_triggers(events)
+
+
+static func _synthesize_vigil_keyword_triggers(engine: GameEngine, pending: Dictionary) -> void:
+	## Raw combat-config convenience: a blocker with Vigil keyword metadata but no
+	## explicit unit_blocks triggered ability still gets a normal Vigil trigger in
+	## the block window (with source/attacker fizzle semantics). If an explicit
+	## unit_blocks ability exists (RESET-16 template), it is used instead.
+	var raw_blockers = pending.get("blockers", [])
+	if not (raw_blockers is Array):
+		return
+	for raw_record in raw_blockers as Array:
+		if not (raw_record is Dictionary):
+			continue
+		var record: Dictionary = raw_record
+		var blocker_id := int(record.get("blocker_instance_id", -1))
+		var attacker_id := int(record.get("attacker_instance_id", -1))
+		var defender_seat := int(record.get("defender_seat", -1))
+		var blocker: Dictionary = engine.state.card_instances.get(str(blocker_id), {})
+		if blocker.is_empty() or str(blocker.get("zone", "")) != "battlefield":
+			continue
+		if int(blocker.get("controller_seat", -1)) != defender_seat:
+			continue
+		var vigil_n := CombatModifiers.vigil_amount(blocker)
+		if vigil_n <= 0 or _has_unit_blocks_trigger(blocker):
+			continue
+		(
+			engine
+			. state
+			. pending_triggers
+			. append(
+				{
+					"seat": defender_seat,
+					"source_kind": "ability",
+					"source_instance_id": blocker_id,
+					"ability_index": -1,
+					"trigger": "unit_blocks",
+					"effects":
+					[
+						{
+							"op": "modify_stats",
+							"power": -vigil_n,
+							"toughness": 0,
+							"duration": "until_end_of_turn",
+							"target_from": "event_attacker",
+						}
+					],
+					"context":
+					{
+						"blocker_instance_id": blocker_id,
+						"instance_id": blocker_id,
+						"attacker_instance_id": attacker_id,
+						"attacker": attacker_id,
+						"defender_seat": defender_seat,
+					},
+					"synthetic_vigil": true,
+				}
+			)
+		)
+
+
+static func _has_unit_blocks_trigger(card: Dictionary) -> bool:
+	var abilities = card.get("abilities", [])
+	if not (abilities is Array):
+		return false
+	for raw_ability in abilities as Array:
+		if not (raw_ability is Dictionary):
+			continue
+		var ability: Dictionary = raw_ability
+		if str(ability.get("kind", "")) != "triggered":
+			continue
+		if EventContext.canonical_event_name(str(ability.get("trigger", ""))) == "unit_blocks":
+			return true
+	return false
 
 
 static func _emit_block_events(engine: GameEngine, pending: Dictionary, events: Array) -> void:
@@ -274,6 +393,9 @@ static func apply_skip_blocks(engine: GameEngine, actor: int, events: Array) -> 
 	else:
 		engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	engine._append_event(events, "blocks_skipped", actor, {"skipped_all": skipped_all})
+	if pending_defenders.is_empty():
+		_emit_block_events(engine, pending, events)
+		_open_block_trigger_window(engine, events)
 
 
 static func validate_resolve_combat(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
@@ -361,7 +483,20 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 		if assigned.is_empty():
 			_record_unblocked_damage(engine, actor, iid, target, power, player_damage, events)
 		else:
-			_resolve_blocked(engine, actor, iid, attacker, assigned, action, events)
+			var blocked_result := _resolve_blocked(engine, actor, iid, attacker, assigned, action, events)
+			var breakthrough_damage := int(blocked_result.get("player_damage", 0))
+			if breakthrough_damage > 0 and _is_valid_attack_target(engine.state, actor, target):
+				(
+					player_damage
+					. append(
+						{
+							"target_seat": target,
+							"damage": breakthrough_damage,
+							"attacker_instance_id": iid,
+							"source": "breakthrough",
+						}
+					)
+				)
 	# Apply unblocked damage to players simultaneously (after all damage assigned).
 	var eliminated: Array = []
 	for item in player_damage:
@@ -436,7 +571,8 @@ static func _resolve_blocked(
 	blocker_ids: Array,
 	action: Dictionary,
 	events: Array
-) -> void:
+) -> Dictionary:
+	# Final effective power after block-window Vigil/modifiers and counters (LEX 3.8).
 	var attacker_power := maxi(0, int(attacker.get("power", 0)))
 	var order: Array = blocker_ids.duplicate()
 	var provided: Dictionary = action.get("payload", {}).get("attacker_orders", {})
@@ -466,26 +602,27 @@ static func _resolve_blocked(
 		if b.is_empty() or str(b.get("zone", "")) != "battlefield":
 			continue
 		valid_order.append(int(bid))
-	var remaining := attacker_power
-	for i in range(valid_order.size()):
-		var bid2 := int(valid_order[i])
-		var blocker2: Dictionary = engine.state.card_instances.get(str(bid2), {})
-		var toughness := int(blocker2.get("toughness", 0))
-		var already := int(blocker2.get("damage", 0))
-		var lethal: int = maxi(0, toughness - already)
-		var assign := 0
-		if remaining <= 0:
-			assign = 0
-		elif remaining >= lethal:
-			assign = lethal
-		else:
-			assign = remaining
-		if i == valid_order.size() - 1:
-			assign = remaining
-		if assign > 0:
-			blocker2["damage"] = int(blocker2.get("damage", 0)) + assign
-			remaining -= assign
-			_emit_damage_to_card(engine, events, actor, attacker_id, int(bid2), assign, "combat", "attacker_to_blocker")
+	var blocker_entries: Array = []
+	for bid2 in valid_order:
+		var blocker2: Dictionary = engine.state.card_instances.get(str(int(bid2)), {})
+		var lethal: int = maxi(0, int(blocker2.get("toughness", 0)) - int(blocker2.get("damage", 0)))
+		blocker_entries.append({"instance_id": int(bid2), "lethal": lethal})
+	var assignment := CombatModifiers.compute_attack_assignment(
+		attacker_power, CombatModifiers.breakthrough_amount(attacker), blocker_entries
+	)
+	var assigned_blockers: Array = assignment.get("blockers", [])
+	for raw_assignment in assigned_blockers:
+		var assigned_entry: Dictionary = raw_assignment
+		var assign := int(assigned_entry.get("assigned", 0))
+		if assign <= 0:
+			continue
+		var bid3 := int(assigned_entry.get("instance_id", -1))
+		var blocker3: Dictionary = engine.state.card_instances.get(str(bid3), {})
+		if blocker3.is_empty() or str(blocker3.get("zone", "")) != "battlefield":
+			continue
+		blocker3["damage"] = int(blocker3.get("damage", 0)) + assign
+		_emit_damage_to_card(engine, events, actor, attacker_id, bid3, assign, "combat", "attacker_to_blocker")
+	return {"player_damage": int(assignment.get("player_damage", 0))}
 
 
 static func _emit_damage_to_card(

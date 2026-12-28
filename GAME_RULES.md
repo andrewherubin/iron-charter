@@ -160,6 +160,8 @@ Doctrines are not cards and never enter a zone.
 
 ## 6. Combat
 
+> **Reset draft delta (D-10 accepted 2026-12-27; RESET-17C implementation; non-normative until reset cutover / RESET-23):** for reset content, combat adds only the narrow `CANONICAL_LEXICON.md` §3.8 extension: a pre-damage block-trigger window after all defenders finish declaring blockers (`unit_blocks`/`unit_blocked` triggers resolved APNAP with existing trigger-order choices; Vigil N applies −N power until end of turn to the blocked attacker; several Vigils stack and damage uses a floor of 0); Breakthrough N on a blocked attacker after lethal-first assignment (`L = sum(lethal)`, `X = max(0, final_power − L)`, `min(N, X)` ordinary damage to the defending player — Ward absorbs it via the canonical player-damage path, never life loss — and `X − min(N, X)` to the last blocker; deterministic, no prompt; cap N per combat per attacker; no effect when unblocked); and `must_attack` forced-attacker legality. Legacy §6.1–§6.6 behavior and the legacy replay hash remain unchanged while legacy content is live; normative v0.2 text merges with cutover.
+
 6.1 **Attackers and targets (Established + Accepted, P-06):**
 - During the Combat Phase, the active player declares any subset of their ready, uncommitted, **unpinned** units and deployed Leaders as attackers (§10.6).
 - Each attacker independently chooses a target player. The target must be a living opponent: any other living player in FFA; any living player on an opposing team in a team game. Teammates cannot be attacked.

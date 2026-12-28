@@ -125,7 +125,11 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		if int(p.get("status", 0)) == GameState.PlayerStatus.ALIVE:
 			actions.append({"actor": int(p.get("seat", -1)), "type": GameEngine.ACTION_TYPES.CONCEDE, "payload": {}})
 	if state.pending_decision.is_empty():
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
+		var forced_attackers: Array = []
+		if state.phase == GameState.Phase.COMBAT:
+			forced_attackers = CombatActions.must_attack_ids(engine, actor)
+		if forced_attackers.is_empty():
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
 		if state.phase == GameState.Phase.DEVELOPMENT:
 			_append_process_actions(engine, actor, actions)
 			_append_hand_play_actions(engine, actor, actions)
@@ -368,7 +372,8 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 		var targets := _legal_targets(state, actor)
 		if ready_attackers.is_empty() or targets.is_empty():
 			return
-		_append_attack_declaration_options(actor, ready_attackers, targets, actions)
+		var forced_attackers: Array = CombatActions.must_attack_ids(engine, actor)
+		_append_attack_declaration_options(actor, ready_attackers, targets, actions, forced_attackers)
 		return
 
 	if str(pending.get("type", "")) != "combat":
@@ -396,17 +401,25 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 
 
 static func _append_attack_declaration_options(
-	actor: int, ready_attackers: Array, targets: Array, actions: Array
+	actor: int, ready_attackers: Array, targets: Array, actions: Array, forced_attackers: Array = []
 ) -> void:
 	var seen: Dictionary = {}
-	# Always include single-attacker declarations.
+	var forced_set: Dictionary = {}
+	for raw_forced in forced_attackers:
+		forced_set[str(int(raw_forced))] = true
+	var forced_included := false
+	# Always include single-attacker declarations (must_attack units cannot be omitted).
 	for iid in ready_attackers:
+		if not forced_set.is_empty():
+			if forced_attackers.size() != 1 or int(forced_attackers[0]) != int(iid):
+				continue
 		for target in targets:
 			var payload := {"attackers": [{"instance_id": int(iid), "target_seat": int(target)}]}
 			var key := JSON.stringify(payload)
 			if seen.has(key):
 				continue
 			seen[key] = true
+			forced_included = forced_included or forced_set.has(str(int(iid)))
 			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload})
 	var total := 1
 	for _i in range(ready_attackers.size()):
@@ -419,11 +432,14 @@ static func _append_attack_declaration_options(
 		for combo in combos:
 			if (combo as Array).is_empty():
 				continue
+			if not _combo_includes_forced(combo, forced_set):
+				continue
 			var payload2 := {"attackers": combo}
 			var key2 := JSON.stringify(payload2)
 			if seen.has(key2):
 				continue
 			seen[key2] = true
+			forced_included = true
 			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload2})
 	else:
 		# Large boards: add deterministic mass-attack presets per target.
@@ -435,6 +451,7 @@ static func _append_attack_declaration_options(
 			if seen.has(key3):
 				continue
 			seen[key3] = true
+			forced_included = forced_included or _combo_includes_forced(all_attackers, forced_set)
 			actions.append(
 				{
 					"actor": actor,
@@ -442,6 +459,37 @@ static func _append_attack_declaration_options(
 					"payload": {"attackers": all_attackers}
 				}
 			)
+	if not forced_set.is_empty() and not forced_included:
+		for target in targets:
+			var forced_payload: Array = []
+			for raw_forced2 in forced_attackers:
+				forced_payload.append({"instance_id": int(raw_forced2), "target_seat": int(target)})
+			var key4 := JSON.stringify({"attackers": forced_payload})
+			if seen.has(key4):
+				continue
+			seen[key4] = true
+			actions.append(
+				{
+					"actor": actor,
+					"type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS,
+					"payload": {"attackers": forced_payload}
+				}
+			)
+
+
+static func _combo_includes_forced(combo: Array, forced_set: Dictionary) -> bool:
+	if forced_set.is_empty():
+		return true
+	for raw_key in forced_set.keys():
+		var forced_id := int(str(raw_key))
+		var found := false
+		for entry in combo:
+			if entry is Dictionary and int((entry as Dictionary).get("instance_id", -1)) == forced_id:
+				found = true
+				break
+		if not found:
+			return false
+	return true
 
 
 static func _build_attack_combos(

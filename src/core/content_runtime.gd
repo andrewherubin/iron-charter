@@ -206,6 +206,9 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	}
 	if cost_fields.has("cost_components"):
 		out["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
+	var normalized_keywords := CombatModifiers.normalize_keyword_refs(def.get("keywords", []))
+	if not normalized_keywords.is_empty():
+		out["keywords"] = normalized_keywords
 	var stats = def.get("stats", null)
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))

@@ -235,6 +235,22 @@ static func _atomic_block_verdict(
 	var needs_target := (
 		not each_flag and (EffectTargeting.is_target_card_op(op) or EffectTargeting.TARGET_PLAYER_OPS.has(op))
 	)
+	if CombatModifiers.has_implicit_event_target(effect):
+		var event_attacker := CombatModifiers.event_attacker_id(context)
+		if (
+			op != ""
+			and needs_target
+			and event_attacker >= 0
+			and CombatModifiers.attacker_is_attacking(engine.state, event_attacker)
+		):
+			verdict["effectful"] = _target_valid_for_effect(
+				engine, {"seat": seat, "source": source}, effect, {"instance_id": event_attacker}, context
+			)
+			verdict["possible"] = true
+		else:
+			verdict["possible"] = not needs_target
+			verdict["effectful"] = not needs_target
+		return verdict
 	if not needs_target:
 		verdict["effectful"] = true
 		return verdict

@@ -32,7 +32,7 @@ static func _effects_have_ast(effects: Array) -> bool:
 	for item in effects:
 		if item is Dictionary:
 			var effect: Dictionary = item
-			if _is_ast_effect(effect) or effect.has("target_from"):
+			if _is_ast_effect(effect) or effect.has("target_from") or CombatModifiers.has_implicit_event_target(effect):
 				return true
 	return false
 
@@ -40,7 +40,7 @@ static func _effects_have_ast(effects: Array) -> bool:
 static func effect_requires_target(effect: Dictionary) -> bool:
 	if bool(effect.get("each", false)):
 		return false
-	if _is_ast_effect(effect) or effect.has("target_from"):
+	if _is_ast_effect(effect) or effect.has("target_from") or CombatModifiers.has_implicit_event_target(effect):
 		return false
 	var op := str(effect.get("op", ""))
 	return is_target_card_op(op) or op in TARGET_PLAYER_OPS
