@@ -26,6 +26,22 @@ static func validate(config: Dictionary) -> Dictionary:
 				if not teams.has(team):
 					teams.append(team)
 		if result.get("ok", false):
+			var rules_mode := str(config.get("rules_mode", "legacy"))
+			if rules_mode not in ["legacy", "reset"]:
+				result = {"ok": false, "error": "INVALID_RULES_MODE"}
+			elif config.has("starting_life") and int(config.get("starting_life", 0)) <= 0:
+				result = {"ok": false, "error": "INVALID_STARTING_LIFE"}
+			elif (
+				int(config.get("second_player_bonus_capacity_turns", 0)) < 0
+				or int(config.get("second_player_bonus_capacity_turns", 0)) > 2
+			):
+				result = {"ok": false, "error": "INVALID_INITIATIVE_CONFIG"}
+			elif (
+				int(config.get("second_player_first_turn_extra_draw", 0)) < 0
+				or int(config.get("second_player_first_turn_extra_draw", 0)) > 1
+			):
+				result = {"ok": false, "error": "INVALID_INITIATIVE_CONFIG"}
+		if result.get("ok", false):
 			if not all_blank and not all_set:
 				result = {"ok": false, "error": "INVALID_TEAM_CONFIG"}
 			elif all_set:

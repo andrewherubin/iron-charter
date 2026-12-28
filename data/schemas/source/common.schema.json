@@ -84,9 +84,12 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile"
+        "return_from_exile",
+        "add_counter",
+        "remove_counter",
+        "add_status"
       ],
-      "description": "Closed compiled effect vocabulary. Mirrors schema-v2 effect_op; reset-only ops arrive when RESET-13/17 extend schema v2. tools/content_lint.py rejects legacy/reserved ops for reset content."
+      "description": "Closed compiled effect vocabulary. Mirrors schema-v2 effect_op; RESET-17A adds player counter/status ops. tools/content_lint.py rejects legacy/reserved ops for reset content."
     },
     "trigger_event": {
       "type": "string",
@@ -262,6 +265,9 @@
         "count": {"$ref": "#/$defs/effect_count"},
         "faction": {"$ref": "#/$defs/resource_id"},
         "token": {"$ref": "#/$defs/id"},
+        "counter": {"type": "string", "minLength": 1},
+        "status": {"type": "string", "minLength": 1},
+        "cause": {"type": "string", "enum": ["debt", "effect", "cost"]},
         "power": {"$ref": "#/$defs/effect_value"},
         "toughness": {"$ref": "#/$defs/effect_value"},
         "duration": {"$ref": "#/$defs/duration"},

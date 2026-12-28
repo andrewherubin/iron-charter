@@ -53,9 +53,14 @@ const COUNTER_KEYS: Array[String] = [
 	"tokens_created",
 	"shield_gained",
 	"shield_absorbed",
+	"ward_absorbed",
+	"ward_expired",
 	"debt_added",
 	"debt_paid",
 	"debt_forgiven",
+	"debt_unpaid",
+	"debt_overflow",
+	"leverage_overflow",
 	"units_pinned",
 	"cards_recovered",
 	"cards_entered_graveyard",
@@ -344,8 +349,49 @@ static func summarize(engine) -> Dictionary:
 				# Attribute absorbed damage to the shielded victim, not the source.
 				var shielded_seat := int(payload.get("target_seat", actor))
 				_count(counters, counters_by_seat, shielded_seat, "shield_absorbed", int(payload.get("amount", 0)))
+			"ward_absorbed":
+				var ward_seat := int(payload.get("target_seat", payload.get("seat", actor)))
+				var ward_amount := int(payload.get("amount", 0))
+				_count(counters, counters_by_seat, ward_seat, "ward_absorbed", ward_amount)
+				if str(payload.get("resource", "")) == "shield":
+					_count(counters, counters_by_seat, ward_seat, "shield_absorbed", ward_amount)
+			"ward_expired":
+				var expired_seat := int(payload.get("seat", payload.get("target_seat", actor)))
+				_count(counters, counters_by_seat, expired_seat, "ward_expired", int(payload.get("amount", 0)))
 			"debt_added":
-				_count(counters, counters_by_seat, actor, "debt_added", int(payload.get("amount", 0)))
+				var debt_target := int(payload.get("target_seat", payload.get("seat", actor)))
+				_count(counters, counters_by_seat, debt_target, "debt_added", int(payload.get("amount", 0)))
+			"debt_paid":
+				var paid_seat := int(payload.get("target_seat", payload.get("seat", actor)))
+				_count(
+					counters,
+					counters_by_seat,
+					paid_seat,
+					"debt_paid",
+					int(payload.get("paid", payload.get("amount", 0)))
+				)
+			"debt_unpaid":
+				var unpaid_seat := int(payload.get("target_seat", payload.get("seat", actor)))
+				var unpaid_amount := int(payload.get("unpaid", payload.get("amount", 0)))
+				if (
+					str(payload.get("reason", "")) == "legacy_forgiven"
+					or str(payload.get("cause", "")) == "legacy_forgiven"
+				):
+					_count(counters, counters_by_seat, unpaid_seat, "debt_forgiven", unpaid_amount)
+				else:
+					_count(counters, counters_by_seat, unpaid_seat, "debt_unpaid", unpaid_amount)
+			"debt_overflow":
+				var debt_overflow_seat := int(payload.get("seat", payload.get("target_seat", actor)))
+				_count(counters, counters_by_seat, debt_overflow_seat, "debt_overflow", int(payload.get("amount", 0)))
+			"leverage_overflow":
+				var leverage_overflow_seat := int(payload.get("seat", payload.get("target_seat", actor)))
+				_count(
+					counters,
+					counters_by_seat,
+					leverage_overflow_seat,
+					"leverage_overflow",
+					int(payload.get("amount", 0))
+				)
 			"debt_collected":
 				_count(counters, counters_by_seat, actor, "debt_paid", int(payload.get("paid", 0)))
 				_count(counters, counters_by_seat, actor, "debt_forgiven", int(payload.get("unpaid", 0)))
@@ -361,6 +407,8 @@ static func summarize(engine) -> Dictionary:
 				_count(counters, counters_by_seat, actor, "capacity_gained", gained)
 				if str(payload.get("faction", "")) == "generic":
 					_count(counters, counters_by_seat, actor, "generic_capacity_gained", gained)
+				if str(payload.get("source_kind", payload.get("source", ""))) == "initiative":
+					TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "second_player_bonus_spent", gained)
 			"resource_capacity_lost":
 				_count(counters, counters_by_seat, actor, "capacity_lost", int(payload.get("amount", 0)))
 			"card_discarded":
