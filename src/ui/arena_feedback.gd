@@ -5,6 +5,7 @@ extends RefCounted
 
 const UiMotion = preload("res://src/ui/ui_motion.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
 
 
 static func capture_previous(arena) -> void:
@@ -413,9 +414,17 @@ static func _play_shield(arena, spec: Dictionary) -> void:
 	var bar = _bar_for_seat(arena, seat)
 	if bar is Control:
 		UiMotion.pulse(bar as Control, 0.03, 0.28)
-	var shield_label = _side_for_seat(arena, seat).get("shield", null)
+	var side := _side_for_seat(arena, seat)
+	var counter_labels = side.get("counter_labels", {})
+	var shield_label = null
+	if counter_labels is Dictionary:
+		shield_label = (counter_labels as Dictionary).get("shield", counter_labels.get("ward", null))
+	if shield_label == null:
+		shield_label = side.get("shield", null)
+	if shield_label == null:
+		shield_label = side.get("debt", null)
 	var anchor: Control = null
-	if shield_label is Control:
+	if shield_label is Control and (shield_label as Control).visible:
 		anchor = shield_label as Control
 	elif bar is Control:
 		anchor = bar as Control
@@ -423,7 +432,15 @@ static func _play_shield(arena, spec: Dictionary) -> void:
 		return
 	UiMotion.flash(anchor, Color(0.65, 0.95, 0.92, 1), 0.32)
 	if amount > 0:
-		_float(arena, anchor.get_global_rect().get_center(), "+%d SHIELD" % amount, UiTheme.TEAL, 14, 24.0, 0.9)
+		_float(
+			arena,
+			anchor.get_global_rect().get_center(),
+			"+%d SHIELD" % amount,
+			UiTokensScript.SEMANTIC_WARD,
+			14,
+			24.0,
+			0.9
+		)
 
 
 static func _play_debt(arena, spec: Dictionary) -> void:
@@ -482,6 +499,9 @@ static func _play_resource_capacity(arena, spec: Dictionary) -> void:
 
 static func _play_phase(arena, spec: Dictionary) -> void:
 	var to_phase := int(spec.get("to_phase", -1))
+	var seal = arena.get("_charter_seal")
+	if seal is Control:
+		UiMotion.pulse(seal as Control, 0.06, 0.22)
 	for raw_node in arena._step_nodes:
 		if not (raw_node is Dictionary):
 			continue
@@ -490,8 +510,8 @@ static func _play_phase(arena, spec: Dictionary) -> void:
 			continue
 		var panel = node.get("panel", null)
 		if panel is Control:
-			UiMotion.pulse(panel as Control, 0.1, 0.26)
-			UiMotion.flash(panel as Control, Color(1, 0.86, 0.55, 1), 0.28)
+			UiMotion.pulse(panel as Control, 0.08, 0.24)
+			UiMotion.flash(panel as Control, Color(1, 0.9, 0.7, 1), 0.24)
 		return
 
 

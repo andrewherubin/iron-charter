@@ -35,8 +35,8 @@ func _init() -> void:
 	_check_button.tooltip_text = "Fetch the latest origin branch and compare it with this checkout."
 	_check_button.pressed.connect(_on_check_pressed)
 	add_child(_check_button)
-	_update_button = UiTheme.button("Update Game", "PrimaryButton")
-	_update_button.add_theme_font_size_override("font_size", 13)
+	_update_button = UiTheme.button("Update Game", "SecondaryButton")
+	_update_button.add_theme_font_size_override("font_size", 12)
 	_update_button.tooltip_text = "Launch update.cmd / update.ps1 in a new window."
 	_update_button.pressed.connect(_on_update_pressed)
 	add_child(_update_button)

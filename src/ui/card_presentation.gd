@@ -4,6 +4,7 @@ extends RefCounted
 
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
 const UiKeywordReminder = preload("res://src/ui/keyword_reminder.gd")
 
 const FACTION_ORDER: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
@@ -285,6 +286,12 @@ static func pt_color(card: Dictionary) -> Color:
 	return UiTheme.TEXT
 
 
+static func _faction_shade(faction: String, shade: String, fallback: Color) -> Color:
+	if not UiTokensScript.FACTION_COLOR_TABLE.has(faction):
+		return fallback
+	return UiTokensScript.faction_color(faction, shade)
+
+
 static func card_palette(card: Dictionary, def: Dictionary = {}) -> Dictionary:
 	var factions := _factions(card)
 	if factions.is_empty() and def is Dictionary:
@@ -300,13 +307,19 @@ static func card_palette(card: Dictionary, def: Dictionary = {}) -> Dictionary:
 		var raw_accent = profile.get("accent", accent)
 		if raw_accent is Color:
 			accent = raw_accent
+	var deep := _faction_shade(faction, "deep", UiTokensScript.SURFACE_INKWELL)
+	var mid := _faction_shade(faction, "mid", UiTokensScript.MATERIAL_IRON)
+	var arcane := _faction_shade(faction, "arcane", UiTokensScript.MATERIAL_BRASS_LIGHT)
 	return {
 		"faction": faction,
 		"accent": accent,
-		"frame": Color(0.075, 0.083, 0.105, 1),
-		"frame_border": accent.darkened(0.2),
-		"body": accent.darkened(0.84),
-		"body_light": accent.darkened(0.64),
+		"frame": UiTokensScript.MATERIAL_GRAPHITE,
+		"frame_border": accent.darkened(0.25),
+		"body": deep,
+		"body_light": deep.lerp(mid, 0.55),
+		"deep": deep,
+		"mid": mid,
+		"arcane": arcane,
 		"glow": Color(accent.r, accent.g, accent.b, 0.35),
 	}
 

@@ -7,7 +7,12 @@ const UI_PRESENTATION_FILES: Array[String] = [
 	"res://src/ui/keyword_reminder.gd",
 	"res://src/ui/decision_modal.gd",
 	"res://src/ui/card_presentation.gd",
+	"res://src/ui/card_layout.gd",
 	"res://src/ui/card_widget.gd",
+	"res://src/ui/card_art_plate.gd",
+	"res://src/ui/card_face_renderer.gd",
+	"res://src/ui/card_back_renderer.gd",
+	"res://src/ui/charter_seal.gd",
 	"res://src/ui/board_view.gd",
 	"res://src/ui/arena_view.gd",
 	"res://src/ui/arena_layout.gd",
@@ -26,6 +31,7 @@ const NEW_HELPER_FILES: Array[String] = [
 	"res://src/ui/counter_badges.gd",
 	"res://src/ui/keyword_reminder.gd",
 	"res://src/ui/decision_modal.gd",
+	"res://src/ui/card_layout.gd",
 ]
 
 const FORBIDDEN_RULE_COMPUTATION: Array[String] = [

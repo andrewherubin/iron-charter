@@ -180,7 +180,7 @@ func _build_header() -> Control:
 	title_column.add_theme_constant_override("separation", 0)
 	title_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_column)
-	title_column.add_child(UiTheme.label("MATCH SETUP", 26, UiTheme.AMBER_BRIGHT))
+	title_column.add_child(UiTheme.label_serif("MATCH SETUP", 26, UiTheme.AMBER_BRIGHT))
 	(
 		title_column
 		. add_child(
@@ -215,25 +215,25 @@ func _build_seat_panel(side_index: int) -> Dictionary:
 	title_column.add_theme_constant_override("separation", -2)
 	title_column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(title_column)
-	title_column.add_child(UiTheme.label(ROLE_TITLES[side_index], 10, UiTheme.TEXT_DIM))
-	var faction_label := UiTheme.label("", 21, UiTheme.AMBER_BRIGHT)
+	title_column.add_child(UiTheme.label_heading(ROLE_TITLES[side_index], 10, UiTheme.TEXT_DIM))
+	var faction_label := UiTheme.label_serif("", 21, UiTheme.AMBER_BRIGHT)
 	title_column.add_child(faction_label)
 	var desc_label := UiTheme.wrap_label("", 11, UiTheme.TEXT_MUTED)
 	desc_label.custom_minimum_size = Vector2(0, 30)
 	column.add_child(desc_label)
-	column.add_child(UiTheme.label("FACTION", 10, UiTheme.AMBER))
+	column.add_child(UiTheme.label_heading("FACTION", 10, UiTheme.AMBER))
 	var faction_buttons := HBoxContainer.new()
 	faction_buttons.add_theme_constant_override("separation", 5)
 	column.add_child(faction_buttons)
 	column.add_child(UiTheme.divider())
-	column.add_child(UiTheme.label("LEADER", 10, UiTheme.AMBER))
+	column.add_child(UiTheme.label_heading("LEADER", 10, UiTheme.AMBER))
 	var leader_option := OptionButton.new()
 	leader_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	leader_option.clip_text = true
 	leader_option.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	column.add_child(leader_option)
 	var leader_preview := _build_preview(column)
-	column.add_child(UiTheme.label("DOCTRINE", 10, UiTheme.AMBER))
+	column.add_child(UiTheme.label_heading("DOCTRINE", 10, UiTheme.AMBER))
 	var doctrine_option := OptionButton.new()
 	doctrine_option.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	doctrine_option.clip_text = true
@@ -281,7 +281,7 @@ func _build_bottom_bar() -> Control:
 	_error_panel = PanelContainer.new()
 	_error_panel.visible = false
 	_error_panel.add_theme_stylebox_override(
-		"panel", UiTheme.panel_style(Color(0.16, 0.055, 0.06, 0.95), UiTheme.RED, 5, 1, 6)
+		"panel", UiTheme.panel_style(Color(0.16, 0.06, 0.062, 0.96), UiTheme.RED, 3, 1, 6)
 	)
 	_error_label = UiTheme.wrap_label("", 12, Color(1, 0.78, 0.74, 1))
 	_error_panel.add_child(_error_label)
@@ -289,7 +289,7 @@ func _build_bottom_bar() -> Control:
 	var controls := HBoxContainer.new()
 	controls.add_theme_constant_override("separation", 8)
 	column.add_child(controls)
-	var seed_caption := UiTheme.label("SEED", 11, UiTheme.AMBER)
+	var seed_caption := UiTheme.label_heading("SEED", 11, UiTheme.AMBER)
 	seed_caption.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	controls.add_child(seed_caption)
 	_seed_edit = LineEdit.new()
@@ -350,7 +350,7 @@ func _apply_faction(side_index: int, faction: String, reset_choices: bool) -> vo
 	side["desc_label"].text = str(def.get("description", ""))
 	side["emblem"].configure(faction, accent)
 	(side["panel"] as PanelContainer).add_theme_stylebox_override(
-		"panel", UiTheme.panel_style(Color(0.062, 0.07, 0.09, 0.98), accent.darkened(0.1), 10, 2, 12)
+		"panel", UiTheme.panel_style(Color(0.055, 0.068, 0.088, 0.985), accent.darkened(0.1), 4, 2, 10)
 	)
 	_refresh_choices(side_index, "leader", reset_choices)
 	_refresh_choices(side_index, "doctrine", reset_choices)

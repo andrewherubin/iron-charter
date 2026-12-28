@@ -420,6 +420,9 @@ static func badge_label(badge: Dictionary, font_size: int = 10) -> Label:
 	var label_node := Label.new()
 	label_node.text = str(badge.get("short_text", badge.get("text", "")))
 	label_node.add_theme_font_size_override("font_size", maxi(8, font_size))
+	var mono := UiTheme.font_role("mono_semibold")
+	if mono != null:
+		label_node.add_theme_font_override("font", mono)
 	var color = badge.get("color", UiTheme.TEXT)
 	label_node.add_theme_color_override("font_color", color if color is Color else UiTheme.TEXT)
 	label_node.tooltip_text = str(badge.get("tooltip", ""))

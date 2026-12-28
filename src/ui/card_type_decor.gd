@@ -1,46 +1,81 @@
 extends RefCounted
-## Canvas drawing helpers for card type ribbons and compact card detail text.
+## Canvas drawing helpers for Black-Plate card type bands, neutral keyword chips and
+## compact card detail text. No rules; pure presentation helpers.
 
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
 const UiCardPresentation = preload("res://src/ui/card_presentation.gd")
 
 
+## Backward-compatible entry point retained for existing callers.
 static func draw_type_ribbon(
 	canvas: CanvasItem, font: Font, type_rect: Rect2, kind: String, scale: float, ui_scale: float, is_zoom: bool
 ) -> void:
-	var type_color := UiCardPresentation.kind_color(kind)
+	draw_type_band(canvas, font, type_rect, kind, scale, ui_scale, is_zoom)
+
+
+## Neutral dark type ledge with a hairline rule, brass type glyph and letterspaced
+## microcopy (kind left, optional tier/subtitle right on zoom).
+static func draw_type_band(
+	canvas: CanvasItem,
+	font: Font,
+	type_rect: Rect2,
+	kind: String,
+	scale: float,
+	ui_scale: float,
+	is_zoom: bool,
+	right_text: String = ""
+) -> void:
+	if type_rect.size.x < 8.0 or type_rect.size.y < 5.0:
+		return
+	var radius := maxi(1, int(round(3.0 * scale)))
 	var style := StyleBoxFlat.new()
-	style.bg_color = Color(type_color.r, type_color.g, type_color.b, 0.95)
-	style.border_color = type_color.lightened(0.3)
-	style.set_border_width_all(maxi(1, int(round(1.0 * scale))))
-	style.set_corner_radius_all(maxi(2, int(round(3.0 * scale))))
+	style.bg_color = Color(0.055, 0.071, 0.094, 0.97)
+	style.border_color = Color(0.24, 0.28, 0.34, 0.65)
+	style.set_border_width_all(1)
+	style.set_corner_radius_all(radius)
 	style.anti_aliasing = true
 	canvas.draw_style_box(style, type_rect)
+	var hairline_y := type_rect.position.y + 1.0
+	canvas.draw_line(
+		Vector2(type_rect.position.x + 1.0, hairline_y),
+		Vector2(type_rect.end.x - 1.0, hairline_y),
+		Color(0.78, 0.6, 0.3, 0.5),
+		1.0
+	)
 	var center_y := type_rect.position.y + type_rect.size.y * 0.5
-	var icon_r := clampf(type_rect.size.y * 0.27, 3.0, 9.0 * ui_scale)
-	var icon_center := Vector2(type_rect.position.x + maxf(4.0, 5.0 * scale), center_y)
-	draw_type_icon(canvas, icon_center, icon_r, kind, UiTheme.INK)
-	var label_left := icon_center.x + icon_r + maxf(3.0, 4.0 * scale)
+	var icon_r := clampf(type_rect.size.y * 0.24, 2.2, 8.0 * ui_scale)
+	var icon_center := Vector2(type_rect.position.x + maxf(5.0, 9.0 * scale), center_y)
+	draw_type_icon(canvas, icon_center, icon_r, kind, UiTokensScript.MATERIAL_BRASS_LIGHT)
+	var label_left := icon_center.x + icon_r + maxf(3.0, 5.0 * scale)
 	var label := UiCardPresentation.kind_display(kind)
 	var subtitle := UiCardPresentation.kind_subtitle(kind)
-	var desired_size := maxi(7, int(round(9.0 * scale)))
-	var subtitle_size := maxi(6, int(round(7.0 * scale)))
+	if right_text != "":
+		subtitle = right_text
+	var desired_size := maxi(7, int(round(type_rect.size.y * 0.62)))
+	var subtitle_size := maxi(7, int(round(type_rect.size.y * 0.56)))
 	if is_zoom:
-		desired_size = maxi(9, int(round(13.0 * ui_scale)))
-		subtitle_size = maxi(8, int(round(10.0 * ui_scale)))
-	var right_pad := maxf(3.0, 4.0 * scale)
+		desired_size = maxi(10, int(round(13.0 * ui_scale)))
+		subtitle_size = maxi(8, int(round(9.5 * ui_scale)))
+	var right_pad := maxf(3.0, 6.0 * scale)
 	var subtitle_width := 0.0
 	if subtitle != "":
 		subtitle_width = font.get_string_size(subtitle, HORIZONTAL_ALIGNMENT_LEFT, -1, subtitle_size).x
-	var reserved := subtitle_width + 5.0 * scale if subtitle_width > 0.0 else 0.0
+	var reserved := subtitle_width + 6.0 * scale if subtitle_width > 0.0 else 0.0
 	var max_label_width := maxf(8.0, type_rect.size.x - (label_left - type_rect.position.x) - right_pad - reserved)
-	var font_size := fit_font_size(font, label, desired_size, maxf(6, desired_size - 4), max_label_width)
+	var font_size := fit_font_size(font, label, desired_size, 7, max_label_width)
 	var fitted := truncate(font, label, font_size, max_label_width)
 	var label_baseline := center_y - font.get_height(font_size) * 0.5 + font.get_ascent(font_size)
 	canvas.draw_string(
-		font, Vector2(label_left, label_baseline), fitted, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size, UiTheme.INK
+		font,
+		Vector2(label_left, label_baseline),
+		fitted,
+		HORIZONTAL_ALIGNMENT_LEFT,
+		-1,
+		font_size,
+		UiTokensScript.MATERIAL_VELLUM
 	)
-	if subtitle != "" and type_rect.size.x > 72.0 * ui_scale:
+	if subtitle != "":
 		var label_width := font.get_string_size(fitted, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
 		if label_left + label_width + 5.0 * scale + subtitle_width <= type_rect.end.x - right_pad:
 			var sub_x := type_rect.end.x - right_pad - subtitle_width
@@ -52,11 +87,13 @@ static func draw_type_ribbon(
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
 				subtitle_size,
-				Color(0.07, 0.065, 0.055, 0.84)
+				Color(0.74, 0.78, 0.84, 0.9)
 			)
 
 
 static func draw_type_icon(canvas: CanvasItem, center: Vector2, radius: float, kind: String, color: Color) -> void:
+	if radius <= 0.3:
+		return
 	match kind:
 		"unit":
 			(
@@ -139,57 +176,67 @@ static func draw_type_icon(canvas: CanvasItem, center: Vector2, radius: float, k
 			canvas.draw_circle(center, radius, color)
 
 
+## Compact card text well content: at most two neutral stamped keyword chips in one
+## row, or one subtitle/ability line. The well plate itself is drawn by the card widget.
 static func draw_compact_details(
-	canvas: CanvasItem, font: Font, rect: Rect2, card: Dictionary, card_def: Dictionary, kind: String, scale: float
+	canvas: CanvasItem, font: Font, rect: Rect2, card: Dictionary, card_def: Dictionary, kind: String, _scale: float
 ) -> void:
-	if rect.size.y < 8.0:
+	if rect.size.x < 6.0 or rect.size.y < 5.0:
 		return
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color(0.025, 0.03, 0.042, 0.55)
-	style.border_color = Color(1, 1, 1, 0.05)
-	style.set_border_width_all(1)
-	style.set_corner_radius_all(maxi(2, int(round(3.0 * scale))))
-	canvas.draw_style_box(style, rect)
-	var pad_x := maxf(2.5, 3.0 * scale)
-	var pad_y := maxf(1.5, 2.0 * scale)
+	var vellum_well := kind in ["directive", "doctrine"]
+	var ink_color := UiTokensScript.SURFACE_INK if vellum_well else UiTokensScript.SURFACE_INKWELL_TEXT
 	var labels: Array[String] = []
 	for keyword_label in UiCardPresentation.keyword_labels(card_def if not card_def.is_empty() else card):
-		labels.append(keyword_label)
+		if labels.size() >= 2:
+			break
+		if not labels.has(keyword_label):
+			labels.append(keyword_label)
 	for zone_hint in UiCardPresentation.source_zone_hints(card, card_def):
+		if labels.size() >= 2:
+			break
 		if not labels.has(zone_hint):
 			labels.append(zone_hint)
 	if not labels.is_empty():
-		var font_size := maxi(6, int(round(7.4 * scale)))
-		var chip_h := minf(rect.size.y - pad_y * 2.0, font.get_height(font_size) + maxf(2.0, 2.0 * scale))
-		var chip_x := rect.position.x + pad_x
-		var chip_y := rect.position.y + pad_y
-		var color := UiCardPresentation.kind_color(kind)
+		var chip_font_size := maxi(7, int(round(minf(rect.size.y * 0.5, 8.0))))
+		var chip_h := minf(rect.size.y, maxf(9.0, font.get_height(chip_font_size) + 2.0))
+		var chip_y := rect.position.y + (rect.size.y - chip_h) * 0.5
+		var chip_x := rect.position.x
 		for raw_label in labels:
-			var label_text := str(raw_label)
-			var text_width := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, font_size).x
-			var chip_w := text_width + maxf(5.0, 5.0 * scale)
-			if chip_x + chip_w > rect.end.x - pad_x and chip_x > rect.position.x + pad_x:
-				chip_x = rect.position.x + pad_x
-				chip_y += chip_h + maxf(1.0, 1.5 * scale)
-			if chip_y + chip_h > rect.end.y - pad_y + 0.5:
-				break
+			var label_text := str(raw_label).to_upper()
+			var text_width := font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, chip_font_size).x
+			var chip_w := text_width + 6.0
+			if chip_x + chip_w > rect.end.x + 0.5:
+				var available := rect.end.x - chip_x
+				if available < 12.0:
+					break
+				label_text = truncate(font, label_text, chip_font_size, available - 4.0)
+				if label_text == "":
+					break
+				text_width = font.get_string_size(label_text, HORIZONTAL_ALIGNMENT_LEFT, -1, chip_font_size).x
+				chip_w = minf(available, text_width + 6.0)
 			var chip_style := StyleBoxFlat.new()
-			chip_style.bg_color = Color(color.r, color.g, color.b, 0.16)
-			chip_style.border_color = Color(color.r, color.g, color.b, 0.72)
+			if vellum_well:
+				chip_style.bg_color = Color(0.1, 0.08, 0.055, 0.12)
+				chip_style.border_color = Color(0.24, 0.19, 0.12, 0.6)
+			else:
+				chip_style.bg_color = Color(0.035, 0.043, 0.058, 0.78)
+				chip_style.border_color = Color(0.56, 0.48, 0.36, 0.6)
 			chip_style.set_border_width_all(1)
-			chip_style.set_corner_radius_all(maxi(2, int(round(3.0 * scale))))
-			canvas.draw_style_box(chip_style, Rect2(chip_x, chip_y, chip_w, chip_h))
-			var baseline := chip_y + (chip_h - font.get_height(font_size)) * 0.5 + font.get_ascent(font_size)
+			chip_style.set_corner_radius_all(1)
+			chip_style.anti_aliasing = true
+			var chip_rect := Rect2(chip_x, chip_y, chip_w, chip_h)
+			canvas.draw_style_box(chip_style, chip_rect)
+			var baseline := chip_y + (chip_h - font.get_height(chip_font_size)) * 0.5 + font.get_ascent(chip_font_size)
 			canvas.draw_string(
 				font,
-				Vector2(chip_x + chip_w * 0.5 - text_width * 0.5, baseline),
+				Vector2(chip_x + 3.0, baseline),
 				label_text,
 				HORIZONTAL_ALIGNMENT_LEFT,
 				-1,
-				font_size,
-				color.lightened(0.35)
+				chip_font_size,
+				ink_color
 			)
-			chip_x += chip_w + maxf(2.0, 2.0 * scale)
+			chip_x += chip_w + 3.0
 		return
 	var detail := ""
 	if kind in ["directive", "operation", "doctrine"]:
@@ -200,19 +247,21 @@ static func draw_compact_details(
 		detail = UiCardPresentation.kind_subtitle(kind)
 	if detail == "":
 		return
-	var detail_size := maxi(6, int(round(7.6 * scale)))
-	var detail_fitted := truncate(font, detail, detail_size, rect.size.x - pad_x * 2.0)
+	var detail_size := maxi(7, int(round(minf(rect.size.y * 0.55, 9.0))))
+	var detail_fitted := truncate(font, detail, detail_size, rect.size.x)
 	if detail_fitted == "":
 		return
-	var detail_baseline := rect.position.y + pad_y + font.get_ascent(detail_size)
+	var detail_baseline := (
+		rect.position.y + (rect.size.y - font.get_height(detail_size)) * 0.5 + font.get_ascent(detail_size)
+	)
 	canvas.draw_string(
 		font,
-		Vector2(rect.position.x + pad_x, detail_baseline),
+		Vector2(rect.position.x, detail_baseline),
 		detail_fitted,
 		HORIZONTAL_ALIGNMENT_LEFT,
 		-1,
 		detail_size,
-		Color(0.72, 0.78, 0.84, 0.92)
+		ink_color
 	)
 
 
