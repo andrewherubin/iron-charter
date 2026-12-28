@@ -3,6 +3,7 @@ extends RefCounted
 ## UI-only rendering helpers for the Arena graveyard/exile/processed/deck/hand pile tiles.
 
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
 const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiPileStack = preload("res://src/ui/pile_stack.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
@@ -68,11 +69,11 @@ static func reset_tiles(arena, side: Dictionary) -> void:
 static func apply_text_scale(arena, nodes: Dictionary, ui_scale: float) -> void:
 	for node_key in NODE_ZONES.keys():
 		var tile: Dictionary = arena._section_for(nodes, str(node_key))
-		(tile["title"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(7.5 * ui_scale))))
+		(tile["title"] as Label).add_theme_font_size_override("font_size", maxi(8, int(round(9.0 * ui_scale))))
 		(tile["count"] as Label).add_theme_font_size_override("font_size", maxi(9, int(round(10.0 * ui_scale))))
-		(tile["top"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(7.5 * ui_scale))))
-		(tile["panel"] as Control).custom_minimum_size = Vector2(0, maxf(48.0, 48.0 * ui_scale))
-		(tile["preview"] as Control).custom_minimum_size = Vector2(34.0, 38.0) * ui_scale
+		(tile["top"] as Label).add_theme_font_size_override("font_size", maxi(7, int(round(8.0 * ui_scale))))
+		(tile["panel"] as Control).custom_minimum_size = Vector2(0, maxf(42.0, 42.0 * ui_scale))
+		(tile["preview"] as Control).custom_minimum_size = Vector2(30.0, 42.0) * ui_scale
 
 
 static func top_card_label(cards: Array) -> String:
@@ -88,15 +89,15 @@ static func top_card_label(cards: Array) -> String:
 static func _zone_accent(zone_name: String) -> Color:
 	match zone_name:
 		"graveyard":
-			return Color(0.66, 0.7, 0.78, 1)
+			return UiTokensScript.MATERIAL_STEEL
 		"exile":
-			return Color(0.78, 0.58, 0.95, 1)
+			return UiTokensScript.FACTION_UNDERWORLD_ARCANE
 		"processing_zone":
-			return UiTheme.AMBER
+			return UiTokensScript.MATERIAL_BRASS_LIGHT
 		"deck":
-			return Color(0.45, 0.62, 0.85, 1)
+			return UiTokensScript.FACTION_GOVERNMENT_LIGHT
 		"hand":
-			return UiTheme.TEAL
+			return UiTokensScript.SEMANTIC_WARD
 	return UiTheme.TEXT_MUTED
 
 
@@ -123,7 +124,7 @@ static func _build_card_preview(
 		widget.configure(
 			card, _card_def(card, content), -1, UiCardWidget.Mode.PILE, {"clickable": false, "scale": card_scale}
 		)
-		widget.position = Vector2((2.0 + float(i) * 5.0) * ui_scale, 0.0)
+		widget.position = Vector2((0.5 + float(i) * 4.0) * ui_scale, 0.0)
 		widget.size = widget.custom_minimum_size
 		widget.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		preview.add_child(widget)
@@ -144,8 +145,8 @@ static func _build_empty_preview(tile: Dictionary, accent: Color, ui_scale: floa
 static func _add_stack(preview: Control, count: int, face_up: bool, accent: Color, ui_scale: float) -> void:
 	var stack := UiPileStack.new()
 	stack.configure(count, face_up, accent)
-	stack.position = Vector2(3.0 * ui_scale, 1.0 * ui_scale)
-	stack.size = Vector2(28.0 * ui_scale, 34.0 * ui_scale)
+	stack.position = Vector2(1.0 * ui_scale, 3.0 * ui_scale)
+	stack.size = Vector2(28.0 * ui_scale, 36.0 * ui_scale)
 	preview.add_child(stack)
 
 

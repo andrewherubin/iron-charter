@@ -4,6 +4,33 @@ extends RefCounted
 
 const UiTheme = preload("res://src/ui/theme.gd")
 
+const SPEED_NORMAL := 1.0
+const SPEED_FAST := 2.0
+const SPEED_INSTANT := 0.0
+const BATCH_CAP_1X := 1.1
+const BATCH_CAP_2X := 0.55
+const REDUCED_MOTION_SETTING := "visual/motion_reduced"
+
+
+## Ledger & Lever pacing helpers (pure; no scene/time dependencies).
+static func max_batch_duration(speed_multiplier: float) -> float:
+	if speed_multiplier <= 0.0:
+		return 0.0
+	if speed_multiplier >= SPEED_FAST:
+		return BATCH_CAP_2X
+	return BATCH_CAP_1X
+
+
+static func paced_duration(duration: float, speed_multiplier: float) -> float:
+	if duration <= 0.0 or speed_multiplier <= 0.0:
+		return 0.0
+	return duration / speed_multiplier
+
+
+## Optional reduced-motion flag (defaults off; no autoload/settings file yet).
+static func reduced_motion() -> bool:
+	return bool(ProjectSettings.get_setting(REDUCED_MOTION_SETTING, false))
+
 
 ## Pure planner: turns engine events into lightweight UI feedback descriptors.
 ## Safe to unit test headlessly; no scene/timing dependencies.
@@ -337,7 +364,7 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 
 
 static func pop_in(control: Control, from_scale: float = 0.78, duration: float = 0.24) -> void:
-	if not _can_animate(control):
+	if not _can_animate(control) or reduced_motion():
 		return
 	control.pivot_offset = _center_pivot(control)
 	control.scale = Vector2(from_scale, from_scale)
@@ -351,7 +378,7 @@ static func pop_in(control: Control, from_scale: float = 0.78, duration: float =
 
 
 static func pulse(control: Control, strength: float = 0.14, duration: float = 0.3) -> void:
-	if not _can_animate(control):
+	if not _can_animate(control) or reduced_motion():
 		return
 	control.pivot_offset = _center_pivot(control)
 	var tween := control.create_tween()
@@ -369,13 +396,15 @@ static func pulse(control: Control, strength: float = 0.14, duration: float = 0.
 static func flash(control: Control, color: Color, duration: float = 0.3) -> void:
 	if not _can_animate(control):
 		return
+	if reduced_motion():
+		return
 	var tween := control.create_tween()
 	tween.tween_property(control, "self_modulate", color, duration * 0.25)
 	tween.tween_property(control, "self_modulate", Color(1, 1, 1, 1), duration * 0.75)
 
 
 static func shake(control: Control, strength: float = 0.04, duration: float = 0.24) -> void:
-	if not _can_animate(control):
+	if not _can_animate(control) or reduced_motion():
 		return
 	control.pivot_offset = _center_pivot(control)
 	var base_rotation := control.rotation

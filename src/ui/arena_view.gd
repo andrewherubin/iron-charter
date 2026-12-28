@@ -19,6 +19,8 @@ signal block_stage_requested(blocker_id: int, attacker_id: int)
 signal decision_reopen_requested
 
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
+const UiCharterSeal = preload("res://src/ui/charter_seal.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiCardPresentation = preload("res://src/ui/card_presentation.gd")
@@ -34,7 +36,7 @@ const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 
 const RESOURCE_CHIP_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld", "generic"]
-const ZOOM_SIZE := Vector2(330, 462)
+const ZOOM_SIZE := Vector2(400, 560)
 const MAX_MINI_OPS := 8
 const SECTION_NODE_KEYS: Array[String] = ["leader", "doctrine", "resources", "operations", "units", "infrastructure"]
 
@@ -65,6 +67,8 @@ var _hand_box: HBoxContainer
 var _hand_scroll: ScrollContainer
 var _hand_count_label: Label
 var _turn_label: Label
+var _turn_lamp: ColorRect
+var _charter_seal: UiCharterSeal
 var _initiative_label: Label
 var _center_status: Label
 var _primary_box: HBoxContainer
@@ -91,14 +95,6 @@ func _init() -> void:
 	_build_layout()
 
 
-func _compute_ui_scale() -> float:
-	if size.y <= 0.0:
-		return 1.0
-	# Base logical arena height is 648 (720 minus top bar/margins). Scale with taller
-	# viewports/aspect expansion; engine canvas_items stretch handles physical resolution.
-	return clampf(size.y / 648.0, 0.85, 1.8)
-
-
 func _on_resized() -> void:
 	if _resize_queued:
 		return
@@ -108,7 +104,7 @@ func _on_resized() -> void:
 
 func _apply_resize() -> void:
 	_resize_queued = false
-	var new_scale := _compute_ui_scale()
+	var new_scale := UiArenaLayout.compute_ui_scale(self)
 	if absf(new_scale - _ui_scale) > 0.005:
 		_ui_scale = new_scale
 		if _last_update_args.size() == 10:
@@ -126,10 +122,6 @@ func _apply_resize() -> void:
 			)
 			return
 	_place_zoom()
-
-
-func _zoom_size() -> Vector2:
-	return ZOOM_SIZE * _ui_scale
 
 
 func update_view(
@@ -159,7 +151,7 @@ func update_view(
 		block_selection,
 		decision_minimized,
 	]
-	_ui_scale = _compute_ui_scale()
+	_ui_scale = UiArenaLayout.compute_ui_scale(self)
 	_view = view if view is Dictionary else {}
 	_cards = cards if cards is Dictionary else {}
 	_content = content if content is Dictionary else {}
@@ -218,22 +210,7 @@ func _build_layout() -> void:
 
 
 func _place_zoom() -> void:
-	if _zoom_widget == null:
-		return
-	var zoom_size := _zoom_size()
-	if not is_inside_tree():
-		_zoom_widget.position = Vector2(4, 4)
-		_zoom_widget.size = zoom_size
-		return
-	var mouse := get_local_mouse_position()
-	var margin := 4.0 * _ui_scale
-	var x := mouse.x + 18.0 * _ui_scale
-	if x + zoom_size.x > size.x - margin:
-		x = mouse.x - zoom_size.x - 18.0 * _ui_scale
-	x = clampf(x, margin, maxf(margin, size.x - zoom_size.x - margin))
-	var y := clampf(mouse.y - zoom_size.y * 0.5, margin, maxf(margin, size.y - zoom_size.y - margin))
-	_zoom_widget.position = Vector2(x, y)
-	_zoom_widget.size = zoom_size
+	UiArenaLayout.place_zoom(self)
 
 
 func _render_empty() -> void:
@@ -249,6 +226,10 @@ func _render_empty() -> void:
 		side["status"].tooltip_text = ""
 		UiArenaLayout.reset_side_badges(side)
 	_turn_label.text = "TURN -"
+	if _turn_lamp != null:
+		_turn_lamp.color = UiTokensScript.MATERIAL_STEEL
+	if _charter_seal != null:
+		_charter_seal.configure(0)
 	UiCounterBadges.apply_initiative_label(_initiative_label, {}, 0, {})
 	_center_status.text = "Open Match Setup to begin."
 	_center_status.tooltip_text = _center_status.text
@@ -272,6 +253,8 @@ func _update_side(
 	var faction := str(player.get("primary_faction", ""))
 	var accent := UiPresenter.faction_color(faction)
 	nodes["emblem"].configure(faction, accent)
+	if nodes.has("accent") and nodes["accent"] is ColorRect:
+		(nodes["accent"] as ColorRect).color = accent if faction != "" else UiTokensScript.MATERIAL_STEEL
 	var display_name := str(player.get("name", "P%d" % seat))
 	if faction != "":
 		nodes["name"].text = "%s - %s" % [display_name, faction.capitalize()]
@@ -295,7 +278,7 @@ func _update_side(
 		status_color = UiTheme.AMBER_BRIGHT
 	elif active_seat == seat:
 		status_text = "YOUR TURN" if is_human else "ACTIVE TURN"
-		status_color = UiTheme.TEAL
+		status_color = UiTheme.GREEN.lightened(0.12)
 	nodes["status"].text = status_text
 	nodes["status"].add_theme_color_override("font_color", status_color)
 	var elimination := UiCounterBadges.elimination_summary(player, view)
@@ -316,8 +299,8 @@ func _update_side(
 
 
 func _apply_section_text_scale(nodes: Dictionary) -> void:
-	var title_size := maxi(8, int(round(8.0 * _ui_scale)))
-	var hint_size := maxi(7, int(round(7.0 * _ui_scale)))
+	var title_size := maxi(10, int(round(10.0 * _ui_scale)))
+	var hint_size := maxi(8, int(round(8.0 * _ui_scale)))
 	for key in SECTION_NODE_KEYS:
 		var section := _section_for(nodes, key)
 		if section["title"] is Label:
@@ -363,7 +346,7 @@ func _update_leader_section(
 	var zone := str(leader_card.get("zone", ""))
 	if zone == "battlefield":
 		section["hint"].text = "deployed in Units" if is_human else "in Units"
-		var deployed_label := UiTheme.label("Deployed in\nUnits", 10, UiTheme.TEXT_MUTED)
+		var deployed_label := UiTheme.label_heading("DEPLOYED IN\nUNITS", 10, UiTheme.TEXT_MUTED)
 		deployed_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		section["content"].add_child(deployed_label)
 		return
@@ -457,16 +440,16 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 		var zone_id := "%s_resource:%s" % [prefix, resource_id]
 		chip.configure(zone_id, Callable(self, "_validate_drop_zone"))
 		chip.theme_type_variation = "ResourceChip"
-		chip.custom_minimum_size = Vector2(128.0 * _ui_scale, 24.0 * _ui_scale)
+		chip.custom_minimum_size = Vector2(128.0 * _ui_scale, 26.0 * _ui_scale)
 		chip.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 		chip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		var chip_border := Color(color.r, color.g, color.b, 0.72) if available > 0 else Color(0.24, 0.27, 0.32, 0.9)
-		var chip_bg := Color(0.07, 0.078, 0.098, 0.95) if available > 0 else Color(0.045, 0.05, 0.062, 0.92)
-		chip.add_theme_stylebox_override("panel", UiTheme.panel_style(chip_bg, chip_border, 4, 1, 3))
+		var chip_border := Color(color.r, color.g, color.b, 0.75) if available > 0 else Color(0.24, 0.28, 0.34, 0.9)
+		var chip_bg := Color(0.063, 0.082, 0.11, 0.96) if available > 0 else Color(0.035, 0.044, 0.057, 0.94)
+		chip.add_theme_stylebox_override("panel", UiTheme.panel_style(chip_bg, chip_border, 2, 1, 2))
 		chip.tooltip_text = UiPresenter.resource_chip_tooltip(resource_id, available, capacity, can_process)
 		chip.payload_dropped.connect(_on_zone_dropped)
-		var label_color := color.lightened(0.28) if available > 0 else UiTheme.TEXT_DIM
-		var label_node := UiTheme.label(
+		var label_color := color.lightened(0.2) if available > 0 else UiTheme.TEXT_DIM
+		var label_node := UiTheme.label_mono(
 			"%s  %d/%d" % [resource_id.substr(0, 3).to_upper(), available, capacity],
 			maxi(10, int(round(10.0 * _ui_scale))),
 			label_color
@@ -487,7 +470,7 @@ func _update_operations_section(nodes: Dictionary, zones: Dictionary, content: D
 	var operations := _zone_cards(zones, "operation_zone")
 	if operations.is_empty():
 		section["hint"].text = "none"
-		box.add_child(UiTheme.label("No Operations set", 10, UiTheme.TEXT_DIM))
+		box.add_child(UiTheme.label("No Operations set", 11, UiTheme.TEXT_DIM))
 		return
 	section["hint"].text = "%d set" % operations.size()
 	var shown := 0
@@ -514,7 +497,7 @@ func _update_operations_section(nodes: Dictionary, zones: Dictionary, content: D
 		box.add_child(widget)
 		shown += 1
 	if operations.size() > MAX_MINI_OPS:
-		var more := UiTheme.label("+%d" % (operations.size() - MAX_MINI_OPS), 9, UiTheme.TEXT_DIM)
+		var more := UiTheme.label_mono("+%d" % (operations.size() - MAX_MINI_OPS), 10, UiTheme.TEXT_DIM)
 		more.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		box.add_child(more)
 
@@ -559,7 +542,7 @@ func _update_battlefield_sections(nodes: Dictionary, zones: Dictionary, content:
 
 
 func _add_placeholder(box: BoxContainer, text: String) -> void:
-	var label_node := UiTheme.label(text, 10, UiTheme.TEXT_DIM)
+	var label_node := UiTheme.label(text, 11, UiTheme.TEXT_DIM)
 	label_node.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	label_node.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	label_node.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -605,7 +588,17 @@ func _make_card_widget(card: Dictionary, card_def: Dictionary, mode: int, seat: 
 
 func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> void:
 	var phase := int(view.get("phase", 0))
-	_turn_label.text = "TURN %d" % int(view.get("turn_number", 0))
+	var turn_number := int(view.get("turn_number", 0))
+	_turn_label.text = "TURN %d" % turn_number
+	if _charter_seal != null:
+		_charter_seal.configure(turn_number)
+	var active_seat := int(view.get("active_seat", -1))
+	if _turn_lamp != null:
+		var active_player := _find_player(view, active_seat) if active_seat >= 0 else {}
+		var active_faction := str(active_player.get("primary_faction", ""))
+		_turn_lamp.color = (
+			UiPresenter.faction_color(active_faction) if active_faction != "" else UiTokensScript.MATERIAL_STEEL
+		)
 	UiCounterBadges.apply_initiative_label(_initiative_label, view, human_seat, _content)
 	var states := UiPresenter.phase_step_states(phase)
 	for step in _step_nodes:
@@ -616,37 +609,37 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 				break
 		var panel: PanelContainer = step["panel"]
 		var label_node: Label = step["label"]
-		var style := UiTheme.panel_style(Color(0.055, 0.063, 0.08, 0.9), Color(0.16, 0.18, 0.22, 1), 4, 1, 0)
+		var style := UiTheme.panel_style(Color(0.039, 0.051, 0.071, 0.94), Color(0.2, 0.24, 0.3, 0.95), 2, 1, 0)
 		var text_color := UiTheme.TEXT_DIM
 		match state:
 			"active":
-				style = UiTheme.panel_style(Color(0.9, 0.64, 0.26, 0.95), UiTheme.AMBER_BRIGHT, 4, 1, 0)
-				text_color = UiTheme.INK
+				style = UiTheme.panel_style(UiTokensScript.MATERIAL_EMBER, UiTokensScript.MATERIAL_EMBER_LIGHT, 2, 2, 0)
+				text_color = UiTokensScript.SURFACE_INK
 			"done":
-				style = UiTheme.panel_style(Color(0.1, 0.13, 0.15, 0.9), Color(0.3, 0.55, 0.48, 0.6), 4, 1, 0)
-				text_color = Color(0.6, 0.78, 0.72, 0.9)
+				style = UiTheme.panel_style(Color(0.047, 0.088, 0.073, 0.94), Color(0.4, 0.73, 0.55, 0.72), 2, 1, 0)
+				text_color = Color(0.64, 0.83, 0.73, 0.95)
 			_:
 				pass
 		style.content_margin_left = 6
 		style.content_margin_right = 6
-		style.content_margin_top = 3
-		style.content_margin_bottom = 3
+		style.content_margin_top = 2
+		style.content_margin_bottom = 2
 		panel.add_theme_stylebox_override("panel", style)
 		label_node.add_theme_color_override("font_color", text_color)
 	var status_text := ""
 	var status_color := UiTheme.TEXT_MUTED
 	if _drop_feedback != "":
 		status_text = _drop_feedback
-		status_color = UiTheme.AMBER_BRIGHT
+		status_color = UiTokensScript.MATERIAL_EMBER_LIGHT
 	elif bool(view.get("game_over", false)):
 		status_text = "Match complete"
 	elif _interactive:
 		if not UiActionContext.auto_end_phase_action(_legal_actions, view, human_seat).is_empty():
 			status_text = "No actions available - advancing to the next phase..."
-			status_color = UiTheme.AMBER_BRIGHT
+			status_color = UiTokensScript.MATERIAL_EMBER_LIGHT
 		else:
 			status_text = UiPresenter.phase_hint(phase)
-			status_color = Color(0.75, 0.92, 0.82, 1)
+			status_color = UiTokensScript.SEMANTIC_READY.lightened(0.32)
 	else:
 		var raw_pending = view.get("pending_decision", {})
 		var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
@@ -655,7 +648,7 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 		elif not pending.is_empty():
 			if _decision_minimized:
 				status_text = "Decision pending - open it from the center bar to answer"
-				status_color = UiTheme.AMBER_BRIGHT
+				status_color = UiTokensScript.MATERIAL_EMBER_LIGHT
 			else:
 				status_text = UiPresenter.pending_prompt(pending)
 		else:
@@ -664,16 +657,21 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 		var combat_status := CombatUI.combat_status(view, cards, human_seat, _block_selection)
 		if not combat_status.is_empty():
 			status_text = str(combat_status.get("text", ""))
-			status_color = UiTheme.AMBER_BRIGHT if bool(combat_status.get("active", false)) else UiTheme.TEXT_MUTED
+			status_color = (
+				UiTokensScript.MATERIAL_EMBER_LIGHT if bool(combat_status.get("active", false)) else UiTheme.TEXT_MUTED
+			)
 		else:
 			var combat_text := CombatUI.combat_summary(view, cards, human_seat, _attack_selection, _block_selection)
 			if combat_text != "":
 				status_text = combat_text
-				status_color = UiTheme.AMBER_BRIGHT if _interactive else UiTheme.TEXT_MUTED
+				status_color = UiTokensScript.MATERIAL_EMBER_LIGHT if _interactive else UiTheme.TEXT_MUTED
 	_center_status.text = _shorten_status(status_text)
 	_center_status.tooltip_text = status_text
 	_center_status.add_theme_color_override("font_color", status_color)
 	_play_zone_label.text = "DROP TO PLAY" if _interactive else "PLAY ZONE"
+	_play_zone_label.add_theme_color_override(
+		"font_color", UiTokensScript.MATERIAL_EMBER_LIGHT if _interactive else UiTheme.TEXT_MUTED
+	)
 	_play_zone.modulate = Color(1, 1, 1, 1) if _interactive else Color(0.75, 0.75, 0.75, 0.85)
 	_update_primary_controls(view, cards, human_seat)
 
@@ -734,7 +732,7 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 		_primary_box.add_child(button)
 		shown += 1
 	if shown == 0:
-		var hint := UiTheme.label("", 10, UiTheme.AMBER)
+		var hint := UiTheme.label_heading("", 10, UiTheme.AMBER)
 		if CombatUI.legal_declare_attack_actions(_legal_actions).is_empty():
 			hint.text = "Drag cards to play"
 		else:
@@ -794,7 +792,7 @@ func _update_gameover(view: Dictionary) -> void:
 	elif winner != _human_seat:
 		title_text = "DEFEAT"
 	_gameover_title.text = title_text
-	_gameover_title.add_theme_color_override("font_color", over.get("color", UiTheme.AMBER))
+	_gameover_title.add_theme_color_override("font_color", over.get("color", UiTheme.AMBER_BRIGHT))
 	_gameover_result.text = str(over.get("text", "GAME OVER"))
 	_gameover_subtitle.text = "Turn %d" % turn
 	_gameover_layer.visible = true
