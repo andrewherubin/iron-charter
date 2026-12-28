@@ -5,13 +5,15 @@ Owner: Andrew Herubin (designer) + coding agent
 Target engine: Godot 4.8 stable, typed GDScript
 Repository: `andrewherubin/iron-charter` (public)
 
-### Current snapshot (2026-12-26)
+### Current snapshot (2026-12-28)
 
 - Gen-1 alpha content: **56 tiered cards** (11-12/faction including 6 showcase cards), **10 Leaders**, **10 Doctrines**, **15 keywords** (3/faction), **2 token definitions**, **4 tiers** (all non-Unit cards tiered, widened ratios), **5 Proposed tier_1-only `solo_starter` starter decks** + **5 Standard faction presets**; complete 1v1 human-vs-heuristic-CPU match loop. Engine supports **Proposed** tokens/Shield/Debt/Pin/recovery (I-48), processed-pile reclaim with capacity loss (I-51), Exile/Blink/death-exile (I-52), graveyard-source triggers (I-53), sacrifice/sacrifice triggers (I-54), generic resource capacity (I-55), and intensified colored-pip costs with multi-faction efficiency hooks (I-56). A unified deterministic balance framework (`docs/BALANCE_FRAMEWORK.md`, stats/diff/telemetry foundation, deck-space/starter/unfair-audit utility `tools/deck_space.py`) is implemented as a Proposed first slice; single-player progression UI/coalitions remain unimplemented.
-- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **478 automated tests across 76 files** plus content/Python/format/lint/import/smoke gates.
+- Deterministic headless engine with all zones, resources/processing, combat, triggers/effects, victory/elimination, state hash and replay; **655 automated tests across 106 files** plus content/Python/format/lint/import/smoke gates.
 - Full-screen Arena UI: two-tier board mats, click/drag play, hover card zoom, Graveyard/Processed/Deck/Hand piles with actual card faces, minimizable decisions, remaining-toughness display, shared event-driven feedback motion, help/log/updater.
 - Customer-facing GitHub Pages site and bootstrap Windows installer (`site/`), with in-game updates.
 - Planned next: review/confirm Proposed mechanics I-48/I-51..I-56 and balance framework decisions; use `tools/deck_space.py` (higher-sample starter selection + unfair audit) and starter balance harness to retune starter decks; add Exile pile UI/showcase polish; then proceed to M4 coalition/deck-building and 150-card Gen-1 target, M5 balance sweeps, M6/M7 multiplayer and release candidate.
+
+- **Gen-1 design reset status:** decisions D-01..D-16 accepted (Edicts deferred by D-11); Phase 0/1 reset engine/tooling foundation complete (schema v2, selectors/expressions, ZoneMover/DerivedState, events, costs/limits/Exert, decisions/AST, keyword templates, launch library hooks, reset format/deck/lint rules, YAML compiler, AI/probes, reset UI); RESET-30 experimental vertical slice (10 cards + 5 Leaders + 5 Doctrines, 13 keywords/launch mechanics) authored and RESET-31 verified (22-game two-bank proxy smoke, 0 errors/leaks, 20/20 entries, 25/25 mechanics, 33/33 abilities probed). Legacy 56-card content remains live until reset cutover. Next gate: designer slice playtest/sign-off, then reset alpha batches RESET-40..49; see `docs/design-reset/ROADMAP.md` and `docs/design-reset/slice-verification.md`.
 
 ---
 
