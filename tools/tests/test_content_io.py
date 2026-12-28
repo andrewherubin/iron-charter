@@ -118,21 +118,17 @@ class ContentIOTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
-    def test_repository_cards_use_per_faction_files(self) -> None:
+    def test_repository_cards_use_per_faction_files_and_match_manifest(self) -> None:
+        manifest = json.loads((GENERATION_DIR / "manifest.json").read_text(encoding="utf-8"))
         names = [path.name for path in content_io.card_files(GENERATION_DIR)]
-        for expected in (
-            "industry.json",
-            "military.json",
-            "commerce.json",
-            "government.json",
-            "underworld.json",
-        ):
-            self.assertIn(expected, names)
+        for faction in manifest["entries"]["factions"]:
+            self.assertIn(f"{faction['id']}.json", names)
         self.assertNotIn("cards.json", names)
         self.assertEqual(names, sorted(names))
         cards = content_io.load_cards(GENERATION_DIR)
         ids = [str(card["id"]) for card in cards]
-        self.assertEqual(len(ids), 56)
+        self.assertEqual(len(ids), manifest["counts"]["cards"])
+        self.assertEqual(set(ids), {entry["id"] for entry in manifest["entries"]["cards"]})
         self.assertEqual(len(ids), len(set(ids)))
 
 

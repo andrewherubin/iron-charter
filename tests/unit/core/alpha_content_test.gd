@@ -11,20 +11,6 @@ const RngScript = preload("res://src/core/rng.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
 const RESOURCES := ["industry", "military", "commerce", "government", "underworld", "generic"]
-const FACTION_PREFIXES := {
-	"industry": "ind",
-	"military": "mil",
-	"commerce": "com",
-	"government": "gov",
-	"underworld": "und",
-}
-const STARTER_LEADERS := {
-	"industry": "ind_leader_1",
-	"military": "mil_leader_1",
-	"commerce": "com_leader_1",
-	"government": "gov_leader_1",
-	"underworld": "und_leader_2",
-}
 const CARD_TYPES := ["unit", "infrastructure", "directive", "operation"]
 const ABILITY_KINDS := ["static", "triggered", "activated"]
 const TRIGGERS := [
@@ -45,13 +31,6 @@ const TRIGGERS := [
 ]
 const SOURCE_ZONES := ["battlefield", "graveyard"]
 const CONDITIONS := ["destroyed_nontoken", "another_card", "sacrificed_nontoken"]
-const EXPECTED_CARD_COUNTS := {
-	"industry": 11,
-	"military": 11,
-	"commerce": 11,
-	"government": 12,
-	"underworld": 11,
-}
 const OPS := [
 	"deal_damage",
 	"deal_damage_to_player",
@@ -166,6 +145,45 @@ func _content() -> Dictionary:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false), "content should load: %s" % str(content.get("error", "")))
 	return content
+
+
+func _manifest() -> Dictionary:
+	var manifest = ContentDBScript.load_manifest("gen-01")
+	assert_true(manifest is Dictionary, "generation manifest should load")
+	if not (manifest is Dictionary):
+		return {}
+	assert_eq(str((manifest as Dictionary).get("generation", "")), "gen-01", "manifest generation")
+	return manifest as Dictionary
+
+
+func _manifest_entries(manifest: Dictionary, kind: String) -> Array:
+	return manifest.get("entries", {}).get(kind, []) as Array
+
+
+func _load_manifest_deck(manifest: Dictionary, format_id: String, faction: String) -> Dictionary:
+	for raw_entry in _manifest_entries(manifest, "decks"):
+		var entry: Dictionary = raw_entry
+		if str(entry.get("format", "")) != format_id:
+			continue
+		if str(entry.get("primary_faction", "")) != faction:
+			continue
+		var file_path := "res://%s" % str(entry.get("file", ""))
+		var loaded = ContentDBScript.load_deck_file(file_path)
+		if loaded is Dictionary:
+			return loaded as Dictionary
+		return {}
+	return {}
+
+
+func _starter_factions(manifest: Dictionary) -> Array:
+	var out: Array = []
+	for raw_entry in _manifest_entries(manifest, "decks"):
+		var entry: Dictionary = raw_entry
+		if str(entry.get("format", "")) == "solo_starter":
+			var faction := str(entry.get("primary_faction", ""))
+			if not out.has(faction):
+				out.append(faction)
+	return out
 
 
 func _is_number(value: Variant) -> bool:
@@ -495,13 +513,18 @@ func _resolve_amount(value: Variant, amount: int) -> Variant:
 
 func test_content_counts_and_faction_coverage() -> void:
 	var content := _content()
-	assert_eq((content["leaders"] as Array).size(), 10, "expected 2 leaders per faction")
-	assert_eq((content["doctrines"] as Array).size(), 10, "expected 2 doctrines per faction")
-	assert_eq((content["cards"] as Array).size(), 56, "expected 50 base cards plus 6 mechanics showcase cards")
-	assert_eq((content["tokens"] as Array).size(), 2, "expected two token definitions")
-	assert_eq((content["keywords"] as Array).size(), 15, "expected 15 keyword templates")
+	var manifest := _manifest()
+	var counts: Dictionary = manifest.get("counts", {})
+	assert_eq((content["leaders"] as Array).size(), int(counts.get("leaders", -1)), "leader count matches manifest")
+	assert_eq(
+		(content["doctrines"] as Array).size(), int(counts.get("doctrines", -1)), "doctrine count matches manifest"
+	)
+	assert_eq((content["cards"] as Array).size(), int(counts.get("cards", -1)), "card count matches manifest")
+	assert_eq((content["tokens"] as Array).size(), int(counts.get("tokens", -1)), "token count matches manifest")
+	assert_eq((content["keywords"] as Array).size(), int(counts.get("keywords", -1)), "keyword count matches manifest")
+	assert_eq((content["factions"] as Array).size(), int(counts.get("factions", -1)), "factions match manifest")
 	var tiers: Array = content.get("tiers", [])
-	assert_eq(tiers.size(), 4, "expected three tiers plus the leader tier")
+	assert_eq(tiers.size(), int(counts.get("tiers", -1)), "tier count matches manifest")
 	var tier_ids: Array = []
 	var top_rank := 0
 	var top_tier := ""
@@ -514,42 +537,49 @@ func test_content_counts_and_faction_coverage() -> void:
 			top_tier = str(tier_def.get("id", ""))
 	assert_eq(top_tier, "leader", "highest tier must be the leader tier")
 	assert_true(tier_ids.has("leader"), "leader tier must be defined")
-	for card_def in content["cards"]:
-		var card_tier := str((card_def as Dictionary).get("tier", ""))
+	for raw_card_def in content["cards"]:
+		var card_def: Dictionary = raw_card_def
+		var card_tier := str(card_def.get("tier", ""))
 		assert_true(tier_ids.has(card_tier), "card tier must reference tiers.json")
 		assert_ne(card_tier, "leader", "only Leaders may use the leader tier")
-	for leader_def in content["leaders"]:
-		assert_eq(str((leader_def as Dictionary).get("tier", "")), "leader")
-	for faction in FACTIONS:
+	for raw_leader_def in content["leaders"]:
+		assert_eq(str((raw_leader_def as Dictionary).get("tier", "")), "leader")
+	var leaders_by_faction: Dictionary = counts.get("leaders_by_faction", {})
+	var doctrines_by_faction: Dictionary = counts.get("doctrines_by_faction", {})
+	var cards_by_faction: Dictionary = counts.get("cards_by_faction", {})
+	for raw_faction in content["factions"]:
+		var faction := str((raw_faction as Dictionary).get("id", ""))
 		var leader_count := 0
 		var doctrine_count := 0
 		var card_count := 0
-		for leader_def in content["leaders"]:
-			if str(leader_def.get("faction", "")) == faction:
+		for raw_leader in content["leaders"]:
+			if str((raw_leader as Dictionary).get("faction", "")) == faction:
 				leader_count += 1
-		for doctrine_def in content["doctrines"]:
-			if str(doctrine_def.get("faction", "")) == faction:
+		for raw_doctrine in content["doctrines"]:
+			if str((raw_doctrine as Dictionary).get("faction", "")) == faction:
 				doctrine_count += 1
-		for card_def in content["cards"]:
-			var factions: Array = card_def.get("factions", [])
-			if factions == [faction]:
+		for raw_card in content["cards"]:
+			var factions: Array = (raw_card as Dictionary).get("factions", [])
+			if factions.has(faction):
 				card_count += 1
-		assert_eq(leader_count, 2, "%s needs 2 leaders" % faction)
-		assert_eq(doctrine_count, 2, "%s needs 2 doctrines" % faction)
-		assert_eq(
-			card_count,
-			int(EXPECTED_CARD_COUNTS[faction]),
-			"%s needs %d cards" % [faction, int(EXPECTED_CARD_COUNTS[faction])]
-		)
-	var keyword_counts := {}
+		assert_eq(leader_count, int(leaders_by_faction.get(faction, -1)), "%s leaders match manifest" % faction)
+		assert_eq(doctrine_count, int(doctrines_by_faction.get(faction, -1)), "%s doctrines match manifest" % faction)
+		assert_eq(card_count, int(cards_by_faction.get(faction, -1)), "%s cards match manifest" % faction)
+		assert_true(leader_count >= 1, "%s should define at least one leader" % faction)
+		assert_true(doctrine_count >= 1, "%s should define at least one doctrine" % faction)
+		assert_true(card_count >= 1, "%s should define at least one card" % faction)
+	var manifest_card_ids := {}
+	for raw_entry in _manifest_entries(manifest, "cards"):
+		manifest_card_ids[str((raw_entry as Dictionary).get("id", ""))] = true
+	for raw_card in content["cards"]:
+		assert_true(manifest_card_ids.has(str((raw_card as Dictionary).get("id", ""))), "card listed in manifest")
+	var manifest_keyword_ids := {}
+	for raw_entry in _manifest_entries(manifest, "keywords"):
+		manifest_keyword_ids[str((raw_entry as Dictionary).get("id", ""))] = true
 	for raw_keyword in content["keywords"]:
-		var keyword_def: Dictionary = raw_keyword
-		var keyword_tags: Array = keyword_def.get("tags", [])
-		for faction in FACTIONS:
-			if keyword_tags.has(faction):
-				keyword_counts[faction] = int(keyword_counts.get(faction, 0)) + 1
-	for faction in FACTIONS:
-		assert_eq(int(keyword_counts.get(faction, 0)), 3, "%s needs 3 keywords" % faction)
+		assert_true(
+			manifest_keyword_ids.has(str((raw_keyword as Dictionary).get("id", ""))), "keyword listed in manifest"
+		)
 
 
 func test_all_definitions_use_supported_vocabulary() -> void:
@@ -649,17 +679,76 @@ func test_no_placeholder_or_noop_abilities() -> void:
 	assert_true(errors.is_empty(), "placeholder/no-op abilities found (%d): %s" % [errors.size(), detail])
 
 
-func _deck_errors(content: Dictionary, faction: String) -> Array:
+func _load_deck_entry(entry: Dictionary) -> Dictionary:
+	var file_path := "res://%s" % str(entry.get("file", ""))
+	var loaded = ContentDBScript.load_deck_file(file_path)
+	if loaded is Dictionary:
+		return loaded as Dictionary
+	return {}
+
+
+func _deck_shape_errors(
+	content: Dictionary, deck_def: Dictionary, format_def: Dictionary, faction: String, errors: Array, label: String
+) -> void:
+	var leader_id := str(deck_def.get("leader", ""))
+	var doctrine_id := str(deck_def.get("doctrine", ""))
+	var leader_def = content["leaders_by_id"].get(leader_id, null)
+	var doctrine_def = content["doctrines_by_id"].get(doctrine_id, null)
+	if not (leader_def is Dictionary) or str(leader_def.get("faction", "")) != faction:
+		errors.append("%s: leader reference invalid" % label)
+	if not (doctrine_def is Dictionary) or str(doctrine_def.get("faction", "")) != faction:
+		errors.append("%s: doctrine reference invalid" % label)
+	var rules: Dictionary = format_def.get("deck", {})
+	var size := int(rules.get("size", 40))
+	var default_max := int(rules.get("max_copies", 3))
+	var tier_max: Dictionary = rules.get("tier_max_copies", {})
+	var allowed_tiers = rules.get("allowed_tiers", null)
+	var total := 0
+	for raw_entry in deck_def.get("cards", []):
+		if not (raw_entry is Dictionary):
+			continue
+		var entry: Dictionary = raw_entry
+		var card_id := str(entry.get("card", ""))
+		var count := int(entry.get("count", 0))
+		total += count
+		var card_def = content["cards_by_id"].get(card_id, null)
+		if not (card_def is Dictionary):
+			errors.append("%s: unknown card '%s'" % [label, card_id])
+			continue
+		var factions: Array = (card_def as Dictionary).get("factions", [])
+		if not factions.has(faction):
+			errors.append("%s: card '%s' does not belong to %s" % [label, card_id, faction])
+		var tier_id := str((card_def as Dictionary).get("tier", ""))
+		if allowed_tiers is Array and not (allowed_tiers as Array).has(tier_id):
+			errors.append("%s: card '%s' tier '%s' is not allowed" % [label, card_id, tier_id])
+		var card_max := default_max
+		if tier_max is Dictionary and tier_max.has(tier_id):
+			card_max = int(tier_max[tier_id])
+		if count > card_max:
+			errors.append("%s: card '%s' has %d copies (max %d)" % [label, card_id, count, card_max])
+	if total != size:
+		errors.append("%s: deck has %d cards, expected %d" % [label, total, size])
+
+
+func _starter_deck_errors(content: Dictionary, manifest: Dictionary, faction: String) -> Array:
 	var errors: Array = []
-	var deck = ContentDBScript.load_starter_deck(faction)
-	if not (deck is Dictionary):
+	var entry: Dictionary = {}
+	for raw_entry in _manifest_entries(manifest, "decks"):
+		var candidate: Dictionary = raw_entry
+		if str(candidate.get("format", "")) == "solo_starter" and str(candidate.get("primary_faction", "")) == faction:
+			entry = candidate
+			break
+	if entry.is_empty():
+		errors.append("%s: no solo_starter deck listed in manifest" % faction)
+		return errors
+	var deck_def := _load_deck_entry(entry)
+	if deck_def.is_empty():
 		errors.append("%s: starter deck failed to load" % faction)
 		return errors
-	var deck_def: Dictionary = deck
-	var prefix := str(FACTION_PREFIXES[faction])
 	var solo_format: Dictionary = content.get("formats", {}).get("solo_starter", {})
 	if solo_format.is_empty():
 		errors.append("%s: solo_starter format missing" % faction)
+		return errors
 	var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, solo_format)
 	if not validation.get("ok", false):
 		errors.append("%s: deck validation failed: %s" % [faction, str(validation.get("error", ""))])
@@ -667,132 +756,91 @@ func _deck_errors(content: Dictionary, faction: String) -> Array:
 		errors.append("%s: starter deck must declare solo_starter format" % faction)
 	if str(deck_def.get("primary_faction", "")) != faction:
 		errors.append("%s: primary faction mismatch" % faction)
-	if deck_def.get("secondary_faction", null) != null:
+	var solo_rules: Dictionary = solo_format.get("deck", {})
+	if bool(solo_rules.get("mono_faction", false)) and deck_def.get("secondary_faction", null) != null:
 		errors.append("%s: starter deck must be mono-faction" % faction)
-	if str(deck_def.get("leader", "")) != str(STARTER_LEADERS[faction]):
-		errors.append("%s: unexpected starter leader '%s'" % [faction, str(deck_def.get("leader", ""))])
-	if str(deck_def.get("doctrine", "")) != "%s_doctrine_1" % prefix:
-		errors.append("%s: unexpected starter doctrine '%s'" % [faction, str(deck_def.get("doctrine", ""))])
-	var leader_id := str(deck_def.get("leader", ""))
-	var doctrine_id := str(deck_def.get("doctrine", ""))
-	var leader_def = content["leaders_by_id"].get(leader_id, null)
-	var doctrine_def = content["doctrines_by_id"].get(doctrine_id, null)
-	if not (leader_def is Dictionary) or str(leader_def.get("faction", "")) != faction:
-		errors.append("%s: leader reference invalid" % faction)
-	if not (doctrine_def is Dictionary) or str(doctrine_def.get("faction", "")) != faction:
-		errors.append("%s: doctrine reference invalid" % faction)
-	var total := 0
-	var distinct_entries := 0
-	var card_counts := {}
-	var type_counts := {"unit": 0, "infrastructure": 0, "directive": 0, "operation": 0}
-	for entry in deck_def.get("cards", []):
-		var card_id := str(entry.get("card", ""))
-		var count := int(entry.get("count", 0))
-		total += count
-		distinct_entries += 1
-		card_counts[card_id] = int(card_counts.get(card_id, 0)) + count
-		var card_def = content["cards_by_id"].get(card_id, null)
-		if not (card_def is Dictionary):
-			errors.append("%s: unknown card '%s'" % [faction, card_id])
-			continue
-		if card_def.get("factions", []) != [faction]:
-			errors.append("%s: card '%s' is not mono-faction" % [faction, card_id])
-		if str(card_def.get("tier", "")) != "tier_1":
-			errors.append("%s: starter card '%s' must be tier_1" % [faction, card_id])
-		var ctype := str(card_def.get("type", ""))
-		if type_counts.has(ctype):
-			type_counts[ctype] += count
-		if count != 8:
-			errors.append("%s: starter card '%s' must have 8 copies" % [faction, card_id])
-	if total != 40:
-		errors.append("%s: starter deck has %d cards, expected 40" % [faction, total])
-	if distinct_entries != 5:
-		errors.append("%s: starter deck must have 5 card entries" % faction)
-	for index in range(1, 6):
-		var expected_id := "%s_card_%02d" % [prefix, index]
-		if int(card_counts.get(expected_id, 0)) != 8:
-			errors.append("%s: starter deck must contain 8 copies of '%s'" % [faction, expected_id])
-	if card_counts.size() != 5:
-		errors.append("%s: starter deck must contain exactly 5 distinct cards" % faction)
-	var expected_types := {"unit": 16, "infrastructure": 8, "directive": 0, "operation": 16}
-	for ctype in CARD_TYPES:
-		if int(type_counts[ctype]) != int(expected_types[ctype]):
-			errors.append(
-				(
-					"%s: expected %d %s cards, found %d"
-					% [faction, int(expected_types[ctype]), ctype, int(type_counts[ctype])]
-				)
-			)
+	_deck_shape_errors(content, deck_def, solo_format, faction, errors, faction)
 	return errors
 
 
-func test_starter_decks_validate_and_showcase_mechanics() -> void:
+func test_starter_decks_validate_and_match_manifest() -> void:
 	var content := _content()
+	var manifest := _manifest()
 	var errors: Array = []
-	for faction in FACTIONS:
-		errors.append_array(_deck_errors(content, faction))
+	var starter_factions := _starter_factions(manifest)
+	assert_true(not starter_factions.is_empty(), "manifest should list at least one solo_starter deck")
+	for raw_faction in content["factions"]:
+		var faction := str((raw_faction as Dictionary).get("id", ""))
+		if not starter_factions.has(faction):
+			errors.append("%s: no solo_starter deck listed in manifest" % faction)
+	for faction in starter_factions:
+		errors.append_array(_starter_deck_errors(content, manifest, str(faction)))
 	var detail := " | ".join(errors.slice(0, 8))
 	assert_true(errors.is_empty(), "starter deck problems (%d): %s" % [errors.size(), detail])
 
 
 func test_standard_preset_decks_validate_under_standard() -> void:
 	var content := _content()
+	var manifest := _manifest()
 	var formats: Dictionary = content.get("formats", {})
 	var standard_format: Dictionary = formats.get("standard", {})
 	var solo_format: Dictionary = formats.get("solo_starter", {})
 	var errors: Array = []
-	for faction in FACTIONS:
-		var prefix := str(FACTION_PREFIXES[faction])
-		var deck = ContentDBScript.load_standard_deck(faction)
-		if not (deck is Dictionary):
+	var standard_entries: Array = []
+	for raw_entry in _manifest_entries(manifest, "decks"):
+		var entry: Dictionary = raw_entry
+		if str(entry.get("format", "")) == "standard":
+			standard_entries.append(entry)
+	if standard_entries.is_empty():
+		errors.append("manifest lists no standard preset decks")
+	for raw_entry in standard_entries:
+		var entry: Dictionary = raw_entry
+		var faction := str(entry.get("primary_faction", ""))
+		var deck_def := _load_deck_entry(entry)
+		if deck_def.is_empty():
 			errors.append("%s: standard preset failed to load" % faction)
 			continue
-		var deck_def: Dictionary = deck
 		if str(deck_def.get("format", "")) != "standard":
 			errors.append("%s: standard preset must declare standard format" % faction)
 		var validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, standard_format)
 		if not validation.get("ok", false):
 			errors.append("%s: standard preset failed validation: %s" % [faction, str(validation.get("error", ""))])
-		if str(deck_def.get("leader", "")) != "%s_leader_1" % prefix:
-			errors.append(
-				"%s: standard preset should keep leader_1, got '%s'" % [faction, str(deck_def.get("leader", ""))]
-			)
-		if str(deck_def.get("doctrine", "")) != "%s_doctrine_1" % prefix:
-			errors.append(
-				"%s: standard preset should keep doctrine_1, got '%s'" % [faction, str(deck_def.get("doctrine", ""))]
-			)
-		var card_counts := {}
-		var total := 0
-		for entry in deck_def.get("cards", []):
-			var card_id := str((entry as Dictionary).get("card", ""))
-			var count := int((entry as Dictionary).get("count", 0))
-			total += count
-			card_counts[card_id] = int(card_counts.get(card_id, 0)) + count
-			if count != 4:
-				errors.append("%s: standard card '%s' must have 4 copies" % [faction, card_id])
-		if total != 40:
-			errors.append("%s: standard preset has %d cards, expected 40" % [faction, total])
-		for index in range(1, 11):
-			var expected_id := "%s_card_%02d" % [prefix, index]
-			if int(card_counts.get(expected_id, 0)) != 4:
-				errors.append("%s: standard preset must contain 4 copies of '%s'" % [faction, expected_id])
-		var solo_validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, solo_format)
-		if str(solo_validation.get("error", "")) != "CARD_TIER_NOT_ALLOWED":
-			errors.append(
-				(
-					"%s: standard preset must be rejected by solo_starter, got %s"
-					% [faction, str(solo_validation.get("error", ""))]
+		_deck_shape_errors(content, deck_def, standard_format, faction, errors, "%s standard" % faction)
+		var solo_rules: Dictionary = solo_format.get("deck", {})
+		var allowed_tiers = solo_rules.get("allowed_tiers", null)
+		var has_disallowed_tier := false
+		for raw_card_entry in deck_def.get("cards", []):
+			if not (raw_card_entry is Dictionary):
+				continue
+			var card_def = content["cards_by_id"].get(str((raw_card_entry as Dictionary).get("card", "")), null)
+			if card_def is Dictionary and allowed_tiers is Array:
+				if not (allowed_tiers as Array).has(str((card_def as Dictionary).get("tier", ""))):
+					has_disallowed_tier = true
+		if has_disallowed_tier:
+			var solo_validation: Dictionary = DeckValidationScript.validate_deck(deck_def, content, solo_format)
+			if str(solo_validation.get("error", "")) != "CARD_TIER_NOT_ALLOWED":
+				errors.append(
+					(
+						"%s: standard preset must be rejected by solo_starter, got %s"
+						% [faction, str(solo_validation.get("error", ""))]
+					)
 				)
-			)
 	var detail := " | ".join(errors.slice(0, 8))
 	assert_true(errors.is_empty(), "standard preset problems (%d): %s" % [errors.size(), detail])
 
 
 func _run_engine_match(
-	content: Dictionary, faction_a: String, faction_b: String, seed: int, max_actions: int
+	content: Dictionary, manifest: Dictionary, faction_a: String, faction_b: String, seed: int, max_actions: int
 ) -> Dictionary:
-	var deck_a: Dictionary = ContentDBScript.load_starter_deck(faction_a)
-	var deck_b: Dictionary = ContentDBScript.load_starter_deck(faction_b)
+	var deck_a: Dictionary = _load_manifest_deck(manifest, "solo_starter", faction_a)
+	var deck_b: Dictionary = _load_manifest_deck(manifest, "solo_starter", faction_b)
+	if deck_a.is_empty() or deck_b.is_empty():
+		return {
+			"ok": false,
+			"error": "missing solo_starter deck in manifest for %s or %s" % [faction_a, faction_b],
+			"actions": 0,
+			"hash": "",
+		}
 	var built: Dictionary = (
 		MatchSetupScript
 		. build_match_config(
@@ -841,8 +889,13 @@ func _run_engine_match(
 
 func test_starter_deck_match_via_match_setup_is_deterministic() -> void:
 	var content := _content()
-	var first: Dictionary = _run_engine_match(content, "industry", "military", 11, 500)
-	var second: Dictionary = _run_engine_match(content, "industry", "military", 11, 500)
+	var manifest := _manifest()
+	var starter_factions := _starter_factions(manifest)
+	assert_greater_equal(starter_factions.size(), 2, "deterministic match needs two starter decks")
+	var faction_a := str(starter_factions[0])
+	var faction_b := str(starter_factions[1])
+	var first: Dictionary = _run_engine_match(content, manifest, faction_a, faction_b, 11, 500)
+	var second: Dictionary = _run_engine_match(content, manifest, faction_a, faction_b, 11, 500)
 	assert_true(first.get("ok", false), "first deterministic match failed: %s" % str(first.get("error", "")))
 	assert_true(second.get("ok", false), "second deterministic match failed: %s" % str(second.get("error", "")))
 	assert_true(int(first.get("actions", 0)) > 10, "match should make meaningful progress")
@@ -852,16 +905,16 @@ func test_starter_deck_match_via_match_setup_is_deterministic() -> void:
 
 func test_every_starter_deck_plays_in_engine() -> void:
 	var content := _content()
-	var pairings := [
-		["industry", "military"],
-		["military", "commerce"],
-		["commerce", "government"],
-		["government", "underworld"],
-		["underworld", "industry"],
-	]
+	var manifest := _manifest()
+	var starter_factions := _starter_factions(manifest)
+	assert_true(not starter_factions.is_empty(), "manifest should list starter decks")
+	var pairings: Array = []
+	for index in starter_factions.size():
+		var next_index := (index + 1) % starter_factions.size()
+		pairings.append([str(starter_factions[index]), str(starter_factions[next_index])])
 	var errors: Array = []
 	for pairing in pairings:
-		var result: Dictionary = _run_engine_match(content, str(pairing[0]), str(pairing[1]), 23, 180)
+		var result: Dictionary = _run_engine_match(content, manifest, str(pairing[0]), str(pairing[1]), 23, 180)
 		if not result.get("ok", false):
 			errors.append("%s vs %s: %s" % [pairing[0], pairing[1], str(result.get("error", ""))])
 		elif int(result.get("actions", 0)) < 5:

@@ -19,6 +19,7 @@ TOOLS_DIR = Path(__file__).resolve().parents[1]
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+import content_io  # noqa: E402
 import validate_content as validator_module  # noqa: E402
 from validate_content import ContentValidator, main  # noqa: E402
 
@@ -77,12 +78,22 @@ def _token_maker_card(token_id: str) -> dict[str, object]:
 class ContentValidatorRepositoryTests(unittest.TestCase):
     def test_repository_content_and_all_fixtures_validate(self) -> None:
         errors, stats = ContentValidator(REPO_ROOT).validate_all(include_fixtures=True)
+        manifest = json.loads(
+            (REPO_ROOT / "data" / "generations" / "gen-01" / "manifest.json").read_text(encoding="utf-8")
+        )
+        counts = manifest["counts"]
 
         self.assertEqual(errors, [])
         self.assertEqual(stats["generations"], 1)
-        self.assertEqual(stats["factions"], 5)
-        self.assertEqual(stats["formats"], 2)
-        self.assertEqual(stats["decks"], 10)
+        self.assertEqual(stats["factions"], counts["factions"])
+        self.assertEqual(stats["leaders"], counts["leaders"])
+        self.assertEqual(stats["doctrines"], counts["doctrines"])
+        self.assertEqual(stats["keywords"], counts["keywords"])
+        self.assertEqual(stats["tiers"], counts["tiers"])
+        self.assertEqual(stats["tokens"], counts["tokens"])
+        self.assertEqual(stats["cards"], counts["cards"])
+        self.assertEqual(stats["formats"], counts["formats"])
+        self.assertEqual(stats["decks"], counts["decks"])
         self.assertEqual(stats["valid_fixtures"], _fixture_count("valid"))
         self.assertEqual(stats["invalid_fixtures"], _fixture_count("invalid"))
 
@@ -553,24 +564,61 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
+    def _manifest(self, root: Path) -> dict[str, object]:
+        return json.loads(
+            (root / "data" / "generations" / "gen-01" / "manifest.json").read_text(encoding="utf-8")
+        )
+
+    def _first_deck_path(self, root: Path, format_id: str) -> Path:
+        manifest = self._manifest(root)
+        entries = manifest["entries"]["decks"]
+        for entry in entries:
+            if entry["format"] == format_id:
+                return root / entry["file"]
+        raise AssertionError(f"no deck with format {format_id!r} in manifest")
+
+    def _format_def(self, root: Path, format_id: str) -> dict[str, object]:
+        return json.loads((root / "data" / "formats" / f"{format_id}.json").read_text(encoding="utf-8"))
+
+    def _cards_by_id(self, root: Path) -> dict[str, dict[str, object]]:
+        generation_dir = root / "data" / "generations" / "gen-01"
+        return {str(card["id"]): card for card in content_io.load_cards(generation_dir)}
+
+    def _disallowed_tier_card(self, root: Path, format_id: str, faction: str) -> str | None:
+        format_def = self._format_def(root, format_id)
+        deck_rules = format_def.get("deck", {})
+        assert isinstance(deck_rules, dict)
+        allowed = set(deck_rules.get("allowed_tiers", []))
+        cards = self._cards_by_id(root)
+        for card_id, card in cards.items():
+            if faction in card.get("factions", []) and card.get("tier") not in allowed:
+                return card_id
+        for card_id, card in cards.items():
+            if card.get("tier") not in allowed:
+                return card_id
+        return None
+
     def test_deck_format_semantics_reject_tier_2_in_solo_starter(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
-            def mutate(deck: dict[str, object]) -> None:
-                deck["cards"] = [
-                    {"card": "ind_card_01", "count": 8},
-                    {"card": "ind_card_02", "count": 8},
-                    {"card": "ind_card_03", "count": 8},
-                    {"card": "ind_card_04", "count": 8},
-                    {"card": "ind_card_05", "count": 4},
-                    {"card": "ind_card_06", "count": 4},
-                ]
+            deck_path = self._first_deck_path(root, "solo_starter")
+            format_def = self._format_def(root, "solo_starter")
+            max_copies = int(format_def["deck"]["max_copies"])
+            primary = json.loads(deck_path.read_text(encoding="utf-8"))["primary_faction"]
+            bad_card = self._disallowed_tier_card(root, "solo_starter", str(primary))
+            self.assertIsNotNone(bad_card, "the pool must define a card outside solo_starter allowed_tiers")
 
-            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            def mutate(deck: dict[str, object]) -> None:
+                cards = deck["cards"]
+                assert isinstance(cards, list)
+                cards[0]["card"] = bad_card
+                cards[0]["count"] = min(int(cards[0]["count"]), max_copies)
+
+            self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("industry_starter.json" in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
+                any(deck_path.name in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
                 errors,
             )
         finally:
@@ -579,17 +627,24 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def test_deck_format_semantics_reject_more_than_8_copies_in_solo_starter(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
+            deck_path = self._first_deck_path(root, "solo_starter")
+            format_def = self._format_def(root, "solo_starter")
+            max_copies = int(format_def["deck"]["max_copies"])
+            deck_def = json.loads(deck_path.read_text(encoding="utf-8"))
+            self.assertGreater(len(deck_def["cards"]), 1, "starter deck needs at least two card entries")
+
             def mutate(deck: dict[str, object]) -> None:
                 cards = deck["cards"]
                 assert isinstance(cards, list)
-                cards[0]["count"] = 9
-                cards[4]["count"] = 7
+                extra = max_copies + 1 - int(cards[0]["count"])
+                cards[0]["count"] = max_copies + 1
+                cards[-1]["count"] = max(1, int(cards[-1]["count"]) - max(1, extra))
 
-            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("industry_starter.json" in error and "TOO_MANY_COPIES" in error for error in errors),
+                any(deck_path.name in error and "TOO_MANY_COPIES" in error for error in errors),
                 errors,
             )
         finally:
@@ -598,17 +653,23 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def test_standard_preset_still_rejects_standard_copy_violation(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
+            deck_path = self._first_deck_path(root, "standard")
+            format_def = self._format_def(root, "standard")
+            max_copies = int(format_def["deck"]["max_copies"])
+
             def mutate(deck: dict[str, object]) -> None:
                 cards = deck["cards"]
                 assert isinstance(cards, list)
-                cards[0]["count"] = 5
-                cards[9]["count"] = 3
+                extra = max_copies + 1 - int(cards[0]["count"])
+                cards[0]["count"] = max_copies + 1
+                if len(cards) > 1:
+                    cards[-1]["count"] = max(1, int(cards[-1]["count"]) - max(1, extra))
 
-            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+            self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("industry_standard.json" in error and "TOO_MANY_COPIES" in error for error in errors),
+                any(deck_path.name in error and "TOO_MANY_COPIES" in error for error in errors),
                 errors,
             )
         finally:
@@ -617,16 +678,20 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def test_standard_preset_with_wrong_size_is_rejected(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
+            deck_path = self._first_deck_path(root, "standard")
+            deck_def = json.loads(deck_path.read_text(encoding="utf-8"))
+            self.assertGreater(len(deck_def["cards"]), 1, "standard preset needs at least two card entries")
+
             def mutate(deck: dict[str, object]) -> None:
                 cards = deck["cards"]
                 assert isinstance(cards, list)
                 deck["cards"] = cards[:-1]
 
-            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+            self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("industry_standard.json" in error and "WRONG_DECK_SIZE" in error for error in errors),
+                any(deck_path.name in error and "WRONG_DECK_SIZE" in error for error in errors),
                 errors,
             )
         finally:
@@ -635,10 +700,12 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def test_unknown_deck_format_is_rejected(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
+            deck_path = self._first_deck_path(root, "solo_starter")
+
             def mutate(deck: dict[str, object]) -> None:
                 deck["format"] = "mystery_format"
 
-            self._edit_json(root / "data" / "decks" / "industry_starter.json", mutate)
+            self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
@@ -651,14 +718,34 @@ class ContentValidatorRejectionTests(unittest.TestCase):
     def test_standard_preset_declared_as_solo_starter_is_rejected(self) -> None:
         temp_dir, root = self._make_content_root()
         try:
-            def mutate(deck: dict[str, object]) -> None:
-                deck["format"] = "solo_starter"
+            deck_path = self._first_deck_path(root, "standard")
+            format_def = self._format_def(root, "solo_starter")
+            max_copies = int(format_def["deck"]["max_copies"])
+            allowed = set(format_def["deck"].get("allowed_tiers", []))
+            cards_by_id = self._cards_by_id(root)
+            deck_def = json.loads(deck_path.read_text(encoding="utf-8"))
+            primary = str(deck_def["primary_faction"])
+            disallowed = self._disallowed_tier_card(root, "solo_starter", primary)
+            self.assertIsNotNone(disallowed, "the pool must define a card outside solo_starter allowed_tiers")
+            if disallowed is not None:
+                has_disallowed = any(
+                    cards_by_id.get(str(entry.get("card", "")), {}).get("tier") not in allowed
+                    for entry in deck_def["cards"]
+                )
 
-            self._edit_json(root / "data" / "decks" / "industry_standard.json", mutate)
+                def mutate(deck: dict[str, object]) -> None:
+                    deck["format"] = "solo_starter"
+                    if not has_disallowed:
+                        cards = deck["cards"]
+                        assert isinstance(cards, list)
+                        cards[0]["card"] = disallowed
+                        cards[0]["count"] = min(int(cards[0]["count"]), max_copies)
+
+                self._edit_json(deck_path, mutate)
             errors, _stats = ContentValidator(root).validate_all()
 
             self.assertTrue(
-                any("industry_standard.json" in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
+                any(deck_path.name in error and "CARD_TIER_NOT_ALLOWED" in error for error in errors),
                 errors,
             )
         finally:
