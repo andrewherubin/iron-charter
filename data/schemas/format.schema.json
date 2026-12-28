@@ -115,6 +115,60 @@
             "maximum": 10
           },
           "description": "Optional per-tier overrides for the per-card copy limit; falls back to max_copies."
+        },
+        "min_type_counts": {
+          "type": "object",
+          "propertyNames": {
+            "enum": ["unit", "infrastructure", "directive", "operation"]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": "Optional minimum card counts by non-leader card type (D-06: reset formats set unit >= 24)."
+        },
+        "max_type_counts": {
+          "type": "object",
+          "propertyNames": {
+            "enum": ["unit", "infrastructure", "directive", "operation"]
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100
+          },
+          "description": "Optional maximum card counts by non-leader card type (reset Solo Starter caps Infrastructure/Directive/Operation at 8)."
+        },
+        "coalition": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "min_secondary_dual_units",
+            "secondary_only_non_unit_max_pips",
+            "secondary_pip_cap_relax_units"
+          ],
+          "properties": {
+            "min_secondary_dual_units": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "Coalition decks must contain at least this many secondary-only or dual-faction Units (D-09: 8)."
+            },
+            "secondary_only_non_unit_max_pips": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 10,
+              "description": "Secondary-only non-Unit cards may require at most this many secondary pips unless relaxed (D-09: 1)."
+            },
+            "secondary_pip_cap_relax_units": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100,
+              "description": "At or above this many secondary/dual Units the secondary pip cap is relaxed (D-09: 10)."
+            }
+          },
+          "description": "Optional coalition deck-construction rules (D-09). Applies only to decks declaring a secondary faction."
         }
       }
     },
@@ -122,6 +176,20 @@
       "type": "integer",
       "minimum": 1,
       "maximum": 99
+    },
+    "second_player_bonus_capacity_turns": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 2,
+      "default": 0,
+      "description": "Second-player initiative: turns of +1 temporary primary capacity/available (D-08; reset default 2)."
+    },
+    "second_player_first_turn_extra_draw": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0,
+      "description": "Second-player initiative alternative: extra first-turn draw (D-08; reset default 0)."
     },
     "opening_hand": {
       "type": "integer",

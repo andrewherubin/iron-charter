@@ -1070,5 +1070,287 @@ class ContentValidatorRejectionTests(unittest.TestCase):
             temp_dir.cleanup()
 
 
+def _load_json_file(path: Path) -> object:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _generation_context_with_synthetic(root: Path) -> dict[str, object]:
+    generation_dir = root / "data" / "generations" / "gen-01"
+    synthetic = _load_json_file(REPO_ROOT / "tests" / "fixtures" / "decks" / "synthetic_cards.json")
+    cards = list(content_io.load_cards(generation_dir)) + list(synthetic)
+    factions = [
+        str(item["id"])
+        for item in _load_json_file(generation_dir / "factions.json")
+    ]
+    return {
+        "factions": factions,
+        "leaders": _load_json_file(generation_dir / "leaders.json"),
+        "doctrines": _load_json_file(generation_dir / "doctrines.json"),
+        "tiers": _load_json_file(generation_dir / "tiers.json"),
+        "cards": cards,
+    }
+
+
+class ResetFormatAndDeckFixtureTests(unittest.TestCase):
+    def _format(self, format_id: str) -> dict[str, object]:
+        return _load_json_file(REPO_ROOT / "data" / "formats" / f"{format_id}.json")
+
+    def _fixture_manifest(self) -> dict[str, object]:
+        return _load_json_file(
+            REPO_ROOT / "tests" / "fixtures" / "decks" / "reset_fixtures.json"
+        )
+
+    def test_reset_format_definitions_match_accepted_defaults(self) -> None:
+        standard = self._format("standard_reset")
+        starter = self._format("solo_starter_reset")
+        for fmt in (standard, starter):
+            self.assertEqual(fmt["starting_life"], 24)
+            self.assertEqual(fmt["second_player_bonus_capacity_turns"], 2)
+            self.assertEqual(fmt["second_player_first_turn_extra_draw"], 0)
+            self.assertEqual(fmt["deck"]["min_type_counts"]["unit"], 24)
+        self.assertEqual(
+            standard["deck"]["tier_copy_limits"],
+            {"tier_1": 24, "tier_2": 16, "tier_3": 12},
+        )
+        self.assertEqual(
+            standard["deck"]["coalition"],
+            {
+                "min_secondary_dual_units": 8,
+                "secondary_only_non_unit_max_pips": 1,
+                "secondary_pip_cap_relax_units": 10,
+            },
+        )
+        self.assertEqual(starter["deck"]["allowed_tiers"], ["tier_1"])
+        self.assertEqual(starter["deck"]["max_copies"], 8)
+        self.assertTrue(starter["deck"]["mono_faction"])
+        # Legacy formats stay untouched and live until cutover.
+        legacy_standard = self._format("standard")
+        legacy_starter = self._format("solo_starter")
+        self.assertEqual(legacy_standard["starting_life"], 30)
+        self.assertNotIn("min_type_counts", legacy_standard["deck"])
+        self.assertEqual(legacy_starter["starting_life"], 30)
+        self.assertNotIn("second_player_bonus_capacity_turns", legacy_starter)
+
+    def test_reset_deck_fixtures_pass_or_fail_with_documented_codes(self) -> None:
+        context = _generation_context_with_synthetic(REPO_ROOT)
+        formats = {
+            "standard_reset": self._format("standard_reset"),
+            "solo_starter_reset": self._format("solo_starter_reset"),
+        }
+        manifest = self._fixture_manifest()
+        fixtures_root = REPO_ROOT / "tests" / "fixtures" / "decks"
+        seen_codes = set()
+        for entry in manifest["fixtures"]:
+            deck_def = _load_json_file(fixtures_root / entry["file"])
+            format_id = str(deck_def["format"])
+            error = validator_module._validate_deck_semantics(
+                deck_def, formats[format_id], context
+            )
+            with self.subTest(fixture=entry["id"]):
+                self.assertEqual(error, entry["expected_error"])
+            if entry["expected_error"]:
+                seen_codes.add(entry["expected_error"])
+        self.assertTrue(
+            {"UNIT_MAJORITY_MIN", "TIER_COPY_LIMIT", "TYPE_COUNT_MAX", "TYPE_COUNT_MIN",
+             "CARD_TIER_NOT_ALLOWED", "COALITION_SECONDARY_UNITS_MIN", "COALITION_SECONDARY_PIP"}
+            <= seen_codes
+        )
+
+    def test_validator_flow_accepts_reset_deck_with_synthetic_cards(self) -> None:
+        temp_dir = tempfile.TemporaryDirectory()
+        try:
+            root = Path(temp_dir.name)
+            shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
+            shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
+            shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
+            generation_dir = root / "data" / "generations" / "gen-01"
+            (generation_dir / "cards").mkdir(parents=True)
+            for path in (REPO_ROOT / "data" / "generations" / "gen-01").glob("*.json"):
+                shutil.copy2(path, generation_dir / path.name)
+            shutil.copytree(
+                REPO_ROOT / "data" / "generations" / "gen-01" / "cards",
+                generation_dir / "cards",
+                dirs_exist_ok=True,
+            )
+            shutil.copy2(
+                REPO_ROOT / "tests" / "fixtures" / "decks" / "synthetic_cards.json",
+                generation_dir / "cards" / "synthetic_cards.json",
+            )
+            fixtures_root = REPO_ROOT / "tests" / "fixtures" / "decks"
+            valid_deck = _load_json_file(
+                fixtures_root / "standard_reset_24u_pass.json"
+            )
+            (root / "data" / "decks" / "standard_reset_fixture.json").write_text(
+                json.dumps(valid_deck), encoding="utf-8"
+            )
+            errors, _stats = ContentValidator(root).validate_all()
+            self.assertEqual(errors, [])
+        finally:
+            temp_dir.cleanup()
+
+    def test_validator_flow_reports_unit_floor_error(self) -> None:
+        temp_dir = tempfile.TemporaryDirectory()
+        try:
+            root = Path(temp_dir.name)
+            shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
+            shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
+            shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
+            generation_dir = root / "data" / "generations" / "gen-01"
+            (generation_dir / "cards").mkdir(parents=True)
+            for path in (REPO_ROOT / "data" / "generations" / "gen-01").glob("*.json"):
+                shutil.copy2(path, generation_dir / path.name)
+            shutil.copytree(
+                REPO_ROOT / "data" / "generations" / "gen-01" / "cards",
+                generation_dir / "cards",
+                dirs_exist_ok=True,
+            )
+            shutil.copy2(
+                REPO_ROOT / "tests" / "fixtures" / "decks" / "synthetic_cards.json",
+                generation_dir / "cards" / "synthetic_cards.json",
+            )
+            bad_deck = _load_json_file(
+                REPO_ROOT / "tests" / "fixtures" / "decks" / "standard_reset_legacy_16u_fail.json"
+            )
+            path = root / "data" / "decks" / "standard_reset_bad_fixture.json"
+            path.write_text(json.dumps(bad_deck), encoding="utf-8")
+            errors, _stats = ContentValidator(root).validate_all()
+            self.assertTrue(
+                any("UNIT_MAJORITY_MIN" in error for error in errors), errors
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_format_semantics_reject_unknown_type_min_and_bad_coalition(self) -> None:
+        temp_dir = tempfile.TemporaryDirectory()
+        try:
+            root = Path(temp_dir.name)
+            shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
+            shutil.copytree(REPO_ROOT / "data" / "generations", root / "data" / "generations")
+            shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
+            shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
+            format_path = root / "data" / "formats" / "standard_reset.json"
+            format_def = json.loads(format_path.read_text(encoding="utf-8"))
+            format_def["deck"]["min_type_counts"]["artifact"] = 2
+            format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
+            format_path.write_text(json.dumps(format_def), encoding="utf-8")
+            errors, _stats = ContentValidator(root).validate_all()
+            self.assertTrue(
+                any("min_type_counts" in e and "'artifact' is not one of" in e for e in errors),
+                errors,
+            )
+            format_def = json.loads((REPO_ROOT / "data" / "formats" / "standard_reset.json").read_text(encoding="utf-8"))
+            format_def["deck"]["min_type_counts"]["unit"] = 30
+            format_def["deck"]["max_type_counts"] = {"unit": 24}
+            format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
+            format_path.write_text(json.dumps(format_def), encoding="utf-8")
+            errors, _stats = ContentValidator(root).validate_all()
+            self.assertTrue(
+                any("min_type_counts.unit exceeds max_type_counts.unit" in e for e in errors),
+                errors,
+            )
+            self.assertTrue(
+                any("secondary_pip_cap_relax_units" in e and "below" in e for e in errors),
+                errors,
+            )
+        finally:
+            temp_dir.cleanup()
+
+    def test_all_twenty_ordered_coalition_pairs_validate(self) -> None:
+        factions = ["industry", "military", "commerce", "government", "underworld"]
+        context = _generation_context_with_synthetic(REPO_ROOT)
+        format_def = self._format("standard_reset")
+        base_cards = list(context["cards"])
+        extra_cards: list[dict[str, object]] = []
+        for faction in factions:
+            suffix = faction[:3]
+            unit_specs = [
+                (f"pair_{suffix}_u_t1a", "tier_1"),
+                (f"pair_{suffix}_u_t1b", "tier_1"),
+                (f"pair_{suffix}_u_t2a", "tier_2"),
+                (f"pair_{suffix}_u_t3a", "tier_3"),
+            ]
+            for card_id, tier in unit_specs:
+                extra_cards.append(
+                    {
+                        "schema_version": 1,
+                        "id": card_id,
+                        "name": card_id,
+                        "generation": "gen-01",
+                        "factions": [faction],
+                        "tier": tier,
+                        "type": "unit",
+                        "cost": {"generic": 0, "pips": {faction: 1}},
+                        "stats": {"power": 1, "toughness": 1},
+                        "rules_text": "",
+                        "abilities": [],
+                        "tags": ["fixture", "pair"],
+                        "mana_value": 1,
+                    }
+                )
+            infra_specs = [
+                (f"pair_{suffix}_i_t1a", "tier_1"),
+                (f"pair_{suffix}_i_t1b", "tier_1"),
+                (f"pair_{suffix}_i_t2a", "tier_2"),
+                (f"pair_{suffix}_i_t3a", "tier_3"),
+            ]
+            for card_id, tier in infra_specs:
+                extra_cards.append(
+                    {
+                        "schema_version": 1,
+                        "id": card_id,
+                        "name": card_id,
+                        "generation": "gen-01",
+                        "factions": [faction],
+                        "tier": tier,
+                        "type": "infrastructure",
+                        "cost": {"generic": 0, "pips": {faction: 2}},
+                        "stats": None,
+                        "rules_text": "",
+                        "abilities": [],
+                        "tags": ["fixture", "pair"],
+                        "mana_value": 2,
+                    }
+                )
+        context["cards"] = base_cards + extra_cards
+        leaders = {str(item["faction"]): str(item["id"]) for item in context["leaders"]}
+        doctrines = {str(item["faction"]): str(item["id"]) for item in context["doctrines"]}
+        for primary in factions:
+            for secondary in factions:
+                if primary == secondary:
+                    continue
+                ps = primary[:3]
+                ss = secondary[:3]
+                cards = [
+                    {"card": f"pair_{ps}_u_t1a", "count": 4},
+                    {"card": f"pair_{ps}_u_t1b", "count": 4},
+                    {"card": f"pair_{ps}_u_t2a", "count": 4},
+                    {"card": f"pair_{ps}_u_t3a", "count": 2},
+                    {"card": f"pair_{ss}_u_t1a", "count": 4},
+                    {"card": f"pair_{ss}_u_t1b", "count": 4},
+                    {"card": f"pair_{ss}_u_t2a", "count": 2},
+                    {"card": f"pair_{ps}_i_t1a", "count": 4},
+                    {"card": f"pair_{ps}_i_t1b", "count": 2},
+                    {"card": f"pair_{ps}_i_t2a", "count": 4},
+                    {"card": f"pair_{ps}_i_t3a", "count": 4},
+                    {"card": f"pair_{ss}_i_t1a", "count": 2},
+                ]
+                deck_def = {
+                    "schema_version": 1,
+                    "name": f"Coalition {primary}->{secondary}",
+                    "generation": "gen-01",
+                    "format": "standard_reset",
+                    "primary_faction": primary,
+                    "secondary_faction": secondary,
+                    "leader": leaders[primary],
+                    "doctrine": doctrines[primary],
+                    "cards": cards,
+                    "tags": ["fixture", "pair"],
+                }
+                error = validator_module._validate_deck_semantics(
+                    deck_def, format_def, context
+                )
+                self.assertEqual(error, "", f"{primary}->{secondary}")
+
+
 if __name__ == "__main__":
     unittest.main()

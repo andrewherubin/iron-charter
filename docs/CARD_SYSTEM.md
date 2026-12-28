@@ -701,6 +701,21 @@ codes:
   `<fac>_d_<slug>`, `<slug>_token`, bare keyword id), `CARD_PATH_FACTION`,
   `PATH_ID_MISMATCH`, `DUPLICATE_ID`, `DUPLICATE_NAME`, `NAME_COLLISION` with
   the global launch namespace (keywords/statuses/counters/tokens/subsystems);
+- complexity budget (RESET-20, `LEX §2.8`): `CARD_COMPLEXITY_LIMIT` (more
+  than 2 ability/keyword slots on one card unless `design.complex_approval`),
+  `COMPLEX_FACTION_CAP` (≤2 approved complex cards per faction),
+  `ABILITY_COMPLEXITY_LIMIT` (≤3 named selectors per ability);
+- pool shape, cross-exemplar tracking, and compiled-artifact freshness
+  (RESET-20; pool checks auto-run when the source pool reaches
+  `pool_targets.cards_total.min`, or when `--pool-shape` forces them):
+  `POOL_TOTAL_CARDS`, `POOL_FACTION_CARDS`, `POOL_FACTION_UNITS_MIN`,
+  `POOL_FACTION_NON_UNITS_MIN`, `POOL_FACTION_NON_UNIT_TYPES_MIN`,
+  `POOL_UNIT_SHARE_MIN`, `POOL_TIER_UNIT_FLOOR`, `POOL_TIER_NON_UNIT_FLOOR`,
+  `POOL_TIER_UNIT_SHARE_MIN`, `POOL_NON_UNIT_TYPE_CAP`, `POOL_TIER_SHARE`,
+  `POOL_FACTION_LEADERS_MIN`, `POOL_FACTION_DOCTRINES_MIN`,
+  `KEYWORD_DEFINITION_MISSING`, `KEYWORD_CARD_MIN`, `CROSS_EXEMPLAR_MISSING`,
+  `CROSS_EXEMPLAR_ALPHA_MIN`, `COMPILED_OUTPUT_STALE` (when
+  `compiled/` exists and differs from freshly compiled source);
 - compile diagnostics (schema/YAML/reference errors) are surfaced with their
   own stable codes (`SOURCE_SCHEMA`, `DUPLICATE_KEY`, `YAML_ALIAS_NOT_ALLOWED`,
   `UNKNOWN_SELECTOR`, `MISSING_SELECTOR`, `PLACEHOLDER_NOT_ALLOWED`,
@@ -708,8 +723,32 @@ codes:
   `UNKNOWN_DOCTRINE`, etc.).
 
 `--all-statuses` is accepted (lint validates all source statuses);
-`--card <id>` filters to a single definition. Pool-shape/composition,
-cross-exemplar tracking, and complexity-budget checks remain RESET-20 work.
+`--card <id>` filters to a single definition; `--pool-shape`/`--no-pool-shape`
+force or skip pool-shape/cross-exemplar checks. Pool targets live in
+`set.yaml` (`pool_targets`), including per-faction Unit/non-Unit floors, tier
+floors/shares, non-Unit type cap/share, keyword card minimum, and cross-exemplar
+minimum.
+
+### 9.4a Reset format flags and deck validation (RESET-20)
+
+Feature-flagged reset formats live beside the untouched legacy formats until
+cutover: `data/formats/standard_reset.json` and
+`data/formats/solo_starter_reset.json`. They encode D-06..D-09:
+`min_type_counts.unit = 24` (`UNIT_MAJORITY_MIN`; other type floors/ceilings use
+`TYPE_COUNT_MIN`/`TYPE_COUNT_MAX`), `starting_life = 24`,
+`second_player_bonus_capacity_turns = 2`, `second_player_first_turn_extra_draw =
+0`, tier ceilings `24/16/12`, Solo Starter `tier_1`-only mono 3U+1I+1X x8
+(Infrastructure required/exact 8, Directive/Operation max 8), and coalition
+rules `min_secondary_dual_units = 8` (`COALITION_SECONDARY_UNITS_MIN`),
+secondary-only non-Unit secondary pips ≤1 (`COALITION_SECONDARY_PIP`; relaxed at
+10 secondary/dual Units; dual-faction cards are exempt). Enforcement is mirrored
+in `src/core/deck_validation.gd`, `tools/validate_content.py`,
+`src/sim/deck_counting.gd`/`deck_sampler.gd` (DP/sampling constraints),
+`deck_features.gd` (`secondary_dual_units`, `secondary_only_non_unit_cards`),
+`deck_candidates.gd`, and `deck_starters.gd`. Legacy `standard`/`solo_starter`
+formats and decks remain unchanged and valid until RESET-50 cutover. Synthetic
+passing/failing fixtures live in `tests/fixtures/decks/` (also covering
+RESET-32 starter shape fixtures).
 
 ### 9.5 Scaffolder (`tools/card_new.py`)
 

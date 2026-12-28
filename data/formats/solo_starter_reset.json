@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "solo_starter_reset",
+  "name": "Solo Starter (Reset)",
+  "generation": "gen-01",
+  "status": "draft",
+  "deck": {
+    "size": 40,
+    "max_copies": 8,
+    "min_primary_only": 40,
+    "max_secondary_only": 0,
+    "max_dual_faction": 0,
+    "mono_faction": true,
+    "allowed_tiers": [
+      "tier_1"
+    ],
+    "tier_copy_limits": {
+      "tier_1": 40
+    },
+    "min_type_counts": {
+      "unit": 24,
+      "infrastructure": 8
+    },
+    "max_type_counts": {
+      "infrastructure": 8,
+      "directive": 8,
+      "operation": 8
+    }
+  },
+  "starting_life": 24,
+  "opening_hand": 5,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "second_player_bonus_capacity_turns": 2,
+  "second_player_first_turn_extra_draw": 0,
+  "banned_cards": [],
+  "tags": [
+    "solo",
+    "starter",
+    "reset",
+    "feature_flagged",
+    "gen01"
+  ]
+}

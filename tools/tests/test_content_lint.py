@@ -41,6 +41,129 @@ def card(definition_id: str, **extra: Any) -> dict[str, Any]:
     return sample_unit(definition_id, name=extra.pop("name", definition_id.title()), **extra)
 
 
+LAUNCH_KEYWORDS = {
+    "muster": "Muster",
+    "assess": "Assess",
+    "warrant": "Warrant",
+    "command": "Command",
+    "vigil": "Vigil",
+    "breakthrough": "Breakthrough",
+    "mobilize": "Mobilize",
+    "assemble": "Assemble",
+    "refit": "Refit",
+    "collect": "Collect",
+    "buyout": "Buyout",
+    "extort": "Extort",
+    "fallback": "Fallback",
+}
+
+
+def write_launch_keyword_definitions(root: Path) -> None:
+    keywords_dir = content_compile.source_dir(root) / "keywords"
+    existing = {path.stem for path in keywords_dir.glob("*.yaml")} if keywords_dir.is_dir() else set()
+    for keyword_id, display_name in LAUNCH_KEYWORDS.items():
+        if keyword_id in existing:
+            continue
+        write_source_yaml(
+            root,
+            f"keywords/{keyword_id}.yaml",
+            {
+                "id": keyword_id,
+                "name": display_name,
+                "set": "core",
+                "status": "experimental",
+                "params": {"n": {"type": "bounded_int", "min": 1, "max": 2, "default": 1}},
+                "cost_points_per_amount": 1.0,
+                "reminder": "Create {n} 1/1 Citizen tokens.",
+                "abilities": [
+                    {
+                        "kind": "triggered",
+                        "trigger": "unit_deployed",
+                        "effects": [
+                            {"op": "create_token", "token": "citizen_token", "count": "{n}"}
+                        ],
+                    }
+                ],
+                "design": {"intent": "Test launch keyword fixture.", "source_decision": "test"},
+            },
+        )
+
+
+def rewrite_pool_targets(root: Path, pool_targets: dict[str, Any]) -> None:
+    set_path = content_compile.source_dir(root) / "set.yaml"
+    set_data = content_compile.load_yaml_file(set_path)
+    if pool_targets:
+        set_data["pool_targets"] = pool_targets
+    else:
+        set_data.pop("pool_targets", None)
+    set_path.write_text(content_compile.dump_yaml_text(set_data), encoding="utf-8", newline="\n")
+
+
+def write_pool_cards(root: Path, extra_cards: list[dict[str, Any]] | None = None) -> None:
+    cards_dir = content_compile.source_dir(root) / "cards"
+    if cards_dir.is_dir():
+        for existing in sorted(cards_dir.rglob("*.yaml")):
+            existing.unlink()
+    pair = {"keyword_pair_approval": "test-batch"}
+    pool_cards = [
+        card(
+            "ind_u_kw_a",
+            name="Industry Keyword Carrier",
+            faction="industry",
+            keywords=[{"id": "muster", "n": 1}, {"id": "assess", "n": 1}],
+            design={"intent": "Cross-exemplar fixture.", "source_decision": "test", **pair},
+        ),
+        card(
+            "com_u_kw_a",
+            name="Commerce Keyword Carrier",
+            faction="commerce",
+            keywords=[{"id": "breakthrough", "n": 1}, {"id": "mobilize", "n": 1}],
+            design={"intent": "Cross-exemplar fixture.", "source_decision": "test", **pair},
+        ),
+        card(
+            "mil_u_kw_a",
+            name="Military Keyword Carrier",
+            faction="military",
+            keywords=[{"id": "refit", "n": 1}, {"id": "buyout", "n": 1}],
+            design={"intent": "Cross-exemplar fixture.", "source_decision": "test", **pair},
+        ),
+        card(
+            "gov_u_kw_a",
+            name="Government Keyword Carrier",
+            faction="government",
+            keywords=[{"id": "extort", "n": 1}],
+        ),
+        card(
+            "und_u_kw_a",
+            name="Underworld Unit",
+            faction="underworld",
+        ),
+    ]
+    for extra in extra_cards or []:
+        pool_cards.append(extra)
+    for item in pool_cards:
+        faction = str(item.get("faction", "military"))
+        if item.get("type", "unit") != "unit":
+            item.pop("stats", None)
+        write_source_yaml(root, f"cards/{faction}/{item['id']}.yaml", item)
+
+
+MINIMAL_POOL_TARGETS: dict[str, Any] = {
+    "cards_total": {"min": 5, "max": 5},
+    "per_faction_cards": {"min": 1, "max": 1},
+    "per_faction_units_min": 1,
+    "per_faction_non_units_min": 0,
+    "per_faction_non_unit_types_min": 0,
+    "tier_share_targets": {"tier_1": 1.0},
+    "tier_share_tolerance": 0.1,
+    "unit_share_min": 0.0,
+    "tier_unit_share_min": 0.0,
+    "non_unit_type_share_max": 0.25,
+    "keyword_cards_min": 0,
+    "cross_exemplars_min": 0,
+}
+
+
 class LintFixtures(unittest.TestCase):
     def setUp(self) -> None:
         self._temp_dir = tempfile.TemporaryDirectory()
@@ -722,6 +845,249 @@ class ContentLintRuleTests(LintFixtures):
         self.assertNotIn("ID_CONVENTION", codes(text_only))
         self.assertNotIn("PATH_ID_MISMATCH", codes(text_only))
         self.assertIn("LIFE_LOSS_OP_MISMATCH", codes(text_only))
+
+    def _prepare_pool(
+        self,
+        *,
+        extra_cards: list[dict[str, Any]] | None = None,
+        targets: dict[str, Any] | None = None,
+        keyword_defs: bool = True,
+    ) -> None:
+        if keyword_defs:
+            write_launch_keyword_definitions(self.root)
+        write_pool_cards(self.root, extra_cards)
+        merged = dict(MINIMAL_POOL_TARGETS)
+        if targets:
+            merged.update(targets)
+        rewrite_pool_targets(self.root, merged)
+
+    def test_banned_reserved_and_cut_vocabulary_terms(self) -> None:
+        terms = [
+            "appraise",
+            "overwatch",
+            "provoke",
+            "intercept",
+            "reprisal",
+            "survey",
+            "rally",
+            "bulwark",
+            "edict",
+            "edicts",
+            "designated",
+            "tax lien",
+            "census writ",
+        ]
+        for index, term in enumerate(terms):
+            card_id = f"mil_u_banned_term_{index}"
+            write_source_yaml(
+                self.root,
+                f"cards/military/{card_id}.yaml",
+                card(card_id, name=f"Term Probe {index}", rules_text=f"Fixture text with {term}."),
+            )
+            issues = content_lint.lint_source(self.root, card_id=card_id)
+            with self.subTest(term=term):
+                self.assertIn("BANNED_VOCABULARY", codes(issues))
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_u_banned_name.yaml",
+            card("mil_u_banned_name", name="Overwatch"),
+        )
+        issues = content_lint.lint_source(self.root, card_id="mil_u_banned_name")
+        self.assertIn("BANNED_VOCABULARY", codes(issues))
+
+    def test_card_and_ability_complexity_budget(self) -> None:
+        abilities = [
+            {
+                "kind": "triggered",
+                "trigger": "unit_deployed",
+                "effects": [{"op": "draw_cards", "count": 1}],
+            }
+            for _ in range(3)
+        ]
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_u_complex_three.yaml",
+            card("mil_u_complex_three", name="Three Abilities", abilities=abilities),
+        )
+        issues = content_lint.lint_source(self.root, card_id="mil_u_complex_three")
+        self.assertIn("CARD_COMPLEXITY_LIMIT", codes(issues))
+        approved_abilities = abilities + []
+        for index in range(3):
+            card_id = f"mil_u_complex_ok_{index}"
+            design = {"intent": "Approved complex card.", "source_decision": "test",
+                      "complex_approval": "batch-1"}
+            write_source_yaml(
+                self.root,
+                f"cards/military/{card_id}.yaml",
+                card(card_id, name=f"Approved Complex {index}", abilities=approved_abilities, design=design),
+            )
+            issues = content_lint.lint_source(self.root, card_id=card_id)
+            if index < 2:
+                self.assertNotIn("CARD_COMPLEXITY_LIMIT", codes(issues))
+                self.assertNotIn("COMPLEX_FACTION_CAP", codes(issues))
+            else:
+                self.assertIn("COMPLEX_FACTION_CAP", codes(issues))
+        four_selectors = {
+            "a": {"controller": "friendly", "kinds": ["unit"]},
+            "b": {"controller": "opposing", "kinds": ["unit"]},
+            "c": {"controller": "friendly", "kinds": ["unit"]},
+            "d": {"controller": "opposing", "kinds": ["unit"]},
+        }
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_u_four_selectors.yaml",
+            card(
+                "mil_u_four_selectors",
+                name="Four Selectors",
+                abilities=[
+                    {
+                        "kind": "triggered",
+                        "trigger": "unit_deployed",
+                        "selectors": four_selectors,
+                        "effects": [{"op": "draw_cards", "count": 1}],
+                    }
+                ],
+            ),
+        )
+        issues = content_lint.lint_source(self.root, card_id="mil_u_four_selectors")
+        self.assertIn("ABILITY_COMPLEXITY_LIMIT", codes(issues))
+        self.assertIn("SOURCE_SCHEMA", codes(issues))
+
+    def test_pool_shape_clean_small_pool_and_auto_gating(self) -> None:
+        self._prepare_pool()
+        linter = content_lint.ContentLinter(self.root)
+        issues = linter.run()
+        self.assertEqual([], [issue.render() for issue in issues])
+        self.assertTrue(linter.pool_shape_report.get("checked"))
+        # Partial pools auto-skip pool-shape checks unless forced.
+        rewrite_pool_targets(
+            self.root, {**MINIMAL_POOL_TARGETS, "cards_total": {"min": 6, "max": 6}}
+        )
+        partial_linter = content_lint.ContentLinter(self.root)
+        partial_issues = partial_linter.run()
+        self.assertFalse(partial_linter.pool_shape_report.get("checked"))
+        self.assertNotIn("POOL_TOTAL_CARDS", codes(partial_issues))
+        forced = content_lint.ContentLinter(self.root, pool_shape=True).run()
+        self.assertIn("POOL_TOTAL_CARDS", codes(forced))
+        forced_off = content_lint.ContentLinter(self.root, pool_shape=False).run()
+        self.assertNotIn("POOL_TOTAL_CARDS", codes(forced_off))
+
+    def test_pool_shape_faction_floors_shares_and_type_cap(self) -> None:
+        self._prepare_pool(
+            targets={
+                "per_faction_units_min": 2,
+                "per_faction_non_units_min": 1,
+                "per_faction_non_unit_types_min": 2,
+                "per_faction_cards": {"min": 2, "max": 2},
+                "cards_total": {"min": 6, "max": 6},
+                "tier_unit_floors": {"tier_2": 1},
+                "tier_non_unit_floors": {"tier_1": 1},
+            }
+        )
+        issues = content_lint.lint_source(self.root, pool_shape=True)
+        found = codes(issues)
+        for code in (
+            "POOL_FACTION_UNITS_MIN",
+            "POOL_FACTION_NON_UNITS_MIN",
+            "POOL_FACTION_NON_UNIT_TYPES_MIN",
+            "POOL_FACTION_CARDS",
+            "POOL_TOTAL_CARDS",
+            "POOL_TIER_UNIT_FLOOR",
+            "POOL_TIER_NON_UNIT_FLOOR",
+        ):
+            self.assertIn(code, found)
+        # Non-Unit share limits and tier share targets.
+        extra = card(
+            "ind_i_extra",
+            name="Industry Extra NonUnit",
+            faction="industry",
+            type="infrastructure",
+            tier="tier_1",
+            rules_text="Fixture card text.",
+        )
+        self._prepare_pool(
+            extra_cards=[extra],
+            targets={
+                "cards_total": {"min": 6, "max": 6},
+                "per_faction_cards": {"min": 1, "max": 2},
+                "unit_share_min": 0.9,
+                "tier_unit_share_min": 0.75,
+                "non_unit_type_share_max": 0.25,
+                "tier_share_targets": {"tier_1": 0.0},
+                "tier_share_tolerance": 0.01,
+            },
+        )
+        issues = content_lint.lint_source(self.root, pool_shape=True)
+        found = codes(issues)
+        for code in (
+            "POOL_UNIT_SHARE_MIN",
+            "POOL_TIER_UNIT_SHARE_MIN",
+            "POOL_NON_UNIT_TYPE_CAP",
+            "POOL_TIER_SHARE",
+        ):
+            self.assertIn(code, found)
+
+    def test_pool_shape_cross_exemplars_and_keyword_definitions(self) -> None:
+        self._prepare_pool(targets={"keyword_cards_min": 2, "cross_exemplars_min": 8})
+        issues = content_lint.lint_source(self.root, pool_shape=True)
+        found = codes(issues)
+        self.assertIn("KEYWORD_CARD_MIN", found)
+        self.assertIn("CROSS_EXEMPLAR_ALPHA_MIN", found)
+        # Move Assess to its flagship faction: it loses its off-faction exemplar.
+        write_source_yaml(
+            self.root,
+            "cards/industry/ind_u_kw_a.yaml",
+            card(
+                "ind_u_kw_a",
+                name="Industry Keyword Carrier",
+                faction="industry",
+                keywords=[{"id": "muster", "n": 1}],
+            ),
+        )
+        write_source_yaml(
+            self.root,
+            "cards/government/gov_u_kw_a.yaml",
+            card(
+                "gov_u_kw_a",
+                name="Government Keyword Carrier",
+                faction="government",
+                keywords=[{"id": "extort", "n": 1}, {"id": "assess", "n": 1}],
+                design={"intent": "Pair fixture.", "source_decision": "test",
+                        "keyword_pair_approval": "test-batch"},
+            ),
+        )
+        issues = content_lint.lint_source(self.root, pool_shape=True)
+        self.assertIn("CROSS_EXEMPLAR_MISSING", codes(issues))
+        # Missing launch keyword definition is reported.
+        (content_compile.source_dir(self.root) / "keywords" / "fallback.yaml").unlink()
+        issues = content_lint.lint_source(self.root, pool_shape=True)
+        self.assertIn("KEYWORD_DEFINITION_MISSING", codes(issues))
+        linter = content_lint.ContentLinter(self.root, pool_shape=True)
+        linter.run()
+        report = linter.pool_shape_report
+        self.assertTrue(report.get("checked"))
+        self.assertEqual(report["per_faction"]["industry"]["units"], 1)
+        self.assertIn("cross_exemplar_keywords", report)
+
+    def test_repository_source_is_not_forced_as_complete_pool_but_cli_flag_works(self) -> None:
+        linter = content_lint.ContentLinter(REPO_ROOT)
+        issues = linter.run()
+        self.assertEqual([], [issue.render() for issue in issues])
+        self.assertFalse(linter.pool_shape_report.get("checked"))
+        self.assertEqual(linter.pool_shape_report.get("reason"), "partial_pool")
+
+    def test_lint_checks_compiled_outputs_when_present(self) -> None:
+        bundle, files = content_compile.compile_source(self.root)
+        self.assertEqual([d.render() for d in bundle.diagnostics], [])
+        content_compile.write_compiled_outputs(self.root, "gen-01", files)
+        issues = content_lint.lint_source(self.root)
+        self.assertNotIn("COMPILED_OUTPUT_STALE", codes(issues))
+        manifest_path = content_compile.compiled_dir(self.root, "gen-01") / "manifest.json"
+        manifest_path.write_text(
+            manifest_path.read_text(encoding="utf-8") + "\n", encoding="utf-8", newline="\n"
+        )
+        issues = content_lint.lint_source(self.root)
+        self.assertIn("COMPILED_OUTPUT_STALE", codes(issues))
 
     def test_cli_card_filter_and_failure_exit_codes(self) -> None:
         # Clean card filter passes even when another card has an issue.

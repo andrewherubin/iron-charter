@@ -1,0 +1,862 @@
+[
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_a",
+    "name": "Syn Industry T1 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_b",
+    "name": "Syn Industry T1 Unit B",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_c",
+    "name": "Syn Industry T1 Unit C",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_d",
+    "name": "Syn Industry T1 Unit D",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_e",
+    "name": "Syn Industry T1 Unit E",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_f",
+    "name": "Syn Industry T1 Unit F",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t1_g",
+    "name": "Syn Industry T1 Unit G",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t2_a",
+    "name": "Syn Industry T2 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t2_b",
+    "name": "Syn Industry T2 Unit B",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_u_t3_a",
+    "name": "Syn Industry T3 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_3",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_i_t1_a",
+    "name": "Syn Industry T1 Infra A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_i_t1_b",
+    "name": "Syn Industry T1 Infra B",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_x_t1_a",
+    "name": "Syn Industry T1 Directive A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "directive",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_o_t1_a",
+    "name": "Syn Industry T1 Operation A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "operation",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_i_t2_a",
+    "name": "Syn Industry T2 Infra A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_x_t2_a",
+    "name": "Syn Industry T2 Directive A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "directive",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_x_t2_b",
+    "name": "Syn Industry T2 Directive B",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "directive",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_ind_i_t3_a",
+    "name": "Syn Industry T3 Infra A",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_3",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_u_t1_a",
+    "name": "Syn Military T1 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_u_t1_b",
+    "name": "Syn Military T1 Unit B",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_u_t1_c",
+    "name": "Syn Military T1 Unit C",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_u_t2_a",
+    "name": "Syn Military T2 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_i_t1_pip1",
+    "name": "Syn Military T1 Infra Pip1",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_mil_i_t2_pip2",
+    "name": "Syn Military T2 Infra Pip2",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_2",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_dual_u_t1_a",
+    "name": "Syn Dual T1 Unit A",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 1,
+    "id": "syn_dual_i_t1_pip2",
+    "name": "Syn Dual T1 Infra Pip2",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1,
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fixture card.",
+    "abilities": [
+      {
+        "kind": "static",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "tier_1",
+      "fixture",
+      "reset"
+    ],
+    "mana_value": 3
+  }
+]

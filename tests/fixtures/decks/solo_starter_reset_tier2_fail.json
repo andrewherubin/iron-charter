@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "name": "Starter Reset Tier2 Fail",
+  "generation": "gen-01",
+  "format": "solo_starter_reset",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_leader_1",
+  "doctrine": "ind_doctrine_1",
+  "cards": [
+    {
+      "card": "syn_ind_u_t1_a",
+      "count": 8
+    },
+    {
+      "card": "syn_ind_u_t1_b",
+      "count": 8
+    },
+    {
+      "card": "syn_ind_u_t1_c",
+      "count": 8
+    },
+    {
+      "card": "syn_ind_i_t1_a",
+      "count": 8
+    },
+    {
+      "card": "syn_ind_x_t2_a",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "fixture",
+    "reset"
+  ]
+}
