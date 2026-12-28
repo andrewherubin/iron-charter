@@ -1,0 +1,60 @@
+[
+  {
+    "schema_version": 2,
+    "id": "gov_d_civic_ledger",
+    "name": "Civic Ledger",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Draw a card (once each turn).",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Ledger Discipline",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Balance the Books",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  }
+]

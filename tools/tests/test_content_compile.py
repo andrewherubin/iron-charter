@@ -1,0 +1,586 @@
+"""Tests for the Gen-1 YAML source compiler (RESET-19).
+
+Run from the repository root:
+    python -m unittest discover -s tools/tests -v
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import re
+import shutil
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from typing import Any
+
+TOOLS_DIR = Path(__file__).resolve().parents[1]
+if str(TOOLS_DIR) not in sys.path:
+    sys.path.insert(0, str(TOOLS_DIR))
+
+import build_manifest  # noqa: E402
+import card_cost  # noqa: E402
+import content_compile  # noqa: E402
+import content_io  # noqa: E402
+import content_lint  # noqa: E402
+import validate_content  # noqa: E402
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+HASH_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
+
+
+def copy_minimal_repo(destination: Path) -> Path:
+    """Copy the minimal repository tree required to compile/lint YAML source."""
+    shutil.copytree(REPO_ROOT / "data" / "schemas", destination / "data" / "schemas")
+    (destination / "data" / "content").mkdir(parents=True)
+    shutil.copy2(
+        REPO_ROOT / "data" / "content" / "effect-vocabulary.json",
+        destination / "data" / "content" / "effect-vocabulary.json",
+    )
+    (destination / "data" / "sim").mkdir(parents=True)
+    shutil.copy2(
+        REPO_ROOT / "data" / "sim" / "card-cost-model.json",
+        destination / "data" / "sim" / "card-cost-model.json",
+    )
+    shutil.copytree(
+        REPO_ROOT / "data" / "generations" / "gen-01" / "source",
+        destination / "data" / "generations" / "gen-01" / "source",
+    )
+    return destination
+
+
+def write_source_text(root: Path, rel_in_source: str, text: str) -> Path:
+    path = content_compile.source_dir(root) / rel_in_source
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return path
+
+
+def write_source_yaml(root: Path, rel_in_source: str, value: Any) -> Path:
+    return write_source_text(root, rel_in_source, content_compile.dump_yaml_text(value))
+
+
+def read_json(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def compiled_path(root: Path, *parts: str) -> Path:
+    return content_compile.compiled_dir(root).joinpath(*parts)
+
+
+def sample_unit(definition_id: str, *, faction: str = "military", name: str = "Test Unit", **extra: Any) -> dict[str, Any]:
+    value: dict[str, Any] = {
+        "id": definition_id,
+        "name": name,
+        "set": "core",
+        "status": "experimental",
+        "faction": faction,
+        "type": "unit",
+        "tier": "tier_1",
+        "stats": {"power": 1, "toughness": 1},
+        "design": {"intent": "Test fixture card.", "source_decision": "test"},
+    }
+    value.update(extra)
+    return value
+
+
+class TempRepoCase(unittest.TestCase):
+    def setUp(self) -> None:
+        self._temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self._temp_dir.name)
+        copy_minimal_repo(self.root)
+
+    def tearDown(self) -> None:
+        self._temp_dir.cleanup()
+
+
+class RepositorySourceTests(unittest.TestCase):
+    def test_repository_source_compiles_and_compiled_output_is_current(self) -> None:
+        bundle, files = content_compile.compile_source(REPO_ROOT)
+        self.assertEqual([d.render() for d in bundle.diagnostics], [])
+        self.assertTrue(files)
+        self.assertIn("data/generations/gen-01/compiled/manifest.json", files)
+        self.assertEqual(content_compile.check_compiled_outputs(REPO_ROOT, "gen-01", files), [])
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = content_compile.main(["--check"])
+        self.assertEqual(exit_code, 0, stdout.getvalue())
+        self.assertIn("up to date", stdout.getvalue())
+        # Live legacy content is not replaced or modified by source compilation.
+        live_cards = content_io.load_cards(REPO_ROOT / "data" / "generations" / "gen-01")
+        self.assertEqual(len(live_cards), 56)
+        live_manifest = read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "manifest.json")
+        self.assertEqual(live_manifest["counts"]["cards"], 56)
+        self.assertEqual(live_manifest["schema_version"], 1)
+
+    def test_repository_sample_cards_validate_schema_v2_and_cost_model(self) -> None:
+        validator = validate_content.ContentValidator(REPO_ROOT)
+        bundle, files = content_compile.compile_source(REPO_ROOT)
+        self.assertEqual(bundle.diagnostics, [])
+        self.assertGreaterEqual(len(bundle.cards), 3)
+        self.assertEqual(len(bundle.leaders), 1)
+        self.assertEqual(len(bundle.doctrines), 1)
+        model = card_cost.load_model(REPO_ROOT / "data" / "sim" / "card-cost-model.json")
+        cost_keywords = content_compile._cost_keywords_map(bundle.keywords)
+        tiers = content_compile._tiers_by_id(bundle.tier_defs)
+        for schema_name, items in (
+            ("card", bundle.cards),
+            ("leader", bundle.leaders),
+            ("doctrine", bundle.doctrines),
+            ("keyword", bundle.keywords),
+            ("token", bundle.tokens),
+        ):
+            for item in items:
+                errors = validator.validate_schema_v2(schema_name, item)
+                self.assertEqual(errors, [], f"{schema_name}/{item['id']}: {errors}")
+                self.assertEqual(item["schema_version"], 2)
+        for definition in [*bundle.cards, *bundle.leaders]:
+            if "tier" in definition:
+                view = content_compile._cost_view_card(
+                    tier=str(definition["tier"]),
+                    factions=[str(f) for f in definition.get("factions", [definition.get("faction", "")])],
+                    stats=definition.get("stats"),
+                    keywords=definition.get("keywords", []),
+                    abilities=definition.get("abilities", []),
+                )
+                breakdown = card_cost.card_breakdown(view, model, cost_keywords, tiers)
+                self.assertEqual(definition["cost"], breakdown["suggested_cost"], definition["id"])
+                self.assertEqual(definition["mana_value"], breakdown["suggested_mana_value"], definition["id"])
+            self.assertEqual(
+                definition["cost"]["pips"] and sum(definition["cost"]["pips"].values()) > 0,
+                True,
+                f"{definition['id']} should require at least one colored pip",
+            )
+        # Generated keyword reminders, structured summaries, and cost phrases are present.
+        cards = {str(card["id"]): card for card in bundle.cards}
+        self.assertEqual(
+            cards["gov_u_tax_assessor"]["rules_text"],
+            "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
+        )
+        jig = cards["ind_i_assembly_jig"]
+        self.assertIn("Pay 1 Industry", jig["rules_text"])
+        self.assertEqual(jig["rules_text"], "Development: Pay 1 Industry: Draw a card (once each turn).")
+        doctrine = bundle.doctrines[0]
+        self.assertIn("Development: Pay 1 Government: Draw a card (once each turn).", doctrine["rules_text"])
+        keywords = {str(kw["id"]): kw for kw in bundle.keywords}
+        self.assertEqual(
+            keywords["muster"]["description"],
+            "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+        )
+        # Compiled design index carries structured ability summaries and design metadata.
+        design_index = json.loads(files["data/generations/gen-01/compiled/design-index.json"])
+        self.assertIn("ind_i_assembly_jig", design_index["entries"])
+        summary = design_index["entries"]["ind_i_assembly_jig"]["ability_summary"]
+        self.assertEqual(summary[0]["kind"], "activated")
+        self.assertEqual(summary[0]["effects"], ["draw_cards"])
+        self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 1}})
+        # Sample compiled cards carry the presentation fields consumed by site generation.
+        for card in bundle.cards:
+            for key in (
+                "id",
+                "name",
+                "type",
+                "cost",
+                "rules_text",
+                "keywords" if card["id"] != "ind_i_assembly_jig" else "abilities",
+            ):
+                self.assertIn(key, card)
+        # The existing site builder can render compiled sample definitions (live site unchanged).
+        sys.path.insert(0, str(TOOLS_DIR))
+        import build_site_cards
+
+        keywords_by_id = {str(kw["id"]): kw for kw in bundle.keywords}
+        tiers_by_id = {str(tier["id"]): tier for tier in bundle.tier_defs}
+        for sample_card in bundle.cards:
+            rendered = build_site_cards._render_card(sample_card, keywords_by_id, tiers_by_id)
+            self.assertIn(sample_card["id"], rendered)
+        for sample_leader in bundle.leaders:
+            self.assertIn(sample_leader["id"], build_site_cards._render_leader(sample_leader, keywords_by_id, tiers_by_id))
+        for sample_doctrine in bundle.doctrines:
+            self.assertIn(sample_doctrine["id"], build_site_cards._render_doctrine(sample_doctrine))
+        for sample_keyword in bundle.keywords:
+            self.assertIn(sample_keyword["id"], build_site_cards._render_keyword(sample_keyword))
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(build_site_cards.main(["--check"]), 0)
+
+    def test_source_schema_enums_match_schema_v2(self) -> None:
+        src_common = read_json(REPO_ROOT / "data" / "schemas" / "source" / "common.schema.json")
+        v2_common = read_json(REPO_ROOT / "data" / "schemas" / "schema-v2" / "common.schema.json")
+        src_defs = src_common["$defs"]
+        v2_defs = v2_common["$defs"]
+        for field in (
+            "effect_op",
+            "trigger_event",
+            "duration",
+            "processing_destination",
+            "selector_relation",
+            "selector_zone",
+            "selector_kind",
+        ):
+            self.assertEqual(src_defs[field]["enum"], v2_defs[field]["enum"], field)
+        self.assertEqual(
+            src_defs["condition_id"]["enum"],
+            v2_defs["ability"]["properties"]["condition"]["oneOf"][0]["enum"],
+        )
+
+    def test_pyyaml_is_pinned(self) -> None:
+        requirements = (REPO_ROOT / "tools" / "requirements-dev.txt").read_text(encoding="utf-8")
+        self.assertRegex(requirements, r"(?m)^PyYAML==\d+\.\d+\.\d+$")
+
+
+class CompileBehaviorTests(TempRepoCase):
+    def test_determinism_idempotence_and_format_round_trip(self) -> None:
+        first_bundle, first_files = content_compile.compile_source(self.root)
+        second_bundle, second_files = content_compile.compile_source(self.root)
+        self.assertEqual(first_bundle.diagnostics, [])
+        self.assertEqual(first_files, second_files, "compile output must be byte-deterministic")
+        self.assertEqual(
+            json.dumps(first_files, sort_keys=True),
+            json.dumps(second_files, sort_keys=True),
+        )
+        # Format is idempotent and round-trip preserves compiled output.
+        self.assertEqual(content_compile.format_sources(self.root, "gen-01", check=True), [])
+        self.assertEqual(content_compile.main(["format", "--root", str(self.root)]), 0)
+        self.assertEqual(content_compile.format_sources(self.root, "gen-01", check=True), [])
+        _bundle, after_format = content_compile.compile_source(self.root)
+        self.assertEqual(after_format, first_files)
+        # Writing twice is stable and --check passes.
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        target = content_compile.compiled_dir(self.root, "gen-01")
+        snapshot = {
+            path.relative_to(target).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted(target.rglob("*.json"))
+        }
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        snapshot_again = {
+            path.relative_to(target).as_posix(): path.read_text(encoding="utf-8")
+            for path in sorted(target.rglob("*.json"))
+        }
+        self.assertEqual(snapshot, snapshot_again)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 0)
+
+    def test_check_detects_stale_edited_and_unexpected_output(self) -> None:
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        manifest_path = compiled_path(self.root, "manifest.json")
+        original_manifest = manifest_path.read_text(encoding="utf-8")
+        dev_card_path = compiled_path(self.root, "dev", "cards", "government.json")
+        original_cards = dev_card_path.read_text(encoding="utf-8")
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 0)
+        # Edited compiled output is detected.
+        edited = json.loads(original_cards)
+        edited[0]["name"] = "Edited By Hand"
+        dev_card_path.write_text(json.dumps(edited, indent=2) + "\n", encoding="utf-8", newline="\n")
+        problems = content_compile.check_compiled_outputs(
+            self.root, "gen-01", content_compile.compile_source(self.root)[1]
+        )
+        self.assertTrue(any("stale or edited" in problem for problem in problems), problems)
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 1)
+        self.assertIn("STALE_COMPILED", stderr.getvalue())
+        # Regenerating restores current output.
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        self.assertEqual(dev_card_path.read_text(encoding="utf-8"), original_cards)
+        # Editing source without recompiling makes output stale.
+        source_card = content_compile.source_dir(self.root) / "cards" / "government" / "gov_u_tax_assessor.yaml"
+        data = content_compile.load_yaml_file(source_card)
+        data["stats"]["toughness"] = 3
+        source_card.write_text(content_compile.dump_yaml_text(data), encoding="utf-8", newline="\n")
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 1)
+        self.assertIn("STALE_COMPILED", stderr.getvalue())
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        # Editing the manifest itself is also caught.
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["counts"]["cards"] = 999
+        manifest_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8", newline="\n")
+        self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 1)
+        manifest_path.write_text(original_manifest, encoding="utf-8", newline="\n")
+        # Unexpected leftover compiled files are flagged.
+        stale = compiled_path(self.root, "dev", "cards", "stale.json")
+        stale.write_text("[]\n", encoding="utf-8")
+        problems = content_compile.check_compiled_outputs(
+            self.root, "gen-01", content_compile.compile_source(self.root)[1]
+        )
+        self.assertTrue(any("unexpected compiled file" in problem for problem in problems), problems)
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        self.assertFalse(stale.exists())
+
+    def test_status_filtering_runtime_vs_dev_vs_archived(self) -> None:
+        source = content_compile.source_dir(self.root)
+        accepted = content_compile.load_yaml_file(
+            source / "cards" / "government" / "gov_u_tax_assessor.yaml"
+        )
+        accepted["status"] = "accepted"
+        write_source_yaml(self.root, "cards/government/gov_u_tax_assessor.yaml", accepted)
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_u_draft_guard.yaml",
+            sample_unit("mil_u_draft_guard", name="Draft Guard", status="draft"),
+        )
+        write_source_yaml(
+            self.root,
+            "cards/commerce/com_u_old_guard.yaml",
+            sample_unit(
+                "com_u_old_guard",
+                faction="commerce",
+                name="Old Guard",
+                status="archived",
+                design={"intent": "Archived test card.", "replaced_by": "com_u_new_guard", "archive_reason": "test"},
+            ),
+        )
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        runtime_cards = read_json(compiled_path(self.root, "runtime", "cards", "government.json"))
+        self.assertEqual([card["id"] for card in runtime_cards], ["gov_u_tax_assessor"])
+        runtime_military = read_json(compiled_path(self.root, "runtime", "cards", "military.json"))
+        self.assertEqual(runtime_military, [])
+        dev_cards = {faction: read_json(compiled_path(self.root, "dev", "cards", f"{faction}.json")) for faction in ("government", "military", "commerce")}
+        self.assertEqual([card["id"] for card in dev_cards["government"]], ["gov_u_tax_assessor"])
+        self.assertEqual([card["id"] for card in dev_cards["military"]], ["mil_u_draft_guard"])
+        self.assertEqual(dev_cards["commerce"], [], "archived cards must not compile into dev output")
+        manifest = read_json(compiled_path(self.root, "manifest.json"))
+        self.assertEqual(manifest["active_pool"]["cards"], ["gov_u_tax_assessor"])
+        self.assertEqual(manifest["archived_ids"], ["com_u_old_guard"])
+        self.assertNotIn("com_u_old_guard", [entry["id"] for entry in manifest["entries"]["cards"]])
+        self.assertEqual(manifest["counts"]["entries_by_status"].get("archive", 0), 0)
+        status_by_id = {entry["id"]: entry["status"] for entry in manifest["entries"]["cards"]}
+        self.assertEqual(status_by_id["gov_u_tax_assessor"], "accepted")
+        self.assertEqual(status_by_id["mil_u_draft_guard"], "draft")
+        design_index = read_json(compiled_path(self.root, "design-index.json"))
+        self.assertIn("com_u_old_guard", design_index["archived"])
+        self.assertNotIn("com_u_old_guard", design_index["entries"])
+
+    def test_single_card_compile_outputs_canonical_json(self) -> None:
+        stdout = io.StringIO()
+        with contextlib.redirect_stdout(stdout):
+            exit_code = content_compile.main(
+                ["--root", str(self.root), "compile", "--card", "gov_u_tax_assessor"]
+            )
+        self.assertEqual(exit_code, 0)
+        value = json.loads(stdout.getvalue())
+        bundle, files = content_compile.compile_source(self.root)
+        expected = next(card for card in bundle.cards if card["id"] == "gov_u_tax_assessor")
+        self.assertEqual(value, expected)
+        stderr = io.StringIO()
+        with contextlib.redirect_stderr(stderr):
+            exit_code = content_compile.main(
+                ["--root", str(self.root), "compile", "--card", "unknown_card"]
+            )
+        self.assertEqual(exit_code, 1)
+        self.assertIn("UNKNOWN_CARD", stderr.getvalue())
+
+    def test_keyword_default_fill_and_keyword_ref_normalization(self) -> None:
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_u_muster_default.yaml",
+            sample_unit(
+                "mil_u_muster_default",
+                name="Muster Default",
+                keywords=[{"id": "muster"}],
+            ),
+        )
+        bundle, _files = content_compile.compile_source(self.root)
+        self.assertEqual([d.render() for d in bundle.diagnostics], [])
+        card = next(card for card in bundle.cards if card["id"] == "mil_u_muster_default")
+        self.assertEqual(card["keywords"], [{"id": "muster", "params": {"n": 1}}])
+        self.assertEqual(
+            card["rules_text"],
+            "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)",
+        )
+
+    def test_compile_errors_have_stable_codes(self) -> None:
+        # Duplicate YAML mapping key.
+        write_source_text(
+            self.root,
+            "cards/military/mil_u_dup_key.yaml",
+            "id: mil_u_dup_key\nname: Dup\nname: Dup2\n",
+        )
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("DUPLICATE_KEY", [d.code for d in bundle.diagnostics])
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_dup_key.yaml").unlink()
+        # YAML anchor/alias rejected.
+        write_source_text(
+            self.root,
+            "cards/military/mil_u_alias.yaml",
+            "id: mil_u_alias\nname: &n Alias\ndesign: *n\n",
+        )
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("YAML_ALIAS_NOT_ALLOWED", [d.code for d in bundle.diagnostics])
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_alias.yaml").unlink()
+        # Unknown source field fails source schema.
+        bad = sample_unit("mil_u_bad_field", name="Bad Field")
+        bad["mystery"] = 1
+        write_source_yaml(self.root, "cards/military/mil_u_bad_field.yaml", bad)
+        bundle, files = content_compile.compile_source(self.root)
+        self.assertIn("SOURCE_SCHEMA", [d.code for d in bundle.diagnostics])
+        self.assertEqual(files, {})
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_bad_field.yaml").unlink()
+        # Unknown selector reference.
+        unknown_selector = sample_unit(
+            "mil_u_unknown_selector",
+            name="Unknown Selector",
+            abilities=[
+                {
+                    "kind": "triggered",
+                    "trigger": "unit_deployed",
+                    "effects": [{"op": "destroy_permanent", "selector": "missing"}],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_unknown_selector.yaml", unknown_selector)
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("UNKNOWN_SELECTOR", [d.code for d in bundle.diagnostics])
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_unknown_selector.yaml").unlink()
+        # Target-requiring effect without selector.
+        missing_selector = sample_unit(
+            "mil_u_missing_selector",
+            name="Missing Selector",
+            abilities=[
+                {
+                    "kind": "triggered",
+                    "trigger": "unit_deployed",
+                    "effects": [{"op": "destroy_permanent"}],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_missing_selector.yaml", missing_selector)
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("MISSING_SELECTOR", [d.code for d in bundle.diagnostics])
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_u_missing_selector.yaml").unlink()
+        # Placeholder outside keyword ability.
+        placeholder = sample_unit(
+            "mil_u_placeholder",
+            name="Placeholder",
+            abilities=[
+                {
+                    "kind": "triggered",
+                    "trigger": "unit_deployed",
+                    "effects": [{"op": "draw_cards", "count": "{n}"}],
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_u_placeholder.yaml", placeholder)
+        bundle = content_compile.load_source_bundle(self.root)
+        self.assertIn("PLACEHOLDER_NOT_ALLOWED", [d.code for d in bundle.diagnostics])
+
+    def test_text_drift_is_detected_by_check_and_lint(self) -> None:
+        jig_path = content_compile.source_dir(self.root) / "cards" / "industry" / "ind_i_assembly_jig.yaml"
+        data = content_compile.load_yaml_file(jig_path)
+        data["rules_text"] = "Development: Pay 3 Industry: Draw a card (once each turn)."
+        jig_path.write_text(content_compile.dump_yaml_text(data), encoding="utf-8", newline="\n")
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 1)
+        self.assertIn("TEXT_COST_MISMATCH", stderr.getvalue())
+        issues = content_lint.lint_source(self.root)
+        self.assertIn("TEXT_COST_MISMATCH", [issue.code for issue in issues])
+
+    def test_deck_source_compiles_to_dev_only_manifest_entry(self) -> None:
+        write_source_yaml(
+            self.root,
+            "decks/gov_sample.yaml",
+            {
+                "id": "gov_sample",
+                "name": "Government Sample",
+                "status": "draft",
+                "set": "core",
+                "format": "standard",
+                "primary_faction": "government",
+                "leader": "gov_l_magistrate_aldous",
+                "doctrine": "gov_d_civic_ledger",
+                "cards": [{"card": "gov_u_tax_assessor", "count": 4}],
+                "design": {"intent": "Deck source compilation fixture.", "source_decision": "test"},
+            },
+        )
+        self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        deck_path = compiled_path(self.root, "dev", "decks", "gov_sample.json")
+        self.assertTrue(deck_path.is_file())
+        self.assertFalse(compiled_path(self.root, "runtime", "decks", "gov_sample.json").exists())
+        deck = read_json(deck_path)
+        self.assertEqual(deck["schema_version"], 1)
+        self.assertEqual(deck["format"], "standard")
+        self.assertEqual(deck["cards"], [{"card": "gov_u_tax_assessor", "count": 4}])
+        manifest = read_json(compiled_path(self.root, "manifest.json"))
+        self.assertEqual(manifest["counts"]["decks"], 1)
+        deck_entry = manifest["entries"]["decks"][0]
+        self.assertEqual(deck_entry["id"], "gov_sample")
+        self.assertEqual(deck_entry["status"], "draft")
+        self.assertEqual(manifest["active_pool"]["cards"], [])
+
+    def test_manifest_integration_preserves_reset07_contract(self) -> None:
+        _bundle, files = content_compile.compile_source(self.root)
+        manifest = json.loads(files["data/generations/gen-01/compiled/manifest.json"])
+        for key in (
+            "manifest_version",
+            "schema_version",
+            "rules_version",
+            "generation",
+            "generation_name",
+            "active_set",
+            "content_hash",
+            "content_fingerprint",
+            "counts",
+            "active_pool",
+            "entries",
+            "compiler",
+            "compiler_version",
+            "source_hash",
+            "source_status_filter",
+            "sets",
+            "pool_targets",
+            "archived_ids",
+        ):
+            self.assertIn(key, manifest)
+        self.assertEqual(manifest["manifest_version"], 1)
+        self.assertEqual(manifest["schema_version"], 2)
+        self.assertEqual(manifest["rules_version"], "0.2-reset")
+        self.assertEqual(manifest["active_set"]["active_statuses"], ["accepted"])
+        self.assertRegex(manifest["content_hash"], HASH_RE)
+        self.assertRegex(manifest["content_fingerprint"], HASH_RE)
+        self.assertRegex(manifest["source_hash"], HASH_RE)
+        self.assertEqual(manifest["compiler"], "content_compile")
+        for kind in ("cards", "leaders", "doctrines", "keywords", "tokens", "tiers", "factions", "formats", "decks"):
+            ids = [entry["id"] for entry in manifest["entries"][kind]]
+            self.assertEqual(ids, sorted(ids), kind)
+            self.assertEqual(manifest["counts"][kind], len(ids), kind)
+        self.assertEqual(manifest["active_pool"]["cards"], [])
+        # Live legacy manifest remains governed by RESET-07 and unchanged.
+        live = build_manifest.build_manifest(REPO_ROOT)
+        self.assertEqual(live["schema_version"], 1)
+        self.assertEqual(live["counts"]["cards"], 56)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(build_manifest.main(["--root", str(REPO_ROOT), "--check"]), 0)
+
+    def test_compile_cli_defaults_to_compile_and_accepts_global_options(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        # Top-level --check form.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 0)
+        # Format command with --check.
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "format", "--check"]), 0)
+        # Unformatted YAML fails format --check but format fixes it.
+        path = content_compile.source_dir(self.root) / "tokens" / "citizen_token.yaml"
+        text = path.read_text(encoding="utf-8")
+        path.write_text(text.replace("status: experimental", "status:   experimental"), encoding="utf-8", newline="\n")
+        stderr = io.StringIO()
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "format", "--check"]), 1)
+        self.assertIn("not canonically formatted", stderr.getvalue())
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "format"]), 0)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "format", "--check"]), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

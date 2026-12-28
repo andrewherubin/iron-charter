@@ -1,0 +1,40 @@
+id: gov_l_magistrate_aldous
+name: Magistrate Aldous
+set: core
+status: experimental
+faction: government
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: static
+  name: Rally the Ward
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Call the Levy
+  timing: development
+  once_per_turn: true
+  effects:
+  - op: draw_cards
+    count: 1
+design:
+  intent: Sample Government Leader exercising static + activated ability compilation, generated rules text, and Leader cost derivation.
+  role:
+  - leader
+  - card_flow
+  assumptions:
+  - Sample experimental Leader only; not part of any reset alpha batch.
+  - Launch keywords are unit-only per registry allowed_card_types; Leader text uses plain abilities.
+  source_decision: reset-r19-yaml-compiler-sample

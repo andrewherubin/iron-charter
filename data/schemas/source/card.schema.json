@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/card.schema.json",
+  "title": "Iron Charter YAML card source (RESET-19)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "type", "tier", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/name"},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "faction": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+    "factions": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+      "minItems": 2,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Dual-faction card factions (first is primary). Use 'faction' for mono-faction cards."
+    },
+    "type": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/card_type"},
+    "tier": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Declared tier id from set.yaml (for example tier_1, tier_2, tier_3); the leader tier is reserved for Leaders."
+    },
+    "stats": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/stats"},
+    "keywords": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/keyword_ref"},
+      "maxItems": 4
+    },
+    "abilities": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},
+      "maxItems": 8
+    },
+    "rules_text": {
+      "type": "string",
+      "maxLength": 800,
+      "description": "Optional hand-authored rules text for the card's non-keyword abilities. Keyword reminder lines are always generated and prepended by the compiler; lint checks keyword names, cost phrase, and op alignment."
+    },
+    "flavor": {"type": "string", "minLength": 1, "maxLength": 300},
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  },
+  "oneOf": [
+    {
+      "required": ["faction"],
+      "not": {"required": ["factions"]}
+    },
+    {
+      "required": ["factions"],
+      "not": {"required": ["faction"]}
+    }
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {"type": {"const": "unit"}},
+        "required": ["type"]
+      },
+      "then": {"required": ["stats"]},
+      "else": {"not": {"required": ["stats"]}}
+    }
+  ]
+}

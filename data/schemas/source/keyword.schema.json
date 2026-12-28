@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/keyword.schema.json",
+  "title": "Iron Charter YAML keyword source (RESET-19)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "params", "cost_points_per_amount", "reminder", "abilities", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"type": "string", "minLength": 1, "maxLength": 40},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "params": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 3,
+      "propertyNames": {"pattern": "^[a-z][a-z0-9_]*$"},
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["min", "max"],
+        "properties": {
+          "type": {"type": "string", "enum": ["bounded_int"]},
+          "min": {"type": "integer", "minimum": 1, "maximum": 99},
+          "max": {"type": "integer", "minimum": 1, "maximum": 99},
+          "default": {"type": "integer", "minimum": 1, "maximum": 99},
+          "elite_max": {"type": "integer", "minimum": 1, "maximum": 99}
+        }
+      }
+    },
+    "cost_points_per_amount": {"type": "number", "minimum": 0.0, "maximum": 20.0},
+    "reminder": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300,
+      "description": "Reminder template; {param} placeholders are substituted into card rules text and rendered as N (or the parameter display name) in the compiled keyword description."
+    },
+    "abilities": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  }
+}

@@ -1,0 +1,122 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/set.schema.json",
+  "title": "Iron Charter YAML set metadata source (RESET-19)",
+  "description": "Minimal set.yaml: generation metadata, set ids, status policy, optional pool targets, factions, and tiers. Compiles to schema_version 2 generation/factions/tiers JSON.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generation", "sets", "factions", "tiers"],
+  "properties": {
+    "generation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name"],
+      "properties": {
+        "id": {"type": "string", "pattern": "^gen-[0-9]{2}$"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 80},
+        "description": {"type": "string", "maxLength": 400},
+        "status": {"type": "string", "enum": ["draft", "active", "retired"]},
+        "tags": {
+          "type": "array",
+          "items": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "maxItems": 12,
+          "uniqueItems": true
+        }
+      }
+    },
+    "sets": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 80},
+          "status": {"type": "string", "enum": ["draft", "active", "retired"]}
+        }
+      }
+    },
+    "policy": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules_version", "active_statuses", "dev_statuses"],
+      "properties": {
+        "rules_version": {"type": "string", "minLength": 1, "maxLength": 40},
+        "active_statuses": {
+          "type": "array",
+          "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "dev_statuses": {
+          "type": "array",
+          "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      }
+    },
+    "pool_targets": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cards_total": {"$ref": "#/$defs/min_max"},
+        "per_faction_cards": {"$ref": "#/$defs/min_max"},
+        "per_faction_units_min": {"type": "integer", "minimum": 0},
+        "per_faction_non_units_min": {"type": "integer", "minimum": 0},
+        "per_faction_non_unit_types_min": {"type": "integer", "minimum": 0},
+        "leaders_per_faction": {"type": "integer", "minimum": 0},
+        "doctrines_per_faction": {"type": "integer", "minimum": 0},
+        "tier_share_targets": {
+          "type": "object",
+          "propertyNames": {"pattern": "^tier_[0-9]+$"},
+          "additionalProperties": {"type": "number", "minimum": 0.0, "maximum": 1.0}
+        }
+      }
+    },
+    "factions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "resource_name"],
+        "properties": {
+          "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 40},
+          "description": {"type": "string", "maxLength": 400},
+          "resource_name": {"type": "string", "minLength": 1, "maxLength": 40}
+        }
+      }
+    },
+    "tiers": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "name", "rank", "shared_copy_limit", "mana_worth_ratio"],
+        "properties": {
+          "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+          "name": {"type": "string", "minLength": 1, "maxLength": 40},
+          "rank": {"type": "integer", "minimum": 1, "maximum": 99},
+          "shared_copy_limit": {"type": "integer", "minimum": 0, "maximum": 99},
+          "mana_worth_ratio": {"type": "number", "exclusiveMinimum": 0.0, "maximum": 10.0}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "min_max": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min", "max"],
+      "properties": {
+        "min": {"type": "integer", "minimum": 0},
+        "max": {"type": "integer", "minimum": 0}
+      }
+    }
+  }
+}

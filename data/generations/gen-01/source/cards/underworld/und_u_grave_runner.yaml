@@ -1,0 +1,21 @@
+id: und_u_grave_runner
+name: Grave Runner
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: fallback
+  n: 1
+design:
+  intent: Sample Underworld Fallback carrier; generated keyword reminder and model-derived cost.
+  role:
+  - resilience
+  - token_maker
+  assumptions:
+  - Sample experimental card only; not part of the live legacy pool or reset alpha batch.
+  source_decision: reset-r19-yaml-compiler-sample

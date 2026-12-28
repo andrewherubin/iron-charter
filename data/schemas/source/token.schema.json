@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/token.schema.json",
+  "title": "Iron Charter YAML token source (RESET-19)",
+  "description": "Token profile source. Launch cap is exactly two neutral profiles (citizen_token, conscript_token); capability flags are added when RESET-17B extends schema v2 tokens.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "power", "toughness", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/name"},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "factions": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+      "minItems": 0,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "Empty/omitted for neutral tokens."
+    },
+    "power": {"type": "integer", "minimum": 0, "maximum": 99},
+    "toughness": {"type": "integer", "minimum": 1, "maximum": 99},
+    "rules_text": {"type": "string", "maxLength": 400},
+    "abilities": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},
+      "maxItems": 4
+    },
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  }
+}
