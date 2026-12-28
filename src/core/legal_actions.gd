@@ -103,6 +103,8 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var seat2 := int(pending.get("seat", -1))
 		var source_id := int(pending.get("source_instance_id", -1))
 		var source_card: Dictionary = state.card_instances.get(str(source_id), {})
+		if str(pending.get("source_kind", "ability")) == "doctrine":
+			source_card = TriggerSystem.doctrine_source_for_seat(engine, seat2)
 		var fx2: Array = pending.get("effects", [])
 		var ctx2: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
 		ctx2["source_instance_id"] = source_id
@@ -315,10 +317,10 @@ static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
 
 static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var player := engine.state.get_player(actor)
-	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
-		return
 	var config: Dictionary = player.get("doctrine", {}).get("config", {})
-	if config.is_empty():
+	if config.is_empty() or not ContentRuntime.doctrine_config_has_activated_ability(config):
+		return
+	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
 		return
 	var payments := CostManager.enumerate_payments(
 		engine, actor, CostManager.ability_cost_raw(config), {"source_instance_id": -1, "reason": "activate_doctrine"}
@@ -728,6 +730,8 @@ static func _doctrine_cost_info(player: Dictionary) -> Dictionary:
 	var doctrine: Dictionary = raw_doctrine if raw_doctrine is Dictionary else {}
 	var raw_config = doctrine.get("config", {})
 	if not (raw_config is Dictionary) or (raw_config as Dictionary).is_empty():
+		return _invalid_cost_info()
+	if not ContentRuntime.doctrine_config_has_activated_ability(raw_config):
 		return _invalid_cost_info()
 	return {
 		"ok": true,

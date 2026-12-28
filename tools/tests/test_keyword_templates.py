@@ -23,11 +23,13 @@ import content_compile  # noqa: E402
 import content_lint  # noqa: E402
 import validate_content  # noqa: E402
 import vocabulary_registry as vr  # noqa: E402
-from test_content_compile import (  # noqa: E402
-    copy_minimal_repo,
+from content_fixtures import (  # noqa: E402
+    ALL_KEYWORDS,
+    copy_tiny_content_repo,
     sample_unit,
     write_source_yaml,
 )
+from repo_snapshot import compiled_repo  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 LAUNCH_IDS = tuple(sorted(vr.LAUNCH_KEYWORD_IDS))
@@ -103,7 +105,7 @@ class KeywordSourceTests(unittest.TestCase):
 
     def test_compiled_keywords_and_sample_cards_validate_schema_v2(self) -> None:
         validator = validate_content.ContentValidator(REPO_ROOT)
-        bundle, _files = content_compile.compile_source(REPO_ROOT)
+        bundle, _files = compiled_repo()
         self.assertEqual([d.render() for d in bundle.diagnostics], [])
         self.assertEqual(sorted(kw["id"] for kw in bundle.keywords), list(LAUNCH_IDS))
         for keyword in bundle.keywords:
@@ -139,7 +141,7 @@ class KeywordPipelineTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self._temp_dir.name)
-        copy_minimal_repo(self.root)
+        copy_tiny_content_repo(self.root, keywords=ALL_KEYWORDS)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()

@@ -1,0 +1,44 @@
+id: assess
+name: Assess
+set: lab
+status: experimental
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+    elite_max: 3
+reminder: Whenever this unit attacks, the defending player gains {n} Debt.
+abilities:
+- kind: triggered
+  name: Assess {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    defending_player:
+      controller: defending_player
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: '{n}'
+    selector: defending_player
+design:
+  intent: Lab copy of the launch Assess template used by smoke fixtures.
+  role:
+  - keyword_template
+  - attack_payoff
+  assumptions:
+  - Shared launch keyword template copied into the isolated lab bundle; not a new mechanic.
+  source_decision: mechanic-lab-wp01

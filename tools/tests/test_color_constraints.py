@@ -308,14 +308,18 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         kessler = _find(self.leaders, "ind_l_foreman_kessler")
         invest = next(a for a in kessler["abilities"] if a["kind"] == "activated")
         self.assertEqual(invest["cost"], {"generic": 0, "pips": {"industry": 1}})
-        self.assertEqual(
-            _find(self.doctrines, "gov_d_civic_ledger")["abilities"][1]["cost"],
-            {"generic": 0, "pips": {"government": 1}},
-        )
-        self.assertEqual(
-            _find(self.doctrines, "ind_d_artificer_guilds")["abilities"][1]["cost"],
-            [{"type": "resources", "generic": 0, "pips": {"industry": 2}}],
-        )
+        # Revised Model B alpha Doctrines are passive-only: no activated
+        # ability costs remain, and every Doctrine carries a passive ability.
+        for doctrine in self.doctrines:
+            abilities = doctrine.get("abilities", [])
+            self.assertTrue(
+                any(a.get("kind") in ("static", "triggered") for a in abilities),
+                doctrine["id"],
+            )
+            self.assertFalse(
+                any(a.get("kind") == "activated" for a in abilities),
+                doctrine["id"],
+            )
         # Keyword templates carry template-derived point weights and launch descriptions.
         self.assertGreater(self.raw_keywords["muster"]["cost_points_per_amount"], 0.0)
         self.assertEqual(
@@ -385,13 +389,8 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_authored_activation_cost_text_matches_generated_costs(self) -> None:
         for doctrine in self.doctrines:
             for activation in doctrine.get("abilities", []):
-                if activation.get("kind") != "activated" or activation.get("cost") is None:
-                    continue
-                clause = content_compile.render_cost_clause(
-                    activation["cost"], activation.get("selectors", {})
-                )
-                expected = f"Development: {clause}:"
-                self.assertIn(expected, doctrine["rules_text"], doctrine["id"])
+                self.assertNotEqual(activation.get("kind"), "activated", doctrine["id"])
+            self.assertNotIn("Development:", doctrine["rules_text"], doctrine["id"])
         for leader in self.leaders:
             for activated in leader.get("abilities", []):
                 if activated.get("kind") != "activated" or activated.get("cost") is None:

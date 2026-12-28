@@ -4,57 +4,89 @@ set: core
 status: accepted
 faction: industry
 abilities:
-- kind: static
-  name: Guild Standards
-  selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
-      kinds:
-      - unit
-      all: true
-  effects:
-  - op: modify_stats
-    selector: allies
-    power: 0
-    toughness: 1
-    duration: while_source_on_battlefield
-- kind: activated
-  name: Commission the Guilds
-  timing: development
+- kind: triggered
+  name: Guild Labor
+  trigger: unit_committed
   once_per_turn: true
-  cost:
-  - type: resources
-    generic: 0
-    pips:
-      industry: 2
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: reason
+      right: exert
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: player.self.seat
   selectors:
-    target_unit:
-      controller: friendly
+    exerted_unit:
+      controller: event_subject
       zone: battlefield
       kinds:
       - unit
       count: 1
+      all: true
   effects:
   - op: add_counter
     counter: +1/+1
     amount: 1
-    selector: target_unit
-  - op: create_token
-    token: citizen_token
-    count: 1
-    controller: controller
-rules_text: 'Friendly units get +0/+1.
-
-  Development: Pay 2 Industry: Put a +1/+1 counter on target friendly unit. Create a 1/1 Citizen token. (once each turn)'
+    selector: exerted_unit
+- kind: triggered
+  name: Guild Standards
+  trigger: counter_added
+  once_per_turn: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: counter_id
+      right: +1/+1
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: controller
+      right:
+        op: ref
+        path: player.self.seat
+    - op: card_kind
+      target: event_subject
+      kind: unit
+  selectors:
+    countered_unit:
+      controller: event_subject
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+      all: true
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: countered_unit
+rules_text: The first time each turn you exert a friendly unit, put a +1/+1 counter on it. The first time each turn you put one or more +1/+1 counters on a friendly unit, put an additional +1/+1 counter on that unit.
+flavor: Every guild mark is a promise to do the work twice.
 design:
-  intent: Second Industry Doctrine; durable friendly-unit static aura plus a costed once-per-turn counter-and-token production activation.
+  intent: Industry passive Doctrine; first Exert each turn adds a +1/+1 counter, and first +1/+1 counter placement each turn adds one more.
   role:
   - doctrine
   - counter_growth
-  - token_maker
+  - exert_payoff
   assumptions:
-  - Experimental reset alpha Industry Doctrine; static + activated shape follows E-07.
-  - Activation costs 2 Industry once each turn; no free repeatable tokens, draw, or drain.
-  - No printed capacity ramp or extra processing.
-  source_decision: reset-alpha-ind
+  - Passive-only Model B Doctrine (accepted 2026-12-28); two independent once-per-turn triggered abilities, no activated ability.
+  - Both trigger limits are marked at collection time so chained counter_added events cannot loop; counter_moved is not counter_added.
+  source_decision: reset-doctrine-v2-ind

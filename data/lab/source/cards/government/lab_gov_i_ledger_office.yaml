@@ -1,0 +1,34 @@
+id: lab_gov_i_ledger_office
+name: Lab Ledger Office
+set: lab
+status: experimental
+faction: government
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Lab Assess the Books
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: target_opponent
+design:
+  intent: Lab smoke Infrastructure; once-per-turn activation gives the target opponent 1 Debt.
+  role:
+  - infrastructure
+  - debt_source
+  mechanics:
+  - lab_debt_tax
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Activation cost and rules text are derived by the deterministic compiler/cost model.
+  source_decision: mechanic-lab-wp01

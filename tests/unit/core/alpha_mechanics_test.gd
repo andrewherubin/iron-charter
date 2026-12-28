@@ -260,15 +260,43 @@ func test_leverage_spend_counter_sinks_tallyhouse_backroom_and_long_ledger() -> 
 	)
 	assert_true(Fixture._start_to_development(doctrine_engine), "long ledger probe reaches development")
 	Fixture._give_resources(doctrine_engine, 0, "underworld")
-	assert_true(
-		Fixture._find_legal_doctrine(doctrine_engine).is_empty(), "Long Ledger activation illegal without 2 Leverage"
-	)
+	assert_true(Fixture._find_legal_doctrine(doctrine_engine).is_empty(), "passive Long Ledger offers no activation")
 	_set_counter(doctrine_engine, 0, "leverage", 2)
-	var doctrine_action := Fixture._find_legal_doctrine(doctrine_engine)
-	assert_false(doctrine_action.is_empty(), "Long Ledger legal with 2 Leverage and Underworld")
-	assert_true(bool(Fixture._submit_legal(doctrine_engine, doctrine_action).get("ok", false)), "Long Ledger activates")
-	assert_eq(DerivedState.get_player_counter(doctrine_engine.state.get_player(0), "leverage"), 0, "2 Leverage spent")
-	assert_eq(int(doctrine_engine.state.get_player(1)["life"]), 22, "target opponent loses 2 life")
+	var spend_events: Array = []
+	(
+		PlayerCounters
+		. spend_counter(
+			doctrine_engine,
+			0,
+			doctrine_engine.state.get_player(0),
+			"leverage",
+			1,
+			spend_events,
+		)
+	)
+	var resolve_events: Array = []
+	doctrine_engine._resolve_pending_triggers(resolve_events)
+	_drain_all(doctrine_engine)
+	assert_eq(
+		DerivedState.get_player_counter(doctrine_engine.state.get_player(0), "leverage"),
+		1,
+		"1 Leverage spent",
+	)
+	assert_eq(int(doctrine_engine.state.get_player(1)["life"]), 23, "first Leverage spend hurts each opponent once")
+	(
+		PlayerCounters
+		. spend_counter(
+			doctrine_engine,
+			0,
+			doctrine_engine.state.get_player(0),
+			"leverage",
+			1,
+			spend_events,
+		)
+	)
+	doctrine_engine._resolve_pending_triggers(resolve_events)
+	_drain_all(doctrine_engine)
+	assert_eq(int(doctrine_engine.state.get_player(1)["life"]), 23, "second Leverage spend same turn no extra loss")
 
 
 func test_foreclosure_and_arrears_debt_threshold_conditions() -> void:

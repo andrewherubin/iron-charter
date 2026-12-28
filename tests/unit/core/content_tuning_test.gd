@@ -274,22 +274,44 @@ func test_tier_graph_and_reference_integrity() -> void:
 		assert_false(str(doctrine.get("rules_text", "")).is_empty(), "%s has rules text" % doctrine_id)
 		var doctrine_abilities: Array = doctrine.get("abilities", [])
 		assert_true(not doctrine_abilities.is_empty(), "%s has abilities" % doctrine_id)
-		var activated: Dictionary = {}
+		var passive_count := 0
+		var activated_count := 0
 		for raw_doctrine_ability in doctrine_abilities:
-			if (
-				raw_doctrine_ability is Dictionary
-				and str((raw_doctrine_ability as Dictionary).get("kind", "")) == "activated"
-			):
-				activated = raw_doctrine_ability
-				break
-		assert_false(activated.is_empty(), "%s has an activated ability" % doctrine_id)
-		assert_eq(str(activated.get("timing", "")), "development", "%s activated timing" % doctrine_id)
-		assert_true(bool(activated.get("once_per_turn", false)), "%s activated is once per turn" % doctrine_id)
-		assert_true(
-			activated.get("cost", null) is Dictionary or activated.get("cost", null) is Array,
-			"%s activated has a cost" % doctrine_id,
-		)
-		assert_true(not (activated.get("effects", []) as Array).is_empty(), "%s has activated effects" % doctrine_id)
+			if not (raw_doctrine_ability is Dictionary):
+				continue
+			var doctrine_ability: Dictionary = raw_doctrine_ability
+			var ability_kind := str(doctrine_ability.get("kind", ""))
+			assert_true(
+				ability_kind in ["static", "triggered", "activated"],
+				"%s ability kind is valid" % doctrine_id,
+			)
+			if ability_kind in ["static", "triggered"]:
+				passive_count += 1
+			elif ability_kind == "activated":
+				activated_count += 1
+				assert_eq(
+					str(doctrine_ability.get("timing", "")),
+					"development",
+					"%s activated timing" % doctrine_id,
+				)
+				var bounded := bool(doctrine_ability.get("once_per_turn", false))
+				var limits = doctrine_ability.get("limits", {})
+				if limits is Dictionary:
+					for limit_key in ["per_turn", "per_game"]:
+						var limit_value = (limits as Dictionary).get(limit_key, null)
+						if limit_value is int and int(limit_value) > 0:
+							bounded = true
+				assert_true(bounded, "%s activated is bounded" % doctrine_id)
+				assert_true(
+					doctrine_ability.get("cost", null) is Dictionary or doctrine_ability.get("cost", null) is Array,
+					"%s activated has a cost" % doctrine_id,
+				)
+				assert_true(
+					not (doctrine_ability.get("effects", []) as Array).is_empty(),
+					"%s has activated effects" % doctrine_id,
+				)
+		assert_greater(passive_count, 0, "%s has at least one passive ability" % doctrine_id)
+		assert_true(activated_count <= 1, "%s has at most one activated ability" % doctrine_id)
 	for raw_keyword in content["keywords"]:
 		var keyword: Dictionary = raw_keyword
 		var keyword_id := str(keyword.get("id", ""))

@@ -23,9 +23,10 @@ if str(TESTS_DIR) not in sys.path:
 import card_new  # noqa: E402
 import content_compile  # noqa: E402
 import content_lint  # noqa: E402
+from content_fixtures import copy_tiny_content_repo  # noqa: E402
+from repo_snapshot import repo_bundle  # noqa: E402
 from test_content_compile import (  # noqa: E402
     compiled_path,
-    copy_minimal_repo,
     read_json,
 )
 
@@ -36,7 +37,7 @@ class CardNewTests(unittest.TestCase):
     def setUp(self) -> None:
         self._temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self._temp_dir.name)
-        copy_minimal_repo(self.root)
+        copy_tiny_content_repo(self.root)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()
@@ -294,7 +295,7 @@ class CardNewTests(unittest.TestCase):
 
     def test_repository_source_unchanged_by_scaffolder_tests(self) -> None:
         # Sanity: the shared repo source remains lint clean after test suite operations.
-        self.assertEqual(content_lint.lint_source(REPO_ROOT), [])
+        self.assertEqual(content_lint.lint_source(REPO_ROOT, bundle=repo_bundle()), [])
 
 
 if __name__ == "__main__":

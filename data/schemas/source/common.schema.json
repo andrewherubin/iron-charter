@@ -1010,7 +1010,7 @@
           "$ref": "#/$defs/trigger_event"
         },
         "condition": {
-          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution.",
+          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution; static abilities may also carry a condition evaluated on DerivedState recompute.",
           "oneOf": [
             {
               "type": "string",
@@ -1247,6 +1247,15 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 400
+        },
+        "mechanics": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/id"
+          },
+          "maxItems": 8,
+          "uniqueItems": true,
+          "description": "Optional mechanic tags for lab scorecard/telemetry aggregation (e.g., lab_token_flood). Prototype cards carry these tags; promoted cards drop or keep stable ids."
         },
         "role": {
           "type": "array",

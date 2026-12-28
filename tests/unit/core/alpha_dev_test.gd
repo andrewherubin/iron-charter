@@ -389,31 +389,23 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	assert_true(cost_types.has("sacrifice"), "sacrifice cost is used by Buyout")
 	assert_true(cost_types.has("spend_counter"), "Command/Leverage sinks use spend_counter cost components")
 	assert_false(_unique_sorted(found["ops"]).has("remove_counter"), "no if-gated remove_counter sink stand-ins remain")
-	# Slice Command/Leverage sinks are real ability/may cost components, not effects.
-	var field_doctrine: Dictionary = slice["doctrines_by_id"]["mil_d_field_discipline"]
-	var field_activated: Dictionary = {}
-	for raw_field_ability in field_doctrine.get("abilities", []):
-		if raw_field_ability is Dictionary and str((raw_field_ability as Dictionary).get("kind", "")) == "activated":
-			field_activated = raw_field_ability
-	var field_cost: Array = field_activated.get("cost", [])
-	assert_eq(field_cost.size(), 2, "Field Discipline pays resources plus Command")
-	assert_eq(str((field_cost[1] as Dictionary).get("type", "")), "spend_counter")
-	assert_eq(str((field_cost[1] as Dictionary).get("counter", "")), "command")
-	assert_eq(int((field_cost[1] as Dictionary).get("amount", 0)), 2)
-	for raw_field_effect in field_activated.get("effects", []):
-		if raw_field_effect is Dictionary:
-			assert_eq(str((raw_field_effect as Dictionary).get("op", "")), "create_token")
-			assert_eq(int((raw_field_effect as Dictionary).get("count", 0)), 2)
-	var street_doctrine: Dictionary = slice["doctrines_by_id"]["und_d_street_network"]
-	var street_activated: Dictionary = {}
-	for raw_street_ability in street_doctrine.get("abilities", []):
-		if raw_street_ability is Dictionary and str((raw_street_ability as Dictionary).get("kind", "")) == "activated":
-			street_activated = raw_street_ability
-	var street_cost: Array = street_activated.get("cost", [])
-	assert_eq(street_cost.size(), 2, "Street Network pays resources plus Leverage")
-	assert_eq(str((street_cost[1] as Dictionary).get("type", "")), "spend_counter")
-	assert_eq(str((street_cost[1] as Dictionary).get("counter", "")), "leverage")
-	assert_eq(int((street_cost[1] as Dictionary).get("amount", 0)), 2)
+	# Revised Model B alpha Doctrines are passive-only: every Doctrine declares at
+	# least one static/triggered ability and none declare an activated ability.
+	for raw_doctrine in slice["doctrines"]:
+		var doctrine: Dictionary = raw_doctrine
+		var passive_count := 0
+		for raw_doctrine_ability in doctrine.get("abilities", []):
+			if not (raw_doctrine_ability is Dictionary):
+				continue
+			var doctrine_kind := str((raw_doctrine_ability as Dictionary).get("kind", ""))
+			assert_true(
+				doctrine_kind in ["static", "triggered", "activated"],
+				"%s ability kind is valid: %s" % [str(doctrine["id"]), doctrine_kind],
+			)
+			assert_false(doctrine_kind == "activated", "%s has no activated ability" % str(doctrine["id"]))
+			if doctrine_kind in ["static", "triggered"]:
+				passive_count += 1
+		assert_greater(passive_count, 0, "%s has a passive ability" % str(doctrine["id"]))
 	var call_in_favors: Dictionary = slice["cards_by_id"]["und_x_call_in_favors"]
 	var call_may: Dictionary = {}
 	for raw_call_ability in call_in_favors.get("abilities", []):

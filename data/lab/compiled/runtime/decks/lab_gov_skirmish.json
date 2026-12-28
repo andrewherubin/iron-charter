@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "name": "Lab Government Skirmish",
+  "generation": "lab-01",
+  "format": "lab_skirmish",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "lab_gov_l_justiciar",
+  "doctrine": "lab_gov_d_ledger",
+  "cards": [
+    {
+      "card": "lab_gov_u_notary",
+      "count": 4
+    },
+    {
+      "card": "lab_gov_u_assessor",
+      "count": 4
+    },
+    {
+      "card": "lab_gov_u_warden",
+      "count": 4
+    },
+    {
+      "card": "lab_gov_i_ledger_office",
+      "count": 4
+    },
+    {
+      "card": "lab_gov_x_seizure_order",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "lab",
+    "government",
+    "skirmish"
+  ]
+}

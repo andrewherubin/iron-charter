@@ -359,6 +359,11 @@ static func token_defs_to_runtime(tokens_raw: Variant) -> Dictionary:
 
 
 static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
+	## Preserve every Doctrine ability kind (static, triggered, optional activated).
+	## Flattened `effects`/`cost`/`timing`/`cost_components`/`limits` remain for the
+	## legacy activated-ability action path and compatibility, but are only populated
+	## when an activated ability exists. Passive-only Doctrines carry `effects: []`,
+	## `cost: {}`, and `has_activated_ability: false`.
 	var abilities_mapped: Array = []
 	if _is_v2(def):
 		for ab in def.get("abilities", []):
@@ -367,29 +372,32 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 	else:
 		var pe: Dictionary = def.get("persistent_effect", {}) if def.get("persistent_effect", {}) is Dictionary else {}
 		if not (pe.get("effects", []) as Array).is_empty():
-			(
-				abilities_mapped
-				. append(
-					_map_ability(
-						{
-							"kind": "static",
-							"name": "Persistent Effect",
-							"effects": pe.get("effects", []),
-						}
-					)
-				)
-			)
+			var static_raw := {
+				"kind": "static",
+				"name": "Persistent Effect",
+				"effects": pe.get("effects", []),
+			}
+			if pe.get("condition", null) != null:
+				static_raw["condition"] = pe.get("condition")
+			abilities_mapped.append(_map_ability(static_raw))
 		var aa: Dictionary = def.get("activated_ability", {}) if def.get("activated_ability", {}) is Dictionary else {}
 		if not aa.is_empty():
 			abilities_mapped.append(_map_ability(aa))
 	var persistent: Array = []
+	var static_abilities: Array = []
 	var activated: Dictionary = {}
-	for ab in abilities_mapped:
-		if ab is Dictionary:
-			if str(ab.get("kind", "")) == "static":
-				persistent.append_array((ab.get("effects", []) as Array).duplicate(true))
-			elif str(ab.get("kind", "")) == "activated" and activated.is_empty():
-				activated = ab
+	var activated_index := -1
+	for idx in range(abilities_mapped.size()):
+		var ab = abilities_mapped[idx]
+		if not (ab is Dictionary):
+			continue
+		var kind := str((ab as Dictionary).get("kind", ""))
+		if kind == "static":
+			persistent.append_array(((ab as Dictionary).get("effects", []) as Array).duplicate(true))
+			static_abilities.append((ab as Dictionary).duplicate(true))
+		elif kind == "activated" and activated.is_empty():
+			activated = ab
+			activated_index = idx
 	var cost: Dictionary = _cost({})
 	var effects: Array = []
 	var timing := ""
@@ -398,8 +406,8 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 			cost = activated.get("cost", _cost({}))
 		effects = (activated.get("effects", []) as Array).duplicate(true)
 		timing = str(activated.get("timing", ""))
-	if timing == "":
-		timing = "development"
+		if timing == "":
+			timing = "development"
 	var out := {
 		"id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
@@ -407,15 +415,48 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 		"cost": cost,
 		"effects": effects,
 		"persistent_effects": persistent,
+		"static_abilities": static_abilities,
 		"timing": timing,
 		"text": str(def.get("rules_text", "")),
 		"abilities": abilities_mapped,
+		"has_activated_ability": not activated.is_empty(),
 	}
-	if activated.has("cost_components"):
+	if activated_index >= 0:
+		out["activated_ability_index"] = activated_index
+	if not activated.is_empty() and activated.has("cost_components"):
 		out["cost_components"] = (activated.get("cost_components", []) as Array).duplicate(true)
-	if activated.has("limits"):
+	if not activated.is_empty() and activated.has("limits"):
 		out["limits"] = (activated.get("limits", {}) as Dictionary).duplicate(true)
 	return out
+
+
+static func doctrine_config_has_activated_ability(config: Variant) -> bool:
+	## Single shared rule for whether a runtime Doctrine config exposes an
+	## activated ability. Explicit metadata wins; legacy flattened configs fall
+	## back to non-empty effects/cost/components/limits.
+	if not (config is Dictionary):
+		return false
+	var cfg: Dictionary = config
+	if cfg.has("has_activated_ability"):
+		return bool(cfg.get("has_activated_ability", false))
+	if not (cfg.get("effects", []) as Array).is_empty():
+		return true
+	if not (cfg.get("cost_components", []) as Array).is_empty():
+		return true
+	var raw_limits = cfg.get("limits", null)
+	if raw_limits is Dictionary and not (raw_limits as Dictionary).is_empty():
+		return true
+	var has_cost := false
+	var raw_cost = cfg.get("cost", null)
+	if raw_cost is Dictionary and not (raw_cost as Dictionary).is_empty():
+		var generic := int((raw_cost as Dictionary).get("generic", 0))
+		has_cost = generic > 0
+		var pips = (raw_cost as Dictionary).get("pips", {})
+		if pips is Dictionary:
+			for key in (pips as Dictionary).keys():
+				if int((pips as Dictionary)[key]) > 0:
+					has_cost = true
+	return has_cost
 
 
 static func deck_def_to_runtime_deck_config(
@@ -531,11 +572,19 @@ static func _selector_to_scope(selector: Dictionary) -> String:
 		scope = "any_player"
 		if controller == "friendly":
 			scope = "teammate" if _filters_include_id(filters, "teammate") else "any_player"
-		elif controller in ["opposing", "target_opponent", "each_opponent", "attacking_player"]:
+		elif controller in ["opposing", "target_opponent", "each_opponent"]:
 			scope = "any_opponent"
-		elif controller == "target_player":
-			scope = "specific_opponent"
-		elif controller in ["defending_player", "active_player"]:
+		elif (
+			controller
+			in [
+				"target_player",
+				"defending_player",
+				"attacking_player",
+				"active_player",
+				"event_subject",
+				"owner",
+			]
+		):
 			scope = controller
 	elif zone == "processing_zone":
 		scope = "own_processed" if controller == "friendly" else "any_processed"
@@ -553,6 +602,27 @@ static func _selector_to_scope(selector: Dictionary) -> String:
 		scope = "own_operation" if controller == "friendly" else "any_operation"
 		if controller == "opposing":
 			scope = "opponent_operation"
+	elif (
+		(
+			controller
+			in [
+				"event_subject",
+				"defending_player",
+				"attacking_player",
+				"active_player",
+				"target_player",
+				"target_opponent",
+				"each_opponent",
+				"owner",
+			]
+		)
+		and not selector.has("event_binding")
+	):
+		# Relation-scoped card selectors resolve through the shared selector
+		# relation table instead of collapsing to an unrestricted any_* scope.
+		# Explicit event_binding selectors (Vigil attacker binding) keep the
+		# broad scope validated against the resolved event-bound target.
+		scope = controller
 	else:
 		var kind_suffix := "unit"
 		if kinds.has("permanent"):

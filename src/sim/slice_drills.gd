@@ -172,8 +172,8 @@ static func _run_drill(
 static func _drill_goal_met(strategy: String, engine, log_start: int) -> bool:
 	var exert := false
 	var moved := false
-	var doctrine := false
-	var command_spent := false
+	var doctrine_triggered := false
+	var command_gained := false
 	for raw in engine.event_log.slice(log_start):
 		if not (raw is Dictionary):
 			continue
@@ -185,24 +185,29 @@ static func _drill_goal_met(strategy: String, engine, log_start: int) -> bool:
 			exert = true
 		elif etype == "counter_moved":
 			moved = true
-		elif etype == "doctrine_activated":
-			if str(payload.get("doctrine_id", "")) == "mil_d_field_discipline":
-				doctrine = true
-		elif etype == "counter_removed":
-			if str(ctx.get("reason", payload.get("reason", ""))) == "cost":
-				if str(ctx.get("counter_id", payload.get("counter_id", ""))) == "command":
-					command_spent = true
+		elif etype == "ability_trigger_resolved":
+			if (
+				str(payload.get("source_kind", "")) == "doctrine"
+				and str(payload.get("doctrine_id", payload.get("card_id", ""))) == "mil_d_field_discipline"
+			):
+				doctrine_triggered = true
+		elif etype == "counter_added":
+			if (
+				str(ctx.get("counter_id", payload.get("counter_id", ""))) == "command"
+				and str(ctx.get("target_kind", payload.get("target_kind", ""))) == "player"
+			):
+				command_gained = true
 	if strategy == "industry":
 		return exert and moved
-	return doctrine and command_spent
+	return doctrine_triggered and command_gained
 
 
 static func _drill_event_counts(engine, log_start: int) -> Dictionary:
 	var counts := {
 		"unit_committed_exert": 0,
 		"counter_moved": 0,
-		"doctrine_activated_field_discipline": 0,
-		"command_spent_cost": 0,
+		"doctrine_triggered_field_discipline": 0,
+		"command_gained_counter": 0,
 		"counter_added_plus_one": 0,
 		"token_created": 0,
 	}
@@ -219,16 +224,20 @@ static func _drill_event_counts(engine, log_start: int) -> Dictionary:
 					counts["unit_committed_exert"] = int(counts["unit_committed_exert"]) + 1
 			"counter_moved":
 				counts["counter_moved"] = int(counts["counter_moved"]) + 1
-			"doctrine_activated":
-				if str(payload.get("doctrine_id", "")) == "mil_d_field_discipline":
-					counts["doctrine_activated_field_discipline"] += 1
-			"counter_removed":
+			"ability_trigger_resolved":
 				if (
-					str(ctx.get("reason", payload.get("reason", ""))) == "cost"
-					and str(ctx.get("counter_id", payload.get("counter_id", ""))) == "command"
+					str(payload.get("source_kind", "")) == "doctrine"
+					and str(payload.get("doctrine_id", payload.get("card_id", ""))) == "mil_d_field_discipline"
 				):
-					counts["command_spent_cost"] = int(counts["command_spent_cost"]) + 1
+					counts["doctrine_triggered_field_discipline"] = (
+						int(counts["doctrine_triggered_field_discipline"]) + 1
+					)
 			"counter_added":
+				if (
+					str(ctx.get("counter_id", payload.get("counter_id", ""))) == "command"
+					and str(ctx.get("target_kind", payload.get("target_kind", ""))) == "player"
+				):
+					counts["command_gained_counter"] = int(counts["command_gained_counter"]) + 1
 				if (
 					str(ctx.get("counter_id", payload.get("counter_id", ""))) == "+1/+1"
 					and str(ctx.get("target_kind", payload.get("target_kind", ""))) == "card"
@@ -247,7 +256,16 @@ static func _choose_action(engine, seat: int, candidates: Array, strategy: Strin
 	if decision is Dictionary and not (decision as Dictionary).is_empty():
 		chosen = _choose_decision_action(engine, candidates, decision)
 	elif not pending.is_empty():
-		chosen = _choose_legacy_pending(candidates, str(pending.get("type", "")))
+		chosen = _choose_legacy_pending(candidates, pending)
+	elif strategy == "military" and phase == GameState.Phase.COMBAT:
+		if seat == 1 and _has_type(candidates, "declare_attackers"):
+			chosen = _first_of_type(candidates, ["declare_attackers"])
+		elif _has_type(candidates, "resolve_combat"):
+			chosen = _first_of_type(candidates, ["resolve_combat"])
+		else:
+			chosen = _passive_action(candidates)
+	elif strategy == "military" and phase == GameState.Phase.DEVELOPMENT and seat == 1:
+		chosen = _choose_opponent_development(candidates)
 	elif seat != 0 or phase == 4 or phase != 3:
 		chosen = _passive_action(candidates)
 	elif strategy == "industry":
@@ -255,6 +273,19 @@ static func _choose_action(engine, seat: int, candidates: Array, strategy: Strin
 	else:
 		chosen = _choose_military_development(engine, candidates)
 	return chosen
+
+
+static func _choose_opponent_development(candidates: Array) -> Dictionary:
+	if _has_type(candidates, "deploy_unit"):
+		return _first_of_type(candidates, ["deploy_unit"])
+	var processed := _first_of_type(candidates, ["process_card"])
+	if not processed.is_empty():
+		return processed
+	if _has_type(candidates, "deploy_leader"):
+		return _first_of_type(candidates, ["deploy_leader"])
+	if _has_type(candidates, "end_phase"):
+		return _first_of_type(candidates, ["end_phase"])
+	return candidates[0] if not candidates.is_empty() else {}
 
 
 static func _passive_action(candidates: Array) -> Dictionary:
@@ -279,12 +310,21 @@ static func _choose_industry_development(engine, candidates: Array) -> Dictionar
 
 
 static func _choose_military_development(engine, candidates: Array) -> Dictionary:
-	if _has_type(candidates, "activate_doctrine"):
-		return _first_of_type(candidates, ["activate_doctrine"])
-	for wanted in ["mil_u_field_adjutant", "mil_u_standard_bearer", "mil_u_breach_column"]:
+	for wanted in ["mil_u_checkpoint_guard", "mil_u_rampart_captain", "mil_u_breach_column", "mil_u_standard_bearer"]:
 		var source := _find_deploy_card(engine, candidates, "deploy_unit", wanted)
 		if not source.is_empty():
 			return source
+	for raw in candidates:
+		if not (raw is Dictionary):
+			continue
+		var action: Dictionary = raw
+		if str(action.get("type", "")) != "deploy_unit":
+			continue
+		var iid := int((action.get("payload", {}) as Dictionary).get("instance_id", -1))
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		if str(card.get("card_id", "")) == "mil_u_field_adjutant":
+			continue
+		return action
 	var processed := _find_process_filler(engine, candidates)
 	if not processed.is_empty():
 		return processed
@@ -415,7 +455,8 @@ static func _response_of(action_raw: Variant) -> Dictionary:
 	return response_raw if response_raw is Dictionary else {}
 
 
-static func _choose_legacy_pending(candidates: Array, pending_type: String) -> Dictionary:
+static func _choose_legacy_pending(candidates: Array, pending: Dictionary) -> Dictionary:
+	var pending_type := str(pending.get("type", ""))
 	if pending_type == "trigger_order":
 		var order := _first_of_type(candidates, ["order_triggers"])
 		return order if not order.is_empty() else candidates[0]
@@ -423,6 +464,9 @@ static func _choose_legacy_pending(candidates: Array, pending_type: String) -> D
 		var resolve := _first_of_type(candidates, ["resolve_trigger", "resolve_operation"])
 		return resolve if not resolve.is_empty() else candidates[0]
 	if pending_type == "combat":
+		var step := str(pending.get("step", ""))
+		if step == "blocks" and _has_type(candidates, "assign_blockers"):
+			return _first_of_type(candidates, ["assign_blockers"])
 		for preferred in ["resolve_combat", "skip_blocks", "end_phase"]:
 			if _has_type(candidates, preferred):
 				return _first_of_type(candidates, [preferred])

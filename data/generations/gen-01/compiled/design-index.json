@@ -201,37 +201,32 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_compound_ledger.yaml",
       "design": {
-        "intent": "Commerce Doctrine carried from the vertical slice; card flow attached to recurring Debt pressure rather than free repeatable draw.",
+        "intent": "Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player gain 1 Debt and lose 1 life.",
         "role": [
           "doctrine",
-          "card_flow",
-          "debt_source"
+          "offense",
+          "debt_payoff"
         ],
         "assumptions": [
-          "Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Doctrines.",
-          "Bounded once-per-turn draw at resource cost; no life gain and no Shield vocabulary."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.",
+          "Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; Debt gain respects cap/overflow and lose_life bypasses Ward."
         ],
-        "source_decision": "reset-alpha-com"
+        "source_decision": "reset-doctrine-v2-com"
       },
       "ability_summary": [
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Compound the Interest",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "unit_attacks",
+          "timing": null,
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "commerce": 2
-            }
-          },
+          "cost": null,
           "selectors": [
-            "target_opponent"
+            "defending_player"
           ],
           "effects": [
-            "draw_cards",
-            "add_counter"
+            "add_counter",
+            "lose_life"
           ]
         }
       ]
@@ -243,55 +238,29 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_creditors_docket.yaml",
       "design": {
-        "intent": "Commerce Doctrine pairing a persistent defensive aura with a paid once-per-turn Debt-and-burst engine that turns an obligation into a board-wide attack swing.",
+        "intent": "Commerce passive Doctrine; the first time another player pays Debt each turn creates a 1/1 Citizen token.",
         "role": [
           "doctrine",
-          "board_buff",
-          "debt_source"
+          "token_maker",
+          "debt_payoff"
         ],
         "assumptions": [
-          "One persistent static modify_stats aura plus one costed Development activation (RESET-14 resources component cost, 2 Commerce, once per turn).",
-          "Temporary burst expires at End E2; no draw, drain, token, or capacity effects."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
+          "Team-safe 'another player pays Debt' wording using subject != owner; triggers on Start S7 or card-driven debt_paid events."
         ],
-        "source_decision": "reset-alpha-com"
+        "source_decision": "reset-doctrine-v2-com"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Priority of Claims",
-          "trigger": null,
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "allies"
-          ],
-          "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Call the Docket",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "debt_paid",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "commerce": 2
-              }
-            }
-          ],
-          "selectors": [
-            "allies",
-            "target_opponent"
-          ],
+          "cost": null,
+          "selectors": [],
           "effects": [
-            "add_counter",
-            "modify_stats"
+            "create_token"
           ]
         }
       ]
@@ -1259,48 +1228,33 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_civic_ledger.yaml",
       "design": {
-        "intent": "Government reset alpha Doctrine; defensive aura plus a once-per-turn Citizen body (Muster-style mechanic as plain text).",
+        "intent": "Government passive Doctrine; the first attack against you each turn raises 1 Ward and puts 1 Debt on that attacker.",
         "role": [
           "doctrine",
           "defense",
-          "token_maker"
+          "debt_source"
         ],
         "assumptions": [
-          "Retained from the RESET-30 Government vertical slice; static aura, activation, and derived cost are unchanged for the reset alpha pool.",
-          "Token creation is capped at one per turn and costs resources; no free token loop or capacity ramp."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.",
+          "Triggers once per global turn on the first attacked event targeting the owner from another player; Ward is player-level and Debt targets that attacking player."
         ],
-        "source_decision": "reset-alpha-gov"
+        "source_decision": "reset-doctrine-v2-gov"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Ledger Discipline",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Civic Defense",
+          "trigger": "attacked",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
+            "attacker_player",
+            "self_player"
           ],
           "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Call the Clerks",
-          "trigger": null,
-          "timing": "development",
-          "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "government": 1
-            }
-          },
-          "selectors": [],
-          "effects": [
-            "create_token"
+            "add_counter",
+            "add_counter"
           ]
         }
       ]
@@ -1312,55 +1266,31 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_schedule_of_fines.yaml",
       "design": {
-        "intent": "Government offensive tax Doctrine; +1/+0 pushes Assess attackers through while the once-per-turn activation bills the opponent with Debt and raises Ward.",
+        "intent": "Government passive Doctrine; the first Debt you give another player each turn makes that player lose 1 life.",
         "role": [
           "doctrine",
           "offense",
-          "debt_source",
-          "defense"
+          "debt_source"
         ],
         "assumptions": [
-          "Experimental reset alpha Government Doctrine; not part of any accepted reset alpha batch until designer sign-off.",
-          "Persistent static +1/+0 aura mirrors the launch Friendly units get +1/+0 pattern; activation uses an authored 2 Government cost and is capped once per turn.",
-          "Self-targeted Ward uses an all-target selector so the activated ability keeps a single player target (target opponent).",
-          "No draw/drain engine, no free tokens, and no capacity ramp."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); no activated ability.",
+          "Team-safe 'another player' condition (actor is owner, subject is not owner); lose_life bypasses Ward."
         ],
-        "source_decision": "reset-alpha-gov"
+        "source_decision": "reset-doctrine-v2-gov"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Schedule of Fines",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Fine Assessment",
+          "trigger": "debt_added",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
+            "debtor"
           ],
           "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Bill the Offense",
-          "trigger": null,
-          "timing": "development",
-          "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "government": 2
-            }
-          },
-          "selectors": [
-            "self_player",
-            "target_opponent"
-          ],
-          "effects": [
-            "add_counter",
-            "add_counter"
+            "lose_life"
           ]
         }
       ]
@@ -2249,55 +2179,45 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/ind_d_artificer_guilds.yaml",
       "design": {
-        "intent": "Second Industry Doctrine; durable friendly-unit static aura plus a costed once-per-turn counter-and-token production activation.",
+        "intent": "Industry passive Doctrine; first Exert each turn adds a +1/+1 counter, and first +1/+1 counter placement each turn adds one more.",
         "role": [
           "doctrine",
           "counter_growth",
-          "token_maker"
+          "exert_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha Industry Doctrine; static + activated shape follows E-07.",
-          "Activation costs 2 Industry once each turn; no free repeatable tokens, draw, or drain.",
-          "No printed capacity ramp or extra processing."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); two independent once-per-turn triggered abilities, no activated ability.",
+          "Both trigger limits are marked at collection time so chained counter_added events cannot loop; counter_moved is not counter_added."
         ],
-        "source_decision": "reset-alpha-ind"
+        "source_decision": "reset-doctrine-v2-ind"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Guild Standards",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Guild Labor",
+          "trigger": "unit_committed",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
+            "exerted_unit"
           ],
           "effects": [
-            "modify_stats"
+            "add_counter"
           ]
         },
         {
-          "kind": "activated",
-          "name": "Commission the Guilds",
-          "trigger": null,
-          "timing": "development",
+          "kind": "triggered",
+          "name": "Guild Standards",
+          "trigger": "counter_added",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "industry": 2
-              }
-            }
-          ],
+          "cost": null,
           "selectors": [
-            "target_unit"
+            "countered_unit"
           ],
           "effects": [
-            "add_counter",
-            "create_token"
+            "add_counter"
           ]
         }
       ]
@@ -2309,44 +2229,25 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/ind_d_output_quota.yaml",
       "design": {
-        "intent": "Industry alpha Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.",
+        "intent": "Industry passive Doctrine; the first token creation each turn adds one extra 1/1 Citizen token.",
         "role": [
           "doctrine",
           "token_maker"
         ],
         "assumptions": [
-          "Retained from the RESET-30 vertical slice with identical mechanics and rules text.",
-          "No printed capacity ramp or extra processing; the token engine costs 1 Industry each turn."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
+          "Once-per-turn is marked at trigger collection time so the additional Citizen cannot recursively retrigger the ability."
         ],
-        "source_decision": "reset-alpha-ind"
+        "source_decision": "reset-doctrine-v2-ind"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Quota Pressure",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Quota Bonus",
+          "trigger": "token_created",
           "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "allies"
-          ],
-          "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Run Extra Shift",
-          "trigger": null,
-          "timing": "development",
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "industry": 1
-            }
-          },
+          "cost": null,
           "selectors": [],
           "effects": [
             "create_token"
@@ -3178,56 +3079,33 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
       "design": {
-        "intent": "Military alpha Doctrine retained from the vertical slice; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.",
+        "intent": "Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+1 until end of turn.",
         "role": [
           "doctrine",
-          "token_maker",
-          "currency_sink"
+          "defense",
+          "currency_source"
         ],
         "assumptions": [
-          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
-          "Command is spent as a real spend_counter ability cost (2 Command plus 2 Military paid on activation; no if-gated remove_counter stand-in and no fallback activation without Command)."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
+          "Resolves in the pre-damage block-trigger window; the +1/+1 applies before combat damage and expires End E2."
         ],
-        "source_decision": "reset-alpha-mil"
+        "source_decision": "reset-doctrine-v2-mil"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Drilled Ranks",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Hold the Line",
+          "trigger": "unit_blocks",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
+            "blocker",
+            "self_player"
           ],
           "effects": [
+            "add_counter",
             "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Press the Ranks",
-          "trigger": null,
-          "timing": "development",
-          "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "military": 2
-              }
-            },
-            {
-              "type": "spend_counter",
-              "counter": "command",
-              "amount": 2
-            }
-          ],
-          "selectors": [],
-          "effects": [
-            "create_token"
           ]
         }
       ]
@@ -3239,59 +3117,29 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_officer_cadre.yaml",
       "design": {
-        "intent": "Defensive Military Doctrine; persistent +0/+1 discipline aura plus a costed once-per-turn Command-fueled team +1/+0 push.",
+        "intent": "Military passive Doctrine; the first Command gain each turn creates one 1/1 Conscript token.",
         "role": [
           "doctrine",
-          "defense",
-          "currency_sink"
+          "token_maker",
+          "command_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "Static aura is a persistent friendly-unit modify_stats effect; the activated ability spends Command as a canonical spend_counter ability cost and expires at End E2.",
-          "Distinct from Field Discipline (which turns Command into Conscripts); no recurring free tokens, draw, or life drain."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
+          "Only the doctrine owner gaining Command triggers; once per global turn and capped by Command overflow rules."
         ],
-        "source_decision": "reset-alpha-mil"
+        "source_decision": "reset-doctrine-v2-mil"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Disciplined Ranks",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Muster the Cadre",
+          "trigger": "counter_added",
           "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "allies"
-          ],
-          "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Signal the Advance",
-          "trigger": null,
-          "timing": "development",
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "military": 2
-              }
-            },
-            {
-              "type": "spend_counter",
-              "counter": "command",
-              "amount": 2
-            }
-          ],
-          "selectors": [
-            "allies"
-          ],
+          "cost": null,
+          "selectors": [],
           "effects": [
-            "modify_stats"
+            "create_token"
           ]
         }
       ]
@@ -4301,57 +4149,28 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_long_ledger.yaml",
       "design": {
-        "intent": "Second Underworld Doctrine; defensive skirmisher aura plus a once-per-turn Leverage-funded true lose_life reach activation.",
+        "intent": "Underworld passive Doctrine; the first Leverage spend each turn makes each opponent lose 1 life.",
         "role": [
           "doctrine",
-          "defense",
           "reach",
           "currency_sink"
         ],
         "assumptions": [
-          "One persistent static effect plus one activated ability (development, once per turn, costed).",
-          "Life loss uses lose_life so Ward never absorbs it and targets one opposing player.",
-          "Distinct from Street Network (Leverage plus resources into two Citizens) by converting Leverage into reach."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
+          "Cost-reason filter matches Leverage spent as a cost; each_opponent is explicit and bounded once per global turn per D-15; lose_life bypasses Ward."
         ],
-        "source_decision": "reset-alpha-und"
+        "source_decision": "reset-doctrine-v2-und"
       },
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Every Favor Remembered",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Call the Marker",
+          "trigger": "counter_removed",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
-          ],
-          "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Call the Marker",
-          "trigger": null,
-          "timing": "development",
-          "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "underworld": 1
-              }
-            },
-            {
-              "type": "spend_counter",
-              "counter": "leverage",
-              "amount": 2
-            }
-          ],
-          "selectors": [
-            "target_opponent"
+            "opponents"
           ],
           "effects": [
             "lose_life"
@@ -4366,40 +4185,40 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_street_network.yaml",
       "design": {
-        "intent": "Underworld alpha Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.",
+        "intent": "Underworld passive Doctrine; first Leverage gain each turn adds one Leverage, and first friendly non-token Unit destroyed each turn creates a Citizen.",
         "role": [
           "doctrine",
           "token_maker",
-          "currency_sink"
+          "currency_source"
         ],
         "assumptions": [
-          "Retained from the RESET-30 vertical slice as Underworld's first Doctrine.",
-          "Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no fallback activation without Leverage).",
-          "Token creation is bounded once per turn at a real resource plus Leverage cost."
+          "Passive-only Model B Doctrine (accepted 2026-12-28); two independent once-per-turn triggered abilities, no activated ability.",
+          "Leverage trigger is marked at collection time to prevent recursion; destruction trigger reads canonical unit_destroyed payload controller/token fields."
         ],
-        "source_decision": "reset-alpha-und"
+        "source_decision": "reset-doctrine-v2-und"
       },
       "ability_summary": [
         {
-          "kind": "activated",
-          "name": "Work the Network",
-          "trigger": null,
-          "timing": "development",
+          "kind": "triggered",
+          "name": "Street Favor",
+          "trigger": "counter_added",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "underworld": 2
-              }
-            },
-            {
-              "type": "spend_counter",
-              "counter": "leverage",
-              "amount": 2
-            }
+          "cost": null,
+          "selectors": [
+            "self_player"
           ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Street Remembers",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": true,
+          "cost": null,
           "selectors": [],
           "effects": [
             "create_token"

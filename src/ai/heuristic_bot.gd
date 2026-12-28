@@ -50,9 +50,15 @@ const DEBT_WEIGHT := 7
 const PIN_BASE_WEIGHT := 12
 const PIN_READY_BONUS := 8
 const RECOVER_WEIGHT := 12
+## Lab-only ablation policy switches. Default values preserve the live bot exactly.
+const ABLATION_OPTIONS := {
+	"optional_pay": ["default", "always", "never"],
+	"attack_policy": ["default", "always_attack", "never_attack"],
+	"block_policy": ["default", "always_block", "never_block"],
+}
 
 
-static func choose_action(view: Dictionary, legal_actions: Array, seat: int) -> Dictionary:
+static func choose_action(view: Dictionary, legal_actions: Array, seat: int, options: Dictionary = {}) -> Dictionary:
 	var candidates := _actions_for_seat(legal_actions, seat)
 	if candidates.is_empty():
 		return {}
@@ -62,16 +68,16 @@ static func choose_action(view: Dictionary, legal_actions: Array, seat: int) -> 
 			non_concede.append(raw)
 	if non_concede.is_empty():
 		return candidates[0]
-	return _choose_non_concede(view, seat, non_concede)
+	return _choose_non_concede(view, seat, non_concede, options)
 
 
-static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) -> Dictionary:
+static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array, options: Dictionary = {}) -> Dictionary:
 	var chosen: Dictionary = {}
 	var pending_decisions := _as_array(view.get("pending_decisions", []))
 	if not pending_decisions.is_empty() and pending_decisions[0] is Dictionary:
 		var canonical_pending: Dictionary = pending_decisions[0]
 		if int(canonical_pending.get("seat", -1)) == seat:
-			return MechanicsScoring.choose_decision_action(view, seat, candidates, canonical_pending)
+			return MechanicsScoring.choose_decision_action(view, seat, candidates, canonical_pending, options)
 	var pending := _as_dict(view.get("pending_decision", {}))
 	var pending_type := str(pending.get("type", ""))
 	if pending_type == "operation_trigger" or pending_type == "ability_trigger":
@@ -84,7 +90,7 @@ static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) 
 			var resolve_action := _first_of_type(candidates, "resolve_combat")
 			chosen = resolve_action if not resolve_action.is_empty() else _fallback_action(candidates)
 		elif step == "blocks":
-			chosen = CombatScoring._choose_blocks(view, seat, candidates, pending)
+			chosen = CombatScoring._choose_blocks(view, seat, candidates, pending, options)
 		else:
 			chosen = _fallback_action(candidates)
 	elif _has_type(candidates, "start_match"):
@@ -94,7 +100,7 @@ static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) 
 		if phase == GameStateScript.Phase.DEVELOPMENT:
 			chosen = _choose_development(view, seat, candidates)
 		elif phase == GameStateScript.Phase.COMBAT:
-			chosen = _choose_combat_declaration(view, seat, candidates)
+			chosen = _choose_combat_declaration(view, seat, candidates, options)
 		else:
 			chosen = _fallback_action(candidates)
 	return chosen
@@ -854,7 +860,10 @@ static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictio
 	if _zone_count(view, _you(view), "deck") <= 0:
 		return -20
 	var payload := _payload(action)
-	var effects := _as_array(_as_dict(_you(view).get("doctrine", {})).get("effects", []))
+	var doctrine := _as_dict(_you(view).get("doctrine", {}))
+	if not bool(doctrine.get("has_activated_ability", true)):
+		return -100
+	var effects := _as_array(doctrine.get("effects", []))
 	var targets := _as_array(payload.get("targets", []))
 	var effect_score := 0
 	if not effects.is_empty():
@@ -916,7 +925,30 @@ static func _payment_total(payment: Dictionary) -> int:
 # --- Combat declarations ---
 
 
-static func _choose_combat_declaration(view: Dictionary, seat: int, candidates: Array) -> Dictionary:
+static func _choose_combat_declaration(
+	view: Dictionary, seat: int, candidates: Array, options: Dictionary = {}
+) -> Dictionary:
+	var policy := str(options.get("attack_policy", "default"))
+	if policy == "never_attack":
+		var hold_action := _first_of_type(candidates, "end_phase")
+		if not hold_action.is_empty():
+			return hold_action
+	var attack_scored: Array = []
+	if policy == "always_attack":
+		for raw_attack in candidates:
+			if raw_attack is Dictionary and str((raw_attack as Dictionary).get("type", "")) == "declare_attackers":
+				var attack_action: Dictionary = raw_attack
+				(
+					attack_scored
+					. append(
+						{
+							"action": attack_action,
+							"score": CombatScoring._score_declare_attackers(view, seat, attack_action),
+						}
+					)
+				)
+		if not attack_scored.is_empty():
+			return _best_scored_action(attack_scored)
 	var scored: Array = []
 	var forced_attack_required := not _has_type(candidates, "end_phase")
 	for raw in candidates:

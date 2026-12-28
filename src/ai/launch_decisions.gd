@@ -410,7 +410,9 @@ static func _find_option_by_instance(options: Array, instance_id: int) -> Dictio
 	return result
 
 
-static func decision_response_score(view: Dictionary, seat: int, decision: Dictionary, response: Dictionary) -> int:
+static func decision_response_score(
+	view: Dictionary, seat: int, decision: Dictionary, response: Dictionary, bot_options: Dictionary = {}
+) -> int:
 	var kind := str(decision.get("kind", ""))
 	var options := _as_array(decision.get("options", []))
 	var result := 0
@@ -436,7 +438,13 @@ static func decision_response_score(view: Dictionary, seat: int, decision: Dicti
 		if bool(response.get("accepted", false)) and not _confirm_should_decline(view, seat, decision):
 			result = 20
 	elif kind == "pay_cost":
-		if bool(response.get("pay", false)):
+		var pay_policy := str(bot_options.get("optional_pay", "default"))
+		var paying := bool(response.get("pay", false))
+		if pay_policy == "always":
+			result = pay_cost_net_score(view, seat, decision, response) if paying else -100000
+		elif pay_policy == "never":
+			result = -100000 if paying else 0
+		elif paying:
 			result = pay_cost_net_score(view, seat, decision, response)
 	elif kind == "order_items":
 		var order := _as_array(response.get("order", []))

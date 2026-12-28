@@ -1,0 +1,40 @@
+id: lab_gov_d_ledger
+name: Lab Civic Ledger
+set: lab
+status: experimental
+faction: government
+abilities:
+- kind: static
+  name: Lab Ledger Discipline
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 0
+    toughness: 1
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Lab Call the Clerks
+  timing: development
+  once_per_turn: true
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+design:
+  intent: Lab Government smoke fixture Doctrine; static +0/+1 aura plus once-per-turn Citizen token activation.
+  role:
+  - doctrine
+  - defense
+  mechanics:
+  - lab_token_engine
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic.
+  source_decision: mechanic-lab-wp01

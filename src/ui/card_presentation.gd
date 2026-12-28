@@ -311,10 +311,38 @@ static func card_palette(card: Dictionary, def: Dictionary = {}) -> Dictionary:
 	}
 
 
+static func _doctrine_has_activated_ability(source: Dictionary) -> bool:
+	if source.is_empty():
+		return false
+	var raw_abilities = source.get("abilities", null)
+	if raw_abilities is Array and not (raw_abilities as Array).is_empty():
+		for raw_ability in raw_abilities as Array:
+			if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
+				return true
+		return false
+	if source.has("has_activated_ability"):
+		return bool(source.get("has_activated_ability", false))
+	var raw_activated = source.get("activated_ability", null)
+	if raw_activated is Dictionary and not (raw_activated as Dictionary).is_empty():
+		return true
+	# Legacy/synthetic Doctrine definitions without structured abilities retain
+	# the historical activated default.
+	return source.has("activated_ability") or source.has("effects") or not source.has("kind")
+
+
 static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[Dictionary]:
 	var badges: Array[Dictionary] = []
 	var kind := str(card.get("kind", ""))
 	if kind == "doctrine":
+		var passive := bool(context.get("passive", false))
+		if not context.has("passive"):
+			if card.has("has_activated_ability"):
+				passive = not bool(card.get("has_activated_ability", true))
+			elif card.get("abilities", null) is Array and not (card.get("abilities", []) as Array).is_empty():
+				passive = not _doctrine_has_activated_ability(card)
+		if passive:
+			badges.append({"text": "PASSIVE", "color": Color(0.42, 0.82, 0.72, 1), "kind": "passive"})
+			return badges
 		var used := bool(context.get("used", card.get("activated", false)))
 		if used:
 			badges.append({"text": "USED", "color": UiTheme.TEXT_MUTED, "kind": "used"})
@@ -595,6 +623,8 @@ static func doctrine_card(def: Dictionary, faction: String = "") -> Dictionary:
 		"kind": "doctrine",
 		"factions": factions,
 		"rules_text": str(def.get("rules_text", "")),
+		"abilities": (def.get("abilities", []) as Array).duplicate(true) if def.get("abilities", []) is Array else [],
+		"has_activated_ability": _doctrine_has_activated_ability(def),
 		"face_up": true,
 		"zone": "doctrine",
 	}
