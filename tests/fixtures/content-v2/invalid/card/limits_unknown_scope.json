@@ -1,0 +1,41 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_limits_bad_scope",
+  "name": "V2 Bad Limits Scope",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": {
+    "generic": 1,
+    "pips": {}
+  },
+  "stats": {
+    "power": 2,
+    "toughness": 2
+  },
+  "rules_text": "Unknown limits scope is rejected.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "Bad Limit",
+      "timing": "development",
+      "limits": {
+        "per_turn": 1,
+        "scope": "global_everything"
+      },
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.4.0",
+  "registry_version": "0.5.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -721,7 +721,7 @@
       "id": "card_discarded",
       "status": "launch",
       "description": "A card is discarded from hand to Graveyard.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:card_discarded",
@@ -991,7 +991,7 @@
       "id": "unit_committed",
       "status": "launch",
       "description": "A card becomes committed; reason attack/block/exert/effect. Exert emits reason=exert; unit_exerted is alias only and never emitted.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:unit_committed",
@@ -2137,9 +2137,9 @@
         "generic": "int",
         "pips": "map<faction_id,int>"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:resources"
     },
     {
       "id": "commit",
@@ -2149,9 +2149,9 @@
       "params": {
         "target": "selector_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18",
+      "probe": "scenario_probe:cost:commit",
       "aliases": [
         "exert"
       ]
@@ -2164,9 +2164,12 @@
       "params": {
         "target": "selector_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:sacrifice",
+      "aliases": [
+        "scrap"
+      ]
     },
     {
       "id": "discard",
@@ -2176,9 +2179,9 @@
       "params": {
         "selector": "selector_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:discard"
     },
     {
       "id": "exile",
@@ -2188,9 +2191,9 @@
       "params": {
         "selector": "selector_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:exile"
     },
     {
       "id": "lose_life",
@@ -2201,9 +2204,9 @@
         "amount": "int",
         "player": "player_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:lose_life"
     },
     {
       "id": "spend_counter",
@@ -2215,9 +2218,9 @@
         "amount": "int",
         "player": "player_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:spend_counter"
     },
     {
       "id": "remove_counter",
@@ -2229,9 +2232,9 @@
         "amount": "int",
         "target": "selector_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:cost:remove_counter"
     }
   ],
   "decision_kinds": [

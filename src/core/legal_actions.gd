@@ -143,7 +143,7 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 
 static func _append_process_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var player := engine.state.get_player(actor)
-	if bool(player.get("turn", {}).get("has_processed", false)):
+	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_PROCESSING):
 		return
 	for instance_id in player.get("zones", {}).get("hand", []):
 		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
@@ -191,19 +191,29 @@ static func _append_hand_play_actions(engine: GameEngine, actor: int, actions: A
 			action_type = GameEngine.ACTION_TYPES.SET_OPERATION
 		else:
 			continue
-		var payment := _find_simple_payment(player, card.get("cost", {}))
-		if payment.is_empty() and not _cost_is_zero(card.get("cost", {})):
+		var raw_cost: Variant = CostManager.card_cost_raw(card)
+		var cost_context := {"source_instance_id": int(instance_id), "reason": "play_card"}
+		var payments := CostManager.enumerate_payments(engine, actor, raw_cost, cost_context)
+		if payments.is_empty():
 			continue
 		if kind == "directive":
-			_append_directive_actions(engine, actor, int(instance_id), card, payment, actions)
+			_append_directive_actions(engine, actor, int(instance_id), card, payments, actions)
 		else:
-			actions.append(
-				{"actor": actor, "type": action_type, "payload": {"instance_id": int(instance_id), "payment": payment}}
-			)
+			for raw_payment in payments:
+				(
+					actions
+					. append(
+						{
+							"actor": actor,
+							"type": action_type,
+							"payload": {"instance_id": int(instance_id), "payment": raw_payment},
+						}
+					)
+				)
 
 
 static func _append_directive_actions(
-	engine: GameEngine, actor: int, instance_id: int, card: Dictionary, payment: Dictionary, actions: Array
+	engine: GameEngine, actor: int, instance_id: int, card: Dictionary, payments: Array, actions: Array
 ) -> void:
 	var fx: Array = card.get("effects", [])
 	var context := {"source_instance_id": instance_id}
@@ -212,10 +222,11 @@ static func _append_directive_actions(
 		var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
 		if not valid.get("ok", false):
 			continue
-		var payload := {"instance_id": instance_id, "payment": payment}
-		if not (targets as Array).is_empty():
-			payload["targets"] = targets
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE, "payload": payload})
+		for raw_payment in payments:
+			var payload := {"instance_id": instance_id, "payment": raw_payment}
+			if not (targets as Array).is_empty():
+				payload["targets"] = targets
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.PLAY_DIRECTIVE, "payload": payload})
 
 
 static func _append_activated_ability_actions(engine: GameEngine, actor: int, actions: Array) -> void:
@@ -233,13 +244,18 @@ static func _append_activated_ability_actions(engine: GameEngine, actor: int, ac
 			var timing := str(ab.get("timing", "development"))
 			if not _ability_timing_ok(engine, timing):
 				continue
-			if bool(ab.get("once_per_turn", false)):
-				var used: Dictionary = card.get("abilities_used", {})
-				if int(used.get(str(idx), -1)) == engine.state.turn_number:
-					continue
-			var cost: Dictionary = ab.get("cost", {}) if ab.get("cost", {}) is Dictionary else {}
-			var payment := _find_simple_payment(player, cost)
-			if payment.is_empty() and not _cost_is_zero(cost):
+			if not LimitsLedger.is_available(engine, actor, card, idx, ab):
+				continue
+			var ability_selectors = ab.get("selectors", {})
+			var cost_context := {
+				"source_instance_id": iid,
+				"reason": "activate_ability",
+				"ability_selectors": ability_selectors if ability_selectors is Dictionary else {},
+			}
+			var payments := CostManager.enumerate_payments(
+				engine, actor, CostManager.ability_cost_raw(ab), cost_context
+			)
+			if payments.is_empty():
 				continue
 			var fx: Array = ab.get("effects", [])
 			var context := {"source_instance_id": iid}
@@ -248,10 +264,13 @@ static func _append_activated_ability_actions(engine: GameEngine, actor: int, ac
 				var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
 				if not valid.get("ok", false):
 					continue
-				var payload := {"instance_id": iid, "ability_index": idx, "payment": payment}
-				if not (targets as Array).is_empty():
-					payload["targets"] = targets
-				actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_ABILITY, "payload": payload})
+				for raw_payment in payments:
+					var payload := {"instance_id": iid, "ability_index": idx, "payment": raw_payment}
+					if not (targets as Array).is_empty():
+						payload["targets"] = targets
+					actions.append(
+						{"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_ABILITY, "payload": payload}
+					)
 
 
 static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
@@ -268,14 +287,15 @@ static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
 
 static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var player := engine.state.get_player(actor)
-	if bool(player.get("turn", {}).get("doctrine_activated", false)):
+	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
 		return
 	var config: Dictionary = player.get("doctrine", {}).get("config", {})
 	if config.is_empty():
 		return
-	var cost: Dictionary = config.get("cost", {})
-	var payment := _find_simple_payment(player, cost)
-	if payment.is_empty() and not _cost_is_zero(cost):
+	var payments := CostManager.enumerate_payments(
+		engine, actor, CostManager.ability_cost_raw(config), {"source_instance_id": -1, "reason": "activate_doctrine"}
+	)
+	if payments.is_empty():
 		return
 	var fx: Array = config.get("effects", [])
 	var context := {"source_instance_id": -1}
@@ -284,10 +304,11 @@ static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Ar
 		var valid := EffectExecutor.validate_effect_targets(engine, actor, fx, targets, context)
 		if not valid.get("ok", false):
 			continue
-		var payload := {"payment": payment}
-		if not (targets as Array).is_empty():
-			payload["targets"] = targets
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": payload})
+		for raw_payment in payments:
+			var payload := {"payment": raw_payment}
+			if not (targets as Array).is_empty():
+				payload["targets"] = targets
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.ACTIVATE_DOCTRINE, "payload": payload})
 
 
 static func _append_deploy_leader_actions(engine: GameEngine, actor: int, actions: Array) -> void:
@@ -301,12 +322,14 @@ static func _append_deploy_leader_actions(engine: GameEngine, actor: int, action
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty():
 		return
-	var cost: Dictionary = card.get("cost", {}).duplicate(true)
-	cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
-	var payment := _find_simple_payment(player, cost)
-	if payment.is_empty() and not _cost_is_zero(cost):
-		return
-	actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DEPLOY_LEADER, "payload": {"payment": payment}})
+	var raw_cost: Variant = engine._leader_cost_raw(player, card)
+	var payments := CostManager.enumerate_payments(
+		engine, actor, raw_cost, {"source_instance_id": instance_id, "reason": "leader_deploy"}
+	)
+	for raw_payment in payments:
+		actions.append(
+			{"actor": actor, "type": GameEngine.ACTION_TYPES.DEPLOY_LEADER, "payload": {"payment": raw_payment}}
+		)
 
 
 static func _append_combat_actions(engine: GameEngine, actor: int, actions: Array) -> void:
@@ -542,95 +565,114 @@ static func _available_resources(resources: Dictionary, resource_id: String) -> 
 
 
 static func _find_simple_payment(player: Dictionary, cost: Dictionary) -> Dictionary:
-	# Deterministic payment picker: satisfy colored pips first from their own
-	# faction, then pay the generic portion from generic capacity first (preserving
-	# colored flexibility for future pips), then from remaining faction resources
-	# in GameState.FACTION_IDS order.
-	var resources: Dictionary = player.get("resources", {})
-	var available: Dictionary = {}
-	for resource_id in GameState.RESOURCE_IDS:
-		available[resource_id] = _available_resources(resources, resource_id)
-	var payment: Dictionary = {}
-	var pips: Dictionary = cost.get("pips", {})
-	for faction_id in pips.keys():
-		var req := int(pips[faction_id])
-		if req <= 0:
-			continue
-		if available.get(str(faction_id), 0) < req:
-			return {}
-		payment[str(faction_id)] = int(payment.get(str(faction_id), 0)) + req
-		available[str(faction_id)] = int(available.get(str(faction_id), 0)) - req
-	var generic := int(cost.get("generic", 0))
-	if generic > 0:
-		var generic_take: int = mini(generic, int(available.get(GameState.GENERIC_RESOURCE, 0)))
-		if generic_take > 0:
-			payment[GameState.GENERIC_RESOURCE] = generic_take
-			available[GameState.GENERIC_RESOURCE] = (int(available.get(GameState.GENERIC_RESOURCE, 0)) - generic_take)
-			generic -= generic_take
-	for faction_id in GameState.FACTION_IDS:
-		if generic <= 0:
-			break
-		var take: int = mini(generic, int(available.get(faction_id, 0)))
-		if take > 0:
-			payment[faction_id] = int(payment.get(faction_id, 0)) + take
-			available[faction_id] = int(available.get(faction_id, 0)) - take
-			generic -= take
-	if generic > 0:
-		return {}
-	# normalize zero entries out
-	var cleaned: Dictionary = {}
-	for k in payment.keys():
-		if int(payment[k]) > 0:
-			cleaned[str(k)] = int(payment[k])
-	return cleaned
+	return CostManager.resource_payment_for_player(player, cost)
 
 
-## Returns the normalized cost for a payment-bearing action, or {} if the action
-## is not payment-bearing or references invalid state. Rules live here so UI/AI
-## can present payment choices without reimplementing cost logic.
-static func payment_cost_for_action(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+static func _invalid_cost_info() -> Dictionary:
+	return {"ok": false, "cost": {}, "context": {}}
+
+
+static func _hand_cost_info(engine: GameEngine, payload: Dictionary) -> Dictionary:
+	var instance_id := int(payload.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
+	if card.is_empty():
+		return _invalid_cost_info()
+	return {
+		"ok": true,
+		"cost": CostManager.card_cost_raw(card),
+		"context": {"source_instance_id": instance_id, "reason": "play_card"},
+	}
+
+
+static func _leader_cost_info(engine: GameEngine, player: Dictionary) -> Dictionary:
+	var raw_leader = player.get("leader", {})
+	var leader: Dictionary = raw_leader if raw_leader is Dictionary else {}
+	var leader_id := int(leader.get("instance_id", -1))
+	if leader_id < 0 or not player.get("zones", {}).get("leader_zone", []).has(leader_id):
+		return _invalid_cost_info()
+	var leader_card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
+	if leader_card.is_empty():
+		return _invalid_cost_info()
+	return {
+		"ok": true,
+		"cost": engine._leader_cost_raw(player, leader_card),
+		"context": {"source_instance_id": leader_id, "reason": "leader_deploy"},
+	}
+
+
+static func _ability_cost_info(engine: GameEngine, payload: Dictionary) -> Dictionary:
+	var ability_iid := int(payload.get("instance_id", -1))
+	var ability_index := int(payload.get("ability_index", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(ability_iid), {})
+	var abilities = card.get("abilities", [])
+	if not (abilities is Array) or ability_index < 0 or ability_index >= (abilities as Array).size():
+		return _invalid_cost_info()
+	var raw_ability = (abilities as Array)[ability_index]
+	if not (raw_ability is Dictionary) or str((raw_ability as Dictionary).get("kind", "")) != "activated":
+		return _invalid_cost_info()
+	var ability: Dictionary = raw_ability
+	var ability_selectors = ability.get("selectors", {})
+	return {
+		"ok": true,
+		"cost": CostManager.ability_cost_raw(ability),
+		"context":
+		{
+			"source_instance_id": ability_iid,
+			"reason": "activate_ability",
+			"ability_selectors": ability_selectors if ability_selectors is Dictionary else {},
+		},
+	}
+
+
+static func _doctrine_cost_info(player: Dictionary) -> Dictionary:
+	var raw_doctrine = player.get("doctrine", {})
+	var doctrine: Dictionary = raw_doctrine if raw_doctrine is Dictionary else {}
+	var raw_config = doctrine.get("config", {})
+	if not (raw_config is Dictionary) or (raw_config as Dictionary).is_empty():
+		return _invalid_cost_info()
+	return {
+		"ok": true,
+		"cost": CostManager.ability_cost_raw(raw_config),
+		"context": {"source_instance_id": -1, "reason": "activate_doctrine"},
+	}
+
+
+static func _action_cost_info(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var result := _invalid_cost_info()
 	var action_type := str(action.get("type", ""))
-	if action_type not in PAYMENT_ACTION_TYPES:
-		return {}
 	var player: Dictionary = engine.state.get_player(actor)
-	if player.is_empty():
+	if action_type in PAYMENT_ACTION_TYPES and not player.is_empty():
+		var raw_payload = action.get("payload", {})
+		var payload: Dictionary = raw_payload if raw_payload is Dictionary else {}
+		if action_type in ["deploy_unit", "deploy_infrastructure", "play_directive", "set_operation"]:
+			result = _hand_cost_info(engine, payload)
+		elif action_type == "deploy_leader":
+			result = _leader_cost_info(engine, player)
+		elif action_type == "activate_ability":
+			result = _ability_cost_info(engine, payload)
+		elif action_type == "activate_doctrine":
+			result = _doctrine_cost_info(player)
+	return result
+
+
+## Returns the normalized resource cost for a payment-bearing action, or {} if
+## the action is not payment-bearing or references invalid state. Rules live
+## here so UI/AI can present payment choices without reimplementing cost logic.
+static func payment_cost_for_action(engine: GameEngine, actor: int, action: Dictionary) -> Dictionary:
+	var info := _action_cost_info(engine, actor, action)
+	if not bool(info.get("ok", false)):
 		return {}
-	var raw_payload = action.get("payload", {})
-	var payload: Dictionary = raw_payload if raw_payload is Dictionary else {}
-	var cost: Dictionary = {}
-	match action_type:
-		"deploy_unit", "deploy_infrastructure", "play_directive", "set_operation":
-			var instance_id := int(payload.get("instance_id", -1))
-			var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
-			if not card.is_empty():
-				cost = engine._card_cost(card)
-		"deploy_leader":
-			var raw_leader = player.get("leader", {})
-			var leader: Dictionary = raw_leader if raw_leader is Dictionary else {}
-			var leader_id := int(leader.get("instance_id", -1))
-			if leader_id >= 0 and player.get("zones", {}).get("leader_zone", []).has(leader_id):
-				var leader_card: Dictionary = engine.state.card_instances.get(str(leader_id), {})
-				if not leader_card.is_empty():
-					cost = engine._card_cost(leader_card)
-					cost["generic"] = (int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0)))
-		"activate_ability":
-			var ability_iid := int(payload.get("instance_id", -1))
-			var ability_index := int(payload.get("ability_index", -1))
-			var card2: Dictionary = engine.state.card_instances.get(str(ability_iid), {})
-			var abilities = card2.get("abilities", [])
-			if abilities is Array and ability_index >= 0 and ability_index < (abilities as Array).size():
-				var raw_ability = (abilities as Array)[ability_index]
-				if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
-					var raw_cost = (raw_ability as Dictionary).get("cost", {})
-					var ability_cost: Dictionary = raw_cost if raw_cost is Dictionary else {}
-					cost = engine._card_cost({"cost": ability_cost})
-		"activate_doctrine":
-			var raw_doctrine = player.get("doctrine", {})
-			var doctrine: Dictionary = raw_doctrine if raw_doctrine is Dictionary else {}
-			var raw_config = doctrine.get("config", {})
-			if raw_config is Dictionary and not (raw_config as Dictionary).is_empty():
-				cost = engine._card_cost(raw_config as Dictionary)
-	return cost
+	var raw_cost = info.get("cost", {})
+	if (
+		raw_cost is Dictionary
+		and not (raw_cost as Dictionary).has("type")
+		and not (raw_cost as Dictionary).has("component")
+	):
+		var copy: Dictionary = (raw_cost as Dictionary).duplicate(true)
+		var raw_pips = copy.get("pips", {})
+		var pips: Dictionary = raw_pips.duplicate(true) if raw_pips is Dictionary else {}
+		return {"generic": int(copy.get("generic", 0)), "pips": pips}
+	return CostManager.resource_cost(raw_cost)
 
 
 ## Describes payment requirements/availability for a payment-bearing action.
@@ -682,11 +724,10 @@ static func payment_plan(engine: GameEngine, actor: int, action: Dictionary) -> 
 
 
 ## Engine validation for a candidate payment on a payment-bearing action.
-static func payment_is_valid(engine: GameEngine, actor: int, action: Dictionary, payment: Dictionary) -> bool:
-	var cost := payment_cost_for_action(engine, actor, action)
-	if cost.is_empty():
+static func payment_is_valid(engine: GameEngine, actor: int, action: Dictionary, payment: Variant) -> bool:
+	var info := _action_cost_info(engine, actor, action)
+	if not bool(info.get("ok", false)):
 		return false
-	var player: Dictionary = engine.state.get_player(actor)
-	if player.is_empty():
-		return false
-	return bool(engine._validate_payment(player, cost, payment).get("ok", false))
+	return bool(
+		CostManager.validate(engine, actor, info.get("cost", {}), payment, info.get("context", {})).get("ok", false)
+	)

@@ -53,14 +53,14 @@
       "uniqueItems": true,
       "description": "One faction for a mono-faction card, two distinct factions for a dual-faction card."
     },
-    "cost": {
+    "cost_shorthand": {
       "type": "object",
       "additionalProperties": false,
       "required": [
         "generic",
         "pips"
       ],
-      "description": "Compiler shorthand cost ({generic, pips}); the canonical component-list cost shape is owned by RESET-14.",
+      "description": "Legacy compiler shorthand cost ({generic, pips}) accepted for v1 compatibility and resources-only costs.",
       "properties": {
         "generic": {
           "type": "integer",
@@ -80,6 +80,256 @@
           "default": {}
         }
       }
+    },
+    "selector_ref": {
+      "oneOf": [
+        {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$"
+        },
+        {
+          "$ref": "#/$defs/selector"
+        }
+      ],
+      "description": "Named selector slot, legacy scope alias ('self', 'own_hand', ...), or inline selector object."
+    },
+    "cost_component": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "resources"
+            },
+            "generic": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 20
+            },
+            "pips": {
+              "type": "object",
+              "propertyNames": {
+                "$ref": "#/$defs/faction_id"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              },
+              "default": {}
+            }
+          },
+          "description": "Resource payment component: generic plus colored pips (no cost modifiers)."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type"
+          ],
+          "properties": {
+            "type": {
+              "const": "commit"
+            },
+            "target": {
+              "$ref": "#/$defs/selector_ref"
+            }
+          },
+          "description": "Exert cost: commit a ready, non-summoning-sick friendly Unit (or deployed Leader only if the selector allows it)."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "sacrifice"
+            },
+            "target": {
+              "$ref": "#/$defs/selector_ref"
+            }
+          },
+          "description": "Sacrifice a selected friendly permanent as a cost."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selector"
+          ],
+          "properties": {
+            "type": {
+              "const": "discard"
+            },
+            "selector": {
+              "$ref": "#/$defs/selector_ref"
+            }
+          },
+          "description": "Discard a selected card from own hand as a cost."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "selector"
+          ],
+          "properties": {
+            "type": {
+              "const": "exile"
+            },
+            "selector": {
+              "$ref": "#/$defs/selector_ref"
+            }
+          },
+          "description": "Exile a selected card as a cost."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "lose_life"
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "player": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "self"
+              ]
+            }
+          },
+          "description": "Controller loses N life as a cost (not damage; bypasses Ward; lethal payment is illegal)."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "counter",
+            "amount"
+          ],
+          "properties": {
+            "type": {
+              "const": "spend_counter"
+            },
+            "counter": {
+              "type": "string",
+              "enum": [
+                "command",
+                "leverage"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "player": {
+              "type": "string",
+              "enum": [
+                "controller",
+                "self"
+              ]
+            }
+          },
+          "description": "Spend N of a player counter (Command/Leverage) atomically; resources never substitute."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "counter",
+            "amount",
+            "target"
+          ],
+          "properties": {
+            "type": {
+              "const": "remove_counter"
+            },
+            "counter": {
+              "type": "string",
+              "enum": [
+                "+1/+1"
+              ]
+            },
+            "amount": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 99
+            },
+            "target": {
+              "$ref": "#/$defs/selector_ref"
+            }
+          },
+          "description": "Remove N of a card counter (+1/+1) from a selected unit/Leader as an atomic cost."
+        }
+      ]
+    },
+    "cost": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/cost_shorthand"
+        },
+        {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/cost_component"
+          },
+          "maxItems": 8
+        }
+      ],
+      "description": "Canonical cost component list (RESET-14) or legacy compiler shorthand ({generic, pips}) for resources-only costs. No cost modifiers, discounts, surcharges, alternate costs, or temporary-resource costs exist at launch."
+    },
+    "limits": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "per_turn": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Maximum uses per global turn (LEX 3.9)."
+        },
+        "per_game": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20,
+          "description": "Maximum uses per game."
+        },
+        "scope": {
+          "type": "string",
+          "enum": [
+            "source",
+            "player",
+            "shared"
+          ],
+          "default": "source"
+        },
+        "key": {
+          "$ref": "#/$defs/id",
+          "description": "Optional limit key; required for shared allowances."
+        }
+      },
+      "description": "Limits ledger entry for an ability (RESET-14). once_per_turn remains a legacy shorthand for per_turn: 1."
     },
     "stats": {
       "type": "object",
@@ -487,6 +737,9 @@
         "once_per_turn": {
           "type": "boolean",
           "default": false
+        },
+        "limits": {
+          "$ref": "#/$defs/limits"
         },
         "timing": {
           "oneOf": [

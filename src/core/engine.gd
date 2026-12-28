@@ -53,6 +53,9 @@ const ERROR_CODES := {
 	"DECK_EMPTY": "DECK_EMPTY",
 	"INSUFFICIENT_RESOURCES": "INSUFFICIENT_RESOURCES",
 	"INVALID_PAYMENT": "INVALID_PAYMENT",
+	"INVALID_COST": "INVALID_COST",
+	"CANNOT_PAY_COST": "CANNOT_PAY_COST",
+	"COST_CHOICE_REQUIRED": "COST_CHOICE_REQUIRED",
 	"INVALID_ATTACKER_ORDER": "INVALID_ATTACKER_ORDER",
 	"INVALID_TARGET": "INVALID_TARGET",
 	"LEADER_ALREADY_DEPLOYED": "LEADER_ALREADY_DEPLOYED",
@@ -128,6 +131,7 @@ func _setup_state(config: Dictionary) -> void:
 	state.pending_decision = {}
 	state.pending_triggers = []
 	state.deferred_combat = {}
+	state.limits = {}
 	state.game_over = false
 	state.is_draw = false
 	state.winner_seat = -1
@@ -589,10 +593,12 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var factions: Array = []
 	for faction in resolved_config.get("factions", []):
 		factions.append(str(faction))
-	var cost_config: Dictionary = resolved_config.get("cost", {})
-	var pips: Dictionary = {}
-	for pip_key in cost_config.get("pips", {}).keys():
-		pips[str(pip_key)] = int(cost_config["pips"][pip_key])
+	var raw_cost: Variant = resolved_config.get("cost", {})
+	if resolved_config.get("cost_components", null) is Array:
+		raw_cost = resolved_config.get("cost_components")
+	var cost_fields := CostManager.runtime_cost_fields(raw_cost)
+	var cost_shorthand: Dictionary = cost_fields.get("cost", {"generic": 0, "pips": {}})
+	var pips: Dictionary = cost_shorthand.get("pips", {})
 	var base_power := int(resolved_config.get("power", 0))
 	var base_toughness := int(resolved_config.get("toughness", 0))
 	var abilities_raw: Variant = resolved_config.get("abilities", [])
@@ -605,7 +611,7 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"name": str(resolved_config.get("name", resolved_config.get("card_id", "Card %d" % instance_id))),
 		"kind": str(resolved_config.get("kind", "unit")),
 		"factions": factions,
-		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
+		"cost": {"generic": int(cost_shorthand.get("generic", 0)), "pips": pips},
 		"power": base_power,
 		"toughness": base_toughness,
 		"base_power": base_power,
@@ -630,6 +636,8 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	if resolved_config.has("condition"):
 		var raw_condition = resolved_config.get("condition", "")
 		card["condition"] = "" if raw_condition == null else str(raw_condition)
+	if cost_fields.has("cost_components"):
+		card["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
 	var raw_flags = resolved_config.get("capability_flags", null)
 	if raw_flags is Array and not (raw_flags as Array).is_empty():
 		card["capability_flags"] = (raw_flags as Array).duplicate()
@@ -672,7 +680,7 @@ func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
 		var card: Dictionary = state.card_instances.get(str(instance_id), {})
 		var factions: Array = card.get("factions", [])
 		var chosen := str(payload.get("resource_faction", ""))
-		if bool(player.get("turn", {}).get("has_processed", false)):
+		if not LimitsLedger.shared_available(self, actor, LimitsLedger.SHARED_PROCESSING):
 			result = _err(ERROR_CODES.PROCESS_ALREADY_USED)
 		elif instance_id < 0:
 			result = _err(ERROR_CODES.MISSING_PAYLOAD)
@@ -711,7 +719,6 @@ func _validate_active_development(actor: int) -> Dictionary:
 
 
 func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
-	var player := state.get_player(actor)
 	var payload: Dictionary = action.get("payload", {})
 	var instance_id := int(payload.get("instance_id", -1))
 	var card: Dictionary = state.card_instances[str(instance_id)]
@@ -729,7 +736,7 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 	var move_result := ZoneMover.move_card(self, instance_id, "processing_zone", process_options)
 	if not bool(move_result.get("ok", false)):
 		card["processed_faction"] = chosen
-	player["turn"]["has_processed"] = true
+	LimitsLedger.mark_shared_used(self, actor, LimitsLedger.SHARED_PROCESSING)
 	_append_event(
 		events,
 		"card_processed",
@@ -826,61 +833,47 @@ func _card_cost(card: Dictionary) -> Dictionary:
 	return {"generic": int(cost.get("generic", 0)), "pips": pips}
 
 
+func _card_cost_raw(card: Dictionary) -> Variant:
+	return CostManager.card_cost_raw(card)
+
+
+func _ability_cost_raw(ability: Dictionary) -> Variant:
+	return CostManager.ability_cost_raw(ability)
+
+
+func _leader_cost_raw(player: Dictionary, card: Dictionary) -> Variant:
+	var raw: Variant = _card_cost_raw(card)
+	var leader: Dictionary = player.get("leader", {})
+	var tax := int(leader.get("tax_generic", 0))
+	return CostManager.with_generic_added(raw, tax)
+
+
+func _leader_cost(player: Dictionary, card: Dictionary) -> Dictionary:
+	var cost := _card_cost(card)
+	var leader: Dictionary = player.get("leader", {})
+	cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
+	return cost
+
+
 func _validate_payment(player: Dictionary, cost: Dictionary, payment: Dictionary) -> Dictionary:
 	# Payment keys are resource ids; generic pays only the generic portion, never colored pips.
-	var resources: Dictionary = player.get("resources", {})
-	var generic := int(cost.get("generic", 0))
-	var pips: Dictionary = cost.get("pips", {})
-	var total_paid := 0
-	var result := {"ok": true}
-	for faction_id in payment.keys():
-		var amount := int(payment[faction_id])
-		if amount < 0:
-			result = _err(ERROR_CODES.INVALID_PAYMENT)
-			break
-		if not resources.has(str(faction_id)):
-			result = _err(ERROR_CODES.INVALID_PAYMENT)
-			break
-		if amount > int(resources[str(faction_id)].get("available", 0)):
-			result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
-			break
-		total_paid += amount
-	if result.get("ok", false):
-		for faction_id in pips.keys():
-			var required := int(pips[faction_id])
-			var paid := int(payment.get(faction_id, 0))
-			if paid < required:
-				result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
-				break
-	if result.get("ok", false):
-		var pip_total := 0
-		for faction_id in pips.keys():
-			pip_total += int(pips[faction_id])
-		if total_paid < pip_total + generic:
-			result = _err(ERROR_CODES.INSUFFICIENT_RESOURCES)
-		elif total_paid != pip_total + generic:
-			# Disallow overpay for now (keeps state deterministic/simple).
-			result = _err(ERROR_CODES.INVALID_PAYMENT)
-	return result
+	return CostManager.validate_resources(player, cost, payment)
 
 
 func _apply_payment(player: Dictionary, payment: Dictionary) -> void:
-	var resources: Dictionary = player.get("resources", {})
-	for faction_id in payment.keys():
-		var amount := int(payment[faction_id])
-		if amount <= 0:
-			continue
-		if resources.has(str(faction_id)):
-			resources[str(faction_id)]["available"] = (int(resources[str(faction_id)].get("available", 0)) - amount)
+	CostManager.apply_resources(player, payment)
 
 
 func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
-	var player := state.get_player(actor)
 	var payload: Dictionary = action.get("payload", {})
 	var instance_id := int(payload.get("instance_id", -1))
 	var card: Dictionary = state.card_instances[str(instance_id)]
-	var payment: Dictionary = payload.get("payment", {})
-	_apply_payment(player, payment)
+	var payment: Variant = payload.get("payment", {})
+	var pay_result := CostManager.pay(
+		self, actor, _card_cost_raw(card), payment, events, {"source_instance_id": instance_id, "reason": "deploy_unit"}
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
 	var deploy_options := {"events": events, "actor_seat": actor, "reason": "deploy_from_hand"}
 	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
 	_append_event(
@@ -915,11 +908,15 @@ func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
 	var card: Dictionary = state.card_instances.get(str(instance_id), {})
 	if card.is_empty():
 		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
-	var cost := _card_cost(card)
-	# Add redeployment tax (generic). P-07 override: +2 generic per prior death.
-	cost["generic"] = int(cost.get("generic", 0)) + int(leader.get("tax_generic", 0))
+	# Redeployment tax (+2 generic per prior death) is part of the raw cost.
 	var payload: Dictionary = action.get("payload", {})
-	return _validate_payment(player, cost, payload.get("payment", {}))
+	return CostManager.validate(
+		self,
+		actor,
+		_leader_cost_raw(player, card),
+		payload.get("payment", {}),
+		{"source_instance_id": instance_id, "reason": "leader_deploy"}
+	)
 
 
 func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void:
@@ -928,8 +925,17 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 	var instance_id := int(leader.get("instance_id", -1))
 	var card: Dictionary = state.card_instances[str(instance_id)]
 	var payload: Dictionary = action.get("payload", {})
-	var payment: Dictionary = payload.get("payment", {})
-	_apply_payment(player, payment)
+	var payment: Variant = payload.get("payment", {})
+	var pay_result := CostManager.pay(
+		self,
+		actor,
+		_leader_cost_raw(player, card),
+		payment,
+		events,
+		{"source_instance_id": instance_id, "reason": "leader_deploy"}
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
 	var deploy_options := {"events": events, "actor_seat": actor, "reason": "leader_deploy"}
 	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
 	_append_event(

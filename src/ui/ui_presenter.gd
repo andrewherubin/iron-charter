@@ -170,7 +170,10 @@ static func payment_summary(payment) -> String:
 		return ""
 	var parts: Array[String] = []
 	for k in payment.keys():
-		var v := int(payment[k])
+		var raw = payment[k]
+		if not (raw is int or raw is float):
+			continue
+		var v := int(raw)
 		if v > 0:
 			parts.append("%s%d" % [str(k).substr(0, 3).to_upper(), v])
 	return ",".join(parts)
