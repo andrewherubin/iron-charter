@@ -685,6 +685,7 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var raw_flags = resolved_config.get("capability_flags", null)
 	if raw_flags is Array and not (raw_flags as Array).is_empty():
 		card["capability_flags"] = (raw_flags as Array).duplicate()
+	CombatModifiers.apply_card_combat_fields(card, resolved_config)
 	state.card_instances[str(instance_id)] = card
 	return instance_id
 

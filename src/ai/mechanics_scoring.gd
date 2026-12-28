@@ -13,6 +13,121 @@ const PIN_READY_BONUS := 8
 const RECOVER_WEIGHT := 12
 
 
+static func breakthrough_amount(card: Dictionary) -> int:
+	return CombatModifiers.breakthrough_amount(card)
+
+
+static func vigil_amount(card: Dictionary) -> int:
+	return CombatModifiers.vigil_amount(card)
+
+
+static func _ordered_blocker_cards(blocker_cards: Array, order: Array = []) -> Array:
+	var by_id: Dictionary = {}
+	var original_ids: Array = []
+	for raw_card in blocker_cards:
+		if not (raw_card is Dictionary):
+			continue
+		var card: Dictionary = raw_card
+		var bid := int(card.get("instance_id", -1))
+		by_id[bid] = card
+		original_ids.append(bid)
+	var ordered: Array = []
+	if not order.is_empty():
+		for raw_id in order:
+			var oid := int(raw_id)
+			if by_id.has(oid) and not ordered.has(oid):
+				ordered.append(by_id[oid])
+	for bid2 in original_ids:
+		if by_id.has(bid2) and not ordered.has(by_id[bid2]):
+			ordered.append(by_id[bid2])
+	return ordered
+
+
+## Blocked combat preview shared by AI combat scoring: applies Vigil power reduction from
+## the blocking units, lethal-first assignment, and Breakthrough capped excess.
+static func blocked_attack_preview(attacker: Dictionary, blocker_cards: Array, order: Array = []) -> Dictionary:
+	var ordered := _ordered_blocker_cards(blocker_cards, order)
+	var vigil_reduction := 0
+	var entries: Array = []
+	for raw_blocker in ordered:
+		var blocker: Dictionary = raw_blocker
+		vigil_reduction += CombatModifiers.vigil_amount(blocker)
+		var lethal := maxi(0, int(blocker.get("toughness", 0)) - int(blocker.get("damage", 0)))
+		entries.append({"instance_id": int(blocker.get("instance_id", -1)), "lethal": lethal})
+	var base_power := maxi(0, int(attacker.get("power", 0)))
+	var effective_power := maxi(0, base_power - vigil_reduction)
+	var preview := CombatModifiers.preview_attack(
+		effective_power, CombatModifiers.breakthrough_amount(attacker), entries
+	)
+	preview["base_power"] = base_power
+	preview["vigil_reduction"] = vigil_reduction
+	preview["effective_power"] = effective_power
+	return preview
+
+
+static func breakthrough_player_damage(attacker: Dictionary, blocker_cards: Array, order: Array = []) -> int:
+	return int(blocked_attack_preview(attacker, blocker_cards, order).get("player_damage", 0))
+
+
+static func attack_block_outcome(
+	attacker: Dictionary, attacker_remaining: int, blocker: Dictionary, effective_power: int = -1
+) -> int:
+	var bp := maxi(0, int(blocker.get("power", 0)))
+	var attacker_power := maxi(0, int(attacker.get("power", 0)))
+	if effective_power >= 0:
+		attacker_power = effective_power
+	var av := _card_value(attacker)
+	var bv := _card_value(blocker)
+	var attacker_dies := bp >= attacker_remaining
+	var blocker_dies := attacker_power >= maxi(0, int(blocker.get("toughness", 0)) - int(blocker.get("damage", 0)))
+	if attacker_dies:
+		return bv * 4 - av * 5 if blocker_dies else -(av * 10)
+	return bv * 4 - bp * 2 if blocker_dies else -bp * 2 + attacker_power
+
+
+## True when any single declared-attacker combination deals lethal to its target,
+## counting Breakthrough damage that gets through blockers (used by AI lethal search).
+static func action_deals_lethal(
+	view: Dictionary, seat: int, action: Dictionary, blocker_cards_by_seat: Dictionary = {}
+) -> bool:
+	if str(action.get("type", "")) != "declare_attackers":
+		return false
+	var payload := _as_dict(action.get("payload", {}))
+	var attackers := _as_array(payload.get("attackers", []))
+	var own_map: Dictionary = {}
+	for raw in _as_array(view.get("players", [])):
+		var player := _as_dict(raw)
+		if int(player.get("seat", -1)) == seat:
+			for card_raw in _zone_cards(view, player, "battlefield"):
+				if card_raw is Dictionary:
+					own_map[int((card_raw as Dictionary).get("instance_id", -1))] = card_raw
+	var damage_by_target: Dictionary = {}
+	for raw_entry in attackers:
+		var entry := _as_dict(raw_entry)
+		var attacker := _as_dict(own_map.get(int(entry.get("instance_id", -1)), {}))
+		var target_seat := int(entry.get("target_seat", -1))
+		if attacker.is_empty() or target_seat < 0:
+			continue
+		var blockers: Array = []
+		if blocker_cards_by_seat.has(target_seat):
+			blockers = _as_array(blocker_cards_by_seat[target_seat])
+		var cards_for_attacker: Array = []
+		if not blockers.is_empty():
+			cards_for_attacker = blockers.duplicate(true)
+		else:
+			cards_for_attacker = []
+		var preview := blocked_attack_preview(attacker, cards_for_attacker)
+		damage_by_target[target_seat] = (
+			int(damage_by_target.get(target_seat, 0)) + int(preview.get("player_damage", 0))
+		)
+	for raw_target in damage_by_target.keys():
+		var target_seat2 := int(raw_target)
+		var target_player := _player_for_seat(view, target_seat2)
+		if target_seat2 != seat and int(damage_by_target[raw_target]) >= int(target_player.get("life", 0)):
+			return true
+	return false
+
+
 static func gain_shield(view: Dictionary, seat: int, effect: Dictionary) -> int:
 	var amount := maxi(0, int(effect.get("amount", 0)))
 	var player := _player_for_seat(view, seat)

@@ -35,6 +35,42 @@ static func queue_events(engine, entries: Array) -> void:
 			_collect_triggers_for_seat(engine, canonical_trigger, seat, context)
 
 
+static func sort_pending_by_apnap(engine) -> void:
+	## Stable APNAP sort of currently queued triggers (used by the RESET-17C
+	## block-trigger window where several block events queue triggers together).
+	var pending: Array = engine.state.pending_triggers
+	if pending.size() <= 1:
+		return
+	var seats: Array = []
+	for entry in pending:
+		if entry is Dictionary:
+			seats.append(int((entry as Dictionary).get("seat", -1)))
+	var ordered_seats: Array = []
+	for seat in apnap_order(engine, seats):
+		if not ordered_seats.has(int(seat)):
+			ordered_seats.append(int(seat))
+	var extra_seats: Array = []
+	for raw_seat in seats:
+		var seat_value := int(raw_seat)
+		if not ordered_seats.has(seat_value) and not extra_seats.has(seat_value):
+			extra_seats.append(seat_value)
+	extra_seats.sort()
+	ordered_seats.append_array(extra_seats)
+	var buckets: Dictionary = {}
+	for entry in pending:
+		if not (entry is Dictionary):
+			continue
+		var seat_key := int((entry as Dictionary).get("seat", -1))
+		if not buckets.has(seat_key):
+			buckets[seat_key] = []
+		(buckets[seat_key] as Array).append(entry)
+	var sorted: Array = []
+	for seat_key2 in ordered_seats:
+		if buckets.has(int(seat_key2)):
+			sorted.append_array(buckets[int(seat_key2)])
+	engine.state.pending_triggers = sorted
+
+
 static func apnap_order(engine, seats: Array) -> Array:
 	var unique: Array = []
 	for raw in seats:
@@ -669,8 +705,12 @@ static func promote_deferred_combat(engine, events: Array) -> void:
 	if engine.state.phase != GameState.Phase.COMBAT:
 		engine.state.deferred_combat = {}
 		return
+	var resume_step := str((engine.state.deferred_combat as Dictionary).get("step", "blocks"))
 	engine.state.pending_decision = engine.state.deferred_combat
 	engine.state.deferred_combat = {}
+	if resume_step == "resolve" or resume_step == "damage":
+		engine.state.step = GameState.Step.COMBAT_DAMAGE
+		return
 	engine.state.step = GameState.Step.COMBAT_DECLARE_BLOCKERS
 	(
 		engine

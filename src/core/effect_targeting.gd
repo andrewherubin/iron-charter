@@ -89,14 +89,19 @@ static func _effects_have_ast(effects: Array) -> bool:
 	for item in effects:
 		if item is Dictionary:
 			var effect: Dictionary = item
-			if _is_ast_effect(effect) or effect.has("target_from"):
+			if _is_ast_effect(effect) or effect.has("target_from") or CombatModifiers.has_implicit_event_target(effect):
 				return true
 	return false
 
 
 static func effect_requires_target(effect: Dictionary) -> bool:
 	var result := false
-	if bool(effect.get("each", false)) or _is_ast_effect(effect) or effect.has("target_from"):
+	if (
+		bool(effect.get("each", false))
+		or _is_ast_effect(effect)
+		or effect.has("target_from")
+		or CombatModifiers.has_implicit_event_target(effect)
+	):
 		result = false
 	else:
 		var op := str(effect.get("op", ""))

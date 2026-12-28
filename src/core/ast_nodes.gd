@@ -42,6 +42,8 @@ static func needs_interpreter(effects: Variant) -> bool:
 				return true
 			if (item as Dictionary).has("target_from"):
 				return true
+			if CombatModifiers.has_implicit_event_target(item as Dictionary):
+				return true
 	return false
 
 
@@ -630,6 +632,14 @@ static func _implicit_target_choice(
 	engine, frame: Dictionary, effect: Dictionary, ctx: Dictionary, target_from: String
 ) -> Dictionary:
 	var result := {"mode": "decide", "target": {}}
+	if CombatModifiers.IMPLICIT_EVENT_TARGETS.has(target_from) or CombatModifiers.has_implicit_event_target(effect):
+		var attacker_id := CombatModifiers.event_attacker_id(ctx)
+		if attacker_id < 0 or not CombatModifiers.attacker_is_attacking(engine.state, attacker_id):
+			return {"mode": "skip", "target": {}}
+		var attacker_target := {"instance_id": attacker_id}
+		if AstNodesSupport._target_valid_for_effect(engine, frame, effect, attacker_target, ctx):
+			return {"mode": "apply", "target": attacker_target}
+		return {"mode": "skip", "target": {}}
 	if target_from == "for_each_item":
 		result = {"mode": "skip", "target": {}}
 		var raw_item_target = ctx.get("for_each_item_target", {})

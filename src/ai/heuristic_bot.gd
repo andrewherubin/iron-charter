@@ -839,17 +839,27 @@ static func _score_attack_group(
 		var lethal_threat := dealt_damage + power >= target_life and power > 0
 		var best_index := -1
 		var best_outcome := MIN_SCORE
+		var best_through := 0
 		for i in range(blockers.size()):
 			var blocker: Dictionary = blockers[i]
 			if used.has(int(blocker.get("instance_id", -1))):
 				continue
-			var outcome := _attack_block_outcome(attacker, remaining, blocker)
+			var preview := MechanicsScoring.blocked_attack_preview(attacker, [blocker])
+			var through := int(preview.get("player_damage", 0))
+			var outcome := (
+				MechanicsScoring.attack_block_outcome(
+					attacker, remaining, blocker, int(preview.get("effective_power", power))
+				)
+				+ through * 10
+			)
 			if best_index < 0 or outcome < best_outcome:
 				best_outcome = outcome
 				best_index = i
+				best_through = through
 		if best_index >= 0 and (lethal_threat or best_outcome < no_block_score):
 			used[int((blockers[best_index] as Dictionary).get("instance_id", -1))] = true
 			total += best_outcome
+			dealt_damage += best_through
 		else:
 			total += no_block_score
 			dealt_damage += power
@@ -889,18 +899,6 @@ static func _blocker_pool(view: Dictionary, target_player: Dictionary) -> Array:
 		if _remaining_toughness(card) > 0:
 			result.append(card)
 	return result
-
-
-static func _attack_block_outcome(attacker: Dictionary, attacker_remaining: int, blocker: Dictionary) -> int:
-	var bp := maxi(0, int(blocker.get("power", 0)))
-	var attacker_power := maxi(0, int(attacker.get("power", 0)))
-	var av := _card_value(attacker)
-	var bv := _card_value(blocker)
-	var attacker_dies := bp >= attacker_remaining
-	var blocker_dies := attacker_power >= _remaining_toughness(blocker)
-	if attacker_dies:
-		return bv * 4 - av * 5 if blocker_dies else -(av * 10)
-	return bv * 4 - bp * 2 if blocker_dies else -bp * 2 + attacker_power
 
 
 # --- Combat pending decisions (blocking / resolving) ---
@@ -962,7 +960,14 @@ static func _block_utility(view: Dictionary, seat: int, assignments: Array, decl
 		if blocker_ids.is_empty():
 			unblocked_damage += attacker_power
 		else:
-			utility += _resolve_block_utility(attacker, attacker_power, blocker_ids, own_map)
+			var blocker_cards: Array = []
+			for raw_bid in blocker_ids:
+				if own_map.has(int(raw_bid)):
+					blocker_cards.append(own_map[int(raw_bid)])
+			var preview := MechanicsScoring.blocked_attack_preview(attacker, blocker_cards)
+			unblocked_damage += int(preview.get("player_damage", 0))
+			var effective_power := maxi(0, int(preview.get("effective_power", attacker_power)))
+			utility += _resolve_block_utility(attacker, effective_power, blocker_ids, own_map)
 	var life := _player_life(view, seat)
 	var lethal := LETHAL_BONUS if unblocked_damage > 0 and unblocked_damage >= life else 0
 	utility -= unblocked_damage * LIFE_WEIGHT + lethal

@@ -186,6 +186,9 @@ static func combat_summary(
 	var raw_pending = view.get("pending_decision", {}) if view is Dictionary else {}
 	if raw_pending is Dictionary and str((raw_pending as Dictionary).get("type", "")) == "combat":
 		var lines := UiBoardView.pending_lines(raw_pending as Dictionary, view, human_seat)
+		for preview_line in _combat_preview_lines(raw_pending as Dictionary, cards):
+			if not lines.has(preview_line):
+				lines.append(preview_line)
 		if not lines.is_empty():
 			return " · ".join(lines)
 	if not attack_selection.is_empty():
@@ -193,6 +196,109 @@ static func combat_summary(
 	if not block_selection.is_empty():
 		return "Staged — " + block_summary(block_selection, cards)
 	return ""
+
+
+## Combat damage preview for every declared attacker (effective power, lethal per blocker,
+## Breakthrough excess to the defending player). Shared arithmetic lives in CombatModifiers.
+static func combat_preview(pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}) -> Dictionary:
+	var out := {}
+	if str(pending.get("type", "")) != "combat":
+		return out
+	var raw_declarations = pending.get("declarations", [])
+	if not (raw_declarations is Array):
+		return out
+	for raw_decl in raw_declarations as Array:
+		if not (raw_decl is Dictionary):
+			continue
+		var decl: Dictionary = raw_decl
+		var attacker_id := int(decl.get("instance_id", -1))
+		if attacker_id < 0 or out.has(str(attacker_id)):
+			continue
+		var attacker_card: Dictionary = cards.get(str(attacker_id), {})
+		var blocker_ids: Array = []
+		var raw_blockers = pending.get("blockers", [])
+		if raw_blockers is Array:
+			for raw_block in raw_blockers as Array:
+				if (
+					raw_block is Dictionary
+					and int((raw_block as Dictionary).get("attacker_instance_id", -1)) == attacker_id
+				):
+					var bid := int((raw_block as Dictionary).get("blocker_instance_id", -1))
+					if bid >= 0:
+						blocker_ids.append(bid)
+		var blocker_cards: Array = []
+		for bid2 in blocker_ids:
+			if cards.has(str(int(bid2))):
+				blocker_cards.append(cards[str(int(bid2))])
+		var raw_order = attacker_orders.get(str(attacker_id), [])
+		var order: Array = raw_order if raw_order is Array else []
+		var preview: Dictionary
+		if blocker_cards.is_empty():
+			preview = CombatModifiers.preview_attack(
+				int(attacker_card.get("power", 0)), CombatModifiers.breakthrough_amount(attacker_card), []
+			)
+		else:
+			preview = CombatModifiers.preview_blocked_attack(attacker_card, blocker_cards, order)
+		preview["attacker_id"] = attacker_id
+		preview["attacker_name"] = _card_name(cards, attacker_id)
+		preview["target_seat"] = int(decl.get("target_seat", -1))
+		preview["blocker_ids"] = blocker_ids.duplicate()
+		out[str(attacker_id)] = preview
+	return out
+
+
+static func _combat_preview_lines(
+	pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}
+) -> Array[String]:
+	var lines: Array[String] = []
+	var previews := combat_preview(pending, cards, attacker_orders)
+	var keys: Array = previews.keys()
+	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
+	for key in keys:
+		var preview: Dictionary = previews[key]
+		var attacker_id := int(preview.get("attacker_id", -1))
+		var attacker_card: Dictionary = cards.get(str(attacker_id), {})
+		if (
+			not attacker_card.has("power")
+			and not attacker_card.has("toughness")
+			and CombatModifiers.breakthrough_amount(attacker_card) == 0
+		):
+			continue
+		var attacker_name := str(preview.get("attacker_name", _card_name(cards, attacker_id)))
+		var target_seat := int(preview.get("target_seat", -1))
+		if not bool(preview.get("blocked", false)):
+			lines.append("%s %d power → P%d" % [attacker_name, int(preview.get("player_damage", 0)), target_seat])
+			continue
+		var parts: Array[String] = []
+		for raw_assignment in preview.get("blockers", []):
+			if not (raw_assignment is Dictionary):
+				continue
+			var assignment: Dictionary = raw_assignment
+			var blocker_id := int(assignment.get("instance_id", -1))
+			parts.append(
+				(
+					"%s takes %d (lethal %d)"
+					% [
+						_card_name(cards, blocker_id),
+						int(assignment.get("assigned", 0)),
+						int(assignment.get("lethal", 0))
+					]
+				)
+			)
+		var line := "%s %d power: %s" % [attacker_name, int(preview.get("attacker_power", 0)), ", ".join(parts)]
+		var player_damage := int(preview.get("player_damage", 0))
+		if int(preview.get("breakthrough", 0)) > 0 and player_damage > 0:
+			line = (
+				line
+				+ (
+					" · Breakthrough %d → P%d takes %d"
+					% [int(preview.get("breakthrough", 0)), target_seat, player_damage]
+				)
+			)
+		elif player_damage > 0:
+			line += " → P%d takes %d" % [target_seat, player_damage]
+		lines.append(line)
+	return lines
 
 
 ## Blocked attackers in declaration order with their blockers in assignment order.
@@ -293,13 +399,18 @@ static func combat_status(
 					"active": true,
 				}
 		else:
+			var preview_lines := _combat_preview_lines(pending, cards)
+			var preview_suffix := "" if preview_lines.is_empty() else " · " + " · ".join(preview_lines)
 			if blocker_order_required(pending):
 				result = {
-					"text": "Combat is ready - click Resolve Combat to order blockers and apply damage",
+					"text":
+					"Combat is ready - click Resolve Combat to order blockers and apply damage" + preview_suffix,
 					"active": true,
 				}
 			else:
-				result = {"text": "Combat is ready - click Resolve Combat to apply damage", "active": true}
+				result = {
+					"text": "Combat is ready - click Resolve Combat to apply damage" + preview_suffix, "active": true
+				}
 	elif step == "blocks":
 		result = {"text": "Opponent is choosing blockers...", "active": false}
 	else:
@@ -307,7 +418,7 @@ static func combat_status(
 	return result
 
 
-static func render_attack_builder(ui, declare_actions: Array, parent: Node = null) -> void:
+static func _render_attack_builder(ui, declare_actions: Array, parent: Node = null) -> void:
 	var box := _container(ui, parent)
 	var targets_by_attacker := attacker_targets(declare_actions)
 	box.add_child(_section_header("DECLARE ATTACKERS", "Select ready units and targets, then confirm."))

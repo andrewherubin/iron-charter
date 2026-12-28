@@ -139,7 +139,7 @@ func render_actions(host, legal: Array) -> void:
 	if not block_actions.is_empty():
 		CombatUI.render_block_builder(host, block_actions, _list_box)
 	elif not declare_actions.is_empty():
-		CombatUI.render_attack_builder(host, declare_actions, _list_box)
+		CombatUI._render_attack_builder(host, declare_actions, _list_box)
 	var remaining: Array = []
 	for raw_action in UiActionContext.secondary_actions(legal):
 		if not (raw_action is Dictionary):

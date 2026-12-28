@@ -64,6 +64,10 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 	if not bool(reset_hook_probes.get("ok", false)):
 		for raw_reset_hook_error in reset_hook_probes.get("errors", []):
 			errors.append(raw_reset_hook_error)
+	var combat_probes := run_combat_extension_probes()
+	if not bool(combat_probes.get("ok", false)):
+		for raw_error in combat_probes.get("errors", []):
+			errors.append(raw_error)
 	var vocab_options: Dictionary = options.duplicate(true)
 	var exercised_kinds: Array = []
 	for raw_kind in (decision_probes.get("results", {}) as Dictionary).keys():
@@ -91,6 +95,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"keyword_probes": keyword_probes,
 		"hook_probes": hook_probes,
 		"reset_hook_probes": reset_hook_probes,
+		"combat_extension_probes": combat_probes,
 		"mechanics": mechanics,
 		"errors": errors,
 	}
@@ -960,6 +965,10 @@ static func run_keyword_probes() -> Dictionary:
 
 static func run_reset_hook_probes() -> Dictionary:
 	return ResetHookProbesScript.run()
+
+
+static func run_combat_extension_probes() -> Dictionary:
+	return CombatExtensionProbes.run()
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:

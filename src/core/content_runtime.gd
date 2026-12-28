@@ -227,6 +227,9 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	}
 	if cost_fields.has("cost_components"):
 		out["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
+	var normalized_keywords := CombatModifiers.normalize_keyword_refs(def.get("keywords", []))
+	if not normalized_keywords.is_empty():
+		out["keywords"] = normalized_keywords
 	var stats = def.get("stats", null)
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))
@@ -548,13 +551,18 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 			if all_flag:
 				out["each"] = true
 			var default_min: float = 0.0 if optional else 1.0
-			out["target"] = {
+			var target_spec: Dictionary = {
 				"scope": _selector_to_scope(selector),
 				"min": selector.get("min", default_min),
 				"max": selector.get("count", 1.0),
 				"optional": optional,
 				"restrictions": _selector_filters_to_restrictions(selector.get("filters", [])),
 			}
+			# RESET-17C combat binding: selector {"event_binding": "attacker"} targets the
+			# trigger event's blocked attacker (Vigil template) without a player prompt.
+			if selector.has("event_binding"):
+				target_spec["event_binding"] = str(selector.get("event_binding", ""))
+			out["target"] = target_spec
 	return out
 
 
