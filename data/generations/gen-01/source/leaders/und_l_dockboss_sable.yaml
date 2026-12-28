@@ -24,31 +24,49 @@ abilities:
     power: 1
     toughness: 0
     duration: while_source_on_battlefield
-- kind: activated
+- kind: triggered
   name: Call the Crew
-  timing: development
+  trigger: unit_destroyed
   once_per_turn: true
-  cost:
-  - type: spend_counter
-    counter: leverage
-    amount: 2
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: controller
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: token
+      right: true
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
   effects:
-  - op: create_token
-    token: citizen_token
-    count: 1
-    controller: controller
+  - op: add_counter
+    counter: leverage
+    amount: 1
+    selector: controller_player
 rules_text: 'Friendly token units get +1/+0.
 
-
-  Development: Spend 2 Leverage: Create a 1/1 Citizen token. (once each turn)'
+  The first time each turn a friendly token unit is destroyed, gain 1 Leverage.'
 design:
-  intent: Second Underworld Leader; a wide-crew boss who buffs Citizen tokens and converts banked Leverage into one token per turn.
+  intent: Second Underworld reset baseline Leader; a wide-crew boss who buffs Citizen tokens and banks Leverage when a friendly token dies, replacing the activated token sink.
   role:
   - leader
   - token_payoff
-  - currency_sink
+  - currency_source
   assumptions:
-  - Distinct from Broker Vex (attack Leverage plus lose_life reach) by leading the token/wide crew plan.
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - Distinct from Broker Vex (attack Leverage plus activated Leverage reach) by leading the token/wide crew plan.
   - Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.
-  - Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; printed cost is derived by the deterministic cost model.
-  source_decision: reset-alpha-und
+  - Triggered Leverage gain is once per turn on unit_destroyed where controller == owner and the canonical token field is true; no activated ability remains.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

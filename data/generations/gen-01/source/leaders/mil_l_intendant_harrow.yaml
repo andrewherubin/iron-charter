@@ -29,14 +29,30 @@ abilities:
     counter: command
     amount: 1
     selector: controller_player
-- kind: activated
+- kind: triggered
   name: Command the Line
-  timing: development
+  trigger: counter_removed
   once_per_turn: true
-  cost:
-  - type: spend_counter
-    counter: command
-    amount: 2
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: subject
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: counter_id
+      right: command
+    - op: eq
+      left:
+        op: event_field
+        field: reason
+      right: cost
   selectors:
     target_unit:
       controller: friendly
@@ -45,24 +61,23 @@ abilities:
       - unit
       count: 1
   effects:
-  - op: modify_stats
-    selector: target_unit
-    power: 2
-    toughness: 2
+  - op: grant_capability
+    capability: cannot_be_blocked
     duration: until_end_of_turn
+    selector: target_unit
 rules_text: 'Whenever you process a Unit card, gain 1 Command.
 
-  Development: Spend 2 Command: Target friendly unit gets +2/+2 until end of turn. (once each turn)'
+  The first time each turn you spend Command, target friendly unit cannot be blocked until end of turn.'
 design:
-  intent: Logistics officer Leader; processing a Unit card banks 1 Command, and 2 Command once per turn turns into a +2/+2 combat boost.
+  intent: Logistics officer reset baseline Leader; processing banks 1 Command, and the first Command spend each turn turns a friendly unit unblockable for the turn.
   role:
   - leader
   - currency_source
-  - currency_sink
+  - attack_payoff
   - processing_payoff
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
-  - Processing Command gain is bounded by the once-per-turn processing allowance; the activation spends Command via a canonical spend_counter ability cost.
-  - Leader has no keywords (launch keywords are unit-only) and uses plain closed-vocabulary abilities only.
-  - Printed cost is derived by the deterministic card cost model.
-  source_decision: reset-alpha-mil
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - Processing Command gain is bounded by the once-per-turn processing allowance.
+  - Command-spend trigger filters counter_removed to counter command, reason cost, and subject == owner seat; grant_capability cannot_be_blocked lasts until end of turn. No activated ability remains.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

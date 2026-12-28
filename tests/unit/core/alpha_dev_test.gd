@@ -330,7 +330,20 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	assert_true((enforcement_found["statuses"] as Array).has("pinned"), "Warrant-style pin is represented")
 	var vane: Dictionary = slice["leaders_by_id"]["mil_l_marshal_vane"]
 	assert_true(_has_triggered_effect(vane, "unit_blocks", "modify_stats", -1), "Vigil-style block debuff on Leader")
-	assert_true(_has_triggered_effect(vane, "unit_processed", "modify_stats", 1), "Mobilize-style payoff on Leader")
+	var vane_static_found := false
+	for raw_vane_ability in vane.get("abilities", []):
+		if raw_vane_ability is Dictionary and str((raw_vane_ability as Dictionary).get("kind", "")) == "static":
+			var vane_ability: Dictionary = raw_vane_ability
+			assert_true(
+				JSON.stringify(vane_ability.get("condition", {})).contains("is_attacking"),
+				"Field Logistics condition checks is_attacking",
+			)
+			assert_true(
+				_effects_have_signed(vane_ability.get("effects", []), "modify_stats", 1),
+				"Field Logistics is a positive static attack aura",
+			)
+			vane_static_found = true
+	assert_true(vane_static_found, "Marshal Vane has passive Field Logistics")
 
 	# Closed vocabulary coverage + registry implementation check.
 	var found := {
@@ -452,7 +465,7 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 
 func test_reset_core_mechanics_with_slice_cards() -> void:
 	var slice := Fixture._load_dev()
-	# Magistrate Aldous grants 2 Ward; damage is absorbed, lose_life bypasses it.
+	# Magistrate Aldous gains Ward when another player pays Debt; damage is absorbed, lose_life bypasses it.
 	var magistrate := Fixture._leader_runtime(slice, "gov_l_magistrate_aldous")
 	var engine = (
 		Fixture
@@ -467,11 +480,16 @@ func test_reset_core_mechanics_with_slice_cards() -> void:
 	assert_true(bool(Fixture._submit_legal(engine, deploy[0]).get("ok", false)), "Magistrate deploys")
 	Fixture._drain_pending(engine)
 	var leader_iid := int(engine.state.get_player(0)["leader"]["instance_id"])
-	var ward_ability := Fixture._find_legal_ability(engine, leader_iid)
-	assert_true(bool(Fixture._submit_legal(engine, ward_ability).get("ok", false)), "Magistrate grants Ward")
+	assert_true(Fixture._find_legal_ability(engine, leader_iid).is_empty(), "Magistrate has no activated ability")
+	var add_debt_events: Array = []
+	DebtHook.add_debt(engine, 1, 1, 1, add_debt_events, {"cause": "effect", "reason": "test"})
+	var pay_events: Array = []
+	DebtHook.pay_debt_card(engine, 1, 1, 1, pay_events, {"cause": "effect", "reason": "test"})
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
 	Fixture._drain_pending(engine)
 	var p1: Dictionary = engine.state.get_player(0)
-	assert_eq(DerivedState.get_player_counter(p1, "ward"), 2, "Magistrate grants 2 Ward")
+	assert_eq(DerivedState.get_player_counter(p1, "ward"), 1, "another player paying Debt grants Magistrate 1 Ward")
 	var damage_events: Array = []
 	var damage := EffectExecutor.apply_effect(
 		engine,
@@ -482,7 +500,7 @@ func test_reset_core_mechanics_with_slice_cards() -> void:
 		{"seat": 0}
 	)
 	assert_true(bool(damage.get("ok", false)), "damage applies to P1")
-	assert_eq(int(p1["life"]), 23, "Ward absorbs 2 of 3 damage")
+	assert_eq(int(p1["life"]), 22, "Ward absorbs 1 of 3 damage")
 	assert_eq(DerivedState.get_player_counter(p1, "ward"), 0, "Ward consumed by damage")
 	assert_greater_equal(Fixture._count_event_type(damage_events, "ward_absorbed"), 1, "ward_absorbed emitted")
 	var leave_events: Array = []

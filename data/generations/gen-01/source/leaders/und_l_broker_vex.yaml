@@ -33,6 +33,10 @@ abilities:
   name: Quiet Pressure
   timing: development
   once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: leverage
+    amount: 2
   selectors:
     target_opponent:
       controller: opposing
@@ -41,19 +45,22 @@ abilities:
       count: 1
   effects:
   - op: lose_life
-    amount: 1
+    amount: 2
     selector: target_opponent
 rules_text: 'Whenever this Leader attacks, gain 1 Leverage.
 
-  Development: Pay 1 Underworld: Target opponent loses 1 life. (once each turn)'
+  Development: Spend 2 Leverage: Target opponent loses 2 life. (once each turn)'
 design:
-  intent: Underworld alpha Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.
+  intent: Underworld reset baseline Leader; builds Leverage on attack (Extort-style plain text) and converts 2 Leverage into unpreventable lose_life reach.
   role:
   - leader
   - currency_source
+  - currency_sink
   - reach
   assumptions:
-  - Retained from the RESET-30 vertical slice as Underworld's first Leader.
-  - Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - Launch keywords are unit-only, so the Leader uses plain abilities implementing Extort-style Leverage gain and a development-speed Leverage reach sink.
+  - Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; no other activated ability remains on any Leader except Master of Works and Broker Vex.
   - Life loss uses lose_life so Ward never absorbs it; targets one opposing player.
-  source_decision: reset-alpha-und
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

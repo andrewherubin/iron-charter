@@ -36,11 +36,11 @@ abilities:
       zone: battlefield
       kinds:
       - unit
+      count: 1
       filters:
       - id: power_lte
         params:
           n: 2
-      count: 1
   effects:
   - op: add_status
     status: pinned
@@ -56,8 +56,8 @@ design:
   - token_maker
   - pin_control
   assumptions:
-  - Experimental reset alpha Government Leader; not part of any accepted reset alpha batch until designer sign-off.
-  - Processing is once per own Development Phase, so the Citizen trigger is naturally capped at one per turn per controller.
+  - Accepted 2026-12-28 reset baseline Leader; both abilities retained unchanged from the prior alpha pool.
+  - Processing is once per turn, so the Citizen trigger is naturally capped at one per turn per controller.
   - Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.
   - Printed cost is derived by the deterministic cost model.
-  source_decision: reset-alpha-gov
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

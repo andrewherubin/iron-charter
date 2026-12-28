@@ -6,7 +6,7 @@
     "generation": "gen-01",
     "faction": "commerce",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "commerce": 2
       }
@@ -15,53 +15,44 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 1 Commerce: Create a 1/1 Citizen token. (once each turn)",
+    "rules_text": "The first time each turn you sacrifice a friendly unit, put a +1/+1 counter on target friendly unit.",
     "flavor_text": "Every charter she signs makes another pair of hands, and another mouth to feed.",
     "abilities": [
       {
-        "kind": "static",
-        "name": "Charter Circle",
+        "kind": "triggered",
+        "name": "Issue Charters",
+        "trigger": "unit_sacrificed",
+        "condition": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "player.self.seat"
+          }
+        },
         "effects": [
           {
-            "op": "modify_stats",
-            "selector": "allies",
-            "power": 1,
-            "toughness": 0,
-            "duration": "while_source_on_battlefield"
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
           }
         ],
         "selectors": {
-          "allies": {
+          "target_unit": {
             "controller": "friendly",
             "zone": "battlefield",
             "kinds": [
               "unit"
             ],
             "count": 1,
-            "min": 1,
-            "all": true
-          }
-        }
-      },
-      {
-        "kind": "activated",
-        "name": "Issue Charters",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "commerce": 1
+            "min": 1
           }
         },
-        "effects": [
-          {
-            "op": "create_token",
-            "count": 1,
-            "token": "citizen_token",
-            "controller": "controller"
-          }
-        ],
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -70,7 +61,7 @@
       "gen01",
       "leader_tier"
     ],
-    "mana_value": 3,
+    "mana_value": 2,
     "tier": "leader"
   },
   {
@@ -89,7 +80,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nDevelopment: Pay 1 Commerce: Target opponent loses 1 life. (once each turn)",
+    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nThe first time each turn another player pays Debt, that player loses 1 life.",
     "flavor_text": "She keeps two books: one for what is owed, one for what is overdue.",
     "abilities": [
       {
@@ -127,33 +118,39 @@
         }
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Call the Note",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "commerce": 1
+        "trigger": "debt_paid",
+        "condition": {
+          "op": "neq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "player.self.seat"
           }
         },
         "effects": [
           {
             "op": "lose_life",
-            "selector": "target_opponent",
+            "selector": "payer",
             "amount": 1
           }
         ],
         "selectors": {
-          "target_opponent": {
-            "controller": "opposing",
+          "payer": {
+            "controller": "event_subject",
             "kinds": [
               "player"
             ],
             "count": 1,
-            "min": 1
+            "min": 1,
+            "all": true
           }
         },
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -181,7 +178,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nDevelopment: Pay 1 Government: You gain 2 Ward. (once each turn)",
+    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nThe first time each turn another player pays Debt, you gain 1 Ward.",
     "abilities": [
       {
         "kind": "triggered",
@@ -218,24 +215,30 @@
         }
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Draw the Ward",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "government": 1
+        "trigger": "debt_paid",
+        "condition": {
+          "op": "neq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "player.self.seat"
           }
         },
         "effects": [
           {
             "op": "add_counter",
-            "selector": "ward_target",
-            "amount": 2,
+            "selector": "self_player",
+            "amount": 1,
             "counter": "ward"
           }
         ],
         "selectors": {
-          "ward_target": {
+          "self_player": {
             "controller": "self",
             "kinds": [
               "player"
@@ -244,8 +247,7 @@
             "min": 1
           }
         },
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -364,7 +366,7 @@
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "Whenever you process a Unit card, create a 1/1 Citizen token.\nDevelopment: Exert a friendly unit: Put a +1/+1 counter on this Leader. (once each turn)",
+    "rules_text": "Whenever you process a Unit card, create a 1/1 Citizen token.\nThe first time each turn you exert a friendly unit, create a 1/1 Citizen token.",
     "abilities": [
       {
         "kind": "triggered",
@@ -391,35 +393,42 @@
         ]
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Work the Floor",
-        "cost": [
-          {
-            "type": "commit",
-            "target": "friendly_unit"
-          }
-        ],
+        "trigger": "unit_committed",
+        "condition": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "reason"
+              },
+              "right": "exert"
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "actor_seat"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            }
+          ]
+        },
         "effects": [
           {
-            "op": "add_counter",
-            "selector": "self_leader",
-            "amount": 1,
-            "counter": "+1/+1"
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ],
-        "selectors": {
-          "self_leader": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "leader"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -447,7 +456,7 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Industry: Put a +1/+1 counter on target friendly unit. (once each turn)",
+    "rules_text": "Friendly units with a +1/+1 counter get +0/+1.\nThe first time each turn you put one or more +1/+1 counters on a friendly unit, that unit gets +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "static",
@@ -455,18 +464,27 @@
         "effects": [
           {
             "op": "modify_stats",
-            "selector": "allies",
+            "selector": "invested_allies",
             "power": 0,
             "toughness": 1,
             "duration": "while_source_on_battlefield"
           }
         ],
         "selectors": {
-          "allies": {
+          "invested_allies": {
             "controller": "friendly",
             "zone": "battlefield",
             "kinds": [
               "unit"
+            ],
+            "filters": [
+              {
+                "id": "has_counter",
+                "params": {
+                  "counter": "+1/+1",
+                  "n": 1
+                }
+              }
             ],
             "count": 1,
             "min": 1,
@@ -475,25 +493,61 @@
         }
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Invest in the Line",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "industry": 1
-          }
+        "trigger": "counter_added",
+        "condition": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "counter_id"
+              },
+              "right": "+1/+1"
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "actor_seat"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "controller"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            },
+            {
+              "op": "card_kind",
+              "target": "event_subject",
+              "kind": "unit"
+            }
+          ]
         },
         "effects": [
           {
-            "op": "add_counter",
-            "selector": "target_unit",
-            "amount": 1,
-            "counter": "+1/+1"
+            "op": "modify_stats",
+            "selector": "invested_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
           }
         ],
         "selectors": {
-          "target_unit": {
-            "controller": "friendly",
+          "invested_unit": {
+            "controller": "event_subject",
             "zone": "battlefield",
             "kinds": [
               "unit"
@@ -502,8 +556,7 @@
             "min": 1
           }
         },
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -531,7 +584,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever you process a Unit card, gain 1 Command.\nDevelopment: Spend 2 Command: Target friendly unit gets +2/+2 until end of turn. (once each turn)",
+    "rules_text": "Whenever you process a Unit card, gain 1 Command.\nThe first time each turn you spend Command, target friendly unit cannot be blocked until end of turn.",
     "abilities": [
       {
         "kind": "triggered",
@@ -568,21 +621,46 @@
         }
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Command the Line",
-        "cost": [
-          {
-            "type": "spend_counter",
-            "counter": "command",
-            "amount": 2
-          }
-        ],
+        "trigger": "counter_removed",
+        "condition": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "counter_id"
+              },
+              "right": "command"
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "reason"
+              },
+              "right": "cost"
+            }
+          ]
+        },
         "effects": [
           {
-            "op": "modify_stats",
+            "op": "grant_capability",
             "selector": "target_unit",
-            "power": 2,
-            "toughness": 2,
+            "capability": "cannot_be_blocked",
             "duration": "until_end_of_turn"
           }
         ],
@@ -597,8 +675,7 @@
             "min": 1
           }
         },
-        "once_per_turn": true,
-        "timing": "development"
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -617,7 +694,7 @@
     "generation": "gen-01",
     "faction": "military",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "military": 2
       }
@@ -626,7 +703,7 @@
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "When this Leader blocks, the blocked attacker gets -1 power until end of turn.\nWhenever you process a Unit card, this Leader gets +1/+0 until end of turn.",
+    "rules_text": "When this Leader blocks, the blocked attacker gets -1 power until end of turn.\nWhile you attack with two or more units, attacking friendly units get +1/+0.",
     "abilities": [
       {
         "kind": "triggered",
@@ -666,38 +743,47 @@
         }
       },
       {
-        "kind": "triggered",
+        "kind": "static",
         "name": "Field Logistics",
-        "trigger": "unit_processed",
-        "event_filter": {
-          "op": "eq",
+        "condition": {
+          "op": "gte",
           "left": {
-            "op": "event_field",
-            "field": "actor_seat"
+            "op": "count",
+            "selector": {
+              "controller": "friendly",
+              "zone": "battlefield",
+              "kinds": [
+                "unit"
+              ],
+              "filters": [
+                "is_attacking"
+              ]
+            }
           },
-          "right": {
-            "op": "ref",
-            "path": "source.controller"
-          }
+          "right": 2
         },
         "effects": [
           {
             "op": "modify_stats",
-            "selector": "self_unit",
+            "selector": "attackers",
             "power": 1,
             "toughness": 0,
-            "duration": "until_end_of_turn"
+            "duration": "while_source_on_battlefield"
           }
         ],
         "selectors": {
-          "self_unit": {
-            "controller": "self",
+          "attackers": {
+            "controller": "friendly",
             "zone": "battlefield",
             "kinds": [
               "unit"
             ],
+            "filters": [
+              "is_attacking"
+            ],
             "count": 1,
-            "min": 1
+            "min": 1,
+            "all": true
           }
         }
       }
@@ -708,7 +794,7 @@
       "gen01",
       "leader_tier"
     ],
-    "mana_value": 2,
+    "mana_value": 3,
     "tier": "leader"
   },
   {
@@ -727,7 +813,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever this Leader attacks, gain 1 Leverage.\nDevelopment: Pay 1 Underworld: Target opponent loses 1 life. (once each turn)",
+    "rules_text": "Whenever this Leader attacks, gain 1 Leverage.\nDevelopment: Spend 2 Leverage: Target opponent loses 2 life. (once each turn)",
     "abilities": [
       {
         "kind": "triggered",
@@ -766,17 +852,18 @@
       {
         "kind": "activated",
         "name": "Quiet Pressure",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "underworld": 1
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 2
           }
-        },
+        ],
         "effects": [
           {
             "op": "lose_life",
             "selector": "target_opponent",
-            "amount": 1
+            "amount": 2
           }
         ],
         "selectors": {
@@ -818,7 +905,7 @@
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Friendly token units get +1/+0.\n\nDevelopment: Spend 2 Leverage: Create a 1/1 Citizen token. (once each turn)",
+    "rules_text": "Friendly token units get +1/+0.\nThe first time each turn a friendly token unit is destroyed, gain 1 Leverage.",
     "abilities": [
       {
         "kind": "static",
@@ -849,25 +936,52 @@
         }
       },
       {
-        "kind": "activated",
+        "kind": "triggered",
         "name": "Call the Crew",
-        "cost": [
-          {
-            "type": "spend_counter",
-            "counter": "leverage",
-            "amount": 2
-          }
-        ],
+        "trigger": "unit_destroyed",
+        "condition": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "controller"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "token"
+              },
+              "right": true
+            }
+          ]
+        },
         "effects": [
           {
-            "op": "create_token",
-            "count": 1,
-            "token": "citizen_token",
-            "controller": "controller"
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
           }
         ],
-        "once_per_turn": true,
-        "timing": "development"
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true
       }
     ],
     "tags": [

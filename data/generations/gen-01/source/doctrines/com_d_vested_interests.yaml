@@ -1,0 +1,44 @@
+id: com_d_vested_interests
+name: Vested Interests
+set: core
+status: accepted
+faction: commerce
+abilities:
+- kind: triggered
+  name: Vest the Holdings
+  trigger: unit_sacrificed
+  once_per_turn: true
+  condition:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: player.self.seat
+  effects:
+  - op: may
+    cost:
+      generic: 0
+      pips:
+        commerce: 1
+    prompt: Pay 1 Commerce to create a 1/1 Citizen token?
+    then:
+    - op: create_token
+      token: citizen_token
+      count: 1
+      controller: controller
+rules_text: The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create a 1/1 Citizen token.
+flavor: Every stakeholder gets a chair, and every chair comes with a bill.
+design:
+  intent: Commerce passive Doctrine; the first friendly sacrifice each turn offers an optional 1 Commerce payment for a 1/1 Citizen token.
+  role:
+  - doctrine
+  - token_maker
+  - sacrifice_payoff
+  assumptions:
+  - Accepted 2026-12-28 reset baseline Doctrine (docs/design-reset/faction-identities-and-leaders-doctrines.md); replaces Creditors' Docket.
+  - Passive-only Model B Doctrine; one triggered optional-cost ability, no activated ability.
+  - Only the owner's sacrifices trigger (actor_seat == owner); once_per_turn is marked at trigger collection time.
+  - Optional cost is an AST may effect with a resource cost (1 Commerce); declining or being unable to pay produces no token, and no decision opens when unaffordable.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

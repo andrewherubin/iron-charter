@@ -573,7 +573,7 @@
             "params": {
               "type": "object",
               "additionalProperties": {
-                "oneOf": [
+                "anyOf": [
                   {
                     "type": "integer",
                     "minimum": -20,
@@ -581,6 +581,11 @@
                   },
                   {
                     "$ref": "#/$defs/placeholder"
+                  },
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 40
                   }
                 ]
               }

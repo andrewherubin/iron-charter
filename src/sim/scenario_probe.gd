@@ -354,7 +354,7 @@ static func _exercise_ability(
 	elif kind == "activated":
 		outcome = _exercise_activated(engine, card_instance_id, timing, preferred_side)
 	elif kind == "triggered":
-		outcome = _exercise_triggered(engine, card_instance_id, trigger, source_zone)
+		outcome = _exercise_triggered(engine, card_instance_id, trigger, source_zone, _ability_def)
 	return outcome
 
 
@@ -383,7 +383,7 @@ static func _exercise_activated(engine, card_instance_id: int, _timing: String, 
 
 
 static func _exercise_triggered(
-	engine, card_instance_id: int, trigger: String, source_zone: String = "battlefield"
+	engine, card_instance_id: int, trigger: String, source_zone: String = "battlefield", ability: Dictionary = {}
 ) -> Dictionary:
 	if trigger == "":
 		return {"measured": false, "error": "MISSING_TRIGGER_NAME"}
@@ -395,7 +395,7 @@ static func _exercise_triggered(
 	_prepare_trigger_probe_state(engine, trigger)
 	var events: Array = []
 	var baseline: int = engine.event_log.size()
-	var context := _trigger_probe_context(engine, trigger, source_id)
+	var context := _trigger_probe_context(engine, trigger, source_id, ability)
 	engine._trigger_event(trigger, [PLAYER_SEAT], context, events)
 	ProbeHelpers._drain_pending(engine)
 	var probe_events: Array = ProbeHelpers._events_since(engine, baseline)
@@ -430,7 +430,7 @@ static func _spawn_probe_graveyard_copy(engine, source_instance_id: int) -> int:
 	return copy_id
 
 
-static func _trigger_probe_context(engine, trigger: String, source_id: int) -> Dictionary:
+static func _trigger_probe_context(engine, trigger: String, source_id: int, ability: Dictionary = {}) -> Dictionary:
 	if (
 		trigger
 		in [
@@ -486,7 +486,9 @@ static func _trigger_probe_context(engine, trigger: String, source_id: int) -> D
 		var source_card: Dictionary = engine.state.card_instances.get(str(source_id), {})
 		var other_id := _other_probe_instance_id(engine, source_id)
 		var other_card: Dictionary = engine.state.card_instances.get(str(other_id), {})
-		return ScenarioProbeVocab.event_probe_context(engine, trigger, source_id, source_card, other_id, other_card)
+		return ScenarioProbeVocab.event_probe_context(
+			engine, trigger, source_id, source_card, other_id, other_card, ability
+		)
 	return {}
 
 
