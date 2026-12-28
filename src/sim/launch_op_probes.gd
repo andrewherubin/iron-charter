@@ -21,6 +21,7 @@ const LAUNCH_OP_IDS: Array[String] = [
 	"move_counter",
 	"add_status",
 	"breakthrough",
+	"grant_capability",
 ]
 
 
@@ -38,6 +39,8 @@ static func _probe_launch_ops(token_defs: Dictionary) -> Dictionary:
 		error = _ops_zone_removal(engine, p0)
 	if error == "":
 		error = _ops_modify_stats(engine)
+	if error == "":
+		error = _ops_grant_capability(engine)
 	return S._result(error == "", {"error": error, "ops": LaunchOpProbes.LAUNCH_OP_IDS.duplicate()})
 
 
@@ -184,6 +187,33 @@ static func _ops_modify_stats(engine) -> String:
 	)
 	if not bool((modify_result.get("result", {}) as Dictionary).get("ok", false)):
 		error = "MODIFY_STATS_FAILED"
+	return error
+
+
+static func _ops_grant_capability(engine) -> String:
+	var error := ""
+	var capability_unit := S._spawn_battlefield(
+		engine, 0, S._plain_unit_runtime("probe_cap", "industry", 2, 2), true, false
+	)
+	var grant_result := (
+		S
+		. _apply_effect(
+			engine,
+			0,
+			{
+				"op": "grant_capability",
+				"capability": "cannot_be_blocked",
+				"duration": "until_end_of_turn",
+				"target": {"scope": "friendly_unit"},
+			},
+			{"instance_id": capability_unit}
+		)
+	)
+	if not bool((grant_result.get("result", {}) as Dictionary).get("ok", false)):
+		return "GRANT_CAPABILITY_FAILED"
+	var card: Dictionary = engine.state.card_instances.get(str(capability_unit), {})
+	if not CapabilityRules.has_flag(card, "cannot_be_blocked"):
+		return "GRANT_CAPABILITY_FAILED"
 	return error
 
 

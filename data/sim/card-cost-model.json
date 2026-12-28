@@ -84,6 +84,7 @@
     "gain_resource_capacity_per_point": 1.2,
     "spend_resource_per_point": -0.5,
     "modify_stats_per_point": 0.55,
+    "grant_capability": 1.4,
     "destroy_permanent": 2.5,
     "return_to_hand": 2.6,
     "discard_random": 2.5,

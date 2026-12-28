@@ -306,6 +306,7 @@
         "gain_resource_capacity",
         "spend_resource",
         "modify_stats",
+        "grant_capability",
         "create_token",
         "destroy_permanent",
         "sacrifice",
@@ -650,6 +651,12 @@
           "minLength": 1,
           "maxLength": 40
         },
+        "capability": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Registered capability flag id granted by grant_capability."
+        },
         "source": {
           "anyOf": [
             {
@@ -808,6 +815,23 @@
         }
       },
       "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "grant_capability"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "capability"
+            ]
+          }
+        },
         {
           "if": {
             "properties": {
