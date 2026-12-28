@@ -73,7 +73,7 @@ func test_unblocked_attack_deals_damage() -> void:
 	)
 	assert_true(r.get("ok", false), "declare should succeed: %s" % str(r))
 	assert_true(
-		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+		engine.submit_action({"action_id": 6, "actor": 1, "type": "skip_blocks", "payload": {}}).get("ok", false)
 	)
 	assert_true(
 		engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}}).get("ok", false)
@@ -173,6 +173,9 @@ func test_no_attackers_allows_end_phase() -> void:
 	assert_eq(engine.state.phase, GameStateScript.Phase.COMBAT)
 	var r = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "should be able to end combat with no attackers")
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	var r2 = engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(r2.get("ok", false), "should be able to end post-combat development")
 	assert_eq(engine.state.phase, GameStateScript.Phase.END)
 
 
@@ -286,11 +289,17 @@ func test_end_phase_clears_damage() -> void:
 		"trigger": "",
 		"may": false,
 	}
-	# START -> DRAW -> DEV -> COMBAT -> END
+	# START -> DRAW -> DEV -> COMBAT -> POST-COMBAT DEVELOPMENT -> END
 	assert_true(engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	var r = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	var post = engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(post.get("ok", false), "should enter Post-Combat Development: %s" % str(post))
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	assert_eq(
+		int(engine.state.card_instances["700"].get("damage", -1)), 3, "damage persists in Post-Combat Development"
+	)
+	var r = engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "should enter END: %s" % str(r))
 	assert_eq(engine.state.phase, GameStateScript.Phase.END)
 	var card = engine.state.card_instances["700"]
@@ -335,7 +344,7 @@ func test_unblocked_attack_can_eliminate_and_win() -> void:
 	}
 	assert_true(engine.submit_action(dec).get("ok", false))
 	assert_true(
-		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+		engine.submit_action({"action_id": 6, "actor": 1, "type": "skip_blocks", "payload": {}}).get("ok", false)
 	)
 	var res = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
 	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
@@ -389,7 +398,7 @@ func test_removed_attacker_does_not_deal_damage_but_was_committed() -> void:
 	engine.state.get_player(0)["zones"]["battlefield"].erase(800)
 	engine.state.get_player(0)["zones"]["graveyard"].append(800)
 	assert_true(
-		engine.submit_action({"action_id": 6, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+		engine.submit_action({"action_id": 6, "actor": 1, "type": "skip_blocks", "payload": {}}).get("ok", false)
 	)
 	var res = engine.submit_action({"action_id": 7, "actor": 0, "type": "resolve_combat", "payload": {}})
 	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
@@ -900,7 +909,7 @@ func test_combat_elimination_of_one_opponent_does_not_end_ffa_game() -> void:
 		. submit_action(
 			{
 				"action_id": int(engine.state.next_action_id),
-				"actor": 0,
+				"actor": 1,
 				"type": "skip_blocks",
 				"payload": {},
 			}
@@ -915,25 +924,17 @@ func test_combat_elimination_of_one_opponent_does_not_end_ffa_game() -> void:
 	)
 	assert_true(res.get("ok", false), "resolve should work: %s" % str(res))
 
-	# End the combat phase, then advance to the next living player's turn.
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+	# End combat -> Post-Combat Development -> End -> next living player's turn.
+	for _step in range(3):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
 			)
-			. get("ok", false)
 		)
-	)
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
-			)
-			. get("ok", false)
-		)
-	)
 
 	p2 = engine.state.get_player(1)
 	assert_eq(int(p2.get("status", 0)), 1)  # ELIMINATED

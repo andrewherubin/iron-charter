@@ -191,6 +191,8 @@ static func phase_name(phase_value: int) -> String:
 			result = "development"
 		GameStateScript.Phase.COMBAT:
 			result = "combat"
+		GameStateScript.Phase.POST_COMBAT_DEVELOPMENT:
+			result = "post_combat_development"
 		GameStateScript.Phase.END:
 			result = "end"
 		GameStateScript.Phase.GAME_OVER:

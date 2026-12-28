@@ -107,7 +107,8 @@ static func run() -> Dictionary:
 	):
 		errors.append({"error": "PIN_FAILED"})
 	_collect_events(events, exercised_events)
-	# Advance to P2's Start (S1-S9): initiative S3, ward expires S6, debt auto-pays S7.
+	# Advance to P2's Start (S1-S9): DEV->COMBAT->POST->END->P2 START.
+	_end_phase(engine, 0)
 	_end_phase(engine, 0)
 	_end_phase(engine, 0)
 	var start_events: Array = []

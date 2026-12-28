@@ -193,7 +193,9 @@ func _run_script() -> GameEngineScript:
 
 	# advance to end turn and let P2 pass back
 	var seq = 6
-	for _i in range(7):  # DEV->COMBAT->END->START(P2)->DRAW->DEV->COMBAT->END
+	# P1: DEV->COMBAT->POST_COMBAT_DEVELOPMENT->END, then P2:
+	# START->DRAW->DEV->COMBAT->POST_COMBAT_DEVELOPMENT->END (9 advances).
+	for _i in range(9):
 		var actor = e.state.active_seat
 		var r2 = e.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r2.get("ok", false), "advance failed at %d" % seq)
@@ -232,4 +234,7 @@ func test_golden_replay_expected_state() -> void:
 	# RESET-13 intentional migration: canonical events add turn_started (turn 1),
 	# phase_started/ended, and permanent_entered_battlefield/card_played event
 	# emissions through next_event_seq (game state otherwise unchanged).
-	assert_eq(e.state.state_hash(), "58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf")
+	# 2026-12-28 intentional migration: six-phase turn adds Post-Combat Development
+	# phase events/transitions (script extended by two advances) for the
+	# simultaneous attack/block and Post-Combat Development directive.
+	assert_eq(e.state.state_hash(), "14fb2c5a3e7f5dbb04d4a63af4c6a5c3021918d7066e2cf9e3c6b3df13074477")

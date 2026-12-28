@@ -479,13 +479,13 @@ static func combat_status(
 	if str(pending.get("type", "")) != "combat" or step not in ["blocks", "resolve", "damage"]:
 		return result
 	var attacker_seat := int(pending.get("attacker_seat", -1))
-	var deciding := attacker_seat
 	if step == "blocks":
+		var defender_seats: Array[int] = []
 		var defenders = pending.get("pending_defenders", [])
-		if defenders is Array and not (defenders as Array).is_empty():
-			deciding = int((defenders as Array)[0])
-	if deciding == human_seat:
-		if step == "blocks":
+		if defenders is Array:
+			for raw_defender in defenders as Array:
+				_seat_list_append(defender_seats, int(raw_defender))
+		if defender_seats.has(human_seat):
 			var required_names := _required_block_names(pending, cards, human_seat)
 			if not required_names.is_empty():
 				result = {
@@ -494,33 +494,47 @@ static func combat_status(
 				}
 			elif block_selection.is_empty():
 				result = {
-					"text": "Drag or click a ready unit to stage a block, then Confirm Blocks - or click Skip Blocks",
+					"text":
+					(
+						"Drag or click a ready unit to stage a block, then Confirm Blocks - or click Skip Blocks"
+						+ " (all defenders' blocks are revealed together)"
+					),
 					"active": true,
 				}
 			else:
 				result = {
-					"text": "Staged - %s - click Confirm Blocks to commit" % block_summary(block_selection, cards),
+					"text":
+					"Staged - %s - click Confirm Blocks to submit your blocks" % block_summary(block_selection, cards),
 					"active": true,
 				}
 		else:
-			var preview_lines := _combat_preview_lines(pending, cards, {}, view)
-			var preview_suffix := "" if preview_lines.is_empty() else " · " + " · ".join(preview_lines)
-			if blocker_order_required(pending):
-				result = {
-					"text":
-					"Combat is ready - click Resolve Combat to order blockers and apply damage" + preview_suffix,
-					"active": true,
-				}
-			else:
-				result = {
-					"text": "Combat is ready - click Resolve Combat to apply damage" + preview_suffix, "active": true
-				}
-			result["previews"] = combat_preview(pending, cards, {}, view)
-	elif step == "blocks":
-		result = {"text": "Opponent is choosing blockers...", "active": false}
+			var waiting := "Opponent is choosing blockers..."
+			if defender_seats.size() > 1:
+				var labels: Array[String] = []
+				for defender_seat in defender_seats:
+					labels.append("P%d" % defender_seat)
+				waiting += " (simultaneous: %s)" % ", ".join(labels)
+			result = {"text": waiting, "active": false}
+		return result
+	if attacker_seat == human_seat:
+		var preview_lines := _combat_preview_lines(pending, cards, {}, view)
+		var preview_suffix := "" if preview_lines.is_empty() else " · " + " · ".join(preview_lines)
+		if blocker_order_required(pending):
+			result = {
+				"text": "Combat is ready - click Resolve Combat to order blockers and apply damage" + preview_suffix,
+				"active": true,
+			}
+		else:
+			result = {"text": "Combat is ready - click Resolve Combat to apply damage" + preview_suffix, "active": true}
+		result["previews"] = combat_preview(pending, cards, {}, view)
 	else:
 		result = {"text": "Waiting for combat to resolve...", "active": false}
 	return result
+
+
+static func _seat_list_append(seats: Array[int], seat: int) -> void:
+	if seat >= 0 and not seats.has(seat):
+		seats.append(seat)
 
 
 static func _render_attack_builder(ui, declare_actions: Array, parent: Node = null) -> void:
@@ -587,7 +601,13 @@ static func render_block_builder(ui, block_actions: Array, parent: Node = null) 
 	var box := _container(ui, parent)
 	var attackers_by_blocker := blocker_options(block_actions)
 	box.add_child(
-		_section_header("ASSIGN BLOCKERS", "Stage blockers and targets, then click Confirm Blocks to commit.")
+		_section_header(
+			"ASSIGN BLOCKERS",
+			(
+				"Stage blockers and targets, then click Confirm Blocks to submit. "
+				+ "All defenders submit simultaneously and reveal together."
+			)
+		)
 	)
 	var cards: Dictionary = _ui_cards(ui)
 	if not ui._block_selection.is_empty():

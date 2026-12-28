@@ -131,4 +131,5 @@ func test_turn_order_follows_seats_not_teams() -> void:
 	assert_true(e.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(e.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_eq(e.state.active_seat, 1)

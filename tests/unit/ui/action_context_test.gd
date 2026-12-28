@@ -321,7 +321,8 @@ func test_primary_label_for_phases_prompts_and_combat() -> void:
 	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 2), "End Draw Phase")
 	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 3), "End Development")
 	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 4), "End Combat")
-	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 5), "End Turn")
+	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 5), "End Post-Combat Development")
+	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 6), "End Turn")
 	assert_eq(UiActionContext.primary_label(end_action, cards, content, {}, 0), "End Phase")
 	assert_eq(
 		UiActionContext.primary_label({"actor": 0, "type": "start_match", "payload": {}}, cards, content, {}, 0),

@@ -207,8 +207,8 @@ The complete proposed ruleset is in [`GAME_RULES.md`](GAME_RULES.md). Its pillar
 
 - **Processing:** once per turn, convert a card from hand into persistent faction-colored resource capacity. The card is set aside face-up, not destroyed, and never deployable. This is the central hand-as-resource decision: every card is also potential infrastructure.
 - **Life and victory:** each player has independent life (proposed 30). FFA: last surviving player wins. Teams: a team loses when all its players are eliminated. Destroying a Leader is not an automatic win.
-- **Combat:** units and Leaders can attack; each attacker independently targets an opposing living player; attacking and blocking commit units; blockers are chosen by the defending player; multiple blockers may block one attacker; damage is simultaneous and clears at end of turn. No lanes or positioning grid.
-- **Turn structure:** Start → Draw → Development → Combat → End. Active-player actions with explicit out-of-turn windows for blocking and Operations; no general stack.
+- **Combat:** units and Leaders can attack; all attackers and their targets are declared together atomically; each attacker targets an opposing living player; attacking and blocking commit units; all defending players submit their complete blocker sets simultaneously with pending submissions hidden until every defender has submitted, then the block set is applied and revealed together; multiple blockers may block one attacker; damage is simultaneous and clears at end of turn. No lanes or positioning grid.
+- **Turn structure:** Start → Draw → Development → Combat → Post-Combat Development → End (two Development Phases sharing turn allowances). Active-player actions with explicit out-of-turn windows for simultaneous blocking and Operations; no general stack.
 
 ---
 

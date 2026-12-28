@@ -334,7 +334,8 @@ static func _probe_mobilize(keywords: Dictionary, token_defs: Dictionary) -> Dic
 		return S._result(false, {"error": "MOBILIZE_POWER_MISMATCH"})
 	var tidy := S._end_phase(engine, 0)
 	var tidy2 := S._end_phase(engine, 0)
-	if not bool(tidy.get("ok", false)) or not bool(tidy2.get("ok", false)):
+	var tidy3 := S._end_phase(engine, 0)
+	if not bool(tidy.get("ok", false)) or not bool(tidy2.get("ok", false)) or not bool(tidy3.get("ok", false)):
 		return S._result(false, {"error": "EXPIRY_ADVANCE_FAILED"})
 	if int(engine.state.card_instances[str(unit)].get("power", 3)) != 1:
 		return S._result(false, {"error": "MOBILIZE_EXPIRY_MISMATCH"})

@@ -23,8 +23,9 @@ func _config() -> Dictionary:
 
 
 func test_phase_order_and_turn_wrap() -> void:
-	# Rule 5.1: phases run in order Start, Draw, Development, Combat, End,
-	# then the turn passes to the next living player and turn number advances.
+	# Rule 5.1: phases run in order Start, Draw, Development, Combat,
+	# Post-Combat Development, End, then the turn passes to the next living
+	# player and turn number advances.
 	var engine = GameEngineScript.create_match(_config())
 	assert_true(
 		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
@@ -37,6 +38,7 @@ func test_phase_order_and_turn_wrap() -> void:
 		GameStateScript.Phase.DRAW,
 		GameStateScript.Phase.DEVELOPMENT,
 		GameStateScript.Phase.COMBAT,
+		GameStateScript.Phase.POST_COMBAT_DEVELOPMENT,
 		GameStateScript.Phase.END,
 	]
 	for phase in expected_phases:
@@ -67,7 +69,7 @@ func test_phase_order_and_turn_wrap() -> void:
 	assert_eq(int(engine.state.turn_number), 2)
 
 	# Pass the other player's full turn back to the first player.
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine
@@ -91,7 +93,7 @@ func test_start_phase_refreshes_resources_and_readies_units() -> void:
 	var p1 = engine.state.get_player(0)
 	assert_true(bool(p1["turn"]["skips_next_draw"]), "first player should skip first draw")
 	# Advance to P2 START.
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine
@@ -152,8 +154,8 @@ func test_configured_first_player_seat_and_draw_skip_three_player_ffa() -> void:
 	)
 	assert_eq(engine.state.phase, GameStateScript.Phase.DRAW)
 	assert_eq(engine.state.get_player(2)["zones"]["hand"].size(), 5, "first player skips first draw")
-	# Finish seat 2's turn: DRAW->DEV->COMBAT->END->seat 0 START.
-	for _i in range(4):
+	# Finish seat 2's turn: DRAW->DEV->COMBAT->POST-COMBAT DEV->END->seat 0 START.
+	for _i in range(5):
 		assert_true(
 			(
 				engine
@@ -255,8 +257,8 @@ func test_six_player_ffa_turn_rotation_and_draw_counts() -> void:
 	for seat in range(6):
 		assert_eq(int(engine.state.active_seat), seat, "turn should be seat %d" % seat)
 		assert_eq(int(engine.state.turn_number), seat + 1)
-		# Pass this seat's full turn (5 end_phase actions: START..END -> next START).
-		for _i in range(5):
+		# Pass this seat's full turn (6 end_phase actions: START..END -> next START).
+		for _i in range(6):
 			var r = (
 				engine
 				. submit_action(

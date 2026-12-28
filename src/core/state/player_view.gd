@@ -39,8 +39,13 @@ static func _project_pending(engine_state: GameState, seat: int) -> Dictionary:
 		var pending_type := str(pending.get("type", ""))
 		var owner_seat := int(pending.get("seat", -1))
 		if owner_seat == seat or pending_type == "combat":
-			# Owners see their decisions; combat decisions contain public data only.
-			projected = GameState.canonicalize(pending)
+			# Owners see their decisions; combat decisions contain public data
+			# except simultaneous block submissions, which stay hidden from other
+			# seats until all defenders have submitted and the block set is revealed.
+			if pending_type == "combat":
+				projected = _project_combat_pending(pending, seat)
+			else:
+				projected = GameState.canonicalize(pending)
 		elif pending_type == "trigger_order":
 			# Opponents see that a trigger order is pending, not source identities.
 			var raw_triggers = pending.get("triggers", [])
@@ -50,6 +55,17 @@ static func _project_pending(engine_state: GameState, seat: int) -> Dictionary:
 			# Operation/ability triggers and unknown/future types fail closed: expose
 			# only type and controlling seat, never hidden Operation identities/effects.
 			projected = {"type": pending_type, "seat": owner_seat}
+	return projected
+
+
+static func _project_combat_pending(pending: Dictionary, seat: int) -> Dictionary:
+	var projected: Dictionary = GameState.canonicalize(pending)
+	var raw_submissions = pending.get("block_submissions", null)
+	if raw_submissions is Dictionary or raw_submissions is Array:
+		var own_submissions: Dictionary = {}
+		if raw_submissions is Dictionary and (raw_submissions as Dictionary).has(str(seat)):
+			own_submissions[str(seat)] = GameState.canonicalize((raw_submissions as Dictionary)[str(seat)])
+		projected["block_submissions"] = own_submissions
 	return projected
 
 

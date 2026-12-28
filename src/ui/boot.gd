@@ -428,9 +428,7 @@ func _on_card_clicked(instance_id: int) -> void:
 		return
 	var actions: Array = []
 	var can_act := (
-		not _busy
-		and not bool(_view.get("game_over", false))
-		and UiActionView.deciding_seat_for_view(_view) == _human_seat
+		not _busy and not bool(_view.get("game_over", false)) and UiActionView.can_seat_act_for_view(_view, _human_seat)
 	)
 	if can_act and _remove_staged_combat_card(instance_id):
 		return
@@ -452,9 +450,7 @@ func _on_doctrine_clicked(seat: int) -> void:
 		return
 	var actions: Array = []
 	var can_act := (
-		not _busy
-		and not bool(_view.get("game_over", false))
-		and UiActionView.deciding_seat_for_view(_view) == _human_seat
+		not _busy and not bool(_view.get("game_over", false)) and UiActionView.can_seat_act_for_view(_view, _human_seat)
 	)
 	if can_act:
 		actions = UiActionContext.actions_for_doctrine(_human_legal_actions(), seat)
@@ -569,7 +565,7 @@ func _sync_decision_modal(human_legal: Array) -> void:
 		if (
 			not required
 			and pending_type in ["operation_trigger", "ability_trigger", "trigger_order"]
-			and UiActionView.deciding_seat_for_view(_view) == _human_seat
+			and UiActionView.can_seat_act_for_view(_view, _human_seat)
 		):
 			var choices: Array = []
 			for action in human_legal:
@@ -936,8 +932,7 @@ func _submit_action(action: Dictionary) -> void:
 func _maybe_take_turn() -> void:
 	if _engine == null or bool(_view.get("game_over", false)) or _busy or _setup_open:
 		return
-	var deciding := UiActionView.deciding_seat_for_view(_view)
-	if deciding == _human_seat:
+	if UiActionView.can_seat_act_for_view(_view, _human_seat):
 		return
 	if _modal_kind in ["actions", "card_menu", "doctrine_menu"]:
 		_close_modal()
@@ -952,8 +947,7 @@ func _maybe_take_turn() -> void:
 		_render_actions()
 		return
 	_busy = false
-	deciding = UiActionView.deciding_seat_for_view(_view)
-	if deciding == _human_seat:
+	if UiActionView.can_seat_act_for_view(_view, _human_seat):
 		_render_actions()
 		return
 	var legal: Array = LegalActionsScript.list_legal_actions(_engine)

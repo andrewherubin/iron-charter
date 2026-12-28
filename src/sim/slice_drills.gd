@@ -264,9 +264,9 @@ static func _choose_action(engine, seat: int, candidates: Array, strategy: Strin
 			chosen = _first_of_type(candidates, ["resolve_combat"])
 		else:
 			chosen = _passive_action(candidates)
-	elif strategy == "military" and phase == GameState.Phase.DEVELOPMENT and seat == 1:
+	elif strategy == "military" and GameState._is_development_phase(phase) and seat == 1:
 		chosen = _choose_opponent_development(candidates)
-	elif seat != 0 or phase == 4 or phase != 3:
+	elif seat != 0 or phase == 4 or not GameState._is_development_phase(phase):
 		chosen = _passive_action(candidates)
 	elif strategy == "industry":
 		chosen = _choose_industry_development(engine, candidates)

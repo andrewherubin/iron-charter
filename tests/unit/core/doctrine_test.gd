@@ -267,8 +267,8 @@ func test_doctrine_allowance_resets_at_next_own_start() -> void:
 	)
 	assert_true(first.get("ok", false), "first activation should succeed: %s" % str(first))
 	assert_eq(int(engine.state.get_player(0)["life"]), 31)
-	# Finish P1 turn (DEV->COMBAT->END->P2 START) and pass P2's full turn.
-	for _i in range(3):
+	# Finish P1 turn (DEV->COMBAT->POST-COMBAT DEV->END->P2 START) and pass P2's full turn.
+	for _i in range(4):
 		assert_true(
 			(
 				engine
@@ -279,7 +279,7 @@ func test_doctrine_allowance_resets_at_next_own_start() -> void:
 			)
 		)
 	assert_eq(int(engine.state.active_seat), 1)
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine

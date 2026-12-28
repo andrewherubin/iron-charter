@@ -62,25 +62,29 @@ func test_ready_reset_and_end_damage_clear() -> void:
 		"damage": 2,
 		"processed_faction": "",
 	}
-	# Advance to END: START->DRAW, DRAW->DEV, DEV->COMBAT, COMBAT->END
+	# Advance to END: START->DRAW, DRAW->DEV, DEV->COMBAT, COMBAT->POST-COMBAT DEV, POST->END
 	engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	assert_eq(int(engine.state.card_instances["999"]["damage"]), 2, "damage persists in Post-Combat Development")
+	engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_eq(engine.state.phase, GameStateScript.Phase.END)
 	assert_eq(int(engine.state.card_instances["999"]["damage"]), 0, "end phase should clear damage")
 
 	# END -> next turn START should ready/clear committed
-	engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_eq(engine.state.active_seat, 1)
 	# Back to P1 turn to see ready reset on P1? easier check by calling start phase behavior on p2
 	# P2's card none. But we can check P1 card stayed (no reset for P1 on P2 start). Instead simulate P1 next start.
-	# Fast-forward: P2 START->DRAW->DEV->COMBAT->END->P1 START
-	engine.submit_action({"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}})
+	# Fast-forward: P2 START->DRAW->DEV->COMBAT->POST-COMBAT DEV->END->P1 START
 	engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 9, "actor": 1, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 10, "actor": 1, "type": "end_phase", "payload": {}})
 	engine.submit_action({"action_id": 11, "actor": 1, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 12, "actor": 1, "type": "end_phase", "payload": {}})
+	engine.submit_action({"action_id": 13, "actor": 1, "type": "end_phase", "payload": {}})
 	assert_eq(engine.state.active_seat, 0)
 	assert_true(bool(engine.state.card_instances["999"]["ready"]))
 	assert_false(bool(engine.state.card_instances["999"]["committed"]))
@@ -148,7 +152,7 @@ func test_deployed_leader_is_a_unit_for_attacking() -> void:
 	assert_true(bool(leader.get("committed", false)), "attacking Leader should commit")
 	assert_false(bool(leader.get("ready", true)), "attacking Leader should not be ready")
 	assert_true(
-		engine.submit_action({"action_id": 7, "actor": 0, "type": "skip_blocks", "payload": {}}).get("ok", false)
+		engine.submit_action({"action_id": 7, "actor": 1, "type": "skip_blocks", "payload": {}}).get("ok", false)
 	)
 	assert_true(
 		engine.submit_action({"action_id": 8, "actor": 0, "type": "resolve_combat", "payload": {}}).get("ok", false)

@@ -56,7 +56,12 @@ static func eliminate_player(engine, seat: int, reason: String = "", events: Arr
 				if int(d) != seat:
 					filtered.append(d)
 			pending["pending_defenders"] = filtered
+			var raw_submissions = pending.get("block_submissions", {})
+			if raw_submissions is Dictionary:
+				(raw_submissions as Dictionary).erase(str(seat))
 			engine.state.pending_decision = pending
+			if filtered.is_empty() and str(pending.get("step", "")) == "blocks":
+				CombatActions._finalize_block_submissions(engine, pending, events)
 	if not engine.state.deferred_combat.is_empty():
 		var combat: Dictionary = engine.state.deferred_combat
 		if int(combat.get("attacker_seat", -1)) == seat:

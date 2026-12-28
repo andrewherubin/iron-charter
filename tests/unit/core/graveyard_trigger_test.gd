@@ -11,7 +11,7 @@ const HeuristicBotScript = preload("res://src/ai/heuristic_bot.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 const GoldenReplayScript = preload("res://tests/unit/core/golden_replay_test.gd")
 
-const GOLDEN_REPLAY_HASH := "58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf"
+const GOLDEN_REPLAY_HASH := "14fb2c5a3e7f5dbb04d4a63af4c6a5c3021918d7066e2cf9e3c6b3df13074477"
 const TEST_TOKEN_ID := "test_worker_token"
 
 
@@ -256,7 +256,7 @@ func test_golden_replay_hash_unchanged_without_source_zone() -> void:
 	assert_eq(
 		engine.state.state_hash(),
 		GOLDEN_REPLAY_HASH,
-		"content without source_zone must preserve the pinned golden replay state hash"
+		"content without source_zone preserves the pinned golden replay state hash (2026-12-28 phase migration)"
 	)
 
 

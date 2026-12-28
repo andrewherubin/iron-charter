@@ -101,7 +101,7 @@ func test_operation_triggers_on_turn_started() -> void:
 
 	# advance to P2 turn and back to P1 turn start
 	var seq = 5
-	for _i in range(8):  # DEV->COMBAT->END->START(P2)->DRAW->DEV->COMBAT->END->START(P1)
+	for _i in range(10):  # DEV->COMBAT->POST->END->P2 START->...->P1 START
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -205,38 +205,49 @@ func test_operation_triggers_on_attacked() -> void:
 	var atk_id = int(engine.state.get_player(0)["zones"]["hand"][0])
 	var deploy = {"action_id": 4, "actor": 0, "type": "deploy_unit", "payload": {"instance_id": atk_id, "payment": {}}}
 	assert_true(engine.submit_action(deploy).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 9, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	# P1 DEV->COMBAT->POST-COMBAT DEV->END->P2 START->DRAW->DEV
+	for _i in range(6):
+		var actor := int(engine.state.active_seat)
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": actor, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
 	var op_id = _find_hand(engine, 1, "op_guard")
 	assert_true(op_id != -1)
-	var set_op = {
-		"action_id": 10, "actor": 1, "type": "set_operation", "payload": {"instance_id": op_id, "payment": {}}
-	}
-	assert_true(engine.submit_action(set_op).get("ok", false))
 	assert_true(
-		engine.submit_action({"action_id": 11, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 1,
+					"type": "set_operation",
+					"payload": {"instance_id": op_id, "payment": {}}
+				}
+			)
+			. get("ok", false)
+		)
 	)
-	assert_true(
-		engine.submit_action({"action_id": 12, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 13, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 14, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 15, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 16, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
+	# P2 DEV->COMBAT->POST-COMBAT DEV->END->P1 START->DRAW->DEV->COMBAT
+	for _i in range(7):
+		var actor2 := int(engine.state.active_seat)
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": actor2, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
+			)
+		)
 	var life_before = int(engine.state.get_player(1)["life"])
 	var atk = {
-		"action_id": 17,
+		"action_id": int(engine.state.next_action_id),
 		"actor": 0,
 		"type": "declare_attackers",
 		"payload": {"attackers": [{"instance_id": atk_id, "target_seat": 1}]}
@@ -270,7 +281,7 @@ func test_operation_auto_resolves_even_if_marked_may() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -312,7 +323,7 @@ func test_targeted_operation_auto_triggers_but_requires_target_choice() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -359,7 +370,7 @@ func test_decline_operation_is_rejected() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -411,7 +422,7 @@ func test_multiple_operations_prompt_for_player_order_and_resolve_chosen_first()
 		)
 	)
 	var seq = 6
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -518,7 +529,7 @@ func test_targeted_operation_with_no_legal_targets_is_consumed() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -559,7 +570,7 @@ func test_non_may_targeted_operation_requires_target_choice() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -627,7 +638,7 @@ func test_may_operation_with_mixed_effects_targets_correct_index() -> void:
 		)
 	)
 	var seq = 5
-	for _i in range(8):
+	for _i in range(10):
 		var actor = engine.state.active_seat
 		var r = engine.submit_action({"action_id": seq, "actor": actor, "type": "end_phase", "payload": {}})
 		assert_true(r.get("ok", false), "step %d failed: %s" % [seq, str(r)])
@@ -677,10 +688,11 @@ func test_operation_triggers_on_turn_ended() -> void:
 	var p1 = engine.state.get_player(0)
 	assert_true(p1["zones"]["operation_zone"].has(op_id))
 	assert_eq(int(p1["life"]), 30, "setting must not resolve the Operation")
-	# DEV -> COMBAT
+	# DEV -> COMBAT -> POST-COMBAT DEVELOPMENT
 	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	# COMBAT -> END triggers turn_ended on P1's operation.
-	var end_r = engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# POST-COMBAT DEVELOPMENT -> END triggers turn_ended on P1's operation.
+	var end_r = engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(end_r.get("ok", false), "entering END should succeed: %s" % str(end_r))
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["life"]), 32, "turn_ended Operation should apply its gain_life effect")

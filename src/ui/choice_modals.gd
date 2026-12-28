@@ -596,7 +596,7 @@ static func open_pile_modal(host, seat: int, zone_name: String, legal_provider: 
 		not bool(host._busy)
 		and host._engine != null
 		and not bool(host._view.get("game_over", false))
-		and UiActionView.deciding_seat_for_view(host._view) == int(host._human_seat)
+		and UiActionView.can_seat_act_for_view(host._view, int(host._human_seat))
 		and legal_provider.is_valid()
 	)
 	var legal: Array = legal_provider.call() if can_act else []

@@ -184,12 +184,13 @@ func test_turn_started_trigger_elimination_during_turn_advance() -> void:
 	e.state.get_player(1)["zones"]["operation_zone"].append(op_id)
 	assert_true(e.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
 	assert_eq(e.state.active_seat, 0)
-	# End P1 turn: START->DRAW->DEVELOPMENT->COMBAT->END then end END to advance.
+	# End P1 turn: START->DRAW->DEVELOPMENT->COMBAT->POST-COMBAT DEV->END then end END to advance.
 	assert_true(e.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_true(e.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	var r = e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(e.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	var r = e.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "end phase should work: %s" % str(r))
 	assert_eq(int(e.state.get_player(1)["status"]), 1)
 	assert_false(e.state.game_over)

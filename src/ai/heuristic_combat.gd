@@ -215,9 +215,13 @@ static func _choose_blocks(
 	view: Dictionary, seat: int, candidates: Array, pending: Dictionary, bot_options: Dictionary = {}
 ) -> Dictionary:
 	var defenders := _as_array(pending.get("pending_defenders", []))
-	var current_defender := int(defenders[0]) if not defenders.is_empty() else int(pending.get("attacker_seat", -1))
+	var pending_submission := false
+	for raw_defender in defenders:
+		if int(raw_defender) == seat:
+			pending_submission = true
+			break
 	var skip_action := _first_of_type(candidates, "skip_blocks")
-	if seat != current_defender or not _has_type(candidates, "assign_blockers"):
+	if not pending_submission or not _has_type(candidates, "assign_blockers"):
 		return skip_action if not skip_action.is_empty() else _fallback_action(candidates)
 	var block_policy := str(bot_options.get("block_policy", "default"))
 	if block_policy == "never_block" and not skip_action.is_empty():

@@ -73,13 +73,15 @@ func test_first_player_skips_first_draw_then_draws_normally() -> void:
 	assert_true(engine.submit_action({"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	# DEV->COMBAT
 	assert_true(engine.submit_action({"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	# COMBAT->END
+	# COMBAT->POST-COMBAT DEVELOPMENT
 	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	# END->next turn (P2 START)
+	# POST-COMBAT DEVELOPMENT->END
 	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# END->next turn (P2 START)
+	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
 	assert_eq(engine.state.active_seat, 1)
 	# P2 START->DRAW should draw (not first player of match)
-	assert_true(engine.submit_action({"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
+	assert_true(engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
 	var p2 = engine.state.get_player(1)
 	assert_eq(p2["zones"]["hand"].size(), 6, "second player should draw on their first turn")
 
@@ -217,20 +219,19 @@ func test_empty_deck_draw_eliminates_player() -> void:
 	assert_eq(p2["zones"]["deck"].size(), 0)
 
 	# Advance to P2's first draw.
-	var a2 = {"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}
-	var a3 = {"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}
-	var a4 = {"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}
-	var a5 = {"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}
-	var a6 = {"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}
-	assert_true(engine.submit_action(a2).get("ok", false))
-	assert_true(engine.submit_action(a3).get("ok", false))
-	assert_true(engine.submit_action(a4).get("ok", false))
-	assert_true(engine.submit_action(a5).get("ok", false))
-	assert_true(engine.submit_action(a6).get("ok", false))
+	for _action_id in range(2, 8):
+		assert_true(
+			(
+				(
+					engine.submit_action({"action_id": _action_id, "actor": 0, "type": "end_phase", "payload": {}})
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
 	assert_eq(engine.state.active_seat, 1)
 	# P2 START->DRAW triggers empty-deck draw.
-	var a7 = {"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}
-	var r = engine.submit_action(a7)
+	var r = engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "action should be accepted: %s" % str(r))
 	p2 = engine.state.get_player(1)
 	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
@@ -289,20 +290,19 @@ func test_empty_deck_elimination_advances_turn_in_multiplayer() -> void:
 	assert_true(
 		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
 	)
-	var a2 = {"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}
-	var a3 = {"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}
-	var a4 = {"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}
-	var a5 = {"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}
-	var a6 = {"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}
-	assert_true(engine.submit_action(a2).get("ok", false))
-	assert_true(engine.submit_action(a3).get("ok", false))
-	assert_true(engine.submit_action(a4).get("ok", false))
-	assert_true(engine.submit_action(a5).get("ok", false))
-	assert_true(engine.submit_action(a6).get("ok", false))
+	for _action_id in range(2, 8):
+		assert_true(
+			(
+				(
+					engine.submit_action({"action_id": _action_id, "actor": 0, "type": "end_phase", "payload": {}})
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
 	assert_eq(engine.state.active_seat, 1)
 	# P2 START->DRAW eliminates P2 (empty deck) and should advance to P3.
-	var a7 = {"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}
-	var r = engine.submit_action(a7)
+	var r = engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}})
 	assert_true(r.get("ok", false), "action should be accepted: %s" % str(r))
 	var p2 = engine.state.get_player(1)
 	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
@@ -324,18 +324,18 @@ func test_elimination_clears_player_zones_and_resources() -> void:
 	assert_true(
 		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
 	)
-	var a2 = {"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}}
-	var a3 = {"action_id": 3, "actor": 0, "type": "end_phase", "payload": {}}
-	var a4 = {"action_id": 4, "actor": 0, "type": "end_phase", "payload": {}}
-	var a5 = {"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}
-	var a6 = {"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}
-	assert_true(engine.submit_action(a2).get("ok", false))
-	assert_true(engine.submit_action(a3).get("ok", false))
-	assert_true(engine.submit_action(a4).get("ok", false))
-	assert_true(engine.submit_action(a5).get("ok", false))
-	assert_true(engine.submit_action(a6).get("ok", false))
-	var a7 = {"action_id": 7, "actor": 1, "type": "end_phase", "payload": {}}
-	assert_true(engine.submit_action(a7).get("ok", false))
+	for _action_id in range(2, 8):
+		assert_true(
+			(
+				(
+					engine.submit_action({"action_id": _action_id, "actor": 0, "type": "end_phase", "payload": {}})
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
+	var r = engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}})
+	assert_true(r.get("ok", false), "action should be accepted: %s" % str(r))
 	var p2 = engine.state.get_player(1)
 	assert_eq(int(p2["status"]), GameStateScript.PlayerStatus.ELIMINATED)
 	for z in GameStateScript.ZONE_NAMES:
@@ -368,36 +368,59 @@ func test_processing_capacity_has_no_default_max() -> void:
 	assert_true(r1.get("ok", false), "first process should work: %s" % str(r1))
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 2)
-	# End P1 turn: DEV->COMBAT->END->next turn (P2 START)
-	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
+	# End P1 turn: DEV->COMBAT->POST-COMBAT DEV->END->next turn (P2 START)
+	for _i in range(4):
+		assert_true(
+			(
+				(
+					engine.submit_action(
+						{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+					)
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
 	assert_eq(int(engine.state.active_seat), 1)
 
 	# P2 turn: skip through.
-	assert_true(engine.submit_action({"action_id": 8, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 9, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(
-		engine.submit_action({"action_id": 10, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 11, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 12, "actor": 1, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
+	for _i in range(6):
+		assert_true(
+			(
+				(
+					engine.submit_action(
+						{"action_id": int(engine.state.next_action_id), "actor": 1, "type": "end_phase", "payload": {}}
+					)
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
 	assert_eq(int(engine.state.active_seat), 0)
 
 	# Turn 2 (P1): process again.
-	assert_true(
-		engine.submit_action({"action_id": 13, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
-	assert_true(
-		engine.submit_action({"action_id": 14, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false)
-	)
+	for _i in range(2):
+		assert_true(
+			(
+				(
+					engine.submit_action(
+						{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+					)
+					as Dictionary
+				)
+				. get("ok", false)
+			)
+		)
 	p1 = engine.state.get_player(0)
 	var c2 = int(p1["zones"]["hand"][0])
-	var r2 = engine.submit_action({"action_id": 15, "actor": 0, "type": "process_card", "payload": {"instance_id": c2}})
+	var r2 = engine.submit_action(
+		{
+			"action_id": int(engine.state.next_action_id),
+			"actor": 0,
+			"type": "process_card",
+			"payload": {"instance_id": c2}
+		}
+	)
 	assert_true(r2.get("ok", false), "second process should work: %s" % str(r2))
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 3, "capacity should keep increasing (no default max)")
@@ -561,7 +584,7 @@ func test_only_unit_cards_can_be_processed() -> void:
 
 
 func _pass_full_turn(engine: GameEngineScript, actor: int) -> void:
-	for _i in range(5):
+	for _i in range(6):
 		var r = engine.submit_action(
 			{"action_id": int(engine.state.next_action_id), "actor": actor, "type": "end_phase", "payload": {}}
 		)
@@ -653,11 +676,12 @@ func test_resource_refresh_at_start_and_no_carry_over() -> void:
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["industry"]["available"]), 0, "spending moves available to spent")
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1, "spending must not reduce capacity")
-	# Finish P1 turn: DEV -> COMBAT -> END -> P2 START.
-	assert_true(engine.submit_action({"action_id": 5, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 6, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_true(engine.submit_action({"action_id": 7, "actor": 0, "type": "end_phase", "payload": {}}).get("ok", false))
-	assert_eq(int(engine.state.active_seat), 1)
+	# Finish P1 turn: DEV -> COMBAT -> POST-COMBAT DEV -> END -> P2 START.
+	for _step in range(4):
+		var step_res = engine.submit_action(
+			{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+		)
+		assert_true(step_res.get("ok", false), "end_phase should succeed: %s" % str(step_res))
 	# P1 does not refresh until P1's own Start.
 	assert_eq(int(engine.state.get_player(0)["resources"]["industry"]["available"]), 0)
 	# P2 takes a full turn without spending.
@@ -706,8 +730,8 @@ func test_processing_persists_beyond_once_per_turn() -> void:
 	)
 	assert_false(proc_same_turn.get("ok", true), "second process same turn must be rejected")
 	assert_eq(str(proc_same_turn.get("error", "")), "PROCESS_ALREADY_USED")
-	# Finish P1 turn (DEV -> COMBAT -> END -> P2 START) and P2's full turn.
-	for _i in range(3):
+	# Finish P1 turn (DEV -> COMBAT -> POST-COMBAT DEV -> END -> P2 START) and P2's full turn.
+	for _i in range(4):
 		assert_true(
 			(
 				engine
@@ -839,8 +863,8 @@ func test_processed_dual_faction_choice_persists_across_turns() -> void:
 	p1 = engine.state.get_player(0)
 	assert_eq(int(p1["resources"]["military"]["capacity"]), 1)
 	assert_eq(int(p1["resources"]["industry"]["capacity"]), 1)
-	# Finish P1 turn and pass P2's full turn: DEV->COMBAT->END->P2 START (3), then P2 full turn (5).
-	for _i in range(3):
+	# Finish P1 turn and pass P2's full turn: DEV->COMBAT->POST-COMBAT DEV->END->P2 START (4), then P2 full turn (6).
+	for _i in range(4):
 		assert_true(
 			(
 				engine
@@ -851,7 +875,7 @@ func test_processed_dual_faction_choice_persists_across_turns() -> void:
 			)
 		)
 	assert_eq(int(engine.state.active_seat), 1)
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine

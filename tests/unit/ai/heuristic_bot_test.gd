@@ -515,7 +515,7 @@ func test_heuristic_resolves_operation_trigger_toward_lethal_opponent() -> void:
 		)
 	)
 	assert_true(set_result.get("ok", false), "setting operation should succeed: %s" % str(set_result))
-	for _i in range(13):
+	for _i in range(16):
 		_end_phase(engine, int(engine.state.active_seat))
 	assert_eq(int(engine.state.active_seat), 0)
 	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")
@@ -703,7 +703,7 @@ func _check_targeted_debt() -> void:
 		)
 	)
 	assert_true(set_result.get("ok", false), "setting operation should succeed: %s" % str(set_result))
-	for _i in range(13):
+	for _i in range(16):
 		_end_phase(engine, int(engine.state.active_seat))
 	assert_eq(int(engine.state.active_seat), 0)
 	assert_eq(str(engine.state.pending_decision.get("type", "")), "operation_trigger")

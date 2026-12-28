@@ -258,16 +258,22 @@ func test_modify_stats_temporary_and_permanent_durations() -> void:
 	assert_true(res.get("ok", false), "modify_stats should apply: %s" % str(res))
 	assert_eq(int(engine.state.card_instances["901"]["power"]), 0)
 	assert_eq(int(engine.state.card_instances["901"]["toughness"]), 2)
-	# Advance to END phase: temporary effect clears.
-	assert_true(
-		(
-			engine
-			. submit_action(
-				{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+	# Advance through Combat and Post-Combat Development to END: temporary clears only at End.
+	for _i in range(2):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "end_phase", "payload": {}}
+				)
+				. get("ok", false)
 			)
-			. get("ok", false)
 		)
+	assert_eq(engine.state.phase, GameStateScript.Phase.POST_COMBAT_DEVELOPMENT)
+	assert_eq(
+		int(engine.state.card_instances["901"]["power"]), 0, "temporary power persists into Post-Combat Development"
 	)
+	assert_eq(int(engine.state.card_instances["901"]["toughness"]), 2)
 	assert_true(
 		(
 			engine
@@ -360,7 +366,7 @@ func test_triggered_ability_turn_started_auto_resolves() -> void:
 		)
 	)
 	# Pass P1's turn and P2's turn: P1's next Start should trigger +1 life.
-	for _i in range(3):
+	for _i in range(4):
 		assert_true(
 			(
 				engine
@@ -370,7 +376,7 @@ func test_triggered_ability_turn_started_auto_resolves() -> void:
 				. get("ok", false)
 			)
 		)
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine
@@ -829,7 +835,7 @@ func test_activated_ability_development_once_per_turn_and_reset() -> void:
 	assert_false(again.get("ok", true), "second activation same turn must be rejected")
 	assert_eq(str(again.get("error", "")), "ABILITY_ALREADY_USED")
 	# Pass turns and come back to P1 turn 2: ability usable again.
-	for _i in range(3):
+	for _i in range(4):
 		assert_true(
 			(
 				engine
@@ -839,7 +845,7 @@ func test_activated_ability_development_once_per_turn_and_reset() -> void:
 				. get("ok", false)
 			)
 		)
-	for _i in range(5):
+	for _i in range(6):
 		assert_true(
 			(
 				engine

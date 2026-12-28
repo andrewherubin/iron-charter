@@ -216,13 +216,16 @@ static func _validate_ability_timing(engine: GameEngine, actor: int, timing: Str
 	else:
 		match timing:
 			"development":
-				if engine.state.phase != GameState.Phase.DEVELOPMENT:
+				if not GameState._is_development_phase(engine.state.phase):
 					code = engine.ERROR_CODES.WRONG_PHASE
 			"combat":
 				if engine.state.phase != GameState.Phase.COMBAT:
 					code = engine.ERROR_CODES.WRONG_PHASE
 			"any":
-				if engine.state.phase != GameState.Phase.DEVELOPMENT and engine.state.phase != GameState.Phase.COMBAT:
+				if (
+					not GameState._is_development_phase(engine.state.phase)
+					and engine.state.phase != GameState.Phase.COMBAT
+				):
 					code = engine.ERROR_CODES.WRONG_PHASE
 			_:
 				code = engine.ERROR_CODES.INVALID_ABILITY_TIMING

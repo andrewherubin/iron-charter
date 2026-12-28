@@ -17,23 +17,30 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 func test_phase_step_states_mark_done_active_and_upcoming() -> void:
 	var states := UiPresenter.phase_step_states(3)
-	assert_eq(states.size(), 5)
+	assert_eq(states.size(), 6)
 	var names: Array = []
 	var step_states: Array = []
 	for step in states:
 		names.append(str(step.get("name", "")))
 		step_states.append(str(step.get("state", "")))
-	assert_eq(names, ["Start", "Draw", "Development", "Combat", "End"])
-	assert_eq(step_states, ["done", "done", "active", "upcoming", "upcoming"])
+	assert_eq(names, ["Start", "Draw", "Development", "Combat", "Post-Combat", "End"])
+	assert_eq(step_states, ["done", "done", "active", "upcoming", "upcoming", "upcoming"])
 	var setup_states := UiPresenter.phase_step_states(0)
 	for step in setup_states:
 		assert_eq(str(step.get("state", "")), "upcoming")
-	var game_over_states := UiPresenter.phase_step_states(6)
+	var game_over_states := UiPresenter.phase_step_states(7)
 	for step in game_over_states:
 		assert_eq(str(step.get("state", "")), "done")
 	var start_states := UiPresenter.phase_step_states(1)
 	assert_eq(str(start_states[0].get("state", "")), "active")
 	assert_eq(str(start_states[1].get("state", "")), "upcoming")
+	var post_combat_states := UiPresenter.phase_step_states(5)
+	assert_eq(str(post_combat_states[4].get("state", "")), "active")
+	assert_eq(str(post_combat_states[3].get("state", "")), "done")
+	assert_eq(str(post_combat_states[5].get("state", "")), "upcoming")
+	assert_eq(UiPresenter.phase_name(5), "POST-COMBAT DEVELOPMENT")
+	assert_eq(UiPresenter.phase_name(6), "END")
+	assert_true(UiPresenter.phase_hint(5).contains("Post-Combat Development"))
 
 
 func test_category_titles_cover_all_action_categories() -> void:

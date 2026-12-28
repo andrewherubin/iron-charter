@@ -103,6 +103,8 @@ func render_actions(host, legal: Array) -> void:
 	_header_sub.tooltip_text = turn_text
 	var pending: Dictionary = UiActionView.pending_decision_for_view(view)
 	var deciding := UiActionView.deciding_seat_for_view(view)
+	if UiActionView.can_seat_act_for_view(view, human_seat):
+		deciding = human_seat
 	if bool(view.get("game_over", false)):
 		_set_prompt(
 			"MATCH COMPLETE", "The match has ended. Start a new match from the result panel or Match Setup.", false

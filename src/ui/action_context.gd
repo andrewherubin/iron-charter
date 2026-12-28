@@ -561,16 +561,12 @@ static func _block_label(payload: Dictionary, cards: Dictionary) -> String:
 
 
 static func _end_phase_label(phase: int) -> String:
-	match phase:
-		1:
-			return "End Start Phase"
-		2:
-			return "End Draw Phase"
-		3:
-			return "End Development"
-		4:
-			return "End Combat"
-		5:
-			return "End Turn"
-		_:
-			return "End Phase"
+	var labels := {
+		1: "End Start Phase",
+		2: "End Draw Phase",
+		3: "End Development",
+		4: "End Combat",
+		5: "End Post-Combat Development",
+		6: "End Turn",
+	}
+	return str(labels.get(phase, "End Phase"))
