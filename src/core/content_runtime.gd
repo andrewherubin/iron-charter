@@ -478,7 +478,8 @@ static func _selector_filters_to_restrictions(raw_filters: Variant) -> Array:
 		return out
 	for item in raw_filters:
 		if item is String:
-			out.append(str(item))
+			if str(item) != "":
+				out.append(str(item))
 		elif item is Dictionary:
 			var filter: Dictionary = item
 			var filter_id := str(filter.get("id", ""))
@@ -489,6 +490,15 @@ static func _selector_filters_to_restrictions(raw_filters: Variant) -> Array:
 			else:
 				out.append(filter.duplicate(true))
 	return out
+
+
+static func _filters_include_id(filters: Array, filter_id: String) -> bool:
+	for raw_filter in filters:
+		if raw_filter is String and str(raw_filter) == filter_id:
+			return true
+		if raw_filter is Dictionary and str((raw_filter as Dictionary).get("id", "")) == filter_id:
+			return true
+	return false
 
 
 static func _selector_to_scope(selector: Dictionary) -> String:
@@ -506,7 +516,7 @@ static func _selector_to_scope(selector: Dictionary) -> String:
 	elif kinds.has("player"):
 		scope = "any_player"
 		if controller == "friendly":
-			scope = "teammate" if filters.has("teammate") else "any_player"
+			scope = "teammate" if _filters_include_id(filters, "teammate") else "any_player"
 		elif controller in ["opposing", "target_opponent", "each_opponent", "attacking_player"]:
 			scope = "any_opponent"
 		elif controller == "target_player":
@@ -592,6 +602,30 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 	return out
 
 
+static func _v2_cost_to_legacy(raw_cost: Variant, selectors: Dictionary) -> Variant:
+	if raw_cost is Array:
+		var mapped: Array = []
+		for raw_comp in raw_cost as Array:
+			if raw_comp is Dictionary:
+				var comp: Dictionary = (raw_comp as Dictionary).duplicate(true)
+				for ref_key in ["target", "selector"]:
+					if comp.has(ref_key):
+						var ref_val = comp[ref_key]
+						if (
+							ref_val is String
+							and selectors.has(str(ref_val))
+							and selectors.get(str(ref_val), null) is Dictionary
+						):
+							comp[ref_key] = (selectors[str(ref_val)] as Dictionary).duplicate(true)
+				mapped.append(comp)
+			else:
+				mapped.append(raw_comp)
+		return mapped
+	if raw_cost is Dictionary:
+		return (raw_cost as Dictionary).duplicate(true)
+	return raw_cost
+
+
 static func _v2_ast_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> Dictionary:
 	var out: Dictionary = {}
 	for key in effect.keys():
@@ -603,6 +637,8 @@ static func _v2_ast_effect_to_legacy(effect: Dictionary, selectors: Dictionary) 
 				out["selector"] = (value as Dictionary).duplicate(true)
 			else:
 				out["selector"] = value
+		elif key == "cost":
+			out["cost"] = _v2_cost_to_legacy(value, selectors)
 		elif key in ["then", "else", "body", "effects"] and value is Array:
 			var mapped: Array = []
 			for raw_item in value as Array:

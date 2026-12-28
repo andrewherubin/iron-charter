@@ -140,6 +140,28 @@ static func _condition_passes(engine, seat: int, cond: Variant, context: Diction
 	return passed
 
 
+static func mark_trigger_limit_if_any(engine, context: Dictionary) -> void:
+	if engine == null or not (context.get("trigger_limit_meta", null) is Dictionary):
+		return
+	if bool(context.get("trigger_limit_marked", false)):
+		return
+	var meta: Dictionary = context.get("trigger_limit_meta", {})
+	var seat := int(meta.get("seat", -1))
+	var source_id := int(meta.get("source_instance_id", -1))
+	var ability_index := int(meta.get("ability_index", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(source_id), {})
+	if card.is_empty():
+		return
+	var abilities = card.get("abilities", [])
+	if not (abilities is Array) or ability_index < 0 or ability_index >= (abilities as Array).size():
+		return
+	var ability = (abilities as Array)[ability_index]
+	if not (ability is Dictionary):
+		return
+	if LimitsLedger.mark_used(engine, seat, card, ability_index, ability):
+		context["trigger_limit_marked"] = true
+
+
 static func _log_auto(engine, events: Array, decision_kind: String, seat: int, declined: bool, failed: bool) -> void:
 	if engine != null and engine.has_method("_append_event"):
 		(
@@ -234,6 +256,11 @@ static func _atomic_block_verdict(
 	var verdict := {"possible": true, "effectful": false}
 	var each_flag := bool(effect.get("each", false))
 	var effect_op := str(effect.get("op", ""))
+	if effect_op == "move_counter":
+		var move_ctx := EffectTargeting.with_source(context, source)
+		var movable := CounterOps.has_legal_move(engine, seat, effect, source, move_ctx)
+		verdict = {"possible": movable, "effectful": movable}
+		return verdict
 	var needs_target := not each_flag and EffectTargeting._effect_target_kind(effect) in ["card", "player"]
 	if CombatModifiers.has_implicit_event_target(effect):
 		var event_attacker := CombatModifiers.event_attacker_id(context)
@@ -308,9 +335,11 @@ static func _node_has_legal(
 				result = branch is Array and _block_has_legal(engine, seat, branch, source, context, depth)
 			"may":
 				var then_effects = node.get("then", node.get("effects", []))
+				var raw_cost = node.get("cost", null)
 				var affordable := true
-				if node.has("cost") and node.get("cost", null) != null:
-					affordable = DecisionManager.cost_affordable(engine.state, seat, node.get("cost", {}))
+				if raw_cost != null:
+					var offer := CostManager.may_cost_offer(engine, seat, source, raw_cost, context)
+					affordable = bool(offer.get("ok", false)) and bool(offer.get("payable", false))
 				result = (
 					affordable
 					and then_effects is Array

@@ -194,6 +194,8 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		var trigger := str(ab.get("trigger", "")) if ab.get("trigger", null) != null else ""
 		var timing := str(ab.get("timing", "")) if ab.get("timing", null) != null else ""
 		var source_zone := _ability_source_zone(ab)
+		if kind_ab == "activated":
+			_seed_probe_cost_counters(engine, ab.get("cost", null))
 		var measurement := _exercise_ability(engine, target_id, kind_ab, trigger, timing, preferred, source_zone)
 		if kind == "directive":
 			# Directive effects resolve as part of the play_directive action.
@@ -274,6 +276,8 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		var trigger := str(ab.get("trigger", "")) if ab.get("trigger", null) != null else ""
 		var timing := str(ab.get("timing", "")) if ab.get("timing", null) != null else ""
 		var source_zone := _ability_source_zone(ab)
+		if kind_ab == "activated":
+			_seed_probe_cost_counters(engine, ab.get("cost", null))
 		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred, source_zone)
 		var leader_ability_entry := {
 			"id": ProbeHelpers._ability_key(leader_id, idx),
@@ -352,6 +356,7 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 			if kind_ab == "static":
 				measured_ab = true
 			elif kind_ab == "activated":
+				_seed_probe_cost_counters(engine, raw_ab.get("cost", null))
 				var action_ab := ProbeHelpers._find_legal(
 					engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
 				)
@@ -389,6 +394,7 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 		var activated = doctrine_def.get("activated_ability", {})
 		if activated is Dictionary and not (activated as Dictionary).is_empty():
 			var ab: Dictionary = activated
+			_seed_probe_cost_counters(engine, ab.get("cost", null))
 			var action := ProbeHelpers._find_legal(
 				engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
 			)
@@ -653,6 +659,41 @@ static func _bump_resources(engine) -> void:
 		var player: Dictionary = engine.state.get_player(seat)
 		for resource_id in engine.state.RESOURCE_IDS:
 			player["resources"][resource_id] = {"capacity": 20, "available": 20}
+
+
+static func _seed_probe_cost_counters(engine, cost: Variant) -> void:
+	# Probe setup: component costs such as spend_counter require the player
+	# counter to be affordable before the legal action is enumerated.
+	if engine == null or engine.state == null:
+		return
+	var components: Array = []
+	if cost is Array:
+		components = cost
+	elif cost is Dictionary:
+		var raw_components = (cost as Dictionary).get("cost_components", null)
+		if raw_components is Array:
+			components = raw_components
+		elif (cost as Dictionary).has("type"):
+			components = [cost]
+	if components.is_empty():
+		return
+	var player: Dictionary = engine.state.get_player(PLAYER_SEAT)
+	if player.is_empty():
+		return
+	for raw_component in components:
+		if not (raw_component is Dictionary):
+			continue
+		var component: Dictionary = raw_component
+		if str(component.get("type", "")) != "spend_counter":
+			continue
+		var counter := str(component.get("counter", ""))
+		var amount := int(component.get("amount", 0))
+		if counter in ["command", "leverage"] and amount > 0:
+			var current := DerivedState.get_player_counter(player, counter)
+			if current < amount:
+				DerivedState.add_player_counter(
+					engine, player, counter, amount - current, [], {"seat": PLAYER_SEAT, "reason": "probe_setup"}
+				)
 
 
 static func _filler_definition(faction: String) -> Dictionary:
