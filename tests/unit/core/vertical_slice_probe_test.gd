@@ -1,9 +1,9 @@
 extends "res://tests/framework/test_case.gd"
 ## RESET-30 vertical slice probe: runs every card, Leader, and Doctrine in the
 ## compiled dev slice through deterministic engine scenarios and tracks ability
-## coverage. Assemble/Buyout optional component-cost triggers are known to fail
-## in the current engine (RESET-14/15 pay_cost follow-up); their specs and cost
-## components are verified directly so coverage stays complete and honest.
+## coverage. Component-cost optional triggers (Assemble Exert, Buyout sacrifice),
+## Refit direction/selection, and Warrant filter parameters execute through the
+## real cost/decision/selector runtime with no workaround seeding.
 
 const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
 
@@ -29,7 +29,6 @@ const EXPECTED_IDS := [
 	"und_u_grave_runner",
 	"und_x_call_in_favors",
 ]
-const KNOWN_COMPONENT_COST_GAPS := ["Assemble 1", "Buyout 1"]
 
 
 func _ability_names(definition: Dictionary) -> Array:
@@ -155,6 +154,14 @@ func _result(card_id: String, exercised: Array, blocked: Array = []) -> Dictiona
 	return {"id": card_id, "ok": true, "error": "", "exercised": exercised, "blocked": blocked}
 
 
+func _count_events_since(engine, start_index: int, event_type: String) -> int:
+	var count := 0
+	for raw in engine.event_log.slice(start_index):
+		if raw is Dictionary and str((raw as Dictionary).get("type", "")) == event_type:
+			count += 1
+	return count
+
+
 func _probe_tax_assessor(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	var runtime := Fixture._card_runtime(slice, "gov_u_tax_assessor")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "government", "p1_deck": Fixture._runtime_deck(runtime, 8)})
@@ -228,6 +235,10 @@ func _probe_line_crew(slice: Dictionary, card: Dictionary) -> Dictionary:
 	var host := Fixture._spawn_on_battlefield(
 		engine, 0, Fixture._unit_runtime("probe_host", "industry", 1, 2), true, false
 	)
+	var host_card: Dictionary = engine.state.card_instances[str(host)]
+	DerivedState.add_card_counter(engine, host_card, "+1/+1", 1, [], {"reason": "probe_setup"})
+	StatEffects.recompute(engine)
+	var refit_log_start: int = int(engine.event_log.size())
 	var crew_iid := Fixture._find_in_hand(engine, 0, "ind_u_line_crew")
 	assert_true(crew_iid > 0, "line crew should be in hand")
 	var deploy := Fixture._find_legal_card_action(engine, "deploy_unit", crew_iid)
@@ -238,52 +249,46 @@ func _probe_line_crew(slice: Dictionary, card: Dictionary) -> Dictionary:
 			not engine.state.pending_decisions.is_empty()
 			and str((engine.state.pending_decisions[0] as Dictionary).get("kind", "")) == "confirm"
 		),
-		"Refit opens a confirm decision",
+		"Refit opens a confirm decision when a counter can move",
 	)
-	DerivedState.add_card_counter(engine, crew_card, "+1/+1", 1, [], {"reason": "probe_setup"})
 	Fixture._drain_pending(engine, {"choose_cards": [host]})
 	assert_eq(
-		DerivedState.get_card_counter(engine.state.card_instances[str(host)], "+1/+1"),
-		1,
-		"Refit moves a +1/+1 counter to the chosen friendly unit",
+		DerivedState.get_card_counter(host_card, "+1/+1"),
+		0,
+		"Refit pulls the chosen friendly unit's counter onto this unit",
 	)
-	assert_eq(DerivedState.get_card_counter(crew_card, "+1/+1"), 0, "Refit source loses the moved counter")
+	assert_eq(DerivedState.get_card_counter(crew_card, "+1/+1"), 1, "Refit carrier gains the moved counter")
 	assert_greater_equal(
-		Fixture._count_event_type(engine.event_log, "counter_moved"), 1, "move_counter emits counter_moved"
+		_count_events_since(engine, refit_log_start, "counter_moved"), 1, "move_counter emits counter_moved"
 	)
+	assert_eq(_count_events_since(engine, refit_log_start, "counter_added"), 0, "Refit never emits counter_added")
+	assert_eq(_count_events_since(engine, refit_log_start, "counter_removed"), 0, "Refit never emits counter_removed")
 	Fixture._force_ready(engine, crew_iid)
 	var before_tokens := Fixture._count_battlefield_cards(engine, 0, "citizen_token")
+	var assemble_log_start: int = int(engine.event_log.size())
 	var trigger_events: Array = []
 	TriggerSystem.trigger_event(engine, "turn_started", [0], {"active_seat": 0}, trigger_events)
-	Fixture._drain_pending(engine)
+	var decision_log := Fixture._drain_pending(engine)
+	assert_true(decision_log.has("decision:pay_cost"), "Assemble offers a pay_cost Exert decision")
+	assert_eq(
+		_count_events_since(engine, assemble_log_start, "ability_trigger_failed"),
+		0,
+		"Assemble trigger resolves cleanly",
+	)
+	assert_greater_equal(
+		_count_events_since(engine, assemble_log_start, "unit_committed"),
+		1,
+		"Assemble Exert emits unit_committed",
+	)
 	var after_tokens := Fixture._count_battlefield_cards(engine, 0, "citizen_token")
-	var blocked: Array = []
-	if Fixture._count_event_type(trigger_events, "ability_trigger_failed") == 0 and after_tokens > before_tokens:
-		assert_true(
-			bool(engine.state.card_instances[str(crew_iid)].get("committed", false)),
-			"Assemble exertion commits the unit",
-		)
-	else:
-		var assemble_ability := _find_ability(card, "assemble")
-		assert_true(_effect_list_has_cost_type(assemble_ability.get("effects", []), "commit"), "Assemble costs commit")
-		Fixture._force_ready(engine, crew_iid)
-		var cost_events: Array = []
-		var paid := (
-			CostManager
-			. pay(
-				engine,
-				0,
-				[{"type": "commit", "target": "self"}],
-				{},
-				cost_events,
-				{"source_instance_id": crew_iid},
-			)
-		)
-		assert_true(bool(paid.get("ok", false)), "Exert cost component pays on line crew")
-		assert_true(bool(crew_card.get("committed", false)), "Exert commits the slice unit")
-		assert_greater_equal(Fixture._count_event_type(cost_events, "unit_committed"), 1, "Exert emits unit_committed")
-		blocked.append("Assemble 1")
-	return _result("ind_u_line_crew", ["Assemble 1", "Refit 1"], blocked)
+	assert_eq(after_tokens, before_tokens + 1, "Assemble 1 creates one Citizen token after paying Exert")
+	assert_true(
+		bool(crew_card.get("committed", false)),
+		"Assemble exertion commits the unit",
+	)
+	var assemble_ability := _find_ability(card, "assemble")
+	assert_true(_effect_list_has_cost_type(assemble_ability.get("effects", []), "commit"), "Assemble costs commit")
+	return _result("ind_u_line_crew", ["Assemble 1", "Refit 1"], [])
 
 
 func _probe_collection_agent(slice: Dictionary, card: Dictionary) -> Dictionary:
@@ -294,38 +299,34 @@ func _probe_collection_agent(slice: Dictionary, card: Dictionary) -> Dictionary:
 	var victim := Fixture._spawn_on_battlefield(
 		engine, 0, Fixture._unit_runtime("probe_victim", "commerce", 1, 1), true, false
 	)
+	var buyout_log_start: int = int(engine.event_log.size())
 	var agent_iid := Fixture._find_in_hand(engine, 0, "com_u_collection_agent")
 	assert_true(agent_iid > 0, "collection agent should be in hand")
 	var deploy := Fixture._find_legal_card_action(engine, "deploy_unit", agent_iid)
 	assert_true(bool(Fixture._submit_legal(engine, deploy).get("ok", false)), "collection agent deploys")
-	Fixture._drain_pending(engine)
-	var agent_card: Dictionary = engine.state.card_instances[str(agent_iid)]
-	var blocked: Array = []
-	var buyout_ok := (
-		DerivedState.get_card_counter(agent_card, "+1/+1") == 1
-		and str(engine.state.card_instances[str(victim)].get("zone", "")) == "graveyard"
+	assert_true(
+		(
+			not engine.state.pending_decisions.is_empty()
+			and str((engine.state.pending_decisions[0] as Dictionary).get("kind", "")) == "pay_cost"
+		),
+		"Buyout opens a pay_cost sacrifice decision",
 	)
-	if not buyout_ok:
-		var buyout_ability := _find_ability(card, "buyout")
-		assert_true(
-			_effect_list_has_cost_type(buyout_ability.get("effects", []), "sacrifice"),
-			"Buyout costs sacrifice",
-		)
-		var cost_events: Array = []
-		var sacrifice_cost := [
-			{
-				"type": "sacrifice",
-				"target": {"controller": "friendly", "zone": "battlefield", "kinds": ["unit"]},
-			}
-		]
-		var paid := CostManager.pay(engine, 0, sacrifice_cost, {"sacrifice": victim}, cost_events, {})
-		assert_true(bool(paid.get("ok", false)), "sacrifice cost component pays on slice units")
-		assert_eq(str(engine.state.card_instances[str(victim)].get("zone", "")), "graveyard")
-		assert_greater_equal(
-			Fixture._count_event_type(cost_events, "unit_sacrificed"), 1, "sacrifice emits unit_sacrificed"
-		)
-		assert_eq(Fixture._count_event_type(cost_events, "unit_destroyed"), 0, "sacrifice is not destruction")
-		blocked.append("Buyout 1")
+	var decision_log := Fixture._drain_pending(engine)
+	assert_true(decision_log.has("decision:pay_cost"), "Buyout pay_cost decision resolves")
+	var agent_card: Dictionary = engine.state.card_instances[str(agent_iid)]
+	assert_eq(DerivedState.get_card_counter(agent_card, "+1/+1"), 1, "Buyout adds one +1/+1 counter")
+	assert_eq(str(engine.state.card_instances[str(victim)].get("zone", "")), "graveyard", "Buyout sacrificed victim")
+	assert_greater_equal(
+		_count_events_since(engine, buyout_log_start, "unit_sacrificed"), 1, "Buyout emits unit_sacrificed"
+	)
+	assert_eq(_count_events_since(engine, buyout_log_start, "unit_destroyed"), 0, "Buyout is not destruction")
+	assert_eq(
+		_count_events_since(engine, buyout_log_start, "ability_trigger_failed"),
+		0,
+		"Buyout trigger resolves cleanly",
+	)
+	var buyout_ability := _find_ability(card, "buyout")
+	assert_true(_effect_list_has_cost_type(buyout_ability.get("effects", []), "sacrifice"), "Buyout costs sacrifice")
 	Fixture._force_ready(engine, agent_iid)
 	DebtHook.add_debt(engine, 0, 1, 1, [], {"cause": "probe"})
 	var power_before := int(engine.state.card_instances[str(agent_iid)].get("power", 0))
@@ -340,7 +341,7 @@ func _probe_collection_agent(slice: Dictionary, card: Dictionary) -> Dictionary:
 		power_before + 1,
 		"Collect 1 gives +1/+0 when defender has Debt",
 	)
-	return _result("com_u_collection_agent", ["Buyout 1", "Collect 1"], blocked)
+	return _result("com_u_collection_agent", ["Buyout 1", "Collect 1"], [])
 
 
 func _probe_grave_runner(slice: Dictionary, _card: Dictionary) -> Dictionary:
@@ -835,11 +836,7 @@ func test_slice_probe_covers_every_entry_and_ability() -> void:
 	expected.sort()
 	assert_eq(ids, expected, "all 20 slice entries are probed")
 	var blocked: Array = probe["blocked"]
-	for raw in blocked:
-		assert_true(
-			KNOWN_COMPONENT_COST_GAPS.has(str(raw)),
-			"only documented component-cost wiring gaps may skip runtime trigger execution: %s" % str(raw),
-		)
+	assert_true(blocked.is_empty(), "slice runtime probe has no blocked abilities: %s" % str(blocked))
 	var total_abilities := 0
 	var exercised_total := 0
 	var definitions: Array = []

@@ -105,7 +105,10 @@ static func _validate_may_shape(node: Dictionary, depth: int) -> Dictionary:
 	var result := {"ok": false, "error": "INVALID_EFFECT"}
 	var may_then = node.get("then", node.get("effects", null))
 	var cost = node.get("cost", null)
-	if may_then is Array and (cost == null or cost is Dictionary):
+	var cost_ok := cost == null or cost is Dictionary or cost is Array
+	if cost_ok and cost != null:
+		cost_ok = bool(CostManager.normalize_cost(cost).get("ok", false))
+	if may_then is Array and cost_ok:
 		result = validate_effects_shape(may_then, depth + 1)
 	return result
 
@@ -282,6 +285,12 @@ static func _process_if(engine, frame: Dictionary, node: Dictionary, _events: Ar
 	return {"ok": true}
 
 
+static func _copy_cost(value: Variant) -> Variant:
+	if value is Dictionary or value is Array:
+		return (value as Variant).duplicate(true)
+	return value
+
+
 static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Array) -> Dictionary:
 	var ctx: Dictionary = frame.get("context", {}) if frame.get("context", {}) is Dictionary else {}
 	var seat := int(frame.get("seat", -1))
@@ -289,13 +298,16 @@ static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Ar
 	if not (raw_then is Array):
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	var then_effects: Array = raw_then
-	var has_cost := node.has("cost") and node.get("cost", null) != null
-	var cost: Dictionary = node.get("cost", {}) if has_cost and node.get("cost", {}) is Dictionary else {}
+	var raw_cost = node.get("cost", null)
+	var has_cost := raw_cost != null
+	var cost_offer: Dictionary = {}
 	var decision_kind := "pay_cost" if has_cost else "confirm"
 	var body_legal := AstNodesSupport._block_has_legal(engine, seat, then_effects, frame.get("source", {}), ctx)
 	var affordable := true
 	if has_cost:
-		affordable = DecisionManager.cost_affordable(engine.state, seat, cost)
+		var frame_source: Dictionary = frame.get("source", {}) if frame.get("source", {}) is Dictionary else {}
+		cost_offer = CostManager.may_cost_offer(engine, seat, frame_source, raw_cost, ctx)
+		affordable = bool(cost_offer.get("ok", false)) and bool(cost_offer.get("payable", false))
 	if not body_legal or (has_cost and not affordable):
 		AstNodesSupport._log_auto(engine, events, decision_kind, seat, true, false)
 		frame["index"] = int(frame.get("index", 0)) + 1
@@ -303,9 +315,11 @@ static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Ar
 	var awaiting := {
 		"kind": "may_pay" if has_cost else "may_confirm",
 		"decision_id": 0,
-		"cost": cost.duplicate(true),
+		"cost": _copy_cost(raw_cost) if has_cost else {},
 		"then": then_effects.duplicate(true),
 	}
+	if has_cost:
+		awaiting["cost_offer"] = cost_offer.duplicate(true)
 	var prompt := str(node.get("prompt", "Pay the cost?" if has_cost else "Use this optional effect?"))
 	var options: Array = []
 	if has_cost:
@@ -324,9 +338,11 @@ static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Ar
 		"min": 1,
 		"max": 1,
 		"optional": true,
-		"cost": cost.duplicate(true),
 		"context": {"objective": str(node.get("purpose", ""))},
 	}
+	if has_cost:
+		spec["cost"] = _copy_cost(raw_cost)
+		spec["cost_offer"] = cost_offer.duplicate(true)
 	var result := DecisionManager.request(engine, decision_kind, seat, spec, events)
 	if str(result.get("status", "")) == "pending":
 		var pending_decision: Dictionary = result.get("decision", {})
@@ -713,6 +729,9 @@ static func _apply_and_advance(
 	var result := _apply_atomic(engine, frame, effect, target, events)
 	if not bool(result.get("ok", false)):
 		return result
+	var raw_ctx = frame.get("context", {})
+	if raw_ctx is Dictionary:
+		AstNodesSupport.mark_trigger_limit_if_any(engine, raw_ctx)
 	frame["index"] = int(frame.get("index", 0)) + 1
 	return {"ok": true}
 
@@ -792,6 +811,7 @@ static func _complete_decision(
 				accepted = bool(response.get("accepted", false))
 			frame["index"] = index + 1
 			if accepted:
+				AstNodesSupport.mark_trigger_limit_if_any(engine, ctx)
 				var then_effects = awaiting.get("then", [])
 				if then_effects is Array and not (then_effects as Array).is_empty():
 					_push_child(state, frame, then_effects, ctx)
@@ -799,17 +819,40 @@ static func _complete_decision(
 			var paid := false
 			if not declined and not failed and response.get("pay", null) is bool:
 				paid = bool(response.get("pay", false))
-			frame["index"] = index + 1
 			if paid:
-				var pay_plan := DecisionManager.payment_for_cost(
-					state, int(frame.get("seat", -1)), awaiting.get("cost", {})
+				var raw_offer = awaiting.get("cost_offer", {})
+				var offer: Dictionary = raw_offer if raw_offer is Dictionary else {}
+				var selected := DecisionManager.select_offer_payment(offer, response)
+				if not bool(selected.get("ok", false)):
+					return {"ok": false, "error": "CANNOT_PAY_COST"}
+				var seat := int(frame.get("seat", -1))
+				var frame_source: Dictionary = frame.get("source", {}) if frame.get("source", {}) is Dictionary else {}
+				var source_id := int(ctx.get("source_instance_id", frame_source.get("instance_id", -1)))
+				var ability: Dictionary = {"cost": awaiting.get("cost", {})}
+				var raw_selectors = ctx.get("ability_selectors", ctx.get("selectors", {}))
+				if raw_selectors is Dictionary and not (raw_selectors as Dictionary).is_empty():
+					ability["selectors"] = (raw_selectors as Dictionary).duplicate(true)
+				var pay_result := (
+					CostManager
+					. pay_trigger_cost(
+						engine,
+						seat,
+						source_id,
+						ability,
+						selected.get("payment", {}),
+						events,
+						ctx.duplicate(true),
+					)
 				)
-				if not bool(pay_plan.get("ok", false)):
-					return {"ok": false, "error": "INSUFFICIENT_RESOURCES"}
-				engine._apply_payment(state.get_player(int(frame.get("seat", -1))), pay_plan.get("payment", {}))
+				if not bool(pay_result.get("ok", false)):
+					return {"ok": false, "error": str(pay_result.get("error", "CANNOT_PAY_COST"))}
+				AstNodesSupport.mark_trigger_limit_if_any(engine, ctx)
+				frame["index"] = index + 1
 				var then_effects2 = awaiting.get("then", [])
 				if then_effects2 is Array and not (then_effects2 as Array).is_empty():
 					_push_child(state, frame, then_effects2, ctx)
+			else:
+				frame["index"] = index + 1
 	return {"ok": true}
 
 
@@ -838,7 +881,7 @@ static func _apply_choose_binding(
 			instance_ids.append(int((target as Dictionary).get("instance_id", -1)))
 	ctx["chosen_instance_ids"] = instance_ids
 	ctx[store] = targets.duplicate(true)
-	ctx["chosen_declined"] = declined
+	ctx["chosen_declined"] = declined or targets.is_empty()
 	ctx["chosen_kind"] = decision_kind
 
 

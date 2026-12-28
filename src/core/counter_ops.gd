@@ -299,6 +299,165 @@ static func remove_counter(
 	return result
 
 
+static func _direction(effect: Dictionary) -> String:
+	var raw := str(effect.get("direction", "source_to_destination"))
+	if raw in ["destination_to_source", "target_to_source"]:
+		return "destination_to_source"
+	if raw in ["source_to_destination", "source_to_target", ""]:
+		return "source_to_destination"
+	if raw == "either":
+		return "either"
+	return "source_to_destination"
+
+
+static func _resolved_direction(
+	from_card: Dictionary, to_card: Dictionary, counter_id: String, direction: String
+) -> String:
+	var from_count := DerivedState.get_card_counter(from_card, counter_id)
+	var to_count := DerivedState.get_card_counter(to_card, counter_id)
+	if direction == "source_to_destination":
+		return "source_to_destination" if from_count > 0 else ""
+	if direction == "destination_to_source":
+		return "destination_to_source" if to_count > 0 else ""
+	if from_count > 0:
+		return "source_to_destination"
+	if to_count > 0:
+		return "destination_to_source"
+	return ""
+
+
+static func _context_chosen_ids(context: Dictionary) -> Array:
+	var out: Array = []
+	var raw_ids = context.get("chosen_instance_ids", null)
+	if raw_ids is Array:
+		for raw_id in raw_ids as Array:
+			if (raw_id is int or raw_id is float) and not (raw_id is bool):
+				out.append(int(raw_id))
+	if out.is_empty():
+		var raw_chosen = context.get("chosen", null)
+		if raw_chosen is Array:
+			for raw_entry in raw_chosen as Array:
+				if raw_entry is Dictionary and (raw_entry as Dictionary).has("instance_id"):
+					var value = (raw_entry as Dictionary).get("instance_id", null)
+					if (value is int or value is float) and not (value is bool):
+						out.append(int(value))
+	return out
+
+
+static func _resolve_ref_candidates(
+	engine, actor: int, raw_ref: Variant, context: Dictionary, source: Variant, is_source: bool, exclude_iid: int = -1
+) -> Dictionary:
+	var result := {"explicit": false, "ids": [], "error": ""}
+	if raw_ref == null:
+		return result
+	var direct := _extract_instance_id(raw_ref)
+	if direct >= 0:
+		result["explicit"] = true
+		result["ids"] = [direct]
+		return result
+	if raw_ref is String:
+		var ref_text := str(raw_ref)
+		if ref_text in ["self", "source"]:
+			result["explicit"] = true
+			var sid := _source_id(source, context)
+			if sid >= 0:
+				result["ids"] = [sid]
+			return result
+	var selector: Dictionary = {}
+	var raw_normalized: Variant = raw_ref
+	if raw_ref is String:
+		var ability_selectors = context.get("ability_selectors", context.get("selectors", {}))
+		if ability_selectors is Dictionary and (ability_selectors as Dictionary).has(str(raw_ref)):
+			raw_normalized = (ability_selectors as Dictionary)[str(raw_ref)]
+		elif not str(raw_ref).is_empty():
+			selector = SelectorResolver.selector_from_legacy_scope(str(raw_ref), [], {})
+	if selector.is_empty() and raw_normalized is Dictionary:
+		var raw_dict: Dictionary = raw_normalized
+		if raw_dict.has("scope") and not raw_dict.has("controller"):
+			selector = SelectorResolver.selector_from_target_spec(raw_dict)
+		elif raw_dict.has("controller"):
+			selector = SelectorResolver.normalize_selector(raw_dict)
+	if selector.is_empty():
+		return result
+	var ctx: Dictionary = context.duplicate(true)
+	if not ctx.has("source_instance_id"):
+		ctx["source_instance_id"] = _source_id(source, context)
+	var raw_ids: Array = []
+	if str(selector.get("zone", "")) == "player":
+		raw_ids = SelectorResolver.legal_players(engine.state, actor, selector, ctx)
+	else:
+		raw_ids = SelectorResolver.legal_cards(engine.state, actor, selector, ctx)
+	var ids: Array = []
+	for raw_id in raw_ids:
+		var iid := int(raw_id)
+		if iid == exclude_iid:
+			continue
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		if card.is_empty() or str(card.get("zone", "")) != "battlefield":
+			continue
+		if str(card.get("kind", "")) not in CARD_COUNTER_KINDS:
+			continue
+		if int(card.get("controller_seat", -1)) != actor:
+			continue
+		if not ids.has(iid):
+			ids.append(iid)
+	ids.sort()
+	if not is_source:
+		var chosen_ids := _context_chosen_ids(context)
+		if not chosen_ids.is_empty():
+			var filtered: Array = []
+			for cid in chosen_ids:
+				if ids.has(int(cid)) and not filtered.has(int(cid)):
+					filtered.append(int(cid))
+			ids = filtered
+		elif bool(context.get("chosen_declined", false)):
+			ids = []
+	result["ids"] = ids
+	return result
+
+
+static func _pair_direction(engine, pairs: Array, counter_id: String, direction: String) -> Dictionary:
+	for raw_pair in pairs:
+		if not (raw_pair is Dictionary):
+			continue
+		var pair: Dictionary = raw_pair
+		var from_iid := int(pair.get("source_instance_id", -1))
+		var to_iid := int(pair.get("destination_instance_id", -1))
+		var from_card: Dictionary = engine.state.card_instances.get(str(from_iid), {})
+		var to_card: Dictionary = engine.state.card_instances.get(str(to_iid), {})
+		if from_card.is_empty() or to_card.is_empty():
+			continue
+		var resolved := _resolved_direction(from_card, to_card, counter_id, direction)
+		if resolved != "":
+			var move_from := from_iid if resolved == "source_to_destination" else to_iid
+			var move_to := to_iid if resolved == "source_to_destination" else from_iid
+			return {
+				"ok": true,
+				"direction": resolved,
+				"source_instance_id": from_iid,
+				"destination_instance_id": to_iid,
+				"move_from": move_from,
+				"move_to": move_to,
+			}
+	return {"ok": false, "direction": "", "source_instance_id": -1, "destination_instance_id": -1}
+
+
+static func has_legal_move(
+	engine, actor: int, effect: Dictionary, source: Variant = {}, context: Dictionary = {}
+) -> bool:
+	var counter_id := str(effect.get("counter", ""))
+	if counter_scope(counter_id) != "card":
+		return false
+	var parsed := _amount(effect)
+	if not bool(parsed.get("ok", false)) or int(parsed.get("amount", 0)) <= 0:
+		return false
+	var pair_result := _resolve_pair(engine, actor, effect, {}, context, source)
+	if not bool(pair_result.get("ok", false)):
+		return false
+	var chosen := _pair_direction(engine, pair_result.get("pairs", []), counter_id, _direction(effect))
+	return bool(chosen.get("ok", false))
+
+
 static func move_counter(
 	engine,
 	actor: int,
@@ -309,23 +468,43 @@ static func move_counter(
 	context: Dictionary = {}
 ) -> Dictionary:
 	var counter_id := str(effect.get("counter", ""))
+	var parsed := _amount(effect)
 	if counter_scope(counter_id) != "card":
 		return {"ok": false, "error": ERROR_INVALID_COUNTER, "counter_id": counter_id}
-	var parsed := _amount(effect)
 	if not bool(parsed.get("ok", false)):
 		return {"ok": false, "error": str(parsed.get("error", ERROR_INVALID_EFFECT)), "counter_id": counter_id}
 	var amount := int(parsed.get("amount", 0))
 	var pair := _resolve_pair(engine, actor, effect, target, context, source)
 	if not bool(pair.get("ok", false)):
-		return {"ok": false, "error": str(pair.get("error", ERROR_INVALID_TARGET)), "counter_id": counter_id}
-	if amount <= 0:
-		return {"ok": true, "error": "", "counter_id": counter_id, "moved": 0}
-	var from_iid := int(pair.get("source_instance_id", -1))
-	var to_iid := int(pair.get("destination_instance_id", -1))
-	var from_card: Dictionary = engine.state.card_instances.get(str(from_iid), {})
-	var to_card: Dictionary = engine.state.card_instances.get(str(to_iid), {})
-	if from_card.is_empty() or to_card.is_empty():
-		return {"ok": false, "error": ERROR_INVALID_TARGET, "counter_id": counter_id}
+		var no_pair := bool(pair.get("no_pair", false))
+		return {
+			"ok": no_pair,
+			"error": "" if no_pair else str(pair.get("error", ERROR_INVALID_TARGET)),
+			"counter_id": counter_id,
+			"moved": 0,
+			"skipped": no_pair,
+		}
+	var pairs: Array = pair.get("pairs", [])
+	var direction := _direction(effect)
+	var chosen := _pair_direction(engine, pairs, counter_id, direction) if amount > 0 else {}
+	var move_from := int(chosen.get("move_from", -1))
+	var move_to := int(chosen.get("move_to", -1))
+	var from_card: Dictionary = engine.state.card_instances.get(str(move_from), {})
+	var to_card: Dictionary = engine.state.card_instances.get(str(move_to), {})
+	var move_amount := 0
+	if bool(chosen.get("ok", false)) and not from_card.is_empty() and not to_card.is_empty():
+		move_amount = mini(DerivedState.get_card_counter(from_card, counter_id), amount)
+	if move_amount <= 0:
+		var first_pair: Dictionary = pairs[0] if not pairs.is_empty() else {}
+		return {
+			"ok": true,
+			"error": "",
+			"counter_id": counter_id,
+			"moved": 0,
+			"source_instance_id": int(chosen.get("source_instance_id", first_pair.get("source_instance_id", -1))),
+			"destination_instance_id":
+			int(chosen.get("destination_instance_id", first_pair.get("destination_instance_id", -1))),
+		}
 	var result := (
 		DerivedState
 		. _move_card_counter(
@@ -333,7 +512,7 @@ static func move_counter(
 			from_card,
 			to_card,
 			counter_id,
-			amount,
+			move_amount,
 			events,
 			{
 				"reason": _reason(effect, context),
@@ -346,8 +525,11 @@ static func move_counter(
 		StatEffects.recompute(engine)
 	result["ok"] = true
 	result["error"] = ""
-	result["source_instance_id"] = from_iid
-	result["destination_instance_id"] = to_iid
+	result["source_instance_id"] = int(chosen.get("source_instance_id", -1))
+	result["destination_instance_id"] = int(chosen.get("destination_instance_id", -1))
+	result["move_from"] = move_from
+	result["move_to"] = move_to
+	result["direction"] = str(chosen.get("direction", direction))
 	result["moved"] = int(result.get("removed", 0))
 	return result
 
@@ -410,34 +592,37 @@ static func _selector_fallback_target(
 	return int(ids[0]) if not ids.is_empty() else -1
 
 
+static func _target_explicit_iid(target: Dictionary, keys: Array) -> int:
+	for key in keys:
+		if target.has(key):
+			var parsed := _extract_instance_id(target.get(key))
+			if parsed >= 0:
+				return parsed
+	return -1
+
+
 static func _resolve_pair(
 	engine, actor: int, effect: Dictionary, target: Dictionary, context: Dictionary, source: Variant
 ) -> Dictionary:
-	var from_iid := -1
-	var to_iid := -1
-	for key in ["source_instance_id", "from_instance_id"]:
-		if target.has(key):
-			from_iid = int(target.get(key, -1))
-			break
-	if from_iid < 0 and target.has("source"):
-		from_iid = _extract_instance_id(target.get("source"))
-	if from_iid < 0 and target.has("from"):
-		from_iid = _extract_instance_id(target.get("from"))
-	for key in ["destination_instance_id", "to_instance_id"]:
-		if target.has(key):
-			to_iid = int(target.get(key, -1))
-			break
-	if to_iid < 0 and target.has("destination"):
-		to_iid = _extract_instance_id(target.get("destination"))
-	if to_iid < 0 and target.has("to"):
-		to_iid = _extract_instance_id(target.get("to"))
-	if (from_iid < 0 or to_iid < 0) and target.get("instance_ids", null) is Array:
+	var result := {
+		"ok": false,
+		"error": ERROR_INVALID_TARGET,
+		"no_pair": false,
+		"source_instance_id": -1,
+		"destination_instance_id": -1,
+		"pairs": [],
+	}
+	var from_ref: Variant = null
+	var to_ref: Variant = null
+	var from_iid := _target_explicit_iid(target, ["source_instance_id", "from_instance_id", "source", "from"])
+	var to_iid := _target_explicit_iid(target, ["destination_instance_id", "to_instance_id", "destination", "to"])
+	if target.get("instance_ids", null) is Array:
 		var ids: Array = target.get("instance_ids", [])
 		if ids.size() >= 2:
 			if from_iid < 0:
-				from_iid = int(ids[0])
+				from_iid = _extract_instance_id(ids[0])
 			if to_iid < 0:
-				to_iid = int(ids[1])
+				to_iid = _extract_instance_id(ids[1])
 	if from_iid < 0:
 		for key in ["source_instance_id", "from_instance_id"]:
 			if effect.has(key):
@@ -448,18 +633,44 @@ static func _resolve_pair(
 			if effect.has(key):
 				to_iid = int(effect.get(key, -1))
 				break
-	if from_iid < 0:
-		from_iid = _resolve_selector_ref_iid(engine, actor, effect.get("source", null), context, source, true)
-	if to_iid < 0:
-		to_iid = _resolve_selector_ref_iid(
-			engine, actor, effect.get("destination", null), context, source, false, from_iid
-		)
-	if from_iid < 0 or to_iid < 0 or from_iid == to_iid:
-		return {"ok": false, "error": ERROR_INVALID_TARGET}
-	var validation := _validate_pair_cards(engine, actor, from_iid, to_iid)
-	if not bool(validation.get("ok", false)):
-		return validation
-	return {"ok": true, "error": "", "source_instance_id": from_iid, "destination_instance_id": to_iid}
+	if from_iid >= 0:
+		from_ref = from_iid
+	else:
+		from_ref = effect.get("source", null)
+	if to_iid >= 0:
+		to_ref = to_iid
+	else:
+		to_ref = effect.get("destination", null)
+	var from_res := _resolve_ref_candidates(engine, actor, from_ref, context, source, true)
+	var to_res := _resolve_ref_candidates(engine, actor, to_ref, context, source, false)
+	var from_ids: Array = from_res.get("ids", [])
+	var to_ids: Array = to_res.get("ids", [])
+	var from_explicit := bool(from_res.get("explicit", false))
+	var to_explicit := bool(to_res.get("explicit", false))
+	if from_ids.is_empty() or to_ids.is_empty():
+		result["no_pair"] = not (from_explicit or to_explicit)
+		return result
+	var pairs: Array = []
+	for raw_from in from_ids:
+		for raw_to in to_ids:
+			var from_id := int(raw_from)
+			var to_id := int(raw_to)
+			if from_id == to_id:
+				continue
+			var validation := _validate_pair_cards(engine, actor, from_id, to_id)
+			if not bool(validation.get("ok", false)):
+				continue
+			pairs.append({"source_instance_id": from_id, "destination_instance_id": to_id})
+	if pairs.is_empty():
+		result["no_pair"] = not (from_explicit or to_explicit)
+		return result
+	var first_pair: Dictionary = pairs[0]
+	result["ok"] = true
+	result["error"] = ""
+	result["pairs"] = pairs
+	result["source_instance_id"] = int(first_pair.get("source_instance_id", -1))
+	result["destination_instance_id"] = int(first_pair.get("destination_instance_id", -1))
+	return result
 
 
 static func _validate_pair_cards(engine, actor: int, from_iid: int, to_iid: int) -> Dictionary:
@@ -472,55 +683,3 @@ static func _validate_pair_cards(engine, actor: int, from_iid: int, to_iid: int)
 		if int(card.get("controller_seat", -1)) != actor:
 			return {"ok": false, "error": ERROR_INVALID_TARGET}
 	return {"ok": true}
-
-
-static func _resolve_selector_ref_iid(
-	engine, actor: int, raw_ref: Variant, context: Dictionary, source: Variant, is_source: bool, exclude_iid: int = -1
-) -> int:
-	var resolved := _extract_instance_id(raw_ref)
-	var selector: Dictionary = {}
-	var raw_normalized: Variant = raw_ref
-	if resolved < 0 and raw_ref != null:
-		if raw_ref is String:
-			var ref_text := str(raw_ref)
-			var ability_selectors = context.get("ability_selectors", context.get("selectors", {}))
-			if ability_selectors is Dictionary and (ability_selectors as Dictionary).has(ref_text):
-				raw_normalized = (ability_selectors as Dictionary)[ref_text]
-			elif ref_text in ["self", "source"]:
-				resolved = _source_id(source, context)
-			elif ref_text in ["friendly_unit", "friendly_leader", "any_unit"]:
-				selector = SelectorResolver.selector_from_legacy_scope(ref_text, [], {})
-		if resolved < 0 and selector.is_empty() and raw_normalized is Dictionary:
-			var raw_dict: Dictionary = raw_normalized
-			if raw_dict.has("scope") and not raw_dict.has("controller"):
-				selector = SelectorResolver.selector_from_target_spec(raw_dict)
-			elif raw_dict.has("controller"):
-				selector = SelectorResolver.normalize_selector(raw_dict)
-	if resolved < 0 and not selector.is_empty():
-		var ctx: Dictionary = context.duplicate(true)
-		if not ctx.has("source_instance_id"):
-			ctx["source_instance_id"] = _source_id(source, context)
-		var ids: Array = SelectorResolver.legal_cards(engine.state, actor, selector, ctx)
-		var candidates: Array = []
-		for raw_id in ids:
-			var iid := int(raw_id)
-			if iid == exclude_iid:
-				continue
-			var card: Dictionary = engine.state.card_instances.get(str(iid), {})
-			if card.is_empty() or str(card.get("zone", "")) != "battlefield":
-				continue
-			if str(card.get("kind", "")) not in CARD_COUNTER_KINDS:
-				continue
-			if int(card.get("controller_seat", -1)) != actor:
-				continue
-			candidates.append(iid)
-		candidates.sort()
-		if not candidates.is_empty():
-			resolved = int(candidates[0])
-			if is_source:
-				for iid2 in candidates:
-					var card2: Dictionary = engine.state.card_instances.get(str(int(iid2)), {})
-					if DerivedState.get_card_counter(card2, "+1/+1") > 0:
-						resolved = int(iid2)
-						break
-	return resolved

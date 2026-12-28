@@ -134,7 +134,12 @@ static func _build_decision(kind: String, seat: int, spec: Dictionary) -> Dictio
 	}
 	if kind == "pay_cost":
 		var raw_cost = spec.get("cost", {})
-		decision["cost"] = (raw_cost as Dictionary).duplicate(true) if raw_cost is Dictionary else {}
+		if raw_cost is Dictionary or raw_cost is Array:
+			decision["cost"] = (raw_cost as Variant).duplicate(true)
+		else:
+			decision["cost"] = {}
+		if spec.get("cost_offer", null) is Dictionary:
+			decision["cost_offer"] = (spec.get("cost_offer", {}) as Dictionary).duplicate(true)
 	if spec.has("objective"):
 		decision["objective"] = str(spec.get("objective", ""))
 	return decision
@@ -159,7 +164,13 @@ static func legal_responses_for_state(state: GameState, decision: Dictionary) ->
 	if kind == "confirm":
 		responses = [{"accepted": true}, {"accepted": false}]
 	elif kind == "pay_cost":
-		if cost_affordable(state, seat, decision.get("cost", {})):
+		var payable := false
+		var raw_offer = decision.get("cost_offer", null)
+		if raw_offer is Dictionary:
+			payable = bool((raw_offer as Dictionary).get("payable", false))
+		else:
+			payable = cost_affordable(state, seat, decision.get("cost", {}))
+		if payable:
 			responses.append({"pay": true})
 		responses.append({"pay": false})
 	else:
@@ -306,11 +317,20 @@ static func validate_response(state: GameState, decision: Dictionary, response: 
 				result = {"ok": true}
 		elif kind == "pay_cost":
 			if response_dict.get("pay", null) is bool:
-				if (
-					not bool(response_dict.get("pay", false))
-					or cost_affordable(state, int(decision.get("seat", -1)), decision.get("cost", {}))
-				):
+				if not bool(response_dict.get("pay", false)):
 					result = {"ok": true}
+				else:
+					var raw_offer = decision.get("cost_offer", null)
+					if raw_offer is Dictionary:
+						var offer: Dictionary = raw_offer
+						if bool(offer.get("payable", false)):
+							if response_dict.has("payment") or response_dict.has("payment_index"):
+								if bool(select_offer_payment(offer, response_dict).get("ok", false)):
+									result = {"ok": true}
+							else:
+								result = {"ok": true}
+					elif cost_affordable(state, int(decision.get("seat", -1)), decision.get("cost", {})):
+						result = {"ok": true}
 		elif kind == "choose_mode":
 			result = _validate_choose_mode(decision, response_dict)
 		elif kind == "order_items":
@@ -607,3 +627,27 @@ static func payment_for_cost(state: GameState, seat: int, cost: Variant) -> Dict
 
 static func cost_affordable(state: GameState, seat: int, cost: Variant) -> bool:
 	return bool(payment_for_cost(state, seat, cost).get("ok", false))
+
+
+## Chooses a plain-data payment from a `pay_cost` offer. Default is the first
+## deterministic offer; callers may select another via `payment_index` or a
+## canonical `payment` payload.
+static func select_offer_payment(offer: Dictionary, response: Dictionary) -> Dictionary:
+	var raw_payments = offer.get("payments", [])
+	var payments: Array = raw_payments if raw_payments is Array else []
+	if response.has("payment_index"):
+		var parsed := strict_int(response.get("payment_index", null))
+		if bool(parsed.get("ok", false)):
+			var index := int(parsed.get("value", -1))
+			if index >= 0 and index < payments.size():
+				return {"ok": true, "payment": payments[index], "index": index}
+		return {"ok": false, "payment": {}, "index": -1}
+	if response.has("payment"):
+		var wanted := JSON.stringify(GameState.canonicalize(response.get("payment", null)))
+		for i in range(payments.size()):
+			if JSON.stringify(GameState.canonicalize(payments[i])) == wanted:
+				return {"ok": true, "payment": payments[i], "index": i}
+		return {"ok": false, "payment": {}, "index": -1}
+	if payments.is_empty():
+		return {"ok": false, "payment": {}, "index": -1}
+	return {"ok": true, "payment": payments[0], "index": 0}

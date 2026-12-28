@@ -169,10 +169,23 @@ static func _collect_ability_triggers(
 			continue
 		if not _ability_trigger_passes(engine, ab, trigger_name, ctx, iid, seat):
 			continue
+		var explicit_limit := false
 		if LimitsLedger.has_limits(ab):
 			if not LimitsLedger.is_available(engine, seat, source, idx, ab):
 				continue
-			LimitsLedger.mark_used(engine, seat, source, idx, ab)
+			var limits := LimitsLedger.normalize_limits(ab)
+			if bool(limits.get("legacy_once_per_turn", false)):
+				LimitsLedger.mark_used(engine, seat, source, idx, ab)
+			else:
+				explicit_limit = true
+		var entry_context: Dictionary = ctx.duplicate(true)
+		var ability_selectors = ab.get("selectors", {})
+		if ability_selectors is Dictionary and not (ability_selectors as Dictionary).is_empty():
+			entry_context["ability_selectors"] = (ability_selectors as Dictionary).duplicate(true)
+			if not entry_context.has("selectors"):
+				entry_context["selectors"] = (ability_selectors as Dictionary).duplicate(true)
+		if explicit_limit:
+			entry_context["trigger_limit_meta"] = {"seat": seat, "source_instance_id": iid, "ability_index": idx}
 		var entry := {
 			"seat": seat,
 			"source_kind": "ability",
@@ -180,7 +193,7 @@ static func _collect_ability_triggers(
 			"ability_index": idx,
 			"trigger": trigger_name,
 			"effects": _copy_effects(ab.get("effects", [])),
-			"context": ctx.duplicate(true),
+			"context": entry_context,
 		}
 		if source_zone != "battlefield":
 			entry["source_zone"] = source_zone
@@ -209,6 +222,12 @@ static func _collect_snapshot_ability_triggers(
 			continue
 		if not _ability_trigger_passes(engine, ab, trigger_name, ctx, source_instance_id, seat):
 			continue
+		var entry_context: Dictionary = ctx.duplicate(true)
+		var ability_selectors = ab.get("selectors", {})
+		if ability_selectors is Dictionary and not (ability_selectors as Dictionary).is_empty():
+			entry_context["ability_selectors"] = (ability_selectors as Dictionary).duplicate(true)
+			if not entry_context.has("selectors"):
+				entry_context["selectors"] = (ability_selectors as Dictionary).duplicate(true)
 		var entry := {
 			"seat": seat,
 			"source_kind": "ability",
@@ -216,7 +235,7 @@ static func _collect_snapshot_ability_triggers(
 			"ability_index": idx,
 			"trigger": trigger_name,
 			"effects": _copy_effects(ab.get("effects", [])),
-			"context": ctx.duplicate(true),
+			"context": entry_context,
 			"source_zone": "graveyard",
 			"snapshot_source": true,
 		}
@@ -640,6 +659,8 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 			return false
 	if not effects.is_empty():
 		var result := EffectExecutor.apply_effects(engine, seat, effects, source_card, events, targets, context)
+		if bool(result.get("ok", false)) and not AstNodes.needs_interpreter(effects):
+			AstNodesSupport.mark_trigger_limit_if_any(engine, context)
 		if not result.get("ok", false):
 			if source_kind == "operation":
 				(
