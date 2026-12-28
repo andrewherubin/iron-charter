@@ -35,6 +35,8 @@ const IMPLEMENTED_FILTER_IDS := [
 	"faction_any",
 	"subtype_any",
 	"other",
+	"can_block",
+	"can_attack",
 ]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
 
@@ -169,6 +171,16 @@ static func filter_passes(
 				if _item_is_card(item) and not card_other.is_empty():
 					var source_id := context_source_instance_id(context)
 					result = source_id < 0 or int(card_other.get("instance_id", -1)) != source_id
+			"can_block":
+				var card_can_block = _item_card(state, item)
+				result = (
+					_item_is_card(item) and not card_can_block.is_empty() and DerivedState.can_block(card_can_block)
+				)
+			"can_attack":
+				var card_can_attack = _item_card(state, item)
+				result = (
+					_item_is_card(item) and not card_can_attack.is_empty() and DerivedState.can_attack(card_can_attack)
+				)
 			"cost_lte":
 				result = false
 			_:

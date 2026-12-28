@@ -97,7 +97,7 @@ static func forced_attacker_ids(state: GameState, actor: int) -> Array:
 		var card: Dictionary = state.card_instances.get(str(iid), {})
 		if card.is_empty():
 			continue
-		if not DerivedState._has_capability(card, DerivedState.CAPABILITY_MUST_ATTACK):
+		if not CapabilityRules.must_attack(card):
 			continue
 		if DerivedState.can_attack(card, actor):
 			forced.append(iid)
@@ -199,11 +199,91 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 			if int(declaration.get("target_seat", -1)) != actor:
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
+			var attacker_card: Dictionary = state.card_instances.get(str(attacker_id), {})
+			if CapabilityRules.cannot_be_blocked(attacker_card):
+				result = engine._err(engine.ERROR_CODES.UNBLOCKABLE_ATTACKER)
+				break
 		if result.get("ok", false):
 			var pending_defenders: Array = pending.get("pending_defenders", [])
 			if not pending_defenders.is_empty() and int(pending_defenders[0]) != actor:
 				result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
+			elif not assignments_satisfy_must_be_blocked(state, actor, pending, assignments):
+				result = engine._err(engine.ERROR_CODES.MUST_BE_BLOCKED_REQUIRED)
 	return result
+
+
+static func legal_blocker_ids_for_defender(state: GameState, defender: int) -> Array:
+	var blockers: Array = []
+	if state == null or defender < 0 or defender >= state.players.size():
+		return blockers
+	var player: Dictionary = state.get_player(defender)
+	for raw_iid in player.get("zones", {}).get("battlefield", []):
+		var blocker_id := int(raw_iid)
+		var blocker: Dictionary = state.card_instances.get(str(blocker_id), {})
+		if DerivedState.can_block(blocker, defender):
+			blockers.append(blocker_id)
+	return blockers
+
+
+## must_be_blocked demand for one defender, deterministic and bounded:
+## declarations are considered in declaration order; each must_be_blocked
+## attacker (excluding cannot_be_blocked attackers, which take precedence)
+## demands one blocker while legal blockers remain. When fewer legal blockers
+## than demanding attackers exist, the earliest-declared attackers are required
+## to be blocked (all legal blockers must be used).
+static func must_be_blocked_attacker_ids(state: GameState, defender: int, pending: Dictionary) -> Array:
+	var required: Array = []
+	if state == null or pending.is_empty() or defender < 0:
+		return required
+	var available := legal_blocker_ids_for_defender(state, defender).size()
+	if available <= 0:
+		return required
+	for raw_decl in pending.get("declarations", []):
+		if required.size() >= available:
+			break
+		if not (raw_decl is Dictionary):
+			continue
+		var decl: Dictionary = raw_decl
+		if int(decl.get("target_seat", -1)) != defender:
+			continue
+		var attacker_id := int(decl.get("instance_id", -1))
+		var attacker: Dictionary = state.card_instances.get(str(attacker_id), {})
+		if attacker.is_empty():
+			continue
+		if not CapabilityRules.must_be_blocked(attacker):
+			continue
+		required.append(attacker_id)
+	return required
+
+
+static func assignments_satisfy_must_be_blocked(
+	state: GameState, defender: int, pending: Dictionary, assignments: Array
+) -> bool:
+	var required := must_be_blocked_attacker_ids(state, defender, pending)
+	if required.is_empty():
+		return true
+	var covered: Dictionary = {}
+	for raw_assignment in assignments:
+		if raw_assignment is Dictionary:
+			var attacker_id := int((raw_assignment as Dictionary).get("attacker_instance_id", -1))
+			if required.has(attacker_id):
+				covered[attacker_id] = true
+	for raw_required in required:
+		if not covered.has(int(raw_required)):
+			return false
+	return true
+
+
+static func defender_requires_block(state: GameState, defender: int, pending: Dictionary) -> bool:
+	return not must_be_blocked_attacker_ids(state, defender, pending).is_empty()
+
+
+static func pending_has_block_requirement(state: GameState, pending: Dictionary) -> bool:
+	var defenders: Array = pending.get("pending_defenders", [])
+	for raw_defender in defenders:
+		if defender_requires_block(state, int(raw_defender), pending):
+			return true
+	return false
 
 
 static func _find_declaration(pending: Dictionary, attacker_id: int) -> Dictionary:
@@ -375,7 +455,13 @@ static func validate_skip_blocks(engine: GameEngine, actor: int) -> Dictionary:
 	else:
 		var pending_defenders: Array = pending.get("pending_defenders", [])
 		var is_current_defender := not pending_defenders.is_empty() and int(pending_defenders[0]) == actor
-		if actor != int(pending.get("attacker_seat", -1)) and not is_current_defender:
+		if is_current_defender:
+			if defender_requires_block(engine.state, actor, pending):
+				result = engine._err(engine.ERROR_CODES.MUST_BE_BLOCKED_REQUIRED)
+		elif actor == int(pending.get("attacker_seat", -1)):
+			if pending_has_block_requirement(engine.state, pending):
+				result = engine._err(engine.ERROR_CODES.MUST_BE_BLOCKED_REQUIRED)
+		else:
 			result = engine._err(engine.ERROR_CODES.NOT_ACTIVE_PLAYER)
 	return result
 
@@ -493,7 +579,7 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 			continue
 		var power := maxi(0, int(attacker.get("power", 0)))
 		var assigned := _blockers_for_attacker(blockers, iid)
-		if assigned.is_empty():
+		if assigned.is_empty() or CapabilityRules.cannot_be_blocked(attacker):
 			_record_unblocked_damage(engine, actor, iid, target, power, player_damage, events)
 		else:
 			var blocked_result := _resolve_blocked(engine, actor, iid, attacker, assigned, action, events)

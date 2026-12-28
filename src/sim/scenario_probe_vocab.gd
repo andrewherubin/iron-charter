@@ -62,7 +62,12 @@ const EVENT_PROBE_IDS = [
 	"game_ended",
 ]
 const TOKEN_PROFILE_IDS: Array[String] = ["citizen_token", "conscript_token"]
-const CAPABILITY_FLAG_IDS: Array[String] = ["cannot_block", "must_attack"]
+const CAPABILITY_FLAG_IDS: Array[String] = [
+	"cannot_block",
+	"must_attack",
+	"cannot_be_blocked",
+	"must_be_blocked",
+]
 
 const KEYWORD_PROBE_IDS = [
 	"muster",

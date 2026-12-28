@@ -795,6 +795,10 @@ def _filters_phrase(filters: list[Any], plural: bool) -> str:
             phrases.append(f"that {'are' if plural else 'is'} {status}")
         elif fid == "is_token":
             phrases.append("that are tokens" if plural else "that is a token")
+        elif fid == "can_block":
+            phrases.append("that can block")
+        elif fid == "can_attack":
+            phrases.append("that can attack")
         elif fid == "has_keyword":
             params = flt.get("params") if isinstance(flt.get("params"), dict) else {}
             keyword = params.get("keyword", flt.get("keyword", ""))
@@ -1019,8 +1023,65 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         return "you may " + then_body
     if op == "choose":
         return "choose a legal option"
+    if op == "choose_one":
+        modes = effect.get("modes", [])
+        rendered_modes: list[str] = []
+        if isinstance(modes, list):
+            for raw_mode in modes:
+                label = ""
+                mode_effects: list[Any] = []
+                if isinstance(raw_mode, dict):
+                    label = str(raw_mode.get("label", "") or "")
+                    mode_effects = list(raw_mode.get("effects", []) or [])
+                elif isinstance(raw_mode, list):
+                    mode_effects = list(raw_mode)
+                phrases: list[str] = []
+                for child in mode_effects:
+                    if isinstance(child, dict):
+                        phrases.append(render_effect_phrase(child, selectors))
+                if phrases:
+                    rendered_modes.append(_join_phrases(phrases))
+                elif label:
+                    rendered_modes.append(label)
+        if not rendered_modes:
+            return "choose a mode"
+        if len(rendered_modes) == 2:
+            return f"choose one — {rendered_modes[0]} or {rendered_modes[1]}"
+        return "choose one — " + ", ".join(rendered_modes[:-1]) + f", or {rendered_modes[-1]}"
+    if op == "for_each":
+        raw_selector = effect.get("selector", None)
+        selected: dict[str, Any] = {}
+        if isinstance(raw_selector, str):
+            candidate = selectors.get(raw_selector)
+            if isinstance(candidate, dict):
+                selected = candidate
+        elif isinstance(raw_selector, dict):
+            selected = raw_selector
+        selector_text = selector_phrase(selected) if selected else "item"
+        body_effects = effect.get("body", effect.get("effects", []))
+        body_phrases: list[str] = []
+        if isinstance(body_effects, list):
+            for child in body_effects:
+                if isinstance(child, dict):
+                    body_phrases.append(render_effect_phrase(child, selectors))
+        body_text = _join_phrases(body_phrases) if body_phrases else "do nothing"
+        return f"for each {selector_text}, {body_text}"
     if op == "if":
-        return render_effect_phrase(effect.get("then", [{}])[0], selectors) if effect.get("then") else "do nothing"
+        then_effects = effect.get("then", [])
+        else_effects = effect.get("else", [])
+        then_text = (
+            _join_phrases(
+                [render_effect_phrase(child, selectors) for child in then_effects if isinstance(child, dict)]
+            )
+            if isinstance(then_effects, list) and then_effects
+            else "do nothing"
+        )
+        if isinstance(else_effects, list) and else_effects:
+            else_text = _join_phrases(
+                [render_effect_phrase(child, selectors) for child in else_effects if isinstance(child, dict)]
+            )
+            return f"if able, {then_text}; otherwise {else_text}"
+        return then_text
     raise KeyError(f"no renderer for op '{op}'")
 
 
@@ -1486,6 +1547,11 @@ def _normalize_effect_list(
         effect = copy.deepcopy(raw_effect)
         label = f"{context_label}[{index}] effect '{effect.get('op')}'"
         op = str(effect.get("op", ""))
+        if op in ("if", "may", "choose_one", "for_each", "choose"):
+            shape_ok, shape_message = _validate_ast_effect_shape(effect)
+            if not shape_ok:
+                bundle.add("INVALID_AST_NODE", rel_path, f"{label}: {shape_message}", owner_id)
+                ok = False
         if "cost" in effect and effect.get("cost") is not None:
             normalized_cost = _normalize_cost(
                 effect["cost"],
@@ -1560,11 +1626,11 @@ def _normalize_effect_list(
                     owner_id,
                 )
                 ok = False
-        elif slot is None and op in TARGET_REQUIRING_OPS:
+        elif slot is None and op in TARGET_REQUIRING_OPS and not str(effect.get("target_from", "")):
             bundle.add(
                 "MISSING_SELECTOR",
                 rel_path,
-                f"{label} requires a named selector",
+                f"{label} requires a named selector (or target_from)",
                 owner_id,
             )
             ok = False
@@ -1618,6 +1684,48 @@ def _normalize_effect_list(
                     ok = False
         effects.append(_order_effect(effect))
     return effects, ok
+
+
+def _validate_ast_effect_shape(effect: dict[str, Any]) -> tuple[bool, str]:
+    """Closed structural validation for composite AST nodes (mirrors AstNodes)."""
+    op = str(effect.get("op", ""))
+    if op == "if":
+        if "condition" not in effect or effect.get("condition") is None:
+            return False, "if node requires a condition"
+        if not isinstance(effect.get("then"), list) or not effect.get("then"):
+            return False, "if node requires a non-empty then list"
+        if "else" in effect and not isinstance(effect.get("else"), list):
+            return False, "if node else must be a list"
+        return True, ""
+    if op == "may":
+        if not isinstance(effect.get("then"), list) or not effect.get("then"):
+            return False, "may node requires a non-empty then list"
+        return True, ""
+    if op == "choose_one":
+        modes = effect.get("modes")
+        if not isinstance(modes, list) or not 1 <= len(modes) <= 2:
+            return False, "choose_one node requires 1..2 modes"
+        for raw_mode in modes:
+            if isinstance(raw_mode, dict):
+                if not isinstance(raw_mode.get("effects"), list) or not raw_mode.get("effects"):
+                    return False, "choose_one mode requires a non-empty effects list"
+            elif isinstance(raw_mode, list):
+                if not raw_mode:
+                    return False, "choose_one mode list cannot be empty"
+            else:
+                return False, "choose_one mode must be an object or effect list"
+        return True, ""
+    if op == "for_each":
+        if "selector" not in effect or effect.get("selector") is None:
+            return False, "for_each node requires a selector"
+        if not isinstance(effect.get("body"), list) or not effect.get("body"):
+            return False, "for_each node requires a non-empty body list"
+        return True, ""
+    if op == "choose":
+        if "selector" not in effect or effect.get("selector") is None:
+            return False, "choose node requires a selector"
+        return True, ""
+    return True, ""
 
 
 def _normalize_ability(
@@ -2598,6 +2706,9 @@ def _compile_cards_and_abilities(
             }
             if "flavor" in raw:
                 compiled["flavor_text"] = str(raw["flavor"])
+            raw_flags = raw.get("capability_flags", None)
+            if isinstance(raw_flags, list) and raw_flags:
+                compiled["capability_flags"] = sorted({str(flag) for flag in raw_flags})
             compiled["abilities"] = [*expanded_keyword_abilities, *abilities]
             compiled["tags"] = list(dict.fromkeys([card_type, *faction_values, gen_tag, tier]))
             if keyword_refs:
@@ -2682,6 +2793,9 @@ def _compile_cards_and_abilities(
             }
             if "flavor" in raw:
                 compiled["flavor_text"] = str(raw["flavor"])
+            raw_flags = raw.get("capability_flags", None)
+            if isinstance(raw_flags, list) and raw_flags:
+                compiled["capability_flags"] = sorted({str(flag) for flag in raw_flags})
             compiled["abilities"] = [*expanded_keyword_abilities, *abilities]
             compiled["tags"] = ["leader", faction, gen_tag, "leader_tier"]
             if keyword_refs:

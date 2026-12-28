@@ -7,7 +7,12 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 
 const TOKEN_PROFILE_IDS: Array[String] = ["citizen_token", "conscript_token"]
-const CAPABILITY_FLAG_IDS: Array[String] = ["cannot_block", "must_attack"]
+const CAPABILITY_FLAG_IDS: Array[String] = [
+	"cannot_block",
+	"must_attack",
+	"cannot_be_blocked",
+	"must_be_blocked",
+]
 
 
 static func _fallback_tokens() -> Array:
@@ -85,9 +90,12 @@ static func _engine(token_defs: Dictionary):
 	return engine
 
 
-static func _spawn_unit(engine, seat: int, card_id: String) -> int:
+static func _spawn_unit(engine, seat: int, card_id: String, flags: Array = []) -> int:
 	var faction := "industry" if seat == 0 else "military"
-	var iid: int = engine._create_card_instance(seat, _unit_runtime(card_id, faction), "battlefield")
+	var runtime := _unit_runtime(card_id, faction)
+	if not flags.is_empty():
+		runtime["capability_flags"] = flags.duplicate()
+	var iid: int = engine._create_card_instance(seat, runtime, "battlefield")
 	var player: Dictionary = engine.state.get_player(seat)
 	ZoneMover.add_to_zone(engine, player, "battlefield", iid)
 	var card: Dictionary = engine.state.card_instances[str(iid)]
@@ -220,11 +228,27 @@ static func _probe_flags(token_defs: Dictionary, errors: Array) -> Dictionary:
 	var forced := CombatActions.forced_attacker_ids(engine.state, 0)
 	if not forced.has(conscript_id):
 		_fail(local_errors, "capability_flags", "eligible conscript must be a forced attacker")
+	# Non-token card intrinsic flags: cannot_be_blocked + must_be_blocked conflict
+	# resolves to cannot_be_blocked (evasion precedence).
+	var flagged := _spawn_unit(engine, 0, "probe_flagged_unit", ["cannot_be_blocked", "must_be_blocked"])
+	var flagged_caps := DerivedState.capabilities(engine.state.card_instances[str(flagged)], 0)
+	if not bool(flagged_caps.get("cannot_be_blocked", false)):
+		_fail(local_errors, "capability_flags", "unit card intrinsic cannot_be_blocked flag not detected")
+	if not bool(flagged_caps.get("must_be_blocked", false)):
+		_fail(local_errors, "capability_flags", "unit card intrinsic must_be_blocked flag not detected")
+	if bool(flagged_caps.get("must_be_blocked_effective", true)):
+		_fail(local_errors, "capability_flags", "cannot_be_blocked must take precedence over must_be_blocked")
+	var plateau := _spawn_unit(engine, 0, "probe_must_block_unit", ["must_be_blocked"])
+	var plateau_caps := DerivedState.capabilities(engine.state.card_instances[str(plateau)], 0)
+	if not bool(plateau_caps.get("must_be_blocked_effective", false)):
+		_fail(local_errors, "capability_flags", "unit card intrinsic must_be_blocked not effective")
 	errors.append_array(local_errors)
 	return {
 		"ok": local_errors.is_empty(),
 		"flags": CAPABILITY_FLAG_IDS.duplicate(),
 		"conscript_id": conscript_id,
+		"flagged_unit_id": flagged,
+		"must_be_blocked_unit_id": plateau,
 		"forced_attackers": forced,
 	}
 

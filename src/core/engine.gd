@@ -1,7 +1,6 @@
 class_name GameEngine
 extends RefCounted
-## Validated action protocol for Iron Charter (M2).
-## All state mutations happen here. Invalid actions do not mutate state.
+## Validated action protocol for Iron Charter (M2); all mutations happen here; invalid actions do not mutate state.
 
 const CardPlayActions = preload("res://src/core/card_play_actions.gd")
 const CombatActions = preload("res://src/core/combat_actions.gd")
@@ -35,7 +34,6 @@ const ACTION_TYPES := {
 
 const STARTING_LIFE := 30
 const OPENING_HAND_SIZE := 5
-
 const ERROR_CODES := {
 	"INVALID_ACTION": "INVALID_ACTION",
 	"UNKNOWN_ACTION": "UNKNOWN_ACTION",
@@ -68,6 +66,8 @@ const ERROR_CODES := {
 	"COMBAT_ALREADY_DECLARED": "COMBAT_ALREADY_DECLARED",
 	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
 	"INVALID_BLOCKER": "INVALID_BLOCKER",
+	"UNBLOCKABLE_ATTACKER": "UNBLOCKABLE_ATTACKER",
+	"MUST_BE_BLOCKED_REQUIRED": "MUST_BE_BLOCKED_REQUIRED",
 	"INVALID_COMBAT_STATE": "INVALID_COMBAT_STATE",
 	"CARD_NOT_OPERATION": "CARD_NOT_OPERATION",
 	"CARD_NOT_DIRECTIVE": "CARD_NOT_DIRECTIVE",

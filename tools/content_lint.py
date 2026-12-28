@@ -301,6 +301,7 @@ class ContentLinter:
         self.card_types_registry = vr.entry_map(self.registry, "card_types")
         self.launch_tokens = frozenset(vr.ids_by_status(self.registry, "tokens", "launch"))
         self.launch_statuses = frozenset(vr.ids_by_status(self.registry, "statuses", "launch"))
+        self.launch_capability_flags = frozenset(vr.ids_by_status(self.registry, "capability_flags", "launch"))
         self.launch_counters = frozenset(
             vr.ids_by_status(self.registry, "counters.player", "launch")
             + vr.ids_by_status(self.registry, "counters.card", "launch")
@@ -385,6 +386,17 @@ class ContentLinter:
         elif isinstance(value, list):
             for child in value:
                 yield from ContentLinter._iter_effects(child)
+
+    @staticmethod
+    def _iter_cost_components(value: Any) -> Iterable[dict[str, Any]]:
+        if isinstance(value, dict):
+            if isinstance(value.get("type"), str):
+                yield value
+            for child in value.values():
+                yield from ContentLinter._iter_cost_components(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from ContentLinter._iter_cost_components(child)
 
     def _scan_cost_modifier_keys(self, value: Any, path: str, definition_id: str, trail: str = "") -> None:
         if isinstance(value, dict):
@@ -692,6 +704,32 @@ class ContentLinter:
                             "CARD_TYPE_NOT_ALLOWED",
                             path,
                             f"card type '{card_type}' is not an allowed launch card type",
+                            definition_id,
+                        )
+                raw_flags = raw.get("capability_flags")
+                if raw_flags is not None:
+                    if item.get("kind") == "card" and str(raw.get("type", "")) != "unit":
+                        self.add(
+                            "CAPABILITY_FLAG_NOT_APPLICABLE",
+                            path,
+                            "capability_flags are only allowed on Unit cards, Leaders, and token profiles",
+                            definition_id,
+                        )
+                    if isinstance(raw_flags, list):
+                        for raw_flag in raw_flags:
+                            flag_id = str(raw_flag)
+                            if flag_id not in self.launch_capability_flags:
+                                self.add(
+                                    "CAPABILITY_FLAG_NOT_ALLOWED",
+                                    path,
+                                    f"capability flag '{flag_id}' is not a launch capability flag",
+                                    definition_id,
+                                )
+                    else:
+                        self.add(
+                            "CAPABILITY_FLAG_NOT_ALLOWED",
+                            path,
+                            "capability_flags must be a list of launch capability flag ids",
                             definition_id,
                         )
                 self._scan_raw_vocabulary(raw, path, definition_id)
@@ -1823,7 +1861,11 @@ class ContentLinter:
                 text = str(definition.get("rules_text", ""))
             effects = list(self._iter_effects(definition))
             ops = {str(effect.get("op", "")) for effect in effects}
-            has_lose_life = "lose_life" in ops
+            cost_component_types = {
+                str(component.get("type", ""))
+                for component in self._iter_cost_components(definition)
+            }
+            has_lose_life = "lose_life" in ops or "lose_life" in cost_component_types
             has_damage = bool(ops & {"deal_damage", "deal_damage_to_player"})
             has_debt_gain = "add_debt" in ops or any(
                 str(effect.get("op")) == "add_counter"

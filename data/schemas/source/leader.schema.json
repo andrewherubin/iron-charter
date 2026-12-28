@@ -17,6 +17,16 @@
       "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/keyword_ref"},
       "maxItems": 4
     },
+    "capability_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked"]
+      },
+      "maxItems": 4,
+      "uniqueItems": true,
+      "description": "Optional intrinsic combat capability flags for the Leader (a unit in combat). Closed vocabulary; cannot_be_blocked takes precedence over must_be_blocked."
+    },
     "abilities": {
       "type": "array",
       "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/ability"},

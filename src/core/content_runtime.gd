@@ -249,6 +249,9 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	var normalized_keywords := CombatModifiers.normalize_keyword_refs(def.get("keywords", []))
 	if not normalized_keywords.is_empty():
 		out["keywords"] = normalized_keywords
+	var capability_flags := _runtime_capability_flags(def.get("capability_flags", null))
+	if not capability_flags.is_empty():
+		out["capability_flags"] = capability_flags
 	var stats = def.get("stats", null)
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))
@@ -292,9 +295,23 @@ static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = 
 		"trigger": "",
 		"may": false,
 	}
+	var capability_flags := _runtime_capability_flags(def.get("capability_flags", null))
+	if not capability_flags.is_empty():
+		out["capability_flags"] = capability_flags
 	if cost_fields.has("cost_components"):
 		out["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
 	return out
+
+
+static func _runtime_capability_flags(raw_flags: Variant) -> Array:
+	var flags: Array = []
+	if raw_flags is Array:
+		for raw_flag in raw_flags as Array:
+			var flag := str(raw_flag)
+			if flag != "" and not flags.has(flag):
+				flags.append(flag)
+	flags.sort()
+	return flags
 
 
 static func token_def_to_runtime(def: Dictionary) -> Dictionary:
@@ -322,11 +339,8 @@ static func token_def_to_runtime(def: Dictionary) -> Dictionary:
 		"may": false,
 		"is_token": true,
 	}
-	var raw_flags = def.get("capability_flags", null)
-	if raw_flags is Array and not (raw_flags as Array).is_empty():
-		var flags: Array = []
-		for raw_flag in raw_flags:
-			flags.append(str(raw_flag))
+	var flags := _runtime_capability_flags(def.get("capability_flags", null))
+	if not flags.is_empty():
 		runtime["capability_flags"] = flags
 	return runtime
 
