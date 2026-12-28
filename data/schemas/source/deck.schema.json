@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/source/deck.schema.json",
+  "title": "Iron Charter YAML deck source (RESET-19)",
+  "description": "Deck source compiles into the existing deck JSON shape (schema_version 1). Deck recipes/derivation arrive with RESET-45; MVP supports explicit card lists.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "status", "format", "primary_faction", "leader", "doctrine", "cards", "design"],
+  "properties": {
+    "id": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "name": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/name"},
+    "status": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/status"},
+    "set": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/set_id"},
+    "format": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+    "primary_faction": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+    "secondary_faction": {
+      "oneOf": [
+        {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/faction_id"},
+        {"type": "null"}
+      ]
+    },
+    "leader": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "doctrine": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+    "cards": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["card", "count"],
+        "properties": {
+          "card": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+          "count": {"type": "integer", "minimum": 1, "maximum": 10}
+        }
+      },
+      "minItems": 1,
+      "maxItems": 60
+    },
+    "tags": {
+      "type": "array",
+      "items": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/id"},
+      "maxItems": 12,
+      "uniqueItems": true
+    },
+    "design": {"$ref": "https://schemas.iron-charter.invalid/source/common.schema.json#/$defs/design"}
+  }
+}

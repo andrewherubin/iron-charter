@@ -239,6 +239,26 @@ def build_drift_report(
     for restriction in engine["restrictions"]:
         if restriction not in filters_map:
             findings.append(_finding("engine.restrictions.unregistered", restriction, "target restriction not in selector_filters"))
+    # RESET-11 selector/expression handlers align with registry handler_status.
+    for area, impl_key, table_name, table_map in (
+        ("engine.selector_filters", "implemented_filters", "selector_filters", filters_map),
+        ("engine.selector_relations", "implemented_relations", "selector_relations", relations_map),
+        ("engine.expression_operators", "implemented_operators", "expression_operators", vr.entry_map(registry, "expression_operators")),
+    ):
+        implemented_ids = engine.get(impl_key, [])
+        stats[area] = {"checked": len(implemented_ids)}
+        for item_id in implemented_ids:
+            if item_id not in table_map:
+                findings.append(_finding(f"{area}.unregistered", item_id, f"engine implements {table_name} entry missing from registry"))
+        for item_id, entry in table_map.items():
+            handler_status = entry.get("handler_status")
+            in_engine = item_id in implemented_ids
+            if handler_status == "implemented" and not in_engine:
+                findings.append(_finding(f"{area}.handler_mismatch", item_id, f"registry says implemented but engine does not implement {table_name}"))
+            elif handler_status in ("planned", "reserved", "dead") and in_engine:
+                findings.append(_finding(f"{area}.handler_mismatch", item_id, f"registry says {handler_status} but engine implements {table_name}"))
+            elif handler_status == "planned":
+                pending.append({"area": area, "item": item_id, "detail": f"awaiting {entry.get('follow_up_wp')}"})
     known_durations = set(durations_map.keys()) | set(duration_aliases.keys())
     for duration in engine["duration_aliases"]:
         if duration not in known_durations:
@@ -375,7 +395,16 @@ def build_drift_report(
 
     # --- probe / scenario vocabulary --------------------------------------
     stats["probe.fields"] = {"checked": len(probe["vocab_summary_fields"])}
-    expected_summary_fields = {"ops", "triggers", "scopes", "durations", "timings"}
+    expected_summary_fields = {
+        "ops",
+        "triggers",
+        "scopes",
+        "durations",
+        "timings",
+        "selector_relations",
+        "selector_filters",
+        "expression_operators",
+    }
     if set(probe["vocab_summary_fields"]) != expected_summary_fields:
         findings.append(
             _finding(

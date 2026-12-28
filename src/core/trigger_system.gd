@@ -64,7 +64,7 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 		if card.is_empty() or str(card.get("trigger", "")) != trigger_name:
 			continue
-		if not _condition_passes(card.get("condition", null), trigger_name, ctx, iid):
+		if not _condition_passes(card.get("condition", null), trigger_name, ctx, iid, engine, seat):
 			continue
 		(
 			engine
@@ -119,7 +119,7 @@ static func _collect_ability_triggers(
 			continue
 		if str(ab.get("trigger", "")) != trigger_name:
 			continue
-		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, iid):
+		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, iid, engine, seat):
 			continue
 		if bool(ab.get("once_per_turn", false)):
 			if not _triggered_once_per_turn_available(engine, source, idx):
@@ -162,35 +162,26 @@ static func _mark_triggered_once_per_turn(engine, source: Dictionary, ability_in
 
 
 static func _condition_passes(
-	condition: Variant, trigger_name: String, context: Dictionary, source_instance_id: int = -1
+	condition: Variant,
+	trigger_name: String,
+	context: Dictionary,
+	source_instance_id: int = -1,
+	engine = null,
+	seat: int = 0
 ) -> bool:
 	if condition == null:
 		return true
-	var condition_id := str(condition)
-	if condition_id == "":
+	if condition is String and str(condition) == "":
 		return true
-	match condition_id:
-		"destroyed_nontoken":
-			# Synthetic triggers without destruction metadata are treated as non-token;
-			# Checkpoint.destroy_nonleader always records destroyed_token.
-			return trigger_name == "unit_destroyed" and not bool(context.get("destroyed_token", false))
-		"another_card":
-			# Passes only when the event names a subject card other than this ability's source.
-			var subject := -1
-			if context.has("entered_instance_id"):
-				subject = int(context.get("entered_instance_id", -1))
-			elif context.has("destroyed_instance_id"):
-				subject = int(context.get("destroyed_instance_id", -1))
-			return source_instance_id >= 0 and subject >= 0 and subject != source_instance_id
-		"sacrificed_nontoken":
-			# Sacrifice triggers record sacrificed_token via Checkpoint/TurnFlow helpers.
-			return (
-				trigger_name in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]
-				and not bool(context.get("sacrificed_token", false))
-			)
-		_:
-			# Unknown conditions fail closed so an unrecognized filter cannot over-trigger.
-			return false
+	if engine != null:
+		var condition_context := context.duplicate(true)
+		condition_context["trigger_name"] = trigger_name
+		condition_context["trigger"] = trigger_name
+		condition_context["source_instance_id"] = source_instance_id
+		return ExpressionEvaluator.evaluate_condition(engine.state, seat, condition, condition_context)
+	if condition is String:
+		return ExpressionEvaluator.evaluate_legacy_condition(str(condition), trigger_name, context, source_instance_id)
+	return ExpressionEvaluator.evaluate_condition(null, seat, condition, context)
 
 
 static func _copy_effects(raw: Variant) -> Array:

@@ -1,0 +1,77 @@
+generation:
+  id: gen-01
+  name: Generation 01
+  description: 'The first Iron Charter Generation: five competing factions and the reset alpha card pool. Legacy 56-card content remains the live pool until the reset cutover; YAML source drafts compile into a separate dev bundle.'
+  status: draft
+  tags:
+  - first_generation
+sets:
+- id: core
+  name: Core Set
+  status: draft
+policy:
+  rules_version: 0.2-reset
+  active_statuses:
+  - accepted
+  dev_statuses:
+  - accepted
+  - experimental
+  - draft
+pool_targets:
+  cards_total:
+    min: 65
+    max: 70
+  per_faction_cards:
+    min: 13
+    max: 14
+  per_faction_units_min: 8
+  per_faction_non_units_min: 4
+  per_faction_non_unit_types_min: 2
+  leaders_per_faction: 2
+  doctrines_per_faction: 2
+  tier_share_targets:
+    tier_1: 0.5
+    tier_2: 0.3
+    tier_3: 0.2
+factions:
+- id: industry
+  name: Industry
+  description: 'The productive engine of society: manufacturing, labor organization, engineering, and scaling capacity into advantage.'
+  resource_name: Industry
+- id: military
+  name: Military
+  description: 'Organized force as an institution: command, coordination, discipline, force projection, and security.'
+  resource_name: Military
+- id: commerce
+  name: Commerce
+  description: 'Exchange and economic relationships: capital, investment, contracts, trade, and financial leverage.'
+  resource_name: Commerce
+- id: government
+  name: Government
+  description: 'Institutional authority: administration, legitimacy, law, regulation, taxation, and public infrastructure.'
+  resource_name: Government
+- id: underworld
+  name: Underworld
+  description: 'Illicit networks and unofficial power: information, deception, infiltration, smuggling, and unconventional access.'
+  resource_name: Underworld
+tiers:
+- id: tier_1
+  name: Line
+  rank: 1
+  shared_copy_limit: 20
+  mana_worth_ratio: 1.0
+- id: tier_2
+  name: Specialist
+  rank: 2
+  shared_copy_limit: 12
+  mana_worth_ratio: 1.2
+- id: tier_3
+  name: Elite
+  rank: 3
+  shared_copy_limit: 8
+  mana_worth_ratio: 1.4
+- id: leader
+  name: Leader
+  rank: 4
+  shared_copy_limit: 1
+  mana_worth_ratio: 1.6

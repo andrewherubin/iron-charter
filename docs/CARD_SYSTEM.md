@@ -539,3 +539,257 @@ python tools/tests/test_vocabulary_drift.py    # schema v2 + compiled content dr
 Out of scope for RESET-10: new effect ops, AST evaluation/decisions, new
 keywords/content, Edicts (deferred per D-11), and reset card authoring (later
 work packages).
+
+## 9. YAML source pipeline: schema, compiler, lint, scaffolder (RESET-19)
+
+**Classification:** Implementation choice implementing accepted decisions
+**D-13** (compiled artifacts/manifest/site committed + checked; contract tests;
+archive policy) and **D-16** (declarative YAML source + typed Python compiler
+into canonical JSON; no spreadsheet round-trip). **D-11** is respected: no Edict
+content or vocabulary is added here.
+
+### 9.1 Coexistence with the live legacy pool
+
+The live legacy 56-card iteration remains the active runtime content: this
+work package does **not** convert it to YAML and does **not** change
+`data/generations/gen-01/cards/*.json`, `keywords.json`, `leaders.json`,
+`doctrines.json`, `tokens.json`, `tiers.json`, `factions.json`, or the live
+`manifest.json`. Reset content is authored as YAML under
+`data/generations/gen-01/source/` and compiles into an isolated dev bundle:
+
+```text
+data/generations/gen-01/source/
+  set.yaml                         # generation metadata, sets, status policy, pool targets, factions, tiers
+  cards/<faction>/<card_id>.yaml   # cards/dual_faction/<id>.yaml for future dual cards
+  keywords/<keyword_id>.yaml
+  tokens/<token_id>.yaml
+  leaders/<leader_id>.yaml
+  doctrines/<doctrine_id>.yaml
+  decks/<deck_id>.yaml             # compiled to dev/decks only; README explains MVP scope
+
+data/generations/gen-01/compiled/  # generated; committed + checked (D-13c); never hand-edit
+  runtime/                         # ONLY `accepted` source entries (the future cutover pool)
+    generation.json, factions.json, tiers.json, keywords.json, tokens.json,
+    leaders.json, doctrines.json, cards/<faction>.json [cards/dual_faction.json], [decks/<id>.json]
+  dev/                             # `accepted` + `experimental` + `draft` entries (dev/review only)
+    (same layout)
+  manifest.json                    # RESET-07 contract + source_hash/compiler/status-filter/sets/pool_targets
+  design-index.json                # design metadata, cost/mana_value, keyword refs, structured ability summaries
+```
+
+Lifecycle filtering: only `accepted` entries enter `compiled/runtime/`; the
+sample reset cards are `experimental` so the runtime pool is currently empty
+(no designer batch acceptance yet, D-13e). `draft`/`experimental` compile into
+`compiled/dev/` and the manifest only. `archived` source entries are validated
+at source-schema level but excluded from both compiled pools, manifest entries,
+and design-index entries; they are recorded in `archived_ids` and
+`design-index.json.archived` (with `replaced_by`/`archive_reason` in `design`).
+The compiler never reads legacy JSON definitions or the legacy manifest.
+
+Initial sample source: two launch keyword templates (`muster`, `fallback`),
+one neutral token profile (`citizen_token`), three experimental cards
+(`gov_u_tax_assessor`, `ind_i_assembly_jig`, `und_u_grave_runner`), one Leader
+(`gov_l_magistrate_aldous`), and one Doctrine (`gov_d_civic_ledger`). These
+prove generated keyword reminders, generated text, a hand-authored rules-text
+drift check, derived card costs, derived activated ability costs, and schema-v2
+validation without touching the live pool. The full 13-keyword template set
+and probes remain RESET-16; token capability flags (`cannot_block`,
+`must_attack`) await RESET-17B token schema support (the source token schema
+currently carries only schema-v2 fields).
+
+### 9.2 Source schemas and strictness
+
+Declarative JSON Schema draft 2020-12 files live in
+`data/schemas/source/`: `common.schema.json`, `card.schema.json`,
+`keyword.schema.json`, `token.schema.json`, `leader.schema.json`,
+`doctrine.schema.json`, `deck.schema.json`, and `set.schema.json`. Source
+shapes are closed (`additionalProperties: false`) and authoring-only fields
+(`status`, `set`, `design`, keyword `reminder`) are stripped or transformed
+before schema-v2 compiled output. Source `effect_op` / `trigger_event` /
+duration / selector enums mirror schema-v2's closed enums today (drift test:
+`test_source_schema_enums_match_schema_v2`); reset-only ops/events land when
+RESET-13/16/17 extend schema v2 and this source schema together.
+
+YAML loading is strict (`PyYAML==6.0.5` pinned in
+`tools/requirements-dev.txt`): custom tags are impossible under `safe_load`, and
+the compiler additionally rejects anchors/aliases (`YAML_ALIAS_NOT_ALLOWED`),
+duplicate mapping keys (`DUPLICATE_KEY`), non-string keys, and malformed YAML
+(`YAML_PARSE_ERROR`). There are no macros, fragments, expressions,
+conditionals, or per-card code; source is data only (D-16). Effect/ability
+shapes follow schema v2: uniform `abilities` (`static`/`triggered`/`activated`),
+named `selectors` slots referenced by `selector`, typed keyword params, and no
+legacy `targets`/`target`/`each`/`amount` fields.
+
+Authoring defaults injected by the compiler: `schema_version: 2`,
+`generation` from `set.yaml`, derived `tags`
+(`[type, factions..., gen01, tier]` / `[keyword, gen01]` / `[token, factions...,
+gen01]` / `[leader, faction, gen01, leader_tier]` / `[doctrine, faction,
+gen01]`), unit-only `stats` (non-units emit `stats: null`), selector
+`count`/`min` defaults (`min: 0` when `optional: true`), activated `timing:
+development`, keyword params default-filled from the keyword definition, and
+`flavor` → `flavor_text`. Printed card/Leader costs, `mana_value`, and
+non-Directive activated ability costs are **always** derived from the
+deterministic model in `data/sim/card-cost-model.json` via `tools/card_cost.py`
+(adapter in `content_compile.py` maps schema-v2 selectors back to cost-model
+scopes). Source never authors cost fields; lint rejects them
+(`COST_MODIFIER_NOT_ALLOWED`).
+
+### 9.3 Generated text, keyword reminders, and hand-authored rules text
+
+The compiler always generates the keyword reminder line(s) from the keyword
+definition (`Name N (reminder with {n} substituted)`) and prepends them to
+`rules_text`. For non-keyword abilities it uses a deterministic renderer for
+the closed schema-v2 effect vocabulary (`render_effect_phrase` /
+`render_ability_line`), including trigger phrases, selector/filter phrases,
+duration suffixes, `(once each turn)`, and the derived cost phrase
+(`render_cost_phrase`, e.g. `{generic: 1, pips: {industry: 2}}` → `1 generic
+and 2 Industry`). Cards with unique abilities whose wording cannot be generated
+must supply hand-authored `rules_text` for the non-keyword portion
+(`RULES_TEXT_REQUIRED` otherwise); keyword lines are still generated. The
+hand-authored text is preserved in compiled output and lint-checked for:
+keyword names/amounts (`TEXT_KEYWORD_MISSING`, `TEXT_KEYWORD_MISMATCH`), cost
+phrase drift (`TEXT_COST_MISMATCH`), op alignment (`LIFE_LOSS_OP_MISMATCH`,
+`LIFE_LOSS_TEXT_MISMATCH`, `DAMAGE_OP_MISMATCH`, `DAMAGE_TEXT_MISMATCH`,
+`DEBT_OP_MISMATCH`), banned vocabulary, and cost modifiers. This is the only
+text drift gate — there is no free-form NLG for arbitrary ASTs in this MVP
+(out of scope; RESET-16/17 may extend the phrase renderer as new ops land).
+
+Sample keyword description: reminder `When this unit enters from your hand,
+create {n} 1/1 Citizen tokens.` compiles to keyword `description` `... create
+N 1/1 Citizen tokens.` and card text `Muster 2 (When this unit enters from
+your hand, create 2 1/1 Citizen tokens.)`.
+
+### 9.4 Lint rules (`tools/content_lint.py`)
+
+`tools/content_lint.py` is the shared lint tool (`ContentLinter` is meant to be
+extended by RESET-20 rather than forked). Rules implemented here, with stable
+codes:
+
+- banned legacy/reserved keywords and vocabulary: `BANNED_KEYWORD`,
+  `BANNED_VOCABULARY` (15 legacy keywords plus reserved/cut names such as
+  Shield, Mandate, Toll, Requisition, Racket, Operate, Drill, Stockpile,
+  Augment; lexicon §2.5/§7);
+- reserved/cut vocabulary in mechanics: `LEGACY_OP`, `RESERVED_OP`,
+  `LEGACY_TRIGGER`, `RESERVED_TRIGGER`, `LEGACY_CONDITION`, `UNKNOWN_OP`,
+  `UNKNOWN_TRIGGER`, `UNKNOWN_CONDITION`;
+- allowed card types/status/sets: `CARD_TYPE_NOT_ALLOWED`, `STATUS_INVALID`,
+  `STATUS_NOT_ALLOWED`, `UNKNOWN_SET`;
+- keyword caps and placement: `KEYWORD_COUNT_MAX` (never 3),
+  `KEYWORD_PAIR_NOT_APPROVED` (2 keywords require
+  `design.keyword_pair_approval`), `KEYWORD_PAIR_FACTION_CAP` (≤2 approved
+  two-keyword cards per faction), `KEYWORD_PLACEMENT` (keyword registry
+  `allowed_card_types`, e.g. launch keywords are unit-only; no keywords on
+  Directive/Operation);
+- parameter bounds: `KEYWORD_PARAM_BOUNDS` (ref below min/above max;
+  `elite_max` value allowed only on `tier_3`; keyword definition max/elite_max
+  may not exceed registry launch bounds; launch keywords declare only `n`),
+  plus compile-time `KEYWORD_PARAM_UNDECLARED`, `UNKNOWN_KEYWORD_PARAM`,
+  `KEYWORD_MISSING_PARAM`, `UNKNOWN_KEYWORD`;
+- text/op alignment and drift: `TEXT_KEYWORD_MISSING`, `TEXT_KEYWORD_MISMATCH`,
+  `TEXT_COST_MISMATCH`, `LIFE_LOSS_OP_MISMATCH`, `LIFE_LOSS_TEXT_MISMATCH`,
+  `DAMAGE_OP_MISMATCH`, `DAMAGE_TEXT_MISMATCH`, `DEBT_OP_MISMATCH`;
+- FFA and cost policy: `EACH_OPPONENT_PER_ATTACK` (each_opponent selector/text
+  on `unit_attacks`, `attack_declared`, `attacked`, `unit_blocks`,
+  `unit_blocked`), `COST_MODIFIER_NOT_ALLOWED` (source cost fields or text like
+  "costs 1 less");
+- allow-lists: `TOKEN_NOT_ALLOWED` (token definitions and `create_token` refs
+  restricted to launch tokens `citizen_token`/`conscript_token`),
+  `COUNTER_NOT_ALLOWED` (`debt`, `ward`, `command`, `leverage`, `+1/+1`),
+  `STATUS_NOT_ALLOWED` (`pinned`);
+- identity/names/paths: `ID_CONVENTION` (semantic IDs:
+  `<fac>_<u|i|x|o>_<slug>`, dual `dual_<letter>_<slug>`, `<fac>_l_<slug>`,
+  `<fac>_d_<slug>`, `<slug>_token`, bare keyword id), `CARD_PATH_FACTION`,
+  `PATH_ID_MISMATCH`, `DUPLICATE_ID`, `DUPLICATE_NAME`, `NAME_COLLISION` with
+  the global launch namespace (keywords/statuses/counters/tokens/subsystems);
+- compile diagnostics (schema/YAML/reference errors) are surfaced with their
+  own stable codes (`SOURCE_SCHEMA`, `DUPLICATE_KEY`, `YAML_ALIAS_NOT_ALLOWED`,
+  `UNKNOWN_SELECTOR`, `MISSING_SELECTOR`, `PLACEHOLDER_NOT_ALLOWED`,
+  `RULES_TEXT_REQUIRED`, `COMPILED_SCHEMA`, `UNKNOWN_CARD`/`UNKNOWN_LEADER`/
+  `UNKNOWN_DOCTRINE`, etc.).
+
+`--all-statuses` is accepted (lint validates all source statuses);
+`--card <id>` filters to a single definition. Pool-shape/composition,
+cross-exemplar tracking, and complexity-budget checks remain RESET-20 work.
+
+### 9.5 Scaffolder (`tools/card_new.py`)
+
+Assigns a stable semantic ID from faction/type/name (for example Government
+unit "Tax Assessor" → `gov_u_tax_assessor`), rejects duplicate IDs and
+duplicate display names, and writes canonical YAML with `status` plus a
+`design` block (intent, role, assumptions, source_decision, notes). Templates:
+
+```bash
+python tools/card_new.py --faction government --type unit --name "Tax Assessor"
+python tools/card_new.py --type infrastructure --faction industry --name "Work Bench"
+python tools/card_new.py --type directive --faction government --name "Public Notice"
+python tools/card_new.py --type operation --faction underworld --name "Quiet Favor"
+python tools/card_new.py --kind leader --faction government --name "Magistrate Aldous"
+python tools/card_new.py --kind doctrine --faction government --name "Civic Ledger"
+python tools/card_new.py --kind keyword --name "Relay Call"
+python tools/card_new.py --kind token --name "Conscript"
+python tools/card_new.py --faction government --secondary-faction industry --type unit --name "Joint Inspector"
+```
+
+Non-unit card templates include an explicitly temporary placeholder ability
+marked in `design.assumptions`; drafts compile and lint immediately so the
+author can replace mechanics and re-run compile/lint. IDs are never renumbered
+or reused; `--id` is validated against the same convention.
+
+### 9.6 Manifest and fingerprint integration (RESET-07)
+
+`tools/build_manifest.py` was refactored into a shared `compose_manifest(...)`
+plus `hash_content_map(...)` while preserving the live legacy manifest output
+byte-for-byte (`build_manifest.py --check` remains unchanged). The source
+compiler calls the same composer with `schema_version: 2`, `rules_version` from
+`set.yaml` (`0.2-reset`), `status_lookup` from source lifecycle, and the policy
+`active_statuses` (`["accepted"]`). The compiled manifest keeps the RESET-07
+contract fields (`manifest_version`, `schema_version`, `rules_version`,
+`generation`, `generation_name`, `active_set`, `content_hash`,
+`content_fingerprint`, `counts`, `active_pool`, `entries`) and adds:
+`compiler`, `compiler_version`, `source_hash` (over sorted source YAML files),
+`source_status_filter` (`runtime_statuses`/`dev_statuses`), `sets`,
+`pool_targets` (from `set.yaml`), `source_file_count`, `archived_ids`, and
+`content_hash` hashed over compiled runtime+dev JSON (manifest/design-index
+excluded). `content_fingerprint` is the normalized-id-based RESET-07
+fingerprint over compiled gameplay definitions. `--check` detects stale/edited
+compiled output, missing/unexpected compiled files, and text drift.
+
+### 9.7 Commands and CI
+
+```bash
+python tools/content_compile.py compile            # regenerate compiled/{runtime,dev}/, manifest, design-index
+python tools/content_compile.py --check            # CI: compile + stale/edited output + text drift
+python tools/content_compile.py compile --card gov_u_tax_assessor   # single-card JSON to stdout
+python tools/content_compile.py format             # canonicalise YAML source (idempotent)
+python tools/content_compile.py format --check
+python tools/content_lint.py                       # shared lint (all statuses)
+python tools/content_lint.py --card gov_u_tax_assessor
+python tools/card_new.py --faction government --type unit --name "Tax Assessor"
+```
+
+`tools/ci.py` (`quality-gate`) now runs `content_compile.py --check` and
+`content_lint.py` alongside the existing checks; the CI job name/contract is
+unchanged. `format` canonicalises YAML through PyYAML and does not preserve
+comments — design rationale belongs in the `design` metadata block, not YAML
+comments.
+
+### 9.8 Out of scope / follow-ups
+
+- RESET-16: full 13-keyword templates, typed params/probes, template-derived
+  keyword cost weights (sample keywords use placeholder
+  `cost_points_per_amount`).
+- RESET-13/16/17: extend schema-v2/source effect/trigger vocabulary for
+  reset-only ops/events and token capability flags; then extend the phrase
+  renderer and lint allow-lists.
+- RESET-20: pool-shape/composition, cross-exemplar, complexity-budget lint
+  rules built on `ContentLinter`/manifest targets.
+- RESET-45: deck recipes/derivation and starter/Standard source decks;
+  RESET-48: v2-aware site/catalog rendering (`build_site_cards.py` still reads
+  legacy v1 keyword `amount` shape; live `site/cards.html` is unchanged).
+- Godot loading: the compiled dev bundle is schema-v2 validated and mirrors the
+  RESET-10 v2 bundle shape, but `ContentDB.load_compiled_v2` still targets the
+  fixed legacy `data/compiled/gen-01-v2/` path; wiring a dev-bundle load path
+  belongs with the vertical slice/cutover integration rather than RESET-19.
+- No legacy 56-card YAML migration (D-13a); no spreadsheet import/round-trip
+  (D-16); no full NLG rules text for arbitrary ASTs; no macros/fragments/
+  archetypes; no generated behavior tests or dashboards.

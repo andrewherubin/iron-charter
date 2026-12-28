@@ -1,0 +1,24 @@
+id: ind_i_assembly_jig
+name: Assembly Jig
+set: core
+status: experimental
+faction: industry
+type: infrastructure
+tier: tier_2
+abilities:
+- kind: activated
+  name: Run the Jig
+  timing: development
+  once_per_turn: true
+  effects:
+  - op: draw_cards
+    count: 1
+rules_text: 'Development: Pay 1 Industry: Draw a card (once each turn).'
+design:
+  intent: Sample Industry infrastructure with a model-derived activated cost and hand-authored rules text for drift linting.
+  role:
+  - card_flow
+  - engine
+  assumptions:
+  - Hand-authored rules text exercises the lint cost-phrase drift check; update it if the cost model changes.
+  source_decision: reset-r19-yaml-compiler-sample

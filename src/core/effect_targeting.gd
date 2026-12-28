@@ -72,102 +72,32 @@ static func normalize_context(_engine: GameEngine, context: Dictionary, source: 
 
 
 static func team_of(state: GameState, seat: int) -> String:
-	var p := state.get_player(seat)
-	if p.is_empty():
-		return ""
-	return str(p.get("team", ""))
+	return SelectorResolver.team_of(state, seat)
 
 
 static func is_opponent(state: GameState, actor: int, seat: int) -> bool:
-	if seat == actor:
-		return false
-	var a_team := team_of(state, actor)
-	var t_team := team_of(state, seat)
-	return a_team == "" or t_team == "" or a_team != t_team
+	return SelectorResolver.is_opponent(state, actor, seat)
+
+
+static func selector_for_scope(
+	scope: String, restrictions: Array = [], target_spec: Dictionary = {}, for_players: bool = false
+) -> Dictionary:
+	return SelectorResolver.selector_from_legacy_scope(scope, restrictions, target_spec, for_players)
 
 
 static func is_valid_player_target(
 	state: GameState, actor: int, seat: int, scope: String, context: Dictionary = {}
 ) -> bool:
-	var matched := false
-	if seat >= 0 and seat < state.players.size() and state.is_player_alive(seat):
-		var target_team := team_of(state, seat)
-		var actor_team := team_of(state, actor)
-		match scope:
-			"self":
-				matched = seat == actor
-			"any_player":
-				matched = true
-			"any_opponent", "specific_opponent":
-				matched = is_opponent(state, actor, seat)
-			"teammate":
-				matched = seat != actor and actor_team != "" and target_team == actor_team
-			"active_player":
-				matched = seat == state.active_seat
-			"defending_player":
-				matched = seat == int(context.get("defending_seat", -1))
-			_:
-				matched = false
-	return matched
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, [], {}, true)
+	return SelectorResolver.is_legal_player(state, actor, seat, selector, context)
 
 
 static func can_target_card(engine: GameEngine, actor: int, card: Dictionary, scope: String) -> bool:
-	var state: GameState = engine.state
-	var controller := int(card.get("controller_seat", -1))
-	var owner := int(card.get("owner_seat", controller))
-	var kind := str(card.get("kind", ""))
-	var zone := str(card.get("zone", ""))
-	var is_unit_like := kind in UNIT_LIKE_KINDS
-	var is_infrastructure := kind == "infrastructure"
-	var is_opponent := is_opponent(state, actor, controller)
-	var is_owner_opponent := is_opponent(state, actor, owner)
-	var matched := false
-	match scope:
-		"self":
-			matched = true
-		"own_operation":
-			matched = zone == "operation_zone" and controller == actor
-		"opponent_operation":
-			matched = zone == "operation_zone" and is_opponent
-		"friendly_unit":
-			matched = zone == "battlefield" and controller == actor and is_unit_like
-		"friendly_leader":
-			matched = zone == "battlefield" and controller == actor and kind == "leader"
-		"friendly_permanent":
-			matched = zone == "battlefield" and controller == actor and (is_unit_like or is_infrastructure)
-		"opposing_unit":
-			matched = zone == "battlefield" and is_opponent and is_unit_like
-		"any_unit":
-			matched = zone == "battlefield" and is_unit_like
-		"friendly_infrastructure":
-			matched = zone == "battlefield" and controller == actor and is_infrastructure
-		"opposing_infrastructure":
-			matched = zone == "battlefield" and is_opponent and is_infrastructure
-		"any_infrastructure":
-			matched = zone == "battlefield" and is_infrastructure
-		"any_permanent":
-			matched = zone == "battlefield" and (is_unit_like or is_infrastructure)
-		"own_processed":
-			matched = zone == "processing_zone" and controller == actor
-		"opposing_processed":
-			matched = zone == "processing_zone" and is_opponent
-		"any_processed":
-			matched = zone == "processing_zone"
-		"own_graveyard_card":
-			matched = zone == "graveyard" and owner == actor
-		"opponent_graveyard_card":
-			matched = zone == "graveyard" and is_owner_opponent
-		"any_graveyard_card":
-			matched = zone == "graveyard"
-		"own_exile_card":
-			matched = zone == "exile" and owner == actor
-		"opponent_exile_card":
-			matched = zone == "exile" and is_owner_opponent
-		"any_exile_card":
-			matched = zone == "exile"
-		_:
-			matched = false
-	return matched
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, [], {})
+	var context := {}
+	if scope == "self":
+		context["source_instance_id"] = int(card.get("instance_id", -1))
+	return SelectorResolver.matches_card_selector(engine.state, actor, card, selector, context)
 
 
 static func is_valid_card_target(
@@ -182,20 +112,18 @@ static func is_valid_card_target(
 	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
 	if card.is_empty():
 		return false
-	var source_id := int(context.get("source_instance_id", -1))
-	var bad := scope == "self" and iid != source_id
-	bad = bad or (restrictions.has("other") and iid == source_id)
-	bad = bad or (sacrifice_only and str(card.get("zone", "")) != "battlefield")
-	bad = bad or (sacrifice_only and str(card.get("kind", "")) not in SACRIFICABLE_KINDS)
-	return not bad and can_target_card(engine, actor, card, scope)
+	if sacrifice_only:
+		if str(card.get("zone", "")) != "battlefield":
+			return false
+		if str(card.get("kind", "")) not in SACRIFICABLE_KINDS:
+			return false
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, restrictions, {})
+	return SelectorResolver.is_legal_card(engine.state, actor, iid, selector, context)
 
 
 static func get_legal_player_targets(state: GameState, actor: int, scope: String, context: Dictionary = {}) -> Array:
-	var out: Array = []
-	for seat in range(state.players.size()):
-		if is_valid_player_target(state, actor, seat, scope, context):
-			out.append(seat)
-	return out
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, [], {}, true)
+	return SelectorResolver.legal_players(state, actor, selector, context)
 
 
 static func get_legal_card_targets(
@@ -206,22 +134,24 @@ static func get_legal_card_targets(
 	context: Dictionary = {},
 	sacrifice_only: bool = false
 ) -> Array:
-	var ids: Array = []
-	for key in engine.state.card_instances.keys():
-		ids.append(int(str(key)))
-	ids.sort()
-	var out: Array = []
-	for iid in ids:
-		if is_valid_card_target(engine, actor, iid, scope, restrictions, context, sacrifice_only):
-			out.append(iid)
-	return out
+	var selector := SelectorResolver.selector_from_legacy_scope(scope, restrictions, {})
+	var ids: Array = SelectorResolver.legal_cards(engine.state, actor, selector, context)
+	if not sacrifice_only:
+		return ids
+	var filtered: Array = []
+	for raw_id in ids:
+		var card: Dictionary = engine.state.card_instances.get(str(int(raw_id)), {})
+		if (
+			not card.is_empty()
+			and str(card.get("zone", "")) == "battlefield"
+			and str(card.get("kind", "")) in SACRIFICABLE_KINDS
+		):
+			filtered.append(int(raw_id))
+	return filtered
 
 
 static func has_any_player_target(state: GameState, actor: int, scope: String, context: Dictionary) -> bool:
-	for seat in range(state.players.size()):
-		if is_valid_player_target(state, actor, seat, scope, context):
-			return true
-	return false
+	return not get_legal_player_targets(state, actor, scope, context).is_empty()
 
 
 static func has_any_card_target(
@@ -233,6 +163,12 @@ static func has_any_card_target(
 	sacrifice_only: bool = false
 ) -> bool:
 	return not get_legal_card_targets(engine, actor, scope, restrictions, context, sacrifice_only).is_empty()
+
+
+static func resolve_named_selectors(
+	engine: GameEngine, actor: int, selectors: Dictionary, context: Dictionary = {}, selections: Dictionary = {}
+) -> Dictionary:
+	return SelectorResolver.resolve_named_selectors(engine.state, actor, selectors, context, selections)
 
 
 static func target_options_for_effects(

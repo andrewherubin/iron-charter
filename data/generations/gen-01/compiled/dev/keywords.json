@@ -1,0 +1,68 @@
+[
+  {
+    "schema_version": 2,
+    "id": "fallback",
+    "name": "Fallback",
+    "generation": "gen-01",
+    "description": "When this unit is destroyed, create N 1/1 Citizen tokens.",
+    "cost_points_per_amount": 1.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "trigger": "unit_destroyed",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": "{n}",
+            "token": "citizen_token"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "muster",
+    "name": "Muster",
+    "generation": "gen-01",
+    "description": "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+    "cost_points_per_amount": 1.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "trigger": "unit_deployed",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": "{n}",
+            "token": "citizen_token"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  }
+]

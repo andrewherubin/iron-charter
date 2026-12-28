@@ -513,18 +513,8 @@ static func _can_block(card: Dictionary, actor: int) -> bool:
 
 
 static func _legal_targets(state: GameState, actor: int) -> Array:
-	var targets: Array = []
-	var attacker_player := state.get_player(actor)
-	for p in state.players:
-		var seat := int(p.get("seat", -1))
-		if seat == actor or not state.is_player_alive(seat):
-			continue
-		var attacker_team := str(attacker_player.get("team", ""))
-		var target_team := str(p.get("team", ""))
-		if attacker_team != "" and target_team != "" and attacker_team == target_team:
-			continue
-		targets.append(seat)
-	return targets
+	var selector := {"controller": "opposing", "zone": "player", "kinds": ["player"]}
+	return SelectorResolver.legal_players(state, actor, selector)
 
 
 static func _is_defender_for_pending(pending: Dictionary, actor: int) -> bool:

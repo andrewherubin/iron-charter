@@ -4,6 +4,7 @@ extends "res://tests/framework/test_case.gd"
 
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
+const ScenarioProbeVocabScript = preload("res://src/sim/scenario_probe_vocab.gd")
 
 
 func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void:
@@ -67,7 +68,88 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 			(mechanics.get("durations_exercised", []) as Array).has(duration),
 			"duration %s should be exercised" % str(duration)
 		)
+	for category in ["selector_relations", "selector_filters", "expression_operators"]:
+		var defined: Array = mechanics.get("%s_defined" % category, [])
+		var exercised: Array = mechanics.get("%s_exercised" % category, [])
+		for item in defined:
+			assert_true(exercised.has(item), "%s %s should be exercised" % [str(category), str(item)])
+	assert_true(
+		(mechanics.get("selector_filters_defined", []) as Array).has("other"),
+		"legacy filter restriction should be scanned"
+	)
+	assert_true(
+		(mechanics.get("selector_filters_exercised", []) as Array).has("other"),
+		"legacy filter restriction should be exercised by the probe"
+	)
+	assert_greater(
+		(mechanics.get("selector_relations_defined", []) as Array).size(),
+		0,
+		"legacy scopes normalize to selector relations for probe coverage"
+	)
 	assert_true(
 		int(mechanics.get("abilities_measured", 0)) == int(mechanics.get("abilities_total", -1)),
 		"all measured abilities count should match total"
 	)
+
+
+func test_selector_expression_probe_vocab_scans_selectors_and_expressions() -> void:
+	var selector := {
+		"controller": "opposing",
+		"zone": "battlefield",
+		"kinds": ["unit"],
+		"filters": [{"id": "power_lte", "params": {"n": 2}}]
+	}
+	var card_def := {
+		"id": "probe_v2_card",
+		"type": "unit",
+		"name": "Probe V2",
+		"factions": ["industry"],
+		"schema_version": 2,
+		"abilities":
+		[
+			{
+				"kind": "triggered",
+				"trigger": "unit_deployed",
+				"condition": {"op": "gte", "left": {"op": "count", "selector": selector}, "right": 1},
+				"selectors":
+				{
+					"target":
+					{
+						"controller": "opposing",
+						"zone": "battlefield",
+						"kinds": ["unit"],
+						"filters": [{"id": "has_status", "status": "pinned"}]
+					}
+				},
+				"effects": [{"op": "gain_life", "amount": 1}]
+			}
+		]
+	}
+	var content := {
+		"cards": [card_def],
+		"leaders": [],
+		"doctrines": [],
+		"cards_by_id": {"probe_v2_card": card_def},
+		"leaders_by_id": {},
+		"doctrines_by_id": {},
+		"keywords_by_id": {},
+	}
+	var abilities := {
+		"probe_v2_card#0":
+		{
+			"id": "probe_v2_card#0",
+			"source_id": "probe_v2_card",
+			"source_kind": "card",
+			"measured": true,
+			"trigger": "unit_deployed",
+			"timing": ""
+		}
+	}
+	var summary: Dictionary = ScenarioProbeVocabScript.mechanics_summary(content, abilities, {}, {})
+	assert_true((summary.get("selector_relations_defined", []) as Array).has("opposing"))
+	assert_true((summary.get("selector_filters_defined", []) as Array).has("power_lte"))
+	assert_true((summary.get("selector_filters_defined", []) as Array).has("has_status"))
+	assert_true((summary.get("expression_operators_defined", []) as Array).has("gte"))
+	assert_true((summary.get("expression_operators_defined", []) as Array).has("count"))
+	assert_true((summary.get("selector_filters_exercised", []) as Array).has("power_lte"))
+	assert_true((summary.get("expression_operators_exercised", []) as Array).has("count"))

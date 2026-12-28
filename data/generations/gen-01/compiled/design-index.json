@@ -1,0 +1,315 @@
+{
+  "schema_version": 1,
+  "generation": "gen-01",
+  "entries": {
+    "citizen_token": {
+      "id": "citizen_token",
+      "kind": "token",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/tokens/citizen_token.yaml",
+      "design": {
+        "intent": "Neutral 1/1 vanilla Unit token profile used by all vanilla token makers (LEX 1.4).",
+        "role": [
+          "token_profile"
+        ],
+        "assumptions": [
+          "Neutral token has no faction; capability flags arrive with RESET-17B token schema support."
+        ],
+        "source_decision": "reset-alpha-tokens"
+      },
+      "ability_summary": []
+    },
+    "fallback": {
+      "id": "fallback",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/fallback.yaml",
+      "design": {
+        "intent": "Underworld launch keyword; sample keyword template exercising the YAML source compiler.",
+        "role": [
+          "keyword_template",
+          "token_maker"
+        ],
+        "assumptions": [
+          "cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.",
+          "Full 13-keyword template set and probes are owned by RESET-16."
+        ],
+        "source_decision": "reset-alpha-keywords"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": null,
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "gov_d_civic_ledger": {
+      "id": "gov_d_civic_ledger",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/gov_d_civic_ledger.yaml",
+      "design": {
+        "intent": "Sample Government Doctrine exercising static + activated abilities, derived Doctrine ability cost, and generated rules text.",
+        "role": [
+          "doctrine",
+          "card_flow"
+        ],
+        "assumptions": [
+          "Sample experimental Doctrine only; not part of any reset alpha batch."
+        ],
+        "source_decision": "reset-r19-yaml-compiler-sample"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Ledger Discipline",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Balance the Books",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "draw_cards"
+          ]
+        }
+      ]
+    },
+    "gov_l_magistrate_aldous": {
+      "id": "gov_l_magistrate_aldous",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/gov_l_magistrate_aldous.yaml",
+      "design": {
+        "intent": "Sample Government Leader exercising static + activated ability compilation, generated rules text, and Leader cost derivation.",
+        "role": [
+          "leader",
+          "card_flow"
+        ],
+        "assumptions": [
+          "Sample experimental Leader only; not part of any reset alpha batch.",
+          "Launch keywords are unit-only per registry allowed_card_types; Leader text uses plain abilities."
+        ],
+        "source_decision": "reset-r19-yaml-compiler-sample"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Rally the Ward",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Call the Levy",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "draw_cards"
+          ]
+        }
+      ]
+    },
+    "gov_u_tax_assessor": {
+      "id": "gov_u_tax_assessor",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml",
+      "design": {
+        "intent": "Sample Government Muster carrier; generated keyword reminder rules text and model-derived cost.",
+        "role": [
+          "token_maker",
+          "enabler"
+        ],
+        "assumptions": [
+          "Sample experimental card only; not part of the live legacy pool or reset alpha batch."
+        ],
+        "source_decision": "reset-r19-yaml-compiler-sample"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "muster",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": []
+    },
+    "ind_i_assembly_jig": {
+      "id": "ind_i_assembly_jig",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_i_assembly_jig.yaml",
+      "design": {
+        "intent": "Sample Industry infrastructure with a model-derived activated cost and hand-authored rules text for drift linting.",
+        "role": [
+          "card_flow",
+          "engine"
+        ],
+        "assumptions": [
+          "Hand-authored rules text exercises the lint cost-phrase drift check; update it if the cost model changes."
+        ],
+        "source_decision": "reset-r19-yaml-compiler-sample"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Run the Jig",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "industry": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "draw_cards"
+          ]
+        }
+      ]
+    },
+    "muster": {
+      "id": "muster",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/muster.yaml",
+      "design": {
+        "intent": "Government launch keyword; sample keyword template exercising the YAML source compiler.",
+        "role": [
+          "keyword_template",
+          "token_maker"
+        ],
+        "assumptions": [
+          "cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.",
+          "Full 13-keyword template set and probes are owned by RESET-16."
+        ],
+        "source_decision": "reset-alpha-keywords"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": null,
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "und_u_grave_runner": {
+      "id": "und_u_grave_runner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_grave_runner.yaml",
+      "design": {
+        "intent": "Sample Underworld Fallback carrier; generated keyword reminder and model-derived cost.",
+        "role": [
+          "resilience",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Sample experimental card only; not part of the live legacy pool or reset alpha batch."
+        ],
+        "source_decision": "reset-r19-yaml-compiler-sample"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "fallback",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": []
+    }
+  },
+  "archived": {}
+}
