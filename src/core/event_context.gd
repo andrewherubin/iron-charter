@@ -477,8 +477,12 @@ static func emit_card_revealed(
 	engine, events: Array, actor_seat: int, instance_ids: Array, reason: String = "reveal", source: Variant = null
 ) -> Dictionary:
 	var ids: Array = []
+	var card_ids: Array = []
 	for raw_id in instance_ids:
-		ids.append(int(raw_id))
+		var iid := int(raw_id)
+		ids.append(iid)
+		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+		card_ids.append(str(card.get("card_id", "")))
 	return emit(
 		engine,
 		events,
@@ -489,8 +493,8 @@ static func emit_card_revealed(
 			"source": source,
 			"controller": actor_seat,
 			"amount": ids.size(),
-			"context": {"reason": reason, "instance_ids": ids},
-			"legacy": {"instance_ids": ids, "reason": reason},
+			"context": {"reason": reason, "instance_ids": ids, "card_ids": card_ids},
+			"legacy": {"instance_ids": ids, "card_ids": card_ids, "reason": reason},
 			"subject_kind": "none",
 			"trigger_seats": alive_seats(engine),
 		}

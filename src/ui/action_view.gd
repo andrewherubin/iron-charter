@@ -294,7 +294,7 @@ static func response_summary(kind: String, decision: Dictionary, response: Dicti
 			return "Decline"
 		var cost_parts := UiPresenter.friendly_cost_components(decision.get("cost", {}))
 		summary = "Pay" if cost_parts.is_empty() else "Pay — " + " + ".join(cost_parts)
-	elif kind == "choose_cards":
+	elif kind == "choose_cards" or kind == "hidden_zone_search":
 		summary = _choose_cards_summary(response, options, cards)
 	elif kind == "choose_targets":
 		summary = targets_summary(response.get("targets", []), cards)

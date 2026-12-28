@@ -118,6 +118,38 @@ func _decisions() -> Array:
 			],
 			"legal_responses": [{"order": [0, 1]}, {"order": [1, 0]}],
 		},
+		{
+			"decision_id": 27,
+			"kind": "hidden_zone_search",
+			"seat": 0,
+			"prompt": "Look at the top 3 cards of your deck",
+			"context": {"mode": "look_top_select"},
+			"options":
+			[
+				{
+					"option_id": "card_10",
+					"instance_id": 10,
+					"card_id": "deck_card_a",
+					"name": "Deck Card A",
+					"label": "Deck Card A",
+					"zone": "deck",
+					"kind": "unit",
+				},
+				{
+					"option_id": "card_11",
+					"instance_id": 11,
+					"card_id": "deck_card_b",
+					"name": "Deck Card B",
+					"label": "Deck Card B",
+					"zone": "deck",
+					"kind": "unit",
+				},
+			],
+			"min": 1,
+			"max": 1,
+			"optional": true,
+			"legal_responses": [{"instance_ids": []}, {"instance_ids": [10]}, {"instance_ids": [11]}],
+		},
 	]
 
 
@@ -158,7 +190,7 @@ func test_generic_modal_entries_cover_every_decision_kind() -> void:
 		var first_action: Dictionary = first_entry.get("action", {})
 		var action_label := UiActionView.action_label(first_action, {}, {}, decision)
 		assert_true(action_label.contains("answer_decision") or action_label.contains("Answer"))
-	assert_eq(seen_kinds.size(), 6, "all six launch decision kinds have UI smoke coverage")
+	assert_eq(seen_kinds.size(), 7, "all seven launch decision kinds have UI smoke coverage")
 
 
 func test_modal_entries_are_owner_only_and_redacted_for_opponents() -> void:

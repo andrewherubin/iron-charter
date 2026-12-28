@@ -22,6 +22,9 @@ const LAUNCH_OP_IDS: Array[String] = [
 	"add_status",
 	"breakthrough",
 	"grant_capability",
+	"look_top_select",
+	"search_deck",
+	"mill_cards",
 ]
 
 
@@ -41,6 +44,8 @@ static func _probe_launch_ops(token_defs: Dictionary) -> Dictionary:
 		error = _ops_modify_stats(engine)
 	if error == "":
 		error = _ops_grant_capability(engine)
+	if error == "":
+		error = _ops_deck_selection(token_defs)
 	return S._result(error == "", {"error": error, "ops": LaunchOpProbes.LAUNCH_OP_IDS.duplicate()})
 
 
@@ -214,6 +219,65 @@ static func _ops_grant_capability(engine) -> String:
 	var card: Dictionary = engine.state.card_instances.get(str(capability_unit), {})
 	if not CapabilityRules.has_flag(card, "cannot_be_blocked"):
 		return "GRANT_CAPABILITY_FAILED"
+	return error
+
+
+static func _ops_deck_selection(token_defs: Dictionary) -> String:
+	var engine = S._new_engine(token_defs)
+	var error := "" if S._to_development(engine) else "SETUP_FAILED"
+	if error != "":
+		return error
+	var p0: Dictionary = engine.state.get_player(0)
+	S._add_deck_cards(engine, 0, 3)
+	# Look at top 2 and take both (auto-resolves because take covers all matches).
+	var hand_before := int(p0.get("zones", {}).get("hand", []).size())
+	var deck_before := int(p0.get("zones", {}).get("deck", []).size())
+	var look_result := S._apply_effect(engine, 0, {"op": "look_top_select", "count": 2, "take": 2})
+	if not bool((look_result.get("result", {}) as Dictionary).get("ok", false)):
+		error = "LOOK_TOP_SELECT_FAILED"
+	elif int(p0.get("zones", {}).get("hand", []).size()) != hand_before + 2:
+		error = "LOOK_TOP_SELECT_HAND_MISMATCH"
+	elif int(p0.get("zones", {}).get("deck", []).size()) != deck_before - 2:
+		error = "LOOK_TOP_SELECT_DECK_MISMATCH"
+	# Mill top 2 into the public graveyard.
+	if error == "":
+		var grave_before := int(p0.get("zones", {}).get("graveyard", []).size())
+		var mill_result := S._apply_effect(engine, 0, {"op": "mill_cards", "count": 2})
+		if not bool((mill_result.get("result", {}) as Dictionary).get("ok", false)):
+			error = "MILL_CARDS_FAILED"
+		elif int(p0.get("zones", {}).get("graveyard", []).size()) != grave_before + 2:
+			error = "MILL_CARDS_GRAVEYARD_MISMATCH"
+		elif S._events_of_type(mill_result.get("events", []), "card_entered_graveyard").size() != 2:
+			error = "MILL_CARDS_EVENTS_MISSING"
+	# Add a unique infrastructure card on top, then search for it (auto-resolves).
+	if error == "":
+		var infra_runtime := S._plain_unit_runtime("probe_search_infra", "industry", 0, 1)
+		infra_runtime["kind"] = "infrastructure"
+		var infra_id: int = engine._create_card_instance(0, infra_runtime, "deck")
+		p0["zones"]["deck"].append(infra_id)
+		var hand_before_search := int(p0.get("zones", {}).get("hand", []).size())
+		var search_result := (
+			S
+			. _apply_effect(
+				engine,
+				0,
+				{
+					"op": "search_deck",
+					"selector": {"controller": "self", "zone": "deck", "kinds": ["infrastructure"]},
+					"take": 1,
+				}
+			)
+		)
+		if not bool((search_result.get("result", {}) as Dictionary).get("ok", false)):
+			error = "SEARCH_DECK_FAILED"
+		elif int(p0.get("zones", {}).get("hand", []).size()) != hand_before_search + 1:
+			error = "SEARCH_DECK_HAND_MISMATCH"
+		elif not p0.get("zones", {}).get("hand", []).has(infra_id):
+			error = "SEARCH_DECK_WRONG_CARD"
+		elif S._events_of_type(search_result.get("events", []), "card_revealed").size() != 1:
+			error = "SEARCH_DECK_REVEAL_MISSING"
+		elif S._events_of_type(search_result.get("events", []), "deck_shuffled").size() != 1:
+			error = "SEARCH_DECK_SHUFFLE_MISSING"
 	return error
 
 

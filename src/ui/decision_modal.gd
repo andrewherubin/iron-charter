@@ -15,6 +15,7 @@ const KIND_LABELS := {
 	"confirm": "Confirm",
 	"pay_cost": "Pay Cost",
 	"order_items": "Order Items",
+	"hidden_zone_search": "Deck Selection",
 }
 
 
@@ -118,6 +119,15 @@ static func instructions_for(decision: Dictionary) -> String:
 		text = "Pay the cost to continue, or decline."
 	elif kind == "order_items":
 		text = "Choose the order these items resolve in."
+	elif kind == "hidden_zone_search":
+		var context: Dictionary = decision.get("context", {}) if decision.get("context", {}) is Dictionary else {}
+		var mode := str(context.get("mode", ""))
+		if mode == "look_top_select":
+			text = "Choose up to %d card(s) from the top of your deck to put into your hand, or take none." % max_count
+		elif mode == "search_deck":
+			text = "Choose up to %d card(s) from your deck to reveal and put into your hand, or take none." % max_count
+		else:
+			text = "Choose up to %d card(s) from your private deck selection, or take none." % max_count
 	return text
 
 
@@ -258,7 +268,7 @@ static func _option_lines(decision: Dictionary, cards: Dictionary) -> Array:
 		var label := str(option.get("label", "")).strip_edges()
 		var zone_label := ""
 		if label == "":
-			if kind == "choose_cards":
+			if kind == "choose_cards" or kind == "hidden_zone_search":
 				label = _card_option_label(option, cards)
 				zone_label = _zone_label(str(option.get("zone", "")))
 			elif kind == "choose_targets":

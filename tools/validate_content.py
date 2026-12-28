@@ -1157,6 +1157,58 @@ class ContentValidator:
                         f"{rel}/{definition_id}: sacrifice requires a permanent card target scope, "
                         f"got '{scope}'"
                     )
+            for effect, selectors in _iter_effects_with_selectors(definition):
+                self._validate_deck_effect(effect, selectors, rel, definition_id, errors)
+
+    @staticmethod
+    def _validate_deck_effect(
+        effect: dict[str, Any],
+        selectors: dict[str, Any],
+        rel: str,
+        definition_id: str,
+        errors: list[str],
+    ) -> None:
+        op = str(effect.get("op", ""))
+        if op not in ("look_top_select", "search_deck", "mill_cards"):
+            return
+        where = f"{rel}/{definition_id}: {op}"
+
+        def bounded_int(value: Any, low: int, high: int) -> bool:
+            return isinstance(value, int) and not isinstance(value, bool) and low <= value <= high
+
+        if op == "mill_cards":
+            if "take" in effect or "selector" in effect:
+                errors.append(f"{where}: mill_cards only accepts 'count'")
+            if not bounded_int(effect.get("count", 1), 0, 10):
+                errors.append(f"{where}: count must be an integer 0..10")
+            return
+        if op == "search_deck" and "count" in effect:
+            errors.append(f"{where}: search_deck accepts 'take', not 'count'")
+        if op == "look_top_select" and not bounded_int(effect.get("count", 1), 0, 10):
+            errors.append(f"{where}: count must be an integer 0..10")
+        if not bounded_int(effect.get("take", 1), 0, 6):
+            errors.append(f"{where}: take must be an integer 0..6")
+        raw_selector = effect.get("selector", None)
+        if raw_selector is None:
+            return
+        resolved: Any = None
+        if isinstance(raw_selector, str):
+            resolved = selectors.get(raw_selector)
+        elif isinstance(raw_selector, dict):
+            resolved = raw_selector
+        else:
+            errors.append(f"{where}: selector must be a named selector or inline selector object")
+            return
+        if not isinstance(resolved, dict):
+            return
+        controller = str(resolved.get("controller", "self"))
+        zone = str(resolved.get("zone", "deck"))
+        kinds = [str(kind) for kind in resolved.get("kinds", []) or []]
+        if controller not in ("self", "owner") or zone != "deck" or "player" in kinds:
+            errors.append(
+                f"{where}: selector must target the owner's own deck "
+                "(controller self/owner, zone deck, non-player)"
+            )
 
     def _validate_faction_references(
         self,
@@ -2048,6 +2100,25 @@ def _iter_effects(value: Any) -> Iterable[dict[str, Any]]:
     elif isinstance(value, list):
         for child in value:
             yield from _iter_effects(child)
+
+
+def _iter_effects_with_selectors(
+    value: Any, selectors: dict[str, Any] | None = None
+) -> Iterable[tuple[dict[str, Any], dict[str, Any]]]:
+    """Yield every effect object paired with its enclosing ability selector map."""
+    current = selectors if isinstance(selectors, dict) else {}
+    if isinstance(value, dict):
+        if isinstance(value.get("selectors"), dict):
+            current = value["selectors"]
+        if isinstance(value.get("op"), str):
+            yield value, current
+        for key, child in value.items():
+            if str(key) in ("event_filter", "condition"):
+                continue
+            yield from _iter_effects_with_selectors(child, current)
+    elif isinstance(value, list):
+        for child in value:
+            yield from _iter_effects_with_selectors(child, current)
 
 
 def main(argv: list[str] | None = None) -> int:

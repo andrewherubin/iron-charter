@@ -19,6 +19,7 @@ static func run() -> Dictionary:
 	_probe_pay_cost_components(results, errors)
 	_probe_order_items(results, errors)
 	_probe_for_each_ast(results, errors)
+	_probe_hidden_zone_search(results, errors)
 	var ast_exercised: Array = []
 	for raw_result in results.values():
 		if raw_result is Dictionary:
@@ -189,6 +190,24 @@ static func _run_decision_probe(
 		"ast_nodes": ast_nodes.duplicate(),
 		"decision": decision.duplicate(true),
 	}
+
+
+static func _probe_hidden_zone_search(results: Dictionary, errors: Array) -> void:
+	var directive := _directive_runtime(
+		[{"op": "look_top_select", "count": 3, "take": 1}], "decision_probe_hidden_zone_search"
+	)
+	var own_deck: Array = []
+	for _i in range(8):
+		own_deck.append(directive.duplicate(true))
+	var engine = _engine(own_deck)
+	_run_decision_probe(
+		"hidden_zone_search",
+		engine,
+		_play_directive(engine, "decision_probe_hidden_zone_search"),
+		[],
+		results,
+		errors,
+	)
 
 
 static func _probe_choose_cards(results: Dictionary, errors: Array) -> void:

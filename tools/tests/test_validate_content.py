@@ -283,7 +283,7 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
 
     def test_removed_dead_effect_ops_and_block_declared_are_rejected(self) -> None:
         validator = ContentValidator(REPO_ROOT)
-        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+        for op_id in ("custom", "move_to_processing", "set_operation"):
             with self.subTest(op=op_id):
                 card = _unit_card(f"ind_dead_op_{op_id}")
                 effect: dict[str, object] = {"op": op_id}
@@ -404,8 +404,10 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         common = json.loads((REPO_ROOT / "data" / "schemas" / "common.schema.json").read_text(encoding="utf-8"))
         defs = common["$defs"]
         self.assertEqual(defs["target_scope"]["enum"].count("friendly_permanent"), 1)
-        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+        for op_id in ("custom", "move_to_processing", "set_operation"):
             self.assertNotIn(op_id, defs["effect_op"]["enum"])
+        for op_id in ("look_top_select", "search_deck", "mill_cards"):
+            self.assertIn(op_id, defs["effect_op"]["enum"])
         self.assertNotIn("block_declared", defs["trigger_event"]["enum"])
         for ability_def in ("ability", "keyword_ability"):
             self.assertNotIn("targets", defs[ability_def]["properties"])

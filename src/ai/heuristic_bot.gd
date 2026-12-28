@@ -472,6 +472,8 @@ static func _score_effect(
 			score = LaunchEffects.score_add_status(view, seat, effect, target)
 		"grant_capability":
 			score = _score_grant_capability(view, seat, effect, target, source_card)
+		"look_top_select", "search_deck", "mill_cards":
+			score = LaunchDecisions.deck_effect_score(view, effect)
 	return score
 
 
@@ -790,6 +792,9 @@ static func _score_deploy_infrastructure(view: Dictionary, seat: int, action: Di
 						"add_status",
 						"lose_life",
 						"move_counter",
+						"look_top_select",
+						"search_deck",
+						"mill_cards",
 					]
 				)
 				or ExileScores.is_op(op)

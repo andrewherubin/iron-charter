@@ -410,7 +410,10 @@
         "remove_counter",
         "move_counter",
         "add_status",
-        "breakthrough"
+        "breakthrough",
+        "look_top_select",
+        "search_deck",
+        "mill_cards"
       ],
       "description": "Closed legacy/reset effect vocabulary carried by schema v2 until new launch ops land in RESET-13/17."
     },
@@ -694,6 +697,12 @@
         },
         "count": {
           "$ref": "#/$defs/effect_count"
+        },
+        "take": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "description": "Maximum cards selected for hand by own-deck look/search ops (look_top_select default 1; search_deck default 1)."
         },
         "faction": {
           "$ref": "#/$defs/resource_id"
@@ -1007,6 +1016,68 @@
               "destination": {
                 "$ref": "#/$defs/processing_destination"
               }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "look_top_select",
+                  "mill_cards"
+                ]
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "properties": {
+              "count": {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 10
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "mill_cards"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "take"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "search_deck"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "not": {
+              "required": [
+                "count"
+              ]
             }
           }
         },

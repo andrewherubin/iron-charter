@@ -213,6 +213,7 @@ static func decision_kind_label(kind: String) -> String:
 		"confirm": "Confirm",
 		"pay_cost": "Pay Cost",
 		"order_items": "Order Items",
+		"hidden_zone_search": "Deck Selection",
 	}
 	return str(labels.get(kind, kind.replace("_", " ").capitalize() if kind != "" else "Decision"))
 

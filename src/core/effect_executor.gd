@@ -113,6 +113,8 @@ static func _validate_single_effect(
 		]
 	):
 		result = {"ok": true}
+	elif op == "mill_cards":
+		result = DeckOps.validate_effect(effect)
 	return result
 
 
@@ -163,8 +165,8 @@ static func apply_effect(
 		return _apply_each(engine, actor, effect, source, events, context)
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
-		"draw_cards":
-			result = _draw_cards(engine, actor, effect, events, source)
+		"draw_cards", "look_top_select", "search_deck", "mill_cards":
+			result = DeckOps.apply_card_flow_or_draw(engine, actor, op, effect, source, events, target, context)
 		"gain_life":
 			result = EffectHookOps.gain_life_effect(engine, actor, effect, events, target, context, source)
 		"lose_life":

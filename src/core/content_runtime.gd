@@ -661,6 +661,16 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 			out[key] = (value as Variant).duplicate(true)
 		else:
 			out[key] = value
+	var op_name := str(effect.get("op", ""))
+	if op_name in ["look_top_select", "search_deck"]:
+		var deck_selector = effect.get("selector", null)
+		if deck_selector is String and selectors.has(str(deck_selector)):
+			var named_deck_selector = selectors.get(str(deck_selector), null)
+			if named_deck_selector is Dictionary:
+				out["selector"] = (named_deck_selector as Dictionary).duplicate(true)
+		elif deck_selector is Dictionary:
+			out["selector"] = (deck_selector as Dictionary).duplicate(true)
+		return out
 	var selector_name := str(effect.get("selector", ""))
 	if selector_name != "":
 		var raw_selector = selectors.get(selector_name, {})
