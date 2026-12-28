@@ -9,12 +9,15 @@ Steps:
   5. Check the generated generation manifest (--check).
   6. Validate card and keyword costs.
   7. Check the generated GitHub Pages card list.
-  8. Import the Godot project headlessly.
-  9. Run Python validator/contract tests.
-  10. Check GDScript formatting with gdformat.
-  11. Lint GDScript with gdlint.
-  12. Run the headless GDScript test suite.
-  13. Run the headless smoke check.
+  8. Check generated visual tokens (visual_tokens; palette/typography -> UiTokens + tokens.css).
+  9. Check the visual asset manifest (asset_build --check).
+  10. Lint visual assets, provenance, licences, and size budgets (asset_lint --check --stats).
+  11. Import the Godot project headlessly.
+  12. Run Python validator/contract tests.
+  13. Check GDScript formatting with gdformat.
+  14. Lint GDScript with gdlint.
+  15. Run the headless GDScript test suite.
+  16. Run the headless smoke check.
 
 The legacy v1->v2 compiler is fixture-only after the reset cutover; its
 regression tests run against tests/fixtures/archive/gen-01-iteration-1/ and it
@@ -170,6 +173,22 @@ def main() -> int:
         (
             "Check GitHub Pages card list",
             [sys.executable, "tools/build_site_cards.py", "--check"],
+        ),
+        # Visual foundations (standalone steps; impact-map keys: visual_tokens,
+        # asset_build, asset_lint). Relevant paths: data/visual/**, assets/**,
+        # site/assets/**, tools/asset_*.py, tools/build_visual_tokens.py,
+        # tools/visual_common.py, palette/typography JSON, fonts.
+        (
+            "Check visual tokens (visual_tokens)",
+            [sys.executable, "tools/build_visual_tokens.py", "--check"],
+        ),
+        (
+            "Check visual asset manifest (asset_build)",
+            [sys.executable, "tools/asset_build.py", "--check"],
+        ),
+        (
+            "Lint visual assets and budgets (asset_lint)",
+            [sys.executable, "tools/asset_lint.py", "--check", "--stats"],
         ),
         (
             "Import Godot project headlessly",

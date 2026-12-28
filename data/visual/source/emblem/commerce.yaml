@@ -1,0 +1,18 @@
+schema_version: 1
+asset_id: emblem.commerce
+kind: emblem
+id: commerce
+status: placeholder
+title: Charter Coin
+faction: commerce
+style_version: black-plate-charter-v1
+brief: 'Commerce emblem: receivership diamond with inner balance bars and small coin dot; verdigris and brass.'
+prompt_file: data/visual/prompts/emblem/commerce.md
+provenance:
+  source_kind: procedural
+  license: pending-U-01
+review:
+  approved_by: null
+  approved_on: null
+  batch: null
+derivatives: []

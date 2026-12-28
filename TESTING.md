@@ -93,6 +93,36 @@ python tools/build_site_cards.py --check
 python tools/build_manifest.py
 python tools/build_manifest.py --check
 
+# Visual foundations (Phase 0; see docs/visual-spikes/VISUAL_PIPELINE.md). All three
+# --check/lint commands are also in tools/ci.py before Godot import.
+python tools/build_visual_tokens.py
+python tools/build_visual_tokens.py --check
+python tools/asset_build.py
+python tools/asset_build.py --check
+python tools/asset_lint.py --check --stats
+python tools/fetch_fonts.py --check
+python tools/asset_new.py --kind card_art --id gov_u_tax_assessor --status planned --dry-run
+python -m unittest tools.tests.test_visual_tokens tools.tests.test_visual_fonts tools.tests.test_asset_new tools.tests.test_asset_build tools.tests.test_asset_lint -v
+
+# Visual checks are fast standalone steps (no Godot/rendering/network/Pillow):
+#   visual_tokens -> build_visual_tokens.py --check       (~0.25-0.45 s)
+#   asset_build   -> asset_build.py --check               (~0.7-0.9 s)
+#   asset_lint    -> asset_lint.py --check --stats        (~0.9-1.2 s)
+# Total ~2.0-2.5 s with no image assets (target <= 5 s); stats report
+# "0 image file(s) header-checked" when no raster derivatives exist.
+# Impact mapping for tiered/incremental runs (and future ci.py --fast/--since/--step):
+#   palette/typography JSON, generated tokens, build_visual_tokens.py -> visual_tokens + test_visual_tokens
+#   data/visual/**, data/schemas/visual/**, tools/asset_*.py, visual_common.py -> asset_build + asset_lint + test_asset_*
+#   assets/**, site/assets/**, fonts, fetch_fonts.py -> asset_build + asset_lint + test_visual_fonts
+#   docs-only changes -> no visual runtime command; unknown/ci/config paths -> full Tier 2 gate
+# Default visual Python tests use tiny synthetic temp fixtures and synthetic 30-byte headers;
+# they copy no repo assets/fonts, decode no pixels, do no network, no wall-clock assertions,
+# and do not scan the full repository. Font bundle tests use stat/hash only and skip safely
+# if fonts are absent (fetch_fonts.py --check is offline; fetch_fonts.py download is manual).
+# Opt-in / deep / nightly / manual (never default CI): Pillow/libwebp derivative rendering,
+# real-image decode/quality checks, contact sheets with thumbnails, readability/blur tests,
+# UI screenshots/visual regression, font metrics screenshots, standee rendering/perf smoke.
+
 # Legacy v1->v2 compiler (fixture-only after reset cutover; NOT a live CI gate)
 python tools/legacy_v2_compiler.py --root tests/fixtures/archive/gen-01-iteration-1 --check
 
@@ -394,7 +424,8 @@ Current checks in `quality-gate` (see `tools/ci.py` for the authoritative ordere
 - YAML source content lint (`python tools/content_lint.py`, including reset complexity/pool-shape/banned-vocabulary rules);
 - mechanic lab check (`python tools/mechanic_lab.py check`: isolated `data/lab/` compile staleness + lab lint profile + lab format/deck schema & semantics; no live side effects);
 - schema-v2 content/manifest validation (`validate_content.py --fixtures`), generation manifest check (`python tools/build_manifest.py --check`), card/keyword cost check (`python tools/card_cost.py --check`), and site card-list check (`python tools/build_site_cards.py --check`);
-- Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema suites);
+- visual foundations checks (fast standalone steps, impact-map keys `visual_tokens`/`asset_build`/`asset_lint`, ~2-2.5 s total with no image assets): generated tokens drift (`python tools/build_visual_tokens.py --check`), visual manifest freshness (`python tools/asset_build.py --check`), and asset/provenance/budget lint (`python tools/asset_lint.py --check --stats`, < 5 s, no Godot/network/Pillow, zero image opens when no raster derivatives exist); default Python tests use tiny synthetic fixtures, while rendered/real-image/perf checks are opt-in/deep/nightly/manual only (see `docs/visual-spikes/VISUAL_PIPELINE.md` section 11);
+- Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema/visual-token/font/asset-pipeline suites);
 - headless Godot import (`--import`);
 - `gdformat --check src tests tools` and `gdlint src tests tools`;
 - headless Godot test suite (`res://tests/run_tests.gd`: unit and runner CLI integration tests, including reset hooks/costs/decisions/keywords/decks/events/ZoneMover, RESET-17B token/flag/counter ops, RESET-17C combat extension, and pass/fail/exit-code/filter behavior);

@@ -15,6 +15,10 @@
 *.mp3 binary
 *.ttf binary
 *.otf binary
+*.woff2 binary
+*.glb binary
+*.bin binary
+*.ico binary
 *.exe binary
 *.pck binary
 *.zip binary

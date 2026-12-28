@@ -1,0 +1,27 @@
+schema_version: 1
+asset_id: font.source_serif_4
+kind: font
+id: source_serif_4
+status: approved
+title: Source Serif 4
+style_version: black-plate-charter-v1
+brief: Charter serif family (SemiBold, SemiBold Italic) for Charter titles, Leader and Doctrine names, VICTORY/DEFEAT/Draw, flavor and site H1.
+provenance:
+  source_kind: ofl
+  tool: adobe-fonts/source-serif upstream release
+  tool_version: 80d3f8894c09c937bebfa9011247d2e1c79fd6f4
+  license: OFL-1.1
+  license_item_id: font.source_serif_4
+  license_url: https://openfontlicense.org/
+  terms_snapshot: OFL.txt retrieved 2026-12-28 from pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/sourceserif4/OFL.txt).
+  obtained_on: '2026-12-28'
+  attribution: Source Serif 4 - Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif), licensed under SIL Open Font License 1.1.
+review:
+  approved_by: designer (VD-03 accepted 2026-12-28)
+  approved_on: '2026-12-28'
+  batch: phase-0-foundations
+derivatives:
+- role: font
+  path: res://assets/fonts/SourceSerif4-SemiBold.woff2
+- role: font
+  path: res://assets/fonts/SourceSerif4-SemiBoldItalic.woff2
