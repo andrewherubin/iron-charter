@@ -2,6 +2,7 @@ class_name UiPresenter
 extends RefCounted
 ## UI-only formatting/grouping helpers (no rules).
 
+const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
 const ACTION_CATEGORY_ORDER: Array[String] = [
 	"combat",
 	"play",
@@ -308,12 +309,13 @@ static func card_primary_faction(card: Dictionary) -> String:
 
 
 static func faction_color(faction_id: String) -> Color:
+	# UI signal accents from the accepted palette (UiTokens); generic stays neutral.
 	var colors := {
-		"industry": Color(0.95, 0.62, 0.35, 1),
-		"military": Color(0.9, 0.45, 0.45, 1),
-		"commerce": Color(0.95, 0.85, 0.45, 1),
-		"government": Color(0.55, 0.78, 0.95, 1),
-		"underworld": Color(0.72, 0.62, 0.95, 1),
+		"industry": UiTokensScript.FACTION_INDUSTRY_UI,
+		"military": UiTokensScript.FACTION_MILITARY_UI,
+		"commerce": UiTokensScript.FACTION_COMMERCE_UI,
+		"government": UiTokensScript.FACTION_GOVERNMENT_UI,
+		"underworld": UiTokensScript.FACTION_UNDERWORLD_UI,
 		# Neutral warm gray/amber for the generic resource pool (not a faction).
 		"generic": Color(0.78, 0.74, 0.64, 1),
 	}

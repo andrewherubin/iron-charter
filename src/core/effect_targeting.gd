@@ -8,6 +8,7 @@ const TARGET_CARD_OPS := [
 	"sacrifice",
 	"return_to_hand",
 	"modify_stats",
+	"grant_capability",
 	"pin_unit",
 	"move_from_processing",
 	"add_status",
@@ -146,6 +147,8 @@ static func default_scope(_engine: GameEngine, op: String) -> String:
 		scope = "self"
 	elif op == "add_status":
 		scope = "opposing_unit"
+	elif op == "grant_capability":
+		scope = "self"
 	elif op == "gain_resource_capacity" or op == "spend_resource" or op == "gain_shield":
 		scope = "self"
 	elif op == "pin_unit":

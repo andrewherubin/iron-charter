@@ -82,13 +82,15 @@ func _build_ui() -> void:
 	add_child(backdrop)
 	var margin := MarginContainer.new()
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for side in ["margin_left", "margin_top", "margin_right", "margin_bottom"]:
-		margin.add_theme_constant_override(side, 8)
+	margin.add_theme_constant_override("margin_left", 6)
+	margin.add_theme_constant_override("margin_right", 6)
+	margin.add_theme_constant_override("margin_top", 4)
+	margin.add_theme_constant_override("margin_bottom", 4)
 	add_child(margin)
 	var root := VBoxContainer.new()
 	root.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	root.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	root.add_theme_constant_override("separation", 6)
+	root.add_theme_constant_override("separation", 4)
 	margin.add_child(root)
 	root.add_child(_build_top_bar())
 	_content_holder = Control.new()
@@ -123,12 +125,12 @@ func _build_ui() -> void:
 
 func _build_top_bar() -> PanelContainer:
 	var bar := UiTheme.panel("TopBar")
-	bar.custom_minimum_size = Vector2(0, 46)
+	bar.custom_minimum_size = Vector2(0, 38)
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 8)
+	row.add_theme_constant_override("separation", 6)
 	bar.add_child(row)
 	var icon_rect := TextureRect.new()
-	icon_rect.custom_minimum_size = Vector2(30, 30)
+	icon_rect.custom_minimum_size = Vector2(28, 28)
 	icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon_rect.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -138,11 +140,11 @@ func _build_top_bar() -> PanelContainer:
 			icon_rect.texture = texture
 	row.add_child(icon_rect)
 	var brand_column := VBoxContainer.new()
-	brand_column.add_theme_constant_override("separation", -3)
+	brand_column.add_theme_constant_override("separation", -4)
 	brand_column.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(brand_column)
-	brand_column.add_child(UiTheme.label("IRON CHARTER", 18, UiTheme.AMBER_BRIGHT))
-	brand_column.add_child(UiTheme.label("ARENA PLAYTEST", 9, UiTheme.TEXT_DIM))
+	brand_column.add_child(UiTheme.label_serif("IRON CHARTER", 20, UiTheme.AMBER_BRIGHT))
+	brand_column.add_child(UiTheme.label_heading("GEN 1  ·  DUEL  ·  CHARTER TABLE", 10, UiTheme.TEXT_MUTED))
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(spacer)
@@ -216,7 +218,7 @@ func _build_modal_layer() -> void:
 	center.set_anchors_preset(Control.PRESET_FULL_RECT)
 	center.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_modal_layer.add_child(center)
-	var panel := UiTheme.panel("GameOverPanel")
+	var panel := UiTheme.panel("DecisionDocket")
 	panel.custom_minimum_size = Vector2(580, 0)
 	panel.mouse_filter = Control.MOUSE_FILTER_STOP
 	center.add_child(panel)
@@ -226,7 +228,7 @@ func _build_modal_layer() -> void:
 	var header := HBoxContainer.new()
 	header.add_theme_constant_override("separation", 8)
 	column.add_child(header)
-	_modal_title = UiTheme.label("ACTIONS", 18, UiTheme.AMBER_BRIGHT)
+	_modal_title = UiTheme.label_heading("ACTIONS", 20, UiTheme.AMBER_BRIGHT)
 	_modal_title.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	header.add_child(_modal_title)
 	_modal_close = UiTheme.button("Close", "GhostButton")
@@ -658,7 +660,7 @@ func _open_actions_modal() -> void:
 		var items: Array = groups.get(category, [])
 		if items.is_empty():
 			continue
-		_modal_body.add_child(UiTheme.label(UiPresenter.category_title(category).to_upper(), 11, UiTheme.AMBER))
+		_modal_body.add_child(UiTheme.label_heading(UiPresenter.category_title(category).to_upper(), 12, UiTheme.AMBER))
 		_add_action_buttons(items, _view)
 
 
@@ -670,7 +672,7 @@ func _open_help_modal() -> void:
 		var section: Dictionary = raw_section
 		if _modal_body.get_child_count() > 0:
 			_modal_body.add_child(UiTheme.divider())
-		_modal_body.add_child(UiTheme.label(str(section.get("title", "")), 12, UiTheme.AMBER))
+		_modal_body.add_child(UiTheme.label_heading(str(section.get("title", "")), 13, UiTheme.AMBER))
 		for raw_line in section.get("lines", []):
 			_modal_body.add_child(UiTheme.wrap_label("• %s" % str(raw_line), 12, UiTheme.TEXT_MUTED))
 

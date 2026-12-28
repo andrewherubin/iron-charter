@@ -116,6 +116,7 @@ EFFECT_FIELD_ORDER = (
     "token",
     "counter",
     "status",
+    "capability",
     "cause",
     "power",
     "toughness",
@@ -919,6 +920,21 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         faction = str(effect.get("faction", "generic"))
         label = "generic" if faction == "generic" else FACTION_DISPLAY.get(faction, faction)
         return f"spend {amount} {label}"
+    if op == "grant_capability":
+        capability = str(effect.get("capability", ""))
+        labels = {
+            "cannot_block": "Cannot block",
+            "must_attack": "Must attack",
+            "cannot_be_blocked": "Cannot be blocked",
+            "must_be_blocked": "Must be blocked",
+        }
+        label = labels.get(capability, capability.replace("_", " ").capitalize())
+        subject = target or "target unit"
+        plural = subject.endswith("s") or subject.startswith("these ")
+        verb = "gain" if plural else "gains"
+        duration = str(effect.get("duration", "until_end_of_turn"))
+        suffix = " until end of turn" if duration == "until_end_of_turn" else ""
+        return f"{subject} {verb} {label}{suffix}"
     if op == "modify_stats":
         power = int(effect.get("power", 0))
         toughness = int(effect.get("toughness", 0))

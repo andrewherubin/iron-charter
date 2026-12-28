@@ -855,6 +855,14 @@ class ContentLinter:
                                 f"status '{child}' is not a launch status ({sorted(self.launch_statuses)})",
                                 definition_id,
                             )
+                elif key_str == "capability" and isinstance(child, str):
+                    if child not in self.launch_capability_flags:
+                        self.add(
+                            "CAPABILITY_FLAG_NOT_ALLOWED",
+                            path,
+                            f"capability '{child}' is not a launch capability flag ({sorted(self.launch_capability_flags)})",
+                            definition_id,
+                        )
                 elif key_str == "counter" and isinstance(child, str):
                     if child not in self.launch_counters:
                         self.add(
@@ -1374,7 +1382,7 @@ class ContentLinter:
                 self.add(
                     "DOCTRINE_STATIC_SHAPE",
                     path,
-                    "static Doctrine ability requires modify_stats effects with while_source_on_battlefield",
+                    "static Doctrine ability requires continuous modify_stats/grant_capability effects with while_source_on_battlefield",
                     definition_id,
                 )
                 continue
@@ -1389,11 +1397,11 @@ class ContentLinter:
                     continue
                 op = str(effect.get("op", ""))
                 duration = str(effect.get("duration", "until_end_of_turn"))
-                if op != "modify_stats" or duration != "while_source_on_battlefield":
+                if op not in ("modify_stats", "grant_capability") or duration != "while_source_on_battlefield":
                     self.add(
                         "DOCTRINE_STATIC_SHAPE",
                         path,
-                        "static Doctrine abilities must use modify_stats with duration "
+                        "static Doctrine abilities must use modify_stats or grant_capability with duration "
                         "while_source_on_battlefield",
                         definition_id,
                     )
@@ -1408,7 +1416,7 @@ class ContentLinter:
                     self.add(
                         "DOCTRINE_STATIC_SHAPE",
                         path,
-                        "static Doctrine modify_stats must reference a named selector slot",
+                        "static Doctrine continuous effect must reference a named selector slot",
                         definition_id,
                     )
                     continue
@@ -1419,7 +1427,7 @@ class ContentLinter:
                     self.add(
                         "DOCTRINE_STATIC_SHAPE",
                         path,
-                        "static Doctrine modify_stats selector must target friendly units or leaders",
+                        "static Doctrine continuous effect selector must target friendly units or leaders",
                         definition_id,
                     )
 

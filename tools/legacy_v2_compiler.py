@@ -81,6 +81,8 @@ EFFECT_FIELD_ORDER = (
     "op",
     "selector",
     "counter",
+    "status",
+    "capability",
     "source",
     "amount",
     "count",

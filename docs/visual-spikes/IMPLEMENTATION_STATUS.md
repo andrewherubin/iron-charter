@@ -5,7 +5,7 @@
 
 ## Summary
 
-Phase 0 foundations are **implemented and gated** in this work package (tokens/palette/typography, fonts, style guide/prompt template, asset descriptor/build/lint/review pipeline, schemas, tests, CI steps, docs). **No bulk illustrations, standees, VFX, UI shell rework or rules/content changes** were made. Phases 1-3 remain pending; content/mechanic direction must settle before the 10-image style pilot and any Wave 1/2 illustration or full 57-standee rollout. The visual checks follow the approved **test-loop speed** direction: fast standalone token/manifest/lint steps (~2.0-2.5 s total with no image assets; target <= 5 s, no Godot/network/Pillow), default tests on tiny synthetic fixtures, and rendered/real-image/perf checks opt-in/deep/nightly/manual only (see `VISUAL_PIPELINE.md` section 11).
+Phase 0 foundations are **implemented and gated** (tokens/palette/typography, fonts, style guide/prompt template, asset descriptor/build/lint/review pipeline, schemas, tests, CI steps, docs). **Phase 1 slice landed:** `UiTheme` now consumes `UiTokens` palette/semantic tokens and the eight OFL font roles (verified loading WOFF2 in Godot 4.8), `UiCardWidget` renders the approved 5:7 face / 8:7 art aperture / ledger plates through pure `UiCardLayout` + `UiCardArtPlate`/`UiCardFaceRenderer`/`UiCardBackRenderer` helpers (procedural Charter-plate fallback, no card art), and the Charter Table shell has tokenized top rail (no `ARENA PLAYTEST`), board sections, six-phase Charter Line with neutral five-socket `UiCharterSeal` and active-side lamp, resource/pile support rail with Processed adjacent to gauges, hand desk, game-over folio, and Ledger & Lever pacing/reduced-motion helper hooks. **No bulk illustrations, standees, VFX or rules/content changes** were made. Remaining Phase 1 work: feedback director/sequencer, standee blockout pilot, readability/accessibility matrix, modal/setup full dossier pass, and the rest of WP-1.1..1.6 below. Phases 2-3 remain pending; content/mechanic direction must settle before the 10-image style pilot and any Wave 1/2 illustration or full 57-standee rollout. The visual checks follow the approved **test-loop speed** direction: fast standalone token/manifest/lint steps (~2.0-2.5 s total with no image assets; target <= 5 s, no Godot/network/Pillow), default tests on tiny synthetic fixtures, and rendered/real-image/perf checks opt-in/deep/nightly/manual only (see `VISUAL_PIPELINE.md` section 11).
 
 ## Phase 0 — Foundation & lock
 
@@ -19,23 +19,23 @@ Phase 0 foundations are **implemented and gated** in this work package (tokens/p
 
 **Phase 0 exit gate status:** decisions recorded (yes); tokens/fonts generated (yes); asset build/lint gates green in local `python tools/ci.py` (yes); no content/rules diff (yes). WP-0.3 event projection/planner and baseline capture are tracked separately and not claimed by this work package.
 
-## Phase 1 — Pending (rapid high-impact shell; no illustrations required)
+## Phase 1 — In progress (rapid high-impact shell; no illustrations required)
 
 | WP | Status | Next step |
 | --- | --- | --- |
-| **WP-1.1 Card face v2 & vector identity kit** | Pending | Refactor `UiCardWidget` to `UiCardTokens` + `UiCardLayout` (500x700), procedural fallback plate, 5 faction emblems + 6 type icons + 13 keyword glyphs + counter/status glyphs; wire `UiVisualCatalog` with fallback/texture path and hidden-face guard. |
-| **WP-1.2 Charter Table shell (vector/procedural)** | Pending | Theme/chrome using `UiTokens`; top rail, Charter Line + neutral five-socket Charter Seal, organization plate/Life Seal/counters, support rail, lanes, hand plate, modals, Setup dossiers, Match Record folio; remove `ARENA PLAYTEST`. |
-| **WP-1.3 Feedback foundation & reset beats** | Pending | Ledger & Lever state-first planner/sequencer/director and pooled FX per WP-1.3. |
+| **WP-1.1 Card face v2 & vector identity kit** | **Slice landed** | `UiCardLayout` (500x700 design units, 8:7 art aperture, ledger plates, pure cost/tier helpers), `UiCardWidget` 5:7 modes (board 92x129, hand/command 86x120, zoom 400x560, pile 40x56, mini 36x50 to fit 1280x720), `UiCardArtPlate` procedural Charter-plate fallback + neutral token visuals, `UiCardFaceRenderer` ledger plates/rules 14/12px/vellum wells/status rail/overlays, `UiCardBackRenderer` neutral seal back + SET latch. Remaining: `UiVisualCatalog` texture path/briefs, refined vector glyph kit (13 keywords/6+1 types/5 emblems/status glyphs), hover zoom texture, cached draw & full card-pool render sweep. |
+| **WP-1.2 Charter Table shell (vector/procedural)** | **Slice landed** | `UiTheme` tokenized palette + OFL fonts + DecisionDocket/Charter styles; top rail height 38 / brand serif / subtitle `GEN 1 · DUEL · CHARTER TABLE` (removed `ARENA PLAYTEST`); board sections with 10px headers; six-phase Charter Line with turn mono numerals, active-side faction lamp, neutral five-socket `UiCharterSeal`, ember active node; Processed pile adjacent to resource gauges; game-over Match Record folio; setup header/labels token/typography pass. Remaining: full Setup Two Dossiers art pass, board ghost slots/overflow cues, full hand desk fan/overlap, modal dossier styling depth, 104/108px card-size evaluation at >720p, backdrop/shell art pass in Phase 2. |
+| **WP-1.3 Feedback foundation & reset beats** | **Hooks only** | Added pure `UiMotion` batch-cap/paced-duration helpers, default-off reduced-motion guard for pop/pulse/flash/shake, phase-change pulse on Charter Seal + phase node; full Ledger & Lever event projection/planner/sequencer/director and pooled FX remain pending per WP-1.3. |
 | **WP-1.4 Readability & accessibility pass** | Pending | Contrast/type-minimum checks, colour-blind greyscale pass, Motion/Flash/Shake/UI-scale settings, screenshot matrix. |
 | **WP-1.5 Standee blockout pilot** | Pending | `UiStandeeConfig` modes, single shared `SubViewport` stage, blockout standees tied to authoritative 2D plates, perf measure and designer go/no-go. Standees remain a committed pilot target; no addons. |
 | **WP-1.6 Board motion polish & ambient layer (optional)** | Pending | Hover lift, shared Elite/Leader sheen, edge-only optional ambient layer. |
 
-**Immediate Phase 1 integration follow-ups for this foundation:**
-1. Wire fonts from `UiTokens`/`assets/fonts/` into `UiTheme.make_theme()` and custom `_draw` text paths (missing-file fallback warned once; verify font metrics at 720p/1080p; WOFF2 already imports in Godot 4.8).
-2. Add pure `UiVisualCatalog` (parse `data/visual/visual-manifest.json`, resolve by `(content_kind, content_id)` or asset ID with procedural fallback, LRU caps, never resolve hidden/face-down) + headless Godot tests.
-3. Replace/refactor UI constants to consume `UiTokens`; add `site/assets/tokens.css` link/usage during Phase 2 site sync (no site HTML/shell changes in Phase 0).
-4. Add Phase 2 derivative-export hook in `asset_build.py` (Pillow/libwebp) and pin dependencies when real art begins; currently only descriptor/manifest compile + header verification runs.
-5. Capture baseline screenshots/perf (`WP-0.5`) before visual changes land.
+**Immediate Phase 1 integration follow-ups after the shell/card slice:**
+1. Done in slice: fonts from `UiTokens`/`assets/fonts/` wired into `UiTheme.make_theme()` and card custom-`_draw` paths (missing-file fallback warns once; WOFF2 imports/loads in Godot 4.8; fonts/card text verified in rendered 1280x720-style captures).
+2. Remaining: add pure `UiVisualCatalog` (parse `data/visual/visual-manifest.json`, resolve by `(content_kind, content_id)` or asset ID with procedural fallback, LRU caps, never resolve hidden/face-down) + headless Godot tests; wire texture path into card art aperture fallback.
+3. Done in slice: UI theme/faction/card palette constants consume `UiTokens`; `site/assets/tokens.css` link/usage remains Phase 2 site sync.
+4. Remaining: Phase 2 derivative-export hook in `asset_build.py` (Pillow/libwebp) and pinned dependencies when real art begins; currently only descriptor/manifest compile + header verification runs.
+5. Remaining: capture baseline/perf screenshots (`WP-0.5`) under ignored `reports/visual/` outside CI (manual capture only so far).
 
 ## Phase 2 — Pending (content & art pilots; starts only after content/mechanic direction)
 

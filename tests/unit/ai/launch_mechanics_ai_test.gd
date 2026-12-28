@@ -628,5 +628,35 @@ func test_ai_reads_only_public_view_and_is_deterministic() -> void:
 	)
 
 
+func test_grant_capability_ai_scores_friendly_positive_and_enemy_negative() -> void:
+	var p0 := _player(0, "government", 24, 2)
+	var p1 := _player(1, "commerce", 24, 2)
+	var view := _view(p0, p1)
+	_battlefield_card(view, 0, _card(90, 0, 2, 2))
+	_battlefield_card(view, 1, _card(91, 1, 2, 2))
+	var evasion := {
+		"op": "grant_capability",
+		"capability": "cannot_be_blocked",
+		"duration": "until_end_of_turn",
+		"target": {"scope": "friendly_unit"},
+	}
+	var friendly_score: int = HeuristicBotScript._score_effect(view, 0, evasion, {"instance_id": 90})
+	var enemy_score: int = HeuristicBotScript._score_effect(view, 0, evasion, {"instance_id": 91})
+	assert_greater(friendly_score, 0, "granting evasion to own unit is positive")
+	assert_less(enemy_score, 0, "granting evasion to enemy unit is negative")
+	var restriction := evasion.duplicate(true)
+	restriction["capability"] = "cannot_block"
+	assert_less(
+		HeuristicBotScript._score_effect(view, 0, restriction, {"instance_id": 90}),
+		0,
+		"granting cannot_block to own unit is a drawback",
+	)
+	assert_greater(
+		HeuristicBotScript._score_effect(view, 0, restriction, {"instance_id": 91}),
+		0,
+		"granting cannot_block to enemy unit is positive",
+	)
+
+
 func _as_dict_local(value: Variant) -> Dictionary:
 	return value if value is Dictionary else {}

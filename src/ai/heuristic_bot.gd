@@ -470,7 +470,36 @@ static func _score_effect(
 			score = LaunchEffects.score_move_counter(view, seat, effect, target, source_card)
 		"add_status":
 			score = LaunchEffects.score_add_status(view, seat, effect, target)
+		"grant_capability":
+			score = _score_grant_capability(view, seat, effect, target, source_card)
 	return score
+
+
+static func _score_grant_capability(
+	view: Dictionary, seat: int, effect: Dictionary, target: Dictionary, source_card: Dictionary = {}
+) -> int:
+	var capability := str(effect.get("capability", ""))
+	if capability == "":
+		return 0
+	var value := 4
+	match capability:
+		"cannot_be_blocked":
+			value = 10
+		"must_be_blocked":
+			value = 6
+		"cannot_block":
+			value = -7
+		"must_attack":
+			value = 2
+	var card := _find_card_anywhere(view, int(target.get("instance_id", -1)))
+	if card.is_empty() and not source_card.is_empty():
+		var scope := str(_as_dict(effect.get("target", {})).get("scope", "self"))
+		if scope in ["self", "friendly_unit", "friendly_leader", "friendly_permanent"]:
+			card = source_card
+	if card.is_empty():
+		return value
+	var enemy := _is_opponent(view, seat, int(card.get("controller_seat", -1)))
+	return -value if enemy else value
 
 
 static func _score_draw(view: Dictionary, effect: Dictionary) -> int:

@@ -208,6 +208,7 @@
         "gain_resource_capacity",
         "spend_resource",
         "modify_stats",
+        "grant_capability",
         "create_token",
         "destroy_permanent",
         "sacrifice",
@@ -289,6 +290,10 @@
           "minLength": 1
         },
         "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "capability": {
           "type": "string",
           "minLength": 1
         },
