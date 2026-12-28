@@ -327,6 +327,10 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 						}
 					)
 				)
+			"counter_added", "counter_removed":
+				var counter_change := _banked_counter_change(etype, actor, payload)
+				if not counter_change.is_empty():
+					out.append(counter_change)
 			"doctrine_activated":
 				out.append({"kind": "doctrine", "seat": actor})
 			"ability_activated":
@@ -361,6 +365,44 @@ static func plan_feedback(events: Array, _human_seat: int = 0) -> Array[Dictiona
 			_:
 				pass
 	return out
+
+
+## Player-level banked currency event -> subtle banner/slot feedback cue.
+## Supports canonical payloads (subject_kind/subject, context.counter_id) and
+## legacy payloads (target_seat/counter_id); card counters are ignored.
+static func _banked_counter_change(event_type: String, actor: int, payload: Dictionary) -> Dictionary:
+	var raw_context = payload.get("context", {})
+	var context: Dictionary = raw_context if raw_context is Dictionary else {}
+	var counter_id := str(payload.get("counter_id", context.get("counter_id", "")))
+	if counter_id not in ["command", "leverage"]:
+		return {}
+	var subject_kind := str(payload.get("subject_kind", ""))
+	var target_kind := str(context.get("target_kind", ""))
+	if subject_kind == "card" or target_kind == "card" or payload.has("target_instance_id") or payload.has("card_id"):
+		return {}
+	var amount := absi(int(payload.get("amount", 0)))
+	if amount <= 0:
+		return {}
+	var seat := actor
+	if payload.has("target_seat"):
+		seat = int(payload.get("target_seat", actor))
+	elif subject_kind == "player" or target_kind == "player":
+		var raw_subject = payload.get("subject", actor)
+		if raw_subject is int or raw_subject is float:
+			seat = int(raw_subject)
+	elif payload.get("subject", null) is int or payload.get("subject", null) is float:
+		seat = int(payload.get("subject"))
+	var signed := amount if event_type == "counter_added" else -amount
+	var display_name := "Leverage" if counter_id == "leverage" else "Command"
+	return {
+		"kind": "counter_change",
+		"seat": seat,
+		"counter_id": counter_id,
+		"name": display_name,
+		"amount": signed,
+		"text": "%+d %s" % [signed, display_name.to_upper()],
+		"event": event_type,
+	}
 
 
 static func pop_in(control: Control, from_scale: float = 0.78, duration: float = 0.24) -> void:

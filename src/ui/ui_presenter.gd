@@ -325,12 +325,20 @@ static func faction_color(faction_id: String) -> Color:
 
 ## Tooltip for a resource chip; generic capacity cannot pay colored pips or host processing.
 static func resource_chip_tooltip(resource_id: String, available: int, capacity: int, can_process: bool) -> String:
-	var usage := "%s: %d available of %d capacity." % [resource_id.capitalize(), available, capacity]
+	var usage := (
+		"%s: %d available of %d capacity (per-turn faction resource; refreshes at this player's turn start)."
+		% [resource_id.capitalize(), available, capacity]
+	)
 	if resource_id == "generic":
-		return usage + " Pays generic costs only; it cannot pay colored pips."
+		return (
+			usage
+			+ " Pays generic costs only; it cannot pay colored pips. "
+			+ "Command and Leverage are banked on the player's banner, not in resource chips."
+		)
 	var tip := usage + " Pays generic costs and %s pips." % resource_id.capitalize()
 	if can_process:
 		tip += " Drop a Unit card here to process it for %s." % resource_id.capitalize()
+	tip += " Command and Leverage are banked on the player's banner, not in resource chips."
 	return tip
 
 

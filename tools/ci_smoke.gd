@@ -29,6 +29,7 @@ func _run() -> void:
 	_check_no_autoloads()
 	_check_main_scene_setting()
 	_check_deterministic_rng()
+	_check_core_combat_scripts_compiled()
 	await _check_boot_scene_flow()
 
 	if _failures.is_empty():
@@ -67,6 +68,36 @@ func _check_deterministic_rng() -> void:
 	var clone_next: int = clone.next_u32()
 	if clone_next != expected_next:
 		_failures.append("RNG clone diverged: %d != %d" % [clone_next, expected_next])
+
+
+func _check_core_combat_scripts_compiled() -> void:
+	# The combat resolve path depends on EffectExecutor + CombatActions compiling.
+	# A stale .godot/global_script_class_cache.cfg (missing new global classes) can
+	# silently break this after merges until `godot --headless --path . --import` refreshes it.
+	for check in [
+		["res://src/core/effect_executor.gd", "apply_damage_to_player"],
+		["res://src/core/combat_actions.gd", "apply_resolve_combat"],
+	]:
+		var path := str(check[0])
+		var method_name := str(check[1])
+		var script = load(path)
+		if not (script is Script):
+			_failures.append(
+				"%s failed to load (run `godot --headless --path . --import` to refresh the class cache)" % path
+			)
+			continue
+		var found := false
+		for method_info in (script as Script).get_script_method_list():
+			if str(method_info.get("name", "")) == method_name:
+				found = true
+				break
+		if not found:
+			_failures.append(
+				(
+					"%s is missing %s (run `godot --headless --path . --import` to refresh the class cache)"
+					% [path, method_name]
+				)
+			)
 
 
 func _check_boot_scene_flow() -> void:

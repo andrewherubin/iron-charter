@@ -136,7 +136,8 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 	life_label.custom_minimum_size = Vector2(36, 0)
 	life_box.add_child(life_label)
 	var reset_counters := HBoxContainer.new()
-	reset_counters.add_theme_constant_override("separation", 5)
+	reset_counters.name = "ResetCounters"
+	reset_counters.add_theme_constant_override("separation", 4)
 	reset_counters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	reset_counters.visible = false
 	row.add_child(reset_counters)
@@ -175,6 +176,8 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 		"life": life_label,
 		"reset_counters": reset_counters,
 		"counter_labels": {},
+		"counter_slots": {},
+		"banked_cluster": null,
 		"shield": shield_label,
 		"debt": debt_label,
 		"status": status_label,
@@ -188,6 +191,8 @@ static func update_player_badges(nodes: Dictionary, player: Dictionary, view: Di
 		_clear_children(reset_box)
 		reset_box.visible = is_reset
 	var counter_labels := {}
+	var counter_slots := {}
+	nodes["banked_cluster"] = null
 	if is_reset:
 		if nodes.has("shield"):
 			(nodes["shield"] as Label).text = ""
@@ -196,13 +201,13 @@ static func update_player_badges(nodes: Dictionary, player: Dictionary, view: Di
 			(nodes["debt"] as Label).text = ""
 			(nodes["debt"] as Control).visible = false
 		var box: Control = nodes["reset_counters"] as Control
-		for raw_badge in UiCounterBadges.display_badges(player, view):
-			var badge: Dictionary = raw_badge
-			var badge_node := UiCounterBadges.badge_label(badge, maxi(8, int(round(9.5 * ui_scale))))
-			badge_node.name = "Counter_%s" % str(badge.get("id", "badge"))
-			box.add_child(badge_node)
-			if str(badge.get("kind", "")) == "counter":
-				counter_labels[str(badge.get("id", ""))] = badge_node
+		var strip_parts := _build_reset_counter_strip(
+			player, view, UiCounterBadges.display_badges(player, view), ui_scale, counter_labels, counter_slots
+		)
+		var strip: Control = strip_parts.get("strip", null)
+		if strip != null:
+			box.add_child(strip)
+			nodes["banked_cluster"] = strip_parts.get("banked_cluster", null)
 	else:
 		if nodes.has("shield"):
 			var shield := int(player.get("shield", 0))
@@ -215,6 +220,107 @@ static func update_player_badges(nodes: Dictionary, player: Dictionary, view: Di
 			(nodes["debt"] as Label).visible = debt > 0
 			counter_labels["debt"] = nodes["debt"]
 	nodes["counter_labels"] = counter_labels
+	nodes["counter_slots"] = counter_slots
+
+
+## Builds the reset counter strip: a persistent BANKED cluster with Command and
+## Leverage slots (always shown, even at 0), plus active Debt/Ward/projection/status badges.
+static func _build_reset_counter_strip(
+	player: Dictionary,
+	view: Dictionary,
+	badges: Array[Dictionary],
+	ui_scale: float,
+	counter_labels: Dictionary,
+	counter_slots: Dictionary
+) -> Dictionary:
+	var strip := PanelContainer.new()
+	strip.name = "ResetCounterStrip"
+	strip.mouse_filter = Control.MOUSE_FILTER_PASS
+	strip.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	strip.tooltip_text = UiCounterBadges.counters_tooltip(player, view)
+	var strip_style := UiTheme.panel_style(Color(0.035, 0.044, 0.057, 0.94), Color(0.24, 0.28, 0.34, 0.85), 3, 1, 0)
+	strip_style.content_margin_left = 5
+	strip_style.content_margin_right = 5
+	strip_style.content_margin_top = 2
+	strip_style.content_margin_bottom = 2
+	strip.add_theme_stylebox_override("panel", strip_style)
+	var row := HBoxContainer.new()
+	row.name = "CounterRow"
+	row.add_theme_constant_override("separation", maxi(3, int(round(4.0 * ui_scale))))
+	row.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	strip.add_child(row)
+	var banked_cluster := HBoxContainer.new()
+	banked_cluster.name = "BankedCluster"
+	banked_cluster.add_theme_constant_override("separation", maxi(2, int(round(3.0 * ui_scale))))
+	banked_cluster.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	banked_cluster.mouse_filter = Control.MOUSE_FILTER_PASS
+	banked_cluster.tooltip_text = UiCounterBadges.banked_cluster_tooltip(player, view)
+	row.add_child(banked_cluster)
+	var banked_heading := UiTheme.label_heading("BANKED", maxi(8, int(round(8.5 * ui_scale))), UiTheme.AMBER)
+	banked_heading.name = "BankedHeading"
+	banked_heading.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	banked_heading.mouse_filter = Control.MOUSE_FILTER_PASS
+	banked_heading.tooltip_text = banked_cluster.tooltip_text
+	banked_cluster.add_child(banked_heading)
+	var badge_font_size := maxi(8, int(round(9.5 * ui_scale)))
+	var active_badges: Array[Dictionary] = []
+	for raw_badge in badges:
+		if not (raw_badge is Dictionary):
+			continue
+		var badge: Dictionary = raw_badge
+		if not bool(badge.get("banked", false)):
+			active_badges.append(badge)
+			continue
+		var counter_id := str(badge.get("id", ""))
+		var active := int(badge.get("value", 0)) > 0
+		var raw_color = badge.get("color", UiTheme.TEXT)
+		var accent: Color = raw_color if raw_color is Color else UiTheme.TEXT
+		var slot := PanelContainer.new()
+		slot.name = "BankedSlot_%s" % counter_id
+		slot.mouse_filter = Control.MOUSE_FILTER_PASS
+		slot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		slot.tooltip_text = str(badge.get("tooltip", ""))
+		var slot_bg := Color(0.055, 0.07, 0.09, 0.92)
+		var slot_border := Color(accent.r, accent.g, accent.b, 0.42)
+		if active:
+			slot_bg = Color(0.03 + accent.r * 0.16, 0.04 + accent.g * 0.16, 0.05 + accent.b * 0.16, 0.98)
+			slot_border = Color(accent.r, accent.g, accent.b, 0.88)
+		var slot_style := UiTheme.panel_style(slot_bg, slot_border, 3, 1, 0)
+		slot_style.content_margin_left = 4
+		slot_style.content_margin_right = 4
+		slot_style.content_margin_top = 1
+		slot_style.content_margin_bottom = 1
+		slot.add_theme_stylebox_override("panel", slot_style)
+		var label_badge := badge.duplicate(true)
+		if not active:
+			label_badge["color"] = accent.lerp(UiTheme.TEXT_DIM, 0.45)
+		var label_node := UiCounterBadges.badge_label(label_badge, badge_font_size)
+		label_node.name = "Counter_%s" % counter_id
+		slot.add_child(label_node)
+		banked_cluster.add_child(slot)
+		counter_slots[counter_id] = slot
+		counter_labels[counter_id] = label_node
+	if not active_badges.is_empty():
+		var sep := ColorRect.new()
+		sep.name = "CounterSeparator"
+		sep.color = Color(0.24, 0.28, 0.34, 0.8)
+		sep.custom_minimum_size = Vector2(1, 0)
+		sep.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(sep)
+		var active_box := HBoxContainer.new()
+		active_box.name = "ActiveCounters"
+		active_box.add_theme_constant_override("separation", maxi(3, int(round(4.0 * ui_scale))))
+		active_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		row.add_child(active_box)
+		for raw_badge in active_badges:
+			var badge: Dictionary = raw_badge
+			var badge_node := UiCounterBadges.badge_label(badge, badge_font_size)
+			badge_node.name = "Counter_%s" % str(badge.get("id", "badge"))
+			active_box.add_child(badge_node)
+			if str(badge.get("kind", "")) == "counter":
+				counter_labels[str(badge.get("id", ""))] = badge_node
+	return {"strip": strip, "banked_cluster": banked_cluster, "row": row}
 
 
 static func reset_side_badges(side: Dictionary) -> void:
@@ -222,6 +328,8 @@ static func reset_side_badges(side: Dictionary) -> void:
 		_clear_children(side["reset_counters"])
 		(side["reset_counters"] as Control).visible = false
 	side["counter_labels"] = {}
+	side["counter_slots"] = {}
+	side["banked_cluster"] = null
 	if side.get("shield", null) is Control:
 		(side["shield"] as Label).text = ""
 		(side["shield"] as Control).visible = false

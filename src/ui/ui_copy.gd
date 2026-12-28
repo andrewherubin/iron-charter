@@ -143,12 +143,19 @@ static func help_sections() -> Array[Dictionary]:
 			"lines":
 			[
 				(
-					"Resource chips show available/capacity (for example IND 2/2 or GEN 1/1). "
+					"Resource chips show per-turn available/capacity mana (for example IND 2/2 or GEN 1/1); "
+					+ "they refresh at the start of that player's turn and unspent mana does not carry over. "
 					+ "A dim chip has no resources left this turn."
 				),
 				(
 					"GEN is generic capacity: it pays generic costs only and never colored pips. "
-					+ "Colored faction resources pay their own colored pips and can also pay generic costs."
+					+ "Colored faction resources pay their own colored pips and can also pay generic costs. "
+					+ "Command and Leverage are not resource chips: they are banked on the player's banner."
+				),
+				(
+					"Each player banner has a BANKED cluster with persistent Leverage (cap 6) and Command "
+					+ "(cap 5) slots, shown even at 0. Banked currencies are pooled on that player's banner, "
+					+ "persist across turns, and are not per-turn faction resources; gains and spends flash on the slot."
 				),
 				"Cards glow green when they have a legal action now. Hover any card to expand its full rules text.",
 				"A deployed Leader moves from the Leader section into Units. Ready units show a READY badge.",
@@ -224,8 +231,10 @@ static func help_sections() -> Array[Dictionary]:
 					+ "next turn. Ward never stops lose_life or protects units."
 				),
 				(
-					"Command (cap 5, Military) and Leverage (cap 6, Underworld) are banked counters gained by "
-					+ "cards and spent as costs; they persist across turns."
+					"Command (cap 5, Military) and Leverage (cap 6, Underworld) are banked player currencies "
+					+ "pooled on that player's banner in the persistent BANKED slots (shown even at 0). "
+					+ "They are gained by cards and spent as costs, persist across turns, and are NOT "
+					+ "per-turn faction resources; resource chips are per-turn mana that refreshes each turn."
 				),
 				(
 					"The second player gets initiative: +1 temporary primary capacity and +1 available for "
