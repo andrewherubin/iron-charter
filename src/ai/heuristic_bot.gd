@@ -127,7 +127,7 @@ static func _fallback_action(candidates: Array) -> Dictionary:
 
 static func _best_scored_action(scored: Array) -> Dictionary:
 	var best: Dictionary = {}
-	var best_score := 0
+	var best_score := MIN_SCORE
 	var best_key := ""
 	for raw in scored:
 		if not (raw is Dictionary):
@@ -781,6 +781,7 @@ static func _payment_total(payment: Dictionary) -> int:
 
 static func _choose_combat_declaration(view: Dictionary, seat: int, candidates: Array) -> Dictionary:
 	var scored: Array = []
+	var forced_attack_required := not _has_type(candidates, "end_phase")
 	for raw in candidates:
 		var action: Dictionary = raw
 		var action_type := str(action.get("type", ""))
@@ -791,7 +792,7 @@ static func _choose_combat_declaration(view: Dictionary, seat: int, candidates: 
 			score = _score_declare_attackers(view, seat, action)
 		elif action_type == "activate_ability":
 			score = _score_activate_ability(view, seat, action)
-		if action_type == "end_phase" or score > 0:
+		if action_type == "end_phase" or score > 0 or (forced_attack_required and action_type == "declare_attackers"):
 			scored.append({"action": action, "score": score})
 	return _best_scored_action(scored) if not scored.is_empty() else _fallback_action(candidates)
 
@@ -889,6 +890,11 @@ static func _blocker_pool(view: Dictionary, target_player: Dictionary) -> Array:
 		var card := _as_dict(raw)
 		var kind := str(card.get("kind", ""))
 		if kind not in ["unit", "leader"] or not bool(card.get("ready", false)) or bool(card.get("committed", false)):
+			continue
+		if bool(card.get("pinned", false)):
+			continue
+		var raw_flags = card.get("capability_flags", [])
+		if raw_flags is Array and (raw_flags as Array).has("cannot_block"):
 			continue
 		if _remaining_toughness(card) > 0:
 			result.append(card)

@@ -817,16 +817,25 @@ def scan_cost_model(root: Path = REPO_ROOT) -> dict[str, Any]:
     """Extract cost-model weight keys and map effect weights to op ids."""
     model = _load_json(Path(root) / "data" / "sim" / "card-cost-model.json")
     effect_weights = sorted(model.get("effect_points", {}).keys())
-    op_map: dict[str, str] = {}
-    for key in effect_weights:
-        op_id = key
-        for suffix in ("_per_point", "_per_card"):
-            if op_id.endswith(suffix):
-                op_id = op_id[: -len(suffix)]
-        op_map[op_id] = key
+    reset_effect_weights = sorted(
+        (model.get("reset_effect_points", {}) or {}).keys()
+        if isinstance(model.get("reset_effect_points", {}), dict)
+        else []
+    )
+
+    def _op_map(keys: list[str]) -> dict[str, str]:
+        mapped: dict[str, str] = {}
+        for key in keys:
+            op_id = key
+            for suffix in ("_per_point", "_per_card", "_per_counter"):
+                if op_id.endswith(suffix):
+                    op_id = op_id[: -len(suffix)]
+            mapped[op_id] = key
+        return dict(sorted(mapped.items()))
+
     return {
         "effect_points_keys": effect_weights,
-        "effect_points_op_map": dict(sorted(op_map.items())),
+        "effect_points_op_map": _op_map(effect_weights),
         "scope_multipliers_keys": sorted(model.get("scope_multipliers", {}).keys()),
         "trigger_multipliers_keys": sorted(model.get("trigger_multipliers", {}).keys()),
         "duration_multipliers_keys": sorted(model.get("duration_multipliers", {}).keys()),
@@ -841,11 +850,8 @@ def scan_cost_model(root: Path = REPO_ROOT) -> dict[str, Any]:
             if isinstance(model.get("keyword_templates", {}), dict)
             else []
         ),
-        "reset_effect_points_keys": sorted(
-            (model.get("reset_effect_points", {}) or {}).keys()
-            if isinstance(model.get("reset_effect_points", {}), dict)
-            else []
-        ),
+        "reset_effect_points_keys": reset_effect_weights,
+        "reset_effect_points_op_map": _op_map(reset_effect_weights),
         "cost_component_points_keys": sorted(
             (model.get("cost_component_points", {}) or {}).keys()
             if isinstance(model.get("cost_component_points", {}), dict)

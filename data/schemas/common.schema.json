@@ -227,6 +227,7 @@
         "return_from_exile",
         "add_counter",
         "remove_counter",
+        "move_counter",
         "add_status"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."
@@ -294,6 +295,12 @@
         "cause": {
           "type": "string",
           "enum": ["debt", "effect", "cost"]
+        },
+        "source": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ]
         },
         "power": {
           "type": "integer",
@@ -545,6 +552,16 @@
         },
         "token": {
           "$ref": "#/$defs/id"
+        },
+        "counter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ]
         },
         "power": {
           "$ref": "#/$defs/keyword_amount"

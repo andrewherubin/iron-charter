@@ -65,6 +65,20 @@ static func target_kind_for_effect(effect: Dictionary) -> String:
 	return result
 
 
+static func _effect_target_kind(effect: Dictionary) -> String:
+	return target_kind_for_effect(effect)
+
+
+static func _effect_scope(engine: GameEngine, effect: Dictionary) -> String:
+	var raw_target_spec = effect.get("target", null)
+	if raw_target_spec is Dictionary and (raw_target_spec as Dictionary).has("scope"):
+		return str((raw_target_spec as Dictionary).get("scope", ""))
+	var op := str(effect.get("op", ""))
+	if op in ["add_counter", "remove_counter"]:
+		return "self" if target_kind_for_effect(effect) == "player" else "any_unit"
+	return default_scope(engine, op)
+
+
 static func _is_ast_effect(effect: Dictionary) -> bool:
 	if effect.has("node"):
 		return AST_NODE_IDS.has(str(effect.get("node", "")))
@@ -93,10 +107,12 @@ static func effect_requires_target(effect: Dictionary) -> bool:
 		var op := str(effect.get("op", ""))
 		var raw_target = effect.get("target", {})
 		var has_target_spec := raw_target is Dictionary and not (raw_target as Dictionary).is_empty()
-		if op == "lose_life" or op == "gain_life":
+		if op == "move_counter":
+			result = false
+		elif op == "lose_life" or op == "gain_life":
 			result = effect.has("target") and has_target_spec
 		elif op in COUNTER_OPS:
-			result = effect.has("target") and has_target_spec
+			result = target_kind_for_effect(effect) != ""
 		elif op == "add_status":
 			result = true
 		else:

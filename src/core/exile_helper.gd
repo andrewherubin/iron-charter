@@ -149,9 +149,10 @@ static func exile_card(engine, actor: int, instance_id: int, events: Array, reas
 					if not is_token:
 						card["face_up"] = true
 					StatEffects.recompute(engine)
-					EventEmittersCombat.emit_card_exiled(
-						engine, events, actor, owner, instance_id, card_id, zone, reason, is_token
-					)
+					if not (is_token and bool(card.get("is_launch_token", false))):
+						EventEmittersCombat.emit_card_exiled(
+							engine, events, actor, owner, instance_id, card_id, zone, reason, is_token
+						)
 					result = {"ok": true}
 	return result
 

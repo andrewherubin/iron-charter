@@ -5,6 +5,7 @@ status: experimental
 factions: []
 power: 1
 toughness: 1
+capability_flags: []
 rules_text: ''
 abilities: []
 design:
@@ -12,5 +13,5 @@ design:
   role:
   - token_profile
   assumptions:
-  - Neutral token has no faction; capability flags arrive with RESET-17B token schema support.
+  - Neutral token has no faction and no capability flags.
   source_decision: reset-alpha-tokens

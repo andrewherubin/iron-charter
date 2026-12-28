@@ -597,10 +597,10 @@ func test_must_attack_forced_attacker_validation_and_legal_actions() -> void:
 	var hash_before: String = engine.state.state_hash()
 	var missing := _declare_attackers(engine, 0, [{"instance_id": 901, "target_seat": 1}])
 	assert_false(missing.get("ok", true), "missing forced attacker must be rejected")
-	assert_eq(str(missing.get("error", "")), "MUST_ATTACK")
+	assert_eq(str(missing.get("error", "")), "MUST_ATTACK_REQUIRED")
 	var end_rejected := _end_phase(engine, 0)
 	assert_false(end_rejected.get("ok", true), "ending combat with must_attack unit must be rejected")
-	assert_eq(str(end_rejected.get("error", "")), "MUST_ATTACK")
+	assert_eq(str(end_rejected.get("error", "")), "MUST_ATTACK_REQUIRED")
 	assert_eq(engine.state.state_hash(), hash_before, "rejections do not mutate state")
 	var declared := _declare_attackers(
 		engine,

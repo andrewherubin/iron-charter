@@ -80,6 +80,8 @@ SCOPE_TO_SELECTOR: dict[str, dict[str, Any]] = {
 EFFECT_FIELD_ORDER = (
     "op",
     "selector",
+    "counter",
+    "source",
     "amount",
     "count",
     "faction",

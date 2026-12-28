@@ -391,15 +391,32 @@ def build_drift_report(
 
     # --- cost model --------------------------------------------------------
     stats["cost_model.effect_points"] = {"checked": len(cost["effect_points_keys"])}
-    for op_id, weight_key in cost["effect_points_op_map"].items():
-        if op_id not in ops_map:
-            findings.append(_finding("cost_model.ops.unregistered", op_id, f"effect_points key {weight_key} has no registry op"))
-    for op_id, entry in ops_map.items():
-        weight = entry.get("cost_weight")
-        if isinstance(weight, str) and weight.startswith("effect_points."):
-            key = weight.split(".", 1)[1]
-            if key not in cost["effect_points_keys"]:
-                findings.append(_finding("cost_model.ops.weight_missing", op_id, f"cost_weight {weight} not in card-cost-model"))
+    stats["cost_model.reset_effect_points"] = {"checked": len(cost["reset_effect_points_keys"])}
+    for table_name, op_map_key, weight_prefix, keys_field in (
+        ("effect_points", "effect_points_op_map", "effect_points.", "effect_points_keys"),
+        ("reset_effect_points", "reset_effect_points_op_map", "reset_effect_points.", "reset_effect_points_keys"),
+    ):
+        for op_id, weight_key in cost[op_map_key].items():
+            if op_id not in ops_map:
+                findings.append(
+                    _finding(
+                        "cost_model.ops.unregistered",
+                        op_id,
+                        f"{table_name} key {weight_key} has no registry op",
+                    )
+                )
+        for op_id, entry in ops_map.items():
+            weight = entry.get("cost_weight")
+            if isinstance(weight, str) and weight.startswith(weight_prefix):
+                key = weight.split(".", 1)[1]
+                if key not in cost[keys_field]:
+                    findings.append(
+                        _finding(
+                            "cost_model.ops.weight_missing",
+                            op_id,
+                            f"cost_weight {weight} not in card-cost-model",
+                        )
+                    )
     for key in cost["scope_multipliers_keys"]:
         if key not in target_scopes_map and key not in relations_map:
             findings.append(_finding("cost_model.scopes.unregistered", key, "scope_multipliers key not in registry"))
@@ -774,11 +791,15 @@ class VocabularyDriftTests(unittest.TestCase):
         cost = vr.scan_cost_model(REPO_ROOT)
         schema_ops = set(schema["enums"]["effect_op"])
         engine_ops = set(engine["implemented_ops"])
-        cost_ops = set(cost["effect_points_op_map"])
         registry_implemented_ops = {
             op_id
             for op_id, entry in vr.entry_map(self.registry, "ops").items()
             if entry.get("handler_status") == "implemented"
+        }
+        cost_ops = set(cost["effect_points_op_map"]) | {
+            op_id
+            for op_id in cost["reset_effect_points_op_map"]
+            if op_id in registry_implemented_ops
         }
         self.assertEqual(schema_ops, engine_ops, "schema effect_op must match EffectExecutor dispatch")
         self.assertEqual(schema_ops, cost_ops, "schema effect_op must match cost-model effect_points")

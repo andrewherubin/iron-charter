@@ -603,13 +603,10 @@ static func _process_atomic(engine, frame: Dictionary, effect: Dictionary, event
 	var raw_ctx = frame.get("context", {})
 	var ctx: Dictionary = raw_ctx if raw_ctx is Dictionary else {}
 	var index := int(frame.get("index", 0))
-	var op := str(effect.get("op", ""))
 	var raw_target_spec = effect.get("target", {})
 	var target_spec: Dictionary = raw_target_spec if raw_target_spec is Dictionary else {}
 	var each_flag := bool(effect.get("each", false))
-	var needs_target := (
-		not each_flag and (EffectTargeting.is_target_card_op(op) or EffectTargeting.TARGET_PLAYER_OPS.has(op))
-	)
+	var needs_target := not each_flag and EffectTargeting._effect_target_kind(effect) in ["card", "player"]
 	var provided_target: Dictionary = {}
 	var raw_targets = frame.get("targets", [])
 	if raw_targets is Array and index < (raw_targets as Array).size():
@@ -731,7 +728,7 @@ static func _apply_atomic(
 		and not (effect.get("target", null) is Dictionary and not (effect.get("target", {}) as Dictionary).is_empty())
 	):
 		resolved_effect = effect.duplicate(true)
-		resolved_effect["target"] = {"scope": EffectTargeting.default_scope(engine, str(effect.get("op", "")))}
+		resolved_effect["target"] = {"scope": EffectTargeting._effect_scope(engine, effect)}
 	return EffectExecutor.apply_effect(
 		engine,
 		int(frame.get("seat", -1)),

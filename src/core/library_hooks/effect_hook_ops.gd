@@ -112,64 +112,7 @@ static func add_counter_effect(
 	context: Dictionary,
 	source = null
 ) -> Dictionary:
-	var result := {"ok": false, "error": "INVALID_EFFECT"}
-	var counter_id := str(effect.get("counter", ""))
-	var amount := int(effect.get("amount", 0))
-	if counter_id != "" and DerivedState.COUNTER_META.has(counter_id):
-		if amount <= 0:
-			result = {"ok": true}
-		else:
-			var target_kind := EffectTargeting.target_kind_for_effect(effect)
-			var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
-			var reason := str(effect.get("reason", "effect"))
-			var cause := str(effect.get("cause", "effect"))
-			if target_kind == "player":
-				var seat := resolve_player_target(engine, actor, effect, target, context)
-				var player: Dictionary = engine.state.get_player(seat) if seat >= 0 else {}
-				if seat < 0 or player.is_empty():
-					result = {"ok": false, "error": "INVALID_TARGET"}
-				elif counter_id == PlayerCounters.DEBT:
-					result = DebtHook.add_debt(
-						engine,
-						actor,
-						seat,
-						amount,
-						events,
-						{"cause": cause, "reason": reason, "source_instance_id": source_id}
-					)
-				else:
-					result = (
-						PlayerCounters
-						. add_counter(
-							engine,
-							player,
-							counter_id,
-							amount,
-							events,
-							{
-								"seat": seat,
-								"actor_seat": actor,
-								"reason": reason,
-								"cause": cause,
-								"source_instance_id": source_id,
-							}
-						)
-					)
-			elif target_kind == "card":
-				var iid := resolve_card_target(engine, actor, effect, target, source, context)
-				var card: Dictionary = engine.state.card_instances.get(str(iid), {}) if iid >= 0 else {}
-				if iid < 0 or card.is_empty():
-					result = {"ok": false, "error": "INVALID_TARGET"}
-				else:
-					result = DerivedState.add_card_counter(
-						engine,
-						card,
-						counter_id,
-						amount,
-						events,
-						{"actor_seat": actor, "reason": reason, "source_instance_id": source_id}
-					)
-	return result
+	return CounterOps.add_counter(engine, actor, effect, events, target, source, context)
 
 
 static func remove_counter_effect(
@@ -181,54 +124,7 @@ static func remove_counter_effect(
 	context: Dictionary,
 	source = null
 ) -> Dictionary:
-	var result := {"ok": false, "error": "INVALID_EFFECT"}
-	var counter_id := str(effect.get("counter", ""))
-	var amount := int(effect.get("amount", 0))
-	if counter_id != "" and DerivedState.COUNTER_META.has(counter_id):
-		if amount <= 0:
-			result = {"ok": true}
-		else:
-			var target_kind := EffectTargeting.target_kind_for_effect(effect)
-			var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
-			var reason := str(effect.get("reason", "effect"))
-			var cause := str(effect.get("cause", "effect"))
-			if target_kind == "player":
-				var seat := resolve_player_target(engine, actor, effect, target, context)
-				var player: Dictionary = engine.state.get_player(seat) if seat >= 0 else {}
-				if seat < 0 or player.is_empty():
-					result = {"ok": false, "error": "INVALID_TARGET"}
-				elif counter_id == PlayerCounters.DEBT:
-					result = DebtHook.pay_debt_card(
-						engine, actor, seat, amount, events, {"cause": cause, "reason": reason}
-					)
-				else:
-					result = (
-						PlayerCounters
-						. remove_counter(
-							engine,
-							player,
-							counter_id,
-							amount,
-							events,
-							{
-								"seat": seat,
-								"actor_seat": actor,
-								"reason": reason,
-								"cause": cause,
-								"source_instance_id": source_id,
-							}
-						)
-					)
-			elif target_kind == "card":
-				var iid := resolve_card_target(engine, actor, effect, target, source, context)
-				var card: Dictionary = engine.state.card_instances.get(str(iid), {}) if iid >= 0 else {}
-				if iid < 0 or card.is_empty():
-					result = {"ok": false, "error": "INVALID_TARGET"}
-				else:
-					result = DerivedState.remove_card_counter(
-						engine, card, counter_id, amount, events, {"actor_seat": actor, "reason": reason}
-					)
-	return result
+	return CounterOps.remove_counter(engine, actor, effect, events, target, source, context)
 
 
 static func add_status_effect(

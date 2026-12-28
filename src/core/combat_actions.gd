@@ -19,8 +19,12 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 	else:
 		var payload: Dictionary = action.get("payload", {})
 		var attackers: Array = payload.get("attackers", [])
+		var forced := forced_attacker_ids(state, actor)
 		if attackers.is_empty():
-			result = engine._err(engine.ERROR_CODES.INVALID_ACTION)
+			if not forced.is_empty():
+				result = engine._err(engine.ERROR_CODES.MUST_ATTACK_REQUIRED)
+			else:
+				result = engine._err(engine.ERROR_CODES.INVALID_ACTION)
 		else:
 			var seen: Dictionary = {}
 			for entry in attackers:
@@ -50,36 +54,11 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 					result = engine._err(engine.ERROR_CODES.INVALID_TARGET)
 					break
 			if result.get("ok", false):
-				for forced_id in must_attack_ids(engine, actor):
+				for forced_id in forced:
 					if not seen.has(str(int(forced_id))):
-						result = engine._err(engine.ERROR_CODES.MUST_ATTACK)
+						result = engine._err(engine.ERROR_CODES.MUST_ATTACK_REQUIRED)
 						break
 	return result
-
-
-static func must_attack_ids(engine: GameEngine, actor: int) -> Array:
-	## Ready, able must_attack units that must be included in this combat's attack declaration.
-	var out: Array = []
-	var state := engine.state
-	if state == null or state.game_over or actor < 0 or actor >= state.players.size():
-		return out
-	if not state.is_player_alive(actor):
-		return out
-	var has_target := false
-	for seat in range(state.players.size()):
-		if _is_valid_attack_target(state, actor, seat):
-			has_target = true
-			break
-	if not has_target:
-		return out
-	var player := state.get_player(actor)
-	for raw_iid in player.get("zones", {}).get("battlefield", []):
-		var iid := int(raw_iid)
-		var card: Dictionary = state.card_instances.get(str(iid), {})
-		if DerivedState._must_attack_now(card, actor):
-			out.append(iid)
-	out.sort()
-	return out
 
 
 static func _is_valid_attack_target(state: GameState, actor: int, target: int) -> bool:
@@ -94,6 +73,40 @@ static func _is_valid_attack_target(state: GameState, actor: int, target: int) -
 	if attacker_team != "" and target_team != "" and attacker_team == target_team:
 		return false
 	return true
+
+
+static func legal_attack_targets(state: GameState, actor: int) -> Array:
+	var targets: Array = []
+	if state == null or not state.is_player_alive(actor):
+		return targets
+	for seat in range(state.players.size()):
+		if _is_valid_attack_target(state, actor, seat):
+			targets.append(seat)
+	return targets
+
+
+static func forced_attacker_ids(state: GameState, actor: int) -> Array:
+	var forced: Array = []
+	if state == null or not state.is_player_alive(actor):
+		return forced
+	if legal_attack_targets(state, actor).is_empty():
+		return forced
+	var player: Dictionary = state.get_player(actor)
+	for raw_iid in player.get("zones", {}).get("battlefield", []):
+		var iid := int(raw_iid)
+		var card: Dictionary = state.card_instances.get(str(iid), {})
+		if card.is_empty():
+			continue
+		if not DerivedState._has_capability(card, DerivedState.CAPABILITY_MUST_ATTACK):
+			continue
+		if DerivedState.can_attack(card, actor):
+			forced.append(iid)
+	forced.sort()
+	return forced
+
+
+static func has_forced_attackers(state: GameState, actor: int) -> bool:
+	return not forced_attacker_ids(state, actor).is_empty()
 
 
 static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dictionary, events: Array) -> void:

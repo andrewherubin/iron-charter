@@ -12,6 +12,7 @@ const ContentDBScript = preload("res://src/content/content_db.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const ScenarioMetricsScript = preload("res://src/sim/scenario_metrics.gd")
+const ResetHookProbesScript = preload("res://src/sim/reset_hook_probes.gd")
 
 const PLAYER_SEAT := 0
 const OPPONENT_SEAT := 1
@@ -59,6 +60,10 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 	if not bool(hook_probes.get("ok", false)):
 		for raw_hook_error in hook_probes.get("errors", []):
 			errors.append(raw_hook_error)
+	var reset_hook_probes := run_reset_hook_probes()
+	if not bool(reset_hook_probes.get("ok", false)):
+		for raw_reset_hook_error in reset_hook_probes.get("errors", []):
+			errors.append(raw_reset_hook_error)
 	var combat_probes := run_combat_extension_probes()
 	if not bool(combat_probes.get("ok", false)):
 		for raw_error in combat_probes.get("errors", []):
@@ -89,6 +94,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"decision_probes": decision_probes,
 		"keyword_probes": keyword_probes,
 		"hook_probes": hook_probes,
+		"reset_hook_probes": reset_hook_probes,
 		"combat_extension_probes": combat_probes,
 		"mechanics": mechanics,
 		"errors": errors,
@@ -955,6 +961,10 @@ static func run_decision_probes() -> Dictionary:
 
 static func run_keyword_probes() -> Dictionary:
 	return KeywordProbes.run()
+
+
+static func run_reset_hook_probes() -> Dictionary:
+	return ResetHookProbesScript.run()
 
 
 static func run_combat_extension_probes() -> Dictionary:

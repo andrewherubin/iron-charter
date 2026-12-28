@@ -61,21 +61,12 @@ static func _validate_single_effect(
 	var target_kind := EffectTargeting.target_kind_for_effect(effect)
 	var has_explicit_target := not target_spec.is_empty()
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
-	if op == "add_counter" or op == "remove_counter":
-		var counter_id := str(effect.get("counter", ""))
-		var meta = DerivedState.COUNTER_META.get(counter_id, null)
-		if not (meta is Dictionary):
-			result = {"ok": false, "error": "INVALID_EFFECT"}
-		elif target_kind == "player":
-			result = EffectHookOps.validate_player_target_effect(
-				engine, actor, scope, context, target, is_each, has_explicit_target, effect
-			)
-		elif target_kind == "card":
-			result = EffectHookOps.validate_card_target_effect(
-				engine, actor, op, scope, restrictions, context, target, is_each, has_explicit_target, effect
-			)
+	if op in ["add_counter", "remove_counter", "move_counter"]:
+		if is_each and op in ["add_counter", "remove_counter"]:
+			var shape := CounterOps.validate_effect(engine, actor, effect, {}, context, {})
+			result = {"ok": true} if str(shape.get("error", "")) != "INVALID_COUNTER" else shape
 		else:
-			result = {"ok": false, "error": "INVALID_EFFECT"}
+			result = CounterOps.validate_effect(engine, actor, effect, target, context, {})
 	elif op == "add_status":
 		if not ["pinned"].has(str(effect.get("status", effect.get("status_id", "pinned")))):
 			result = {"ok": false, "error": "INVALID_STATUS"}
@@ -205,9 +196,11 @@ static func apply_effect(
 		"pin_unit":
 			result = _pin_unit(engine, actor, effect, events, target, source, context)
 		"add_counter":
-			result = EffectHookOps.add_counter_effect(engine, actor, effect, events, target, context, source)
+			result = CounterOps.add_counter(engine, actor, effect, events, target, source, context)
 		"remove_counter":
-			result = EffectHookOps.remove_counter_effect(engine, actor, effect, events, target, context, source)
+			result = CounterOps.remove_counter(engine, actor, effect, events, target, source, context)
+		"move_counter":
+			result = CounterOps.move_counter(engine, actor, effect, events, target, source, context)
 		"add_status":
 			result = EffectHookOps.add_status_effect(engine, actor, effect, events, target, source, context)
 		"recover_unit":
@@ -403,14 +396,18 @@ static func _create_token(
 	var token_id := str(effect.get("token", ""))
 	if token_id == "":
 		return {"ok": false, "error": "INVALID_EFFECT"}
+	if not engine.token_defs.has(token_id):
+		return {"ok": false, "error": "UNKNOWN_TOKEN"}
 	var count := maxi(0, int(effect.get("count", 1)))
+	if count <= 0:
+		return {"ok": true}
 	var created: Array = []
 	for _i in range(count):
 		var iid := engine.create_token_instance(actor, token_id)
 		if iid < 0:
 			return {"ok": false, "error": "UNKNOWN_TOKEN"}
 		created.append(iid)
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
+	var source_id := int((source as Dictionary).get("instance_id", -1)) if source is Dictionary else -1
 	EventEmitters.emit_token_created_batch(engine, events, actor, token_id, created, source_id)
 	return {"ok": true}
 
