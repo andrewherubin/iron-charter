@@ -578,8 +578,10 @@ class KeywordRegistryDriftTests(unittest.TestCase):
             op_entry = vr.lookup(registry, "ops", op_id)
             self.assertIsNotNone(op_entry, op_id)
             self.assertEqual(op_entry["status"], "launch")
-            self.assertTrue(op_entry["cost_weight"].startswith("reset_effect_points."), op_entry["cost_weight"])
-            self.assertIn(op_entry["cost_weight"].split(".", 1)[1], model["reset_effect_points"])
+            weight = str(op_entry["cost_weight"])
+            prefix, key = weight.split(".", 1)
+            self.assertIn(prefix, ("effect_points", "reset_effect_points"), weight)
+            self.assertIn(key, model[prefix])
 
 
 if __name__ == "__main__":

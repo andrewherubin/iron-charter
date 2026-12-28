@@ -1,6 +1,6 @@
 # RESET-16 — Keyword Template Pipeline and 13 Launch Keyword Templates
 
-**Status:** Implementation record for accepted reset scope (`CANONICAL_LEXICON.md` §1.1, §2, §4; D-01, D-11). Edicts and keyword grants are out of scope.
+**Status:** Implementation record for accepted reset scope (`CANONICAL_LEXICON.md` §1.1, §2, §4; D-01, D-11). Edicts and keyword grants are out of scope. Merged with RESET-17A on `main` (registry 0.8.0): 17A supplies player counters, `add_counter`/`remove_counter`/`add_status`, Debt/Ward events, and the Start S1-S9 pipeline; RESET-16 keeps `move_counter`/`breakthrough` marked planned for 17B/17C.
 **Modules:** `data/generations/gen-01/source/keywords/*.yaml` (13 data-only templates), `tools/content_compile.py` (compile-time expansion), `tools/card_cost.py` + `data/sim/card-cost-model.json` (template-derived pricing/explanation), `data/content/effect-vocabulary.json` (registry 0.7.0), `src/core/content_runtime.gd` (literal compiled abilities; legacy runtime expansion preserved), `src/core/trigger_system.gd` (`event_filter`), `src/sim/keyword_probes.gd` + `scenario_probe_vocab.gd` (keyword probes).
 
 ## Pipeline
@@ -34,7 +34,7 @@ Exact reminder wording, bounds and `AbilitySpec` shapes are documented in `docs/
 
 See `docs/CARD_SYSTEM.md` §10.6 for the full table. Key contract points:
 
-- **17A**: `add_counter` player targets (`debt`, `command`, `leverage`) with caps/overflow/events; `add_status(pinned)` on opposing unit/leader via `DerivedState.add_status`; optional auto-skip when no legal target; Mobilize/Collect trigger filters/conditions evaluated at trigger resolution; Fallback destroyed-only snapshot semantics.
+- **17A (landed on main)**: `add_counter` player targets (`debt`, `command`, `leverage`) with caps/overflow/events; `add_status(pinned)` on opposing unit/leader via `DerivedState.add_status`/`StatusHooks`; optional auto-skip when no legal target; Mobilize/Collect trigger filters/conditions evaluated at trigger resolution; Fallback destroyed-only snapshot semantics (with 17B/17C runtime token/combat pieces).
 - **17B**: `move_counter` op resolves `source`/`destination` selector slots, `up_to`, `direction:either`, moves 1..min(N, source counters), emits `counter_moved` only, auto-skips when no pair/counters; `may` cost component arrays (`commit`/`sacrifice`) paid through `CostManager.pay_cost_offer` / `pay_trigger_cost` (RESET-14/15 wiring follow-up), including Assemble's Exert at `turn_started` (Start S8/S9) and Buyout sacrifice.
 - **17C**: block-trigger window resolves `unit_blocks` before damage; selector `event_binding: "attacker"` binds to event context `attacker_instance_id`; Vigil `modify_stats` stacks and fizzles when source left/attacker no longer attacking. Breakthrough static op detection at damage assignment: lethal-first to ordered blockers, then `min(N, max(0, power - total_lethal))` to defending player, remainder excess to last blocker; Ward absorbs damage; no prompt; cap N per combat; final power after Vigil.
 - **Events/triggers**: Muster is executable today (runtime test covers self filter, tokens, no retrigger on another unit's deploy); Fallback relies on `unit_destroyed` snapshot-before-leave resolution owned with 17C/17A.

@@ -913,14 +913,15 @@ operations resolve through the RESET-17A/B/C hook contracts below.
 
 ### 10.4 Template-derived cost weights and explanation
 
-`data/sim/card-cost-model.json` adds:
+`data/sim/card-cost-model.json` adds with RESET-16 (on top of RESET-17A's
+`effect_points` weights for `add_counter`/`remove_counter`/`add_status`):
 
 - `keyword_templates.by_keyword.<id>.cost_multiplier` — the per-keyword tuning
   knob (1.0 at RESET-16; calibration belongs to RESET-46);
 - `keyword_templates.optional_effect_multiplier` — discount applied to optional
   `may` blocks;
-- `reset_effect_points` — weights for `add_counter`, `remove_counter`,
-  `move_counter`, `add_status`, and `breakthrough`;
+- `reset_effect_points` — weights for RESET-16/RESET-17B/C capability ops
+  (`move_counter`, `breakthrough`);
 - `cost_component_points` — weights for optional triggered cost components
   (Exert/`commit`, `sacrifice`, resources, etc.).
 
@@ -958,16 +959,21 @@ print the expansion. Registry keyword entries use `cost_weight:
 
 RESET-16 compiles the canonical abilities and documents these contracts; the
 library hooks themselves are owned by RESET-17A/B/C and are not duplicated here.
+RESET-17A landed on `main` during RESET-16 integration (player counters,
+`add_counter`/`remove_counter`/`add_status`, Debt/Ward events, Start S1-S9);
+remaining execution hooks are RESET-17B (`move_counter`, tokens/flags/+1/+1
+counters) and RESET-17C (Vigil block-trigger window and Breakthrough combat
+damage assignment).
 
 | Keyword / op | Hook owner | Contract |
 | --- | --- | --- |
-| `add_counter` (player `debt`, `command`, `leverage`) | 17A (player counters) / 17B (op dispatch) | Target selector resolves to a player seat (`defending_player` player relation or `controller_player` self player). Adds up to cap (Debt 3, Command 5, Leverage 6), logs overflow, emits `debt_added` or `counter_added{reason:keyword}`. Trigger already resolved before blockers. |
-| `add_status` (`pinned`) | 17A | Target selector resolves to opposing battlefield unit/leader with effective power <= N at resolution. Apply via `DerivedState.add_status`; emit `status_added`; non-stacking; cleanup at victim Start S5 / leaving battlefield. Lost/invalid target does nothing; optional `may` auto-skips when zero legal targets (no prompt). |
+| `add_counter` (player `debt`, `command`, `leverage`) | 17A (landed; player counters/op dispatch) | Target selector resolves to a player seat (`defending_player` player relation or `controller_player` self player). Adds up to cap (Debt 3, Command 5, Leverage 6), logs overflow, emits `debt_added` or `counter_added{reason:keyword}`. Trigger already resolved before blockers. RESET-16 selector filters map to `EffectTargeting` player scopes. |
+| `add_status` (`pinned`) | 17A (landed) | Target selector resolves to opposing battlefield unit/leader with effective power <= N at resolution. Apply via `DerivedState.add_status`/`StatusHooks`; emit `status_added`; non-stacking; cleanup at victim Start S5 / leaving battlefield. Lost/invalid target does nothing; optional `may` auto-skips when zero legal targets (no prompt). Warrant runtime target filter consumes the selector map. |
 | `may` with component-list `cost` (Assemble Exert, Buyout sacrifice) | 14/15 follow-up + 17A/B | AstNodes/DecisionManager accept component cost arrays (`commit`, `sacrifice`): use `CostManager.pay_cost_offer` / `pay_trigger_cost`; auto-decline unaffordable/zero-legal; Exert commits source via `unit_committed{reason:"exert"}`. Assemble trigger is `turn_started` (Start S8/S9, active_seat filter). |
 | `move_counter` (Refit) | 17B | `amount=N`, `up_to:true`, `direction:either`, `source`/`destination` selector slots (`source_unit`, `other_unit`). Moves 1..min(N, source +1/+1 counters) between this unit and one other friendly unit in one direction; emits `counter_moved` only; auto-skip when no pair/counters; tokens may hold counters until leaving play. `choose` selects the other unit when a prompt is needed. |
 | `modify_stats` on `attacker` with `event_binding: attacker` (Vigil) | 17C block-trigger window | After all blockers are declared and before damage, resolve `unit_blocks` triggers (APNAP); selector with `event_binding:"attacker"` binds to event context `attacker_instance_id`; apply -N power until end of turn; stack additively; fizzle if source left play or attacker no longer attacking; expiry E2. |
 | `breakthrough` static marker | 17C combat damage | `kind: static`, `effects: [{op:"breakthrough", amount:N}]`. Combat detection scans the attacker's effective abilities for op `breakthrough`. Damage assignment: lethal-first to ordered blockers, then `min(N, max(0, power - total_lethal))` to the defending player, remainder excess to last blocker; unblocked no special effect; Ward absorbs damage 1-for-1; no prompt; cap N per combat per attacker; final effective power after Vigil. |
-| `create_token` Fallback with `resolve_after_leave` | 17B/17C + events | Trigger `unit_destroyed` only (not sacrifice/exile/return/processing); event filter excludes tokens; snapshot abilities before leave and resolve after Graveyard placement; tokens controlled by owner-at-destruction; skip if controller eliminated or game ended; tokens enter with summoning sickness and never emit `unit_deployed`. |
+| `create_token` Fallback with `resolve_after_leave` | 17B/17C (events landed in 13/17A) | Trigger `unit_destroyed` only (not sacrifice/exile/return/processing); event filter excludes tokens; snapshot abilities before leave and resolve after Graveyard placement; tokens controlled by owner-at-destruction; skip if controller eliminated or game ended; tokens enter with summoning sickness and never emit `unit_deployed`. |
 | Mobilize `unit_processed` / Collect condition | 13/17A | Mobilize filter `actor_seat == source.controller` at `unit_processed`; Collect condition `gte(ref player.defending_player.debt,1)` evaluated at trigger resolution using effective player counters. |
 | Muster | executable now | Runtime-tested: `unit_deployed` self filter creates N Citizen tokens; tokens/return/blink do not retrigger; other units deploying do not trigger this Muster. |
 

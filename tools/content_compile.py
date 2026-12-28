@@ -112,6 +112,9 @@ EFFECT_FIELD_ORDER = (
     "count",
     "faction",
     "token",
+    "counter",
+    "status",
+    "cause",
     "power",
     "toughness",
     "duration",
@@ -742,6 +745,27 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         return f"pin {target or 'target unit'}"
     if op == "add_debt":
         return f"add {amount} Debt to {target or 'target opponent'}"
+    if op == "add_counter":
+        counter = str(effect.get("counter", ""))
+        if counter in ("debt", "ward", "command", "leverage"):
+            label = counter.capitalize()
+            if target and target not in ("you", "target player"):
+                return f"{target} gains {amount} {label}"
+            return f"gain {amount} {label}"
+        return f"put {amount} {counter} counters on {target or 'target unit'}"
+    if op == "remove_counter":
+        counter = str(effect.get("counter", ""))
+        if counter in ("debt", "ward", "command", "leverage"):
+            label = counter.capitalize()
+            if target and target not in ("you", "target player"):
+                return f"{target} pays {amount} {label}"
+            return f"pay {amount} {label}"
+        return f"remove {amount} {counter} counters from {target or 'target unit'}"
+    if op == "add_status":
+        status = str(effect.get("status", "pinned"))
+        if status == "pinned":
+            return f"pin {target or 'target unit'}"
+        return f"apply {status} to {target or 'target unit'}"
     if op == "gain_shield":
         return f"gain {amount} Shield"
     if op == "exile":

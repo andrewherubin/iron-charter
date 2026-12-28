@@ -864,6 +864,14 @@
         "target_from": {
           "type": "string",
           "maxLength": 40
+        },
+        "cause": {
+          "type": "string",
+          "enum": [
+            "debt",
+            "effect",
+            "cost"
+          ]
         }
       },
       "description": "Schema v2 atomic effect. Targets are referenced by selector slot name; target/each/targets are forbidden."

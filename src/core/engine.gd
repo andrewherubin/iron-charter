@@ -141,6 +141,7 @@ func _setup_state(config: Dictionary) -> void:
 	state.game_over = false
 	state.is_draw = false
 	state.winner_seat = -1
+	TurnFlowScript.configure_rules(state, config)
 
 	var players_config: Array = config.get("players", [])
 	for i in range(players_config.size()):
@@ -156,6 +157,7 @@ func _setup_state(config: Dictionary) -> void:
 			state.first_player_seat = requested_first if seats.has(requested_first) else seats[0]
 		state.active_seat = state.first_player_seat
 		state.priority_seat = state.first_player_seat
+		TurnFlowScript.configure_initiative_seat(state)
 
 	for player in state.players:
 		_setup_player_cards(player, rng)
@@ -171,6 +173,9 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 	var primary_faction := str(config.get("primary_faction", "industry"))
 	var secondary_raw: Variant = config.get("secondary_faction", null)
 	var secondary_faction: String = "" if secondary_raw == null else str(secondary_raw)
+	var default_life := STARTING_LIFE
+	if state.rules_mode == "reset":
+		default_life = int(state.format_rules.get("starting_life", 24))
 	var resources: Dictionary = {}
 	for resource_id in GameState.RESOURCE_IDS:
 		resources[resource_id] = {"capacity": 0, "available": 0}
@@ -183,7 +188,7 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		"team": str(config.get("team", "")),
 		"primary_faction": primary_faction,
 		"secondary_faction": secondary_faction,
-		"life": int(config.get("life", STARTING_LIFE)),
+		"life": int(config.get("life", default_life)),
 		"shield": 0,
 		"debt": 0,
 		"counters": {},
@@ -435,11 +440,14 @@ func _apply_start_match(_actor: int, events: Array) -> void:
 	state.active_seat = state.first_player_seat
 	state.priority_seat = state.active_seat
 	for player in state.players:
+		var extra_draw_pending := bool(player.get("turn", {}).get("initiative_extra_draw_pending", false))
 		player["turn"] = {
 			"has_processed": false,
 			"doctrine_activated": false,
 			"skips_next_draw": int(player.get("seat", -1)) == state.first_player_seat,
 		}
+		if extra_draw_pending:
+			player["turn"]["initiative_extra_draw_pending"] = true
 	_append_event(
 		events,
 		"match_started",
@@ -513,8 +521,16 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 	if state.phase == GameState.Phase.DRAW:
 		_begin_draw_phase(state.active_seat, events)
 	if state.phase == GameState.Phase.END:
-		EventEmitters.emit_turn_ended(self, events, state.active_seat, state.turn_number, true)
-		_clear_end_of_turn_damage()
+		if state.rules_mode == "reset":
+			# Reset End pipeline E1-E5: expire until-end modifiers (E2), remove
+			# temporary initiative bonus (E3), clear damage (E4), emit turn_ended (E5).
+			_clear_until_end_of_turn_effects()
+			TurnFlowScript.remove_initiative_bonus(self, state.active_seat, events)
+			_clear_end_of_turn_damage()
+			EventEmitters.emit_turn_ended(self, events, state.active_seat, state.turn_number, true)
+		else:
+			EventEmitters.emit_turn_ended(self, events, state.active_seat, state.turn_number, true)
+			_clear_end_of_turn_damage()
 
 
 func _advance_to_next_turn(events: Array) -> void:
@@ -764,6 +780,11 @@ func _ready_battlefield_cards(player: Dictionary) -> void:
 
 func _clear_end_of_turn_damage() -> void:
 	TurnFlowScript.clear_end_of_turn_damage(self)
+
+
+func _clear_until_end_of_turn_effects() -> void:
+	TurnFlowScript.clear_until_end_of_turn_effects(self)
+	StatEffects.recompute(self)
 
 
 func _clear_while_source_temporary_effects(source_instance_id: int) -> void:

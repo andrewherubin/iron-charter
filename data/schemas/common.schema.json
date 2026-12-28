@@ -224,7 +224,10 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile"
+        "return_from_exile",
+        "add_counter",
+        "remove_counter",
+        "add_status"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."
     },
@@ -279,6 +282,18 @@
         },
         "token": {
           "$ref": "#/$defs/id"
+        },
+        "counter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cause": {
+          "type": "string",
+          "enum": ["debt", "effect", "cost"]
         },
         "power": {
           "type": "integer",

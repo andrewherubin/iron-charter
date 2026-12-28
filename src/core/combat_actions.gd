@@ -368,12 +368,12 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 		var target_seat := int(item.get("target_seat", -1))
 		if target_seat < 0 or target_seat >= engine.state.players.size():
 			continue
-		var applied := EffectExecutor.apply_damage_to_player(
-			engine, actor, target_seat, int(item.get("damage", 0)), events
-		)
-		var after := int(applied.get("life_after", 0))
 		var damage_amount := int(item.get("damage", 0))
 		var attacker_instance_id := int(item.get("attacker_instance_id", -1))
+		var applied := EffectExecutor.apply_damage_to_player(
+			engine, actor, target_seat, damage_amount, events, {"kind": "combat", "source_id": attacker_instance_id}
+		)
+		var after := int(applied.get("life_after", 0))
 		(
 			EventEmittersCombat
 			. emit_damage_to_player(
@@ -387,6 +387,8 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 					"source_id": attacker_instance_id,
 					"attacker_instance_id": attacker_instance_id,
 					"absorbed": int(applied.get("absorbed", 0)),
+					"ward_absorbed": int(applied.get("ward_absorbed", 0)),
+					"shield_absorbed": int(applied.get("shield_absorbed", 0)),
 					"life_before": int(applied.get("life_before", 0)),
 					"life_after": after,
 					"remaining": int(applied.get("damage", 0)),

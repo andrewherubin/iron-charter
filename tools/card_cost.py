@@ -387,6 +387,10 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = float(effect.get("amount", 0)) * float(weights["gain_shield"])
     elif op == "add_debt":
         points = float(effect.get("amount", 0)) * float(weights["add_debt"])
+    elif op == "add_counter":
+        points = float(effect.get("amount", 1)) * float(weights["add_counter_per_point"])
+    elif op == "remove_counter":
+        points = float(effect.get("amount", 1)) * float(weights["remove_counter_per_point"])
     elif op == "recover_unit":
         points = float(effect.get("count", 1)) * float(weights["recover_unit"])
     elif op == "reclaim_processed":
@@ -409,7 +413,7 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
     elif op == "may":
         then_effects = effect.get("then", effect.get("effects", []))
         then_points = effects_points(then_effects if isinstance(then_effects, list) else [], model)
-        cost_points = _cost_points(effect.get("cost"), model) * 0.5
+        cost_points = _cost_points(effect.get("cost"), model) * 0.25
         templates = model.get("keyword_templates", {}) if isinstance(model.get("keyword_templates"), dict) else {}
         optional_multiplier = float(templates.get("optional_effect_multiplier", 1.0))
         points = max(0.0, then_points - cost_points) * optional_multiplier
@@ -429,27 +433,13 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         return effects_points(effect.get("body", []) if isinstance(effect.get("body"), list) else [], model)
     elif op == "choose":
         return 0.0
-    elif op in (
-        "add_counter",
-        "remove_counter",
-        "move_counter",
-        "add_status",
-        "breakthrough",
-    ):
+    elif op in ("move_counter", "breakthrough"):
         reset_weights = model.get("reset_effect_points", {}) if isinstance(model.get("reset_effect_points"), dict) else {}
-        if op == "add_status":
-            points = float(reset_weights.get("add_status", 0.0))
-        else:
-            amount = effect.get("amount", 1)
-            if not isinstance(amount, (int, float)) or isinstance(amount, bool):
-                amount = 1
-            key = {
-                "add_counter": "add_counter_per_point",
-                "remove_counter": "remove_counter_per_point",
-                "move_counter": "move_counter_per_counter",
-                "breakthrough": "breakthrough_per_point",
-            }[op]
-            points = float(amount) * float(reset_weights.get(key, 0.0))
+        amount = effect.get("amount", 1)
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool):
+            amount = 1
+        key = "move_counter_per_counter" if op == "move_counter" else "breakthrough_per_point"
+        points = float(amount) * float(reset_weights.get(key, 0.0))
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)

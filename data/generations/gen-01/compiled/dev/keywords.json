@@ -6,7 +6,7 @@
     "generation": "gen-01",
     "description": "At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens.",
     "origin": "industry",
-    "cost_points_per_amount": 0.8309,
+    "cost_points_per_amount": 1.0115,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -76,7 +76,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, the defending player gains N Debt.",
     "origin": "government",
-    "cost_points_per_amount": 0.81,
+    "cost_points_per_amount": 0.495,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -168,7 +168,7 @@
     "generation": "gen-01",
     "description": "When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit.",
     "origin": "commerce",
-    "cost_points_per_amount": 0.0816,
+    "cost_points_per_amount": 0.0952,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -320,7 +320,7 @@
     "generation": "gen-01",
     "description": "When this unit enters from your hand, gain N Command.",
     "origin": "military",
-    "cost_points_per_amount": 0.576,
+    "cost_points_per_amount": 0.352,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -377,7 +377,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, gain N Leverage.",
     "origin": "underworld",
-    "cost_points_per_amount": 0.72,
+    "cost_points_per_amount": 0.44,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -641,8 +641,8 @@
               {
                 "op": "move_counter",
                 "amount": "{n}",
-                "destination": "other_unit",
                 "counter": "+1/+1",
+                "destination": "other_unit",
                 "source": "source_unit",
                 "up_to": true,
                 "direction": "either"

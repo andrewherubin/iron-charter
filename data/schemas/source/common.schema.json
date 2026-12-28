@@ -584,6 +584,14 @@
         "target_from": {
           "type": "string",
           "maxLength": 40
+        },
+        "cause": {
+          "type": "string",
+          "enum": [
+            "debt",
+            "effect",
+            "cost"
+          ]
         }
       }
     },

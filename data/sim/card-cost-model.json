@@ -100,7 +100,10 @@
     "exile": 2.7,
     "blink": 2.0,
     "exile_on_death": 1.8,
-    "return_from_exile": 1.2
+    "return_from_exile": 1.2,
+    "add_counter_per_point": 0.55,
+    "remove_counter_per_point": -0.25,
+    "add_status": 2.0
   },
   "destination_multipliers": {
     "hand": 1.0,
@@ -219,10 +222,7 @@
     }
   },
   "reset_effect_points": {
-    "add_counter_per_point": 0.9,
-    "remove_counter_per_point": -0.4,
     "move_counter_per_counter": 0.35,
-    "add_status": 2.0,
     "breakthrough_per_point": 1.0
   },
   "cost_component_points": {
