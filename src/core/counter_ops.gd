@@ -326,6 +326,17 @@ static func move_counter(
 	var to_card: Dictionary = engine.state.card_instances.get(str(to_iid), {})
 	if from_card.is_empty() or to_card.is_empty():
 		return {"ok": false, "error": ERROR_INVALID_TARGET, "counter_id": counter_id}
+	if str(effect.get("direction", "")) == "either":
+		# Refit-style either-direction pair: move from whichever pair member holds counters.
+		var from_before := DerivedState.get_card_counter(from_card, counter_id)
+		var to_before := DerivedState.get_card_counter(to_card, counter_id)
+		if from_before <= 0 and to_before > 0:
+			var swap_id := from_iid
+			from_iid = to_iid
+			to_iid = swap_id
+			var swap_card := from_card
+			from_card = to_card
+			to_card = swap_card
 	var result := (
 		DerivedState
 		. _move_card_counter(

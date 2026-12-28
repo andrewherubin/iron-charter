@@ -182,6 +182,8 @@ static func _collect_ability_triggers(
 			"effects": _copy_effects(ab.get("effects", [])),
 			"context": ctx.duplicate(true),
 		}
+		if ab.get("selectors", null) is Dictionary and not (ab.get("selectors", {}) as Dictionary).is_empty():
+			entry["ability_selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
 		if source_zone != "battlefield":
 			entry["source_zone"] = source_zone
 		engine.state.pending_triggers.append(entry)
@@ -220,6 +222,8 @@ static func _collect_snapshot_ability_triggers(
 			"source_zone": "graveyard",
 			"snapshot_source": true,
 		}
+		if ab.get("selectors", null) is Dictionary and not (ab.get("selectors", {}) as Dictionary).is_empty():
+			entry["ability_selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
 		engine.state.pending_triggers.append(entry)
 
 
@@ -639,7 +643,11 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 		else:
 			return false
 	if not effects.is_empty():
-		var result := EffectExecutor.apply_effects(engine, seat, effects, source_card, events, targets, context)
+		var effect_context: Dictionary = context.duplicate(true)
+		var raw_ability_selectors = entry.get("ability_selectors", null)
+		if raw_ability_selectors is Dictionary:
+			effect_context["ability_selectors"] = (raw_ability_selectors as Dictionary).duplicate(true)
+		var result := EffectExecutor.apply_effects(engine, seat, effects, source_card, events, targets, effect_context)
 		if not result.get("ok", false):
 			if source_kind == "operation":
 				(
