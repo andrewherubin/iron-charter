@@ -49,6 +49,11 @@ def copy_minimal_repo(destination: Path) -> Path:
         REPO_ROOT / "data" / "generations" / "gen-01" / "source",
         destination / "data" / "generations" / "gen-01" / "source",
     )
+    # Isolate fixture suites from the repository's authored deck presets: tests
+    # that want decks write their own into the temporary source tree.
+    decks_dir = destination / "data" / "generations" / "gen-01" / "source" / "decks"
+    for deck_path in sorted(decks_dir.glob("*.yaml")):
+        deck_path.unlink()
     return destination
 
 
@@ -120,9 +125,12 @@ class RepositorySourceTests(unittest.TestCase):
         validator = validate_content.ContentValidator(REPO_ROOT)
         bundle, files = content_compile.compile_source(REPO_ROOT)
         self.assertEqual(bundle.diagnostics, [])
-        self.assertEqual(len(bundle.cards), 10)
-        self.assertEqual(len(bundle.leaders), 5)
-        self.assertEqual(len(bundle.doctrines), 5)
+        self.assertEqual(len(bundle.cards), 65)
+        self.assertEqual(len(bundle.leaders), 10)
+        self.assertEqual(len(bundle.doctrines), 10)
+        self.assertEqual(len(bundle.decks), 10)
+        self.assertEqual(len(bundle.keywords), 13)
+        self.assertEqual(len(bundle.tokens), 2)
         model = card_cost.load_model(REPO_ROOT / "data" / "sim" / "card-cost-model.json")
         cost_keywords = content_compile._cost_keywords_map(bundle.keywords)
         tiers = content_compile._tiers_by_id(bundle.tier_defs)
@@ -410,15 +418,58 @@ class CompileBehaviorTests(TempRepoCase):
         dev_cards = {faction: read_json(compiled_path(self.root, "dev", "cards", f"{faction}.json")) for faction in ("government", "military", "commerce")}
         self.assertEqual(
             [card["id"] for card in dev_cards["government"]],
-            ["gov_u_tax_assessor", "gov_x_enforcement_order"],
+            [
+                "gov_i_assessment_bureau",
+                "gov_i_high_tribunal",
+                "gov_u_census_clerk",
+                "gov_u_circuit_reeve",
+                "gov_u_grand_assessor",
+                "gov_u_high_constable",
+                "gov_u_ledger_auditor",
+                "gov_u_pound_warden",
+                "gov_u_street_works_crew",
+                "gov_u_tax_assessor",
+                "gov_u_ward_constable",
+                "gov_x_enforcement_order",
+                "gov_x_notice_of_assessment",
+            ],
         )
         self.assertEqual(
             [card["id"] for card in dev_cards["military"]],
-            ["mil_u_breach_column", "mil_u_draft_guard", "mil_x_conscription_drive"],
+            [
+                "mil_i_signal_relay",
+                "mil_o_killing_ground",
+                "mil_u_breach_column",
+                "mil_u_checkpoint_guard",
+                "mil_u_draft_guard",
+                "mil_u_field_adjutant",
+                "mil_u_rampart_captain",
+                "mil_u_ramshead_sapper",
+                "mil_u_ration_runner",
+                "mil_u_siege_bombard",
+                "mil_u_standard_bearer",
+                "mil_u_supply_sergeant",
+                "mil_x_conscription_drive",
+                "mil_x_fire_mission",
+            ],
         )
         self.assertEqual(
             [card["id"] for card in dev_cards["commerce"]],
-            ["com_i_collection_office", "com_u_collection_agent"],
+            [
+                "com_i_collection_office",
+                "com_i_counting_house",
+                "com_u_arrears_adjudicator",
+                "com_u_bond_enforcer",
+                "com_u_collection_agent",
+                "com_u_consolidator",
+                "com_u_ledger_auditor",
+                "com_u_ledger_runner",
+                "com_u_notice_server",
+                "com_u_principal_receiver",
+                "com_u_repossession_crew",
+                "com_x_collection_notice",
+                "com_x_receivership_order",
+            ],
         )
         self.assertNotIn(
             "com_u_old_guard",

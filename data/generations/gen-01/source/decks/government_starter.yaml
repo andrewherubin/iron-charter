@@ -1,0 +1,33 @@
+id: government_starter
+name: Government Starter (Reset Alpha)
+set: core
+status: experimental
+format: solo_starter_reset
+primary_faction: government
+leader: gov_l_magistrate_aldous
+doctrine: gov_d_civic_ledger
+cards:
+- card: gov_u_tax_assessor
+  count: 8
+- card: gov_u_pound_warden
+  count: 8
+- card: gov_u_street_works_crew
+  count: 8
+- card: gov_i_assessment_bureau
+  count: 8
+- card: gov_x_notice_of_assessment
+  count: 8
+tags:
+- starter
+- solo_starter_reset
+- government
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Solo Starter for Government: Tax Assessors and Pound Wardens tax and pin while Street Works Crews process into Mobilize pressure; Assessment Bureau and Notice of Assessment supply Debt.'
+  role:
+  - starter
+  assumptions:
+  - Exactly 3 tier_1 Unit designs x8 (Tax Assessor, Pound Warden, Street Works Crew), 1 tier_1 Infrastructure x8 (Assessment Bureau), and 1 tier_1 Directive x8 (Notice of Assessment).
+  - Uses Magistrate Aldous + Civic Ledger; the paired Government Standard preset uses Master of Works + Schedule of Fines.
+  source_decision: reset-alpha-decks

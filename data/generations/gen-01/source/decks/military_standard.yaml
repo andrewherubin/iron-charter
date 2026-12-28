@@ -1,0 +1,49 @@
+id: military_standard
+name: Military Standard (Reset Alpha)
+set: core
+status: experimental
+format: standard_reset
+primary_faction: military
+leader: mil_l_marshal_vane
+doctrine: mil_d_officer_cadre
+cards:
+- card: mil_u_checkpoint_guard
+  count: 4
+- card: mil_u_ramshead_sapper
+  count: 3
+- card: mil_u_standard_bearer
+  count: 3
+- card: mil_u_ration_runner
+  count: 2
+- card: mil_u_breach_column
+  count: 4
+- card: mil_u_field_adjutant
+  count: 3
+- card: mil_u_supply_sergeant
+  count: 2
+- card: mil_u_rampart_captain
+  count: 3
+- card: mil_u_siege_bombard
+  count: 3
+- card: mil_i_signal_relay
+  count: 4
+- card: mil_x_fire_mission
+  count: 3
+- card: mil_x_conscription_drive
+  count: 4
+- card: mil_o_killing_ground
+  count: 2
+tags:
+- standard
+- standard_reset
+- military
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane defensive combat math, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.'
+  role:
+  - standard_preset
+  assumptions:
+  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 19 / tier_2 13 / tier_3 8 within 24/16/12 ceilings.
+  - Uses Marshal Vane + Officer Cadre; the paired Military starter uses Intendant Harrow + Field Discipline.
+  source_decision: reset-alpha-decks

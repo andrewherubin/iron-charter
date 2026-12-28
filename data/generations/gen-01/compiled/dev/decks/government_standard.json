@@ -1,0 +1,71 @@
+{
+  "schema_version": 1,
+  "name": "Government Standard (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard_reset",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_l_master_of_works",
+  "doctrine": "gov_d_schedule_of_fines",
+  "cards": [
+    {
+      "card": "gov_u_tax_assessor",
+      "count": 4
+    },
+    {
+      "card": "gov_u_pound_warden",
+      "count": 3
+    },
+    {
+      "card": "gov_u_census_clerk",
+      "count": 3
+    },
+    {
+      "card": "gov_u_street_works_crew",
+      "count": 2
+    },
+    {
+      "card": "gov_u_circuit_reeve",
+      "count": 4
+    },
+    {
+      "card": "gov_u_ward_constable",
+      "count": 3
+    },
+    {
+      "card": "gov_u_ledger_auditor",
+      "count": 3
+    },
+    {
+      "card": "gov_u_grand_assessor",
+      "count": 3
+    },
+    {
+      "card": "gov_u_high_constable",
+      "count": 2
+    },
+    {
+      "card": "gov_i_assessment_bureau",
+      "count": 4
+    },
+    {
+      "card": "gov_x_notice_of_assessment",
+      "count": 2
+    },
+    {
+      "card": "gov_x_enforcement_order",
+      "count": 4
+    },
+    {
+      "card": "gov_i_high_tribunal",
+      "count": 3
+    }
+  ],
+  "tags": [
+    "standard",
+    "standard_reset",
+    "government",
+    "gen01",
+    "reset_alpha"
+  ]
+}

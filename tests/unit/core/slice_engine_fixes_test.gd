@@ -4,7 +4,7 @@ extends "res://tests/framework/test_case.gd"
 ## propagation (Warrant power cap and all launch filter params), and
 ## CounterOps.move_counter direction/up_to/choice semantics for Refit.
 
-const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
+const Fixture = preload("res://tests/unit/core/alpha_dev_fixture.gd")
 const SelectorFixture = preload("res://tests/unit/core/selector_test_fixture.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
@@ -96,7 +96,7 @@ func _literal_keyword_runtime(
 
 
 func test_assemble_literal_runtime_pay_decline_commit_and_auto_decline() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var runtime := Fixture._card_runtime(slice, "ind_u_line_crew")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "industry", "p1_deck": Fixture._runtime_deck(runtime, 8)})
 	assert_true(Fixture._start_to_development(engine), "assemble test reaches development")
@@ -170,7 +170,7 @@ func test_assemble_literal_runtime_pay_decline_commit_and_auto_decline() -> void
 
 
 func test_buyout_literal_runtime_pay_decline_payments_and_auto_skip() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var runtime := Fixture._card_runtime(slice, "com_u_collection_agent")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "commerce", "p1_deck": Fixture._runtime_deck(runtime, 8)})
 	assert_true(Fixture._start_to_development(engine), "buyout decline test reaches development")
@@ -239,7 +239,7 @@ func test_buyout_literal_runtime_pay_decline_payments_and_auto_skip() -> void:
 
 
 func test_component_cost_decline_does_not_consume_trigger_limit() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var line_crew_runtime := Fixture._card_runtime(slice, "ind_u_line_crew")
 	var assemble_ability: Dictionary = (line_crew_runtime.get("abilities", []) as Array)[0]
 	assemble_ability = assemble_ability.duplicate(true)
@@ -384,7 +384,7 @@ func test_content_runtime_preserves_selector_filter_params_into_runtime() -> voi
 
 
 func test_compiled_warrant_template_uses_power_lte_param_at_runtime() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var warrant_runtime := _literal_keyword_runtime(slice, "warrant", {"n": 2}, "warrant_unit_2", 2, 2)
 	var ability: Dictionary = (warrant_runtime.get("abilities", []) as Array)[0]
 	var may_effect: Dictionary = (ability.get("effects", []) as Array)[0]
@@ -437,7 +437,7 @@ func test_compiled_warrant_template_uses_power_lte_param_at_runtime() -> void:
 
 
 func test_move_counter_direction_up_to_events_and_derived_stats() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var engine = Fixture._new_engine(slice, {"p1_faction": "industry"})
 	assert_true(Fixture._start_to_development(engine), "move_counter test reaches development")
 	var unit_a := Fixture._spawn_on_battlefield(
@@ -654,7 +654,7 @@ func test_move_counter_direction_up_to_events_and_derived_stats() -> void:
 
 
 func test_refit_literal_compiled_runtime_pull_push_auto_skip_and_choice_decline() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var line_crew_runtime := Fixture._card_runtime(slice, "ind_u_line_crew")
 	var host_def := Fixture._unit_runtime("probe_host", "industry", 1, 2)
 	# 1. On entry with host counter, Refit pulls the host counter onto this unit.

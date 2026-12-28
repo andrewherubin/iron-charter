@@ -1,0 +1,33 @@
+id: commerce_starter
+name: Commerce Starter (Reset Alpha)
+set: core
+status: experimental
+format: solo_starter_reset
+primary_faction: commerce
+leader: com_l_sera_quill
+doctrine: com_d_compound_ledger
+cards:
+- card: com_u_notice_server
+  count: 8
+- card: com_u_ledger_runner
+  count: 8
+- card: com_u_repossession_crew
+  count: 8
+- card: com_i_counting_house
+  count: 8
+- card: com_x_collection_notice
+  count: 8
+tags:
+- starter
+- solo_starter_reset
+- commerce
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews Buyout spare bodies, and Counting House turns Debt into Citizens while Sera Quill drains life.'
+  role:
+  - starter
+  assumptions:
+  - Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).
+  - Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Creditors' Docket.
+  source_decision: reset-alpha-decks

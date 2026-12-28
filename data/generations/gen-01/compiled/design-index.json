@@ -1127,6 +1127,44 @@
         }
       ]
     },
+    "commerce_standard": {
+      "id": "commerce_standard",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/commerce_standard.yaml",
+      "design": {
+        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey token swarms, Creditors Docket team bursts, and Foreclosure payoffs at 3 Debt.",
+        "role": [
+          "standard_preset"
+        ],
+        "assumptions": [
+          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.",
+          "Uses Guildmaster Orla Vey + Creditors' Docket; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
+    "commerce_starter": {
+      "id": "commerce_starter",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/commerce_starter.yaml",
+      "design": {
+        "intent": "Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews Buyout spare bodies, and Counting House turns Debt into Citizens while Sera Quill drains life.",
+        "role": [
+          "starter"
+        ],
+        "assumptions": [
+          "Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).",
+          "Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Creditors' Docket."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
     "conscript_token": {
       "id": "conscript_token",
       "kind": "token",
@@ -2166,6 +2204,44 @@
         }
       ]
     },
+    "government_standard": {
+      "id": "government_standard",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/government_standard.yaml",
+      "design": {
+        "intent": "Reset Standard preset for Government: the full 13-card pool with 27 Units, Master of Works processing tokens, Schedule of Fines Debt pressure, and a Ward/Reprisal backline.",
+        "role": [
+          "standard_preset"
+        ],
+        "assumptions": [
+          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 18 / tier_2 14 / tier_3 8 within 24/16/12 ceilings.",
+          "Uses Master of Works + Schedule of Fines; the paired Government starter uses Magistrate Aldous + Civic Ledger."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
+    "government_starter": {
+      "id": "government_starter",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/government_starter.yaml",
+      "design": {
+        "intent": "Reset Solo Starter for Government: Tax Assessors and Pound Wardens tax and pin while Street Works Crews process into Mobilize pressure; Assessment Bureau and Notice of Assessment supply Debt.",
+        "role": [
+          "starter"
+        ],
+        "assumptions": [
+          "Exactly 3 tier_1 Unit designs x8 (Tax Assessor, Pound Warden, Street Works Crew), 1 tier_1 Infrastructure x8 (Assessment Bureau), and 1 tier_1 Directive x8 (Notice of Assessment).",
+          "Uses Magistrate Aldous + Civic Ledger; the paired Government Standard preset uses Master of Works + Schedule of Fines."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
     "ind_d_artificer_guilds": {
       "id": "ind_d_artificer_guilds",
       "kind": "doctrine",
@@ -3056,6 +3132,44 @@
           ]
         }
       ]
+    },
+    "industry_standard": {
+      "id": "industry_standard",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/industry_standard.yaml",
+      "design": {
+        "intent": "Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and Exert labor into Citizens and +1/+1 counters with Artificer Guilds.",
+        "role": [
+          "standard_preset"
+        ],
+        "assumptions": [
+          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.",
+          "Uses Director Maren Holt + Artificer Guilds; the paired Industry starter uses Foreman Kessler + Output Quota."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
+    "industry_starter": {
+      "id": "industry_starter",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/industry_starter.yaml",
+      "design": {
+        "intent": "Reset Solo Starter for Industry: Line Crews assemble and refit, Boiler Tenders exert for removal, Shift Bell Crews widen the board, and Treadle Mill converts Exert into +1/+1 counters under Foreman Kessler.",
+        "role": [
+          "starter"
+        ],
+        "assumptions": [
+          "Exactly 3 tier_1 Unit designs x8 (Line Crew, Boiler Tender, Shift Bell Crew), 1 tier_1 Infrastructure x8 (Treadle Mill), and 1 tier_1 Directive x8 (Pressure Release).",
+          "Uses Foreman Kessler + Output Quota; the paired Industry Standard preset uses Director Maren Holt + Artificer Guilds."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
     },
     "mil_d_field_discipline": {
       "id": "mil_d_field_discipline",
@@ -4037,6 +4151,44 @@
           ]
         }
       ]
+    },
+    "military_standard": {
+      "id": "military_standard",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/military_standard.yaml",
+      "design": {
+        "intent": "Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane defensive combat math, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.",
+        "role": [
+          "standard_preset"
+        ],
+        "assumptions": [
+          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 19 / tier_2 13 / tier_3 8 within 24/16/12 ceilings.",
+          "Uses Marshal Vane + Officer Cadre; the paired Military starter uses Intendant Harrow + Field Discipline."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
+    "military_starter": {
+      "id": "military_starter",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/military_starter.yaml",
+      "design": {
+        "intent": "Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers push Breakthrough, and Standard Bearers bank Command for Signal Relay, Fire Mission, and Field Discipline.",
+        "role": [
+          "starter"
+        ],
+        "assumptions": [
+          "Exactly 3 tier_1 Unit designs x8 (Checkpoint Guard, Ramshead Sapper, Standard Bearer), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission).",
+          "Uses Intendant Harrow + Field Discipline; the paired Military Standard preset uses Marshal Vane + Officer Cadre."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
     },
     "mobilize": {
       "id": "mobilize",
@@ -5065,6 +5217,44 @@
           ]
         }
       ]
+    },
+    "underworld_standard": {
+      "id": "underworld_standard",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/underworld_standard.yaml",
+      "design": {
+        "intent": "Reset Standard preset for Underworld: the full 13-card pool with 27 Units, Broker Vex attack Leverage, Street Network token conversion, and Leverage-gated Cipher Wire/Tallyhouse control.",
+        "role": [
+          "standard_preset"
+        ],
+        "assumptions": [
+          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Operation, and Directive; tier totals tier_1 20 / tier_2 14 / tier_3 6 within 24/16/12 ceilings.",
+          "Uses Broker Vex + Street Network; the paired Underworld starter uses Dockboss Sable + The Long Ledger."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
+    },
+    "underworld_starter": {
+      "id": "underworld_starter",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/decks/underworld_starter.yaml",
+      "design": {
+        "intent": "Reset Solo Starter for Underworld: Extort attackers bank Leverage, Lantern Row Recruiters add Citizens buffed by Dockboss Sable, and Backroom Ledger, Quiet Knock, and The Long Ledger convert Leverage into pins and reach.",
+        "role": [
+          "starter"
+        ],
+        "assumptions": [
+          "Exactly 3 tier_1 Unit designs x8 (Grave Runner, Wharf Tallyman, Lantern Row Recruiter), 1 tier_1 Infrastructure x8 (Backroom Ledger), and 1 tier_1 Operation x8 (Quiet Knock).",
+          "Uses Dockboss Sable + The Long Ledger; the paired Underworld Standard preset uses Broker Vex + Street Network."
+        ],
+        "source_decision": "reset-alpha-decks"
+      },
+      "ability_summary": []
     },
     "vigil": {
       "id": "vigil",

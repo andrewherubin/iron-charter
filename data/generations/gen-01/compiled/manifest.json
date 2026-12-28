@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:69a9d74f95716e9f4a7253cfcc0e968d4413c4936fe7619beb60ead1c82f353c",
-  "content_fingerprint": "sha256:2ca3a8ced907c67d277f5631d06dbea44dc68070f86466431d149201b4e0f719",
+  "content_hash": "sha256:b6c8f8ab927712eddc7d91a2993402e143cec5016f3eff36a98fec49aeb130c9",
+  "content_fingerprint": "sha256:68b47050a87ad9adb867dee5e6d50fa64fb0ee70f4ff53cbb877b899d0d061b2",
   "counts": {
     "cards": 65,
     "leaders": 10,
@@ -29,7 +29,7 @@
     "tiers": 4,
     "factions": 5,
     "formats": 0,
-    "decks": 0,
+    "decks": 10,
     "cards_by_type": {
       "directive": 9,
       "infrastructure": 9,
@@ -72,7 +72,7 @@
     },
     "entries_by_status": {
       "accepted": 9,
-      "experimental": 100
+      "experimental": 110
     }
   },
   "active_pool": {
@@ -1431,11 +1431,202 @@
       }
     ],
     "formats": [],
-    "decks": []
+    "decks": [
+      {
+        "id": "commerce_standard",
+        "name": "Commerce Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/commerce_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "commerce",
+        "secondary_faction": null,
+        "leader": "com_l_guildmaster_orla_vey",
+        "doctrine": "com_d_creditors_docket",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "commerce_starter",
+        "name": "Commerce Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "commerce"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/commerce_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "commerce",
+        "secondary_faction": null,
+        "leader": "com_l_sera_quill",
+        "doctrine": "com_d_compound_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "government_standard",
+        "name": "Government Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/government_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "government",
+        "secondary_faction": null,
+        "leader": "gov_l_master_of_works",
+        "doctrine": "gov_d_schedule_of_fines",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "government_starter",
+        "name": "Government Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/government_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "government",
+        "secondary_faction": null,
+        "leader": "gov_l_magistrate_aldous",
+        "doctrine": "gov_d_civic_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "industry_standard",
+        "name": "Industry Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "industry"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/industry_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "industry",
+        "secondary_faction": null,
+        "leader": "ind_l_director_maren_holt",
+        "doctrine": "ind_d_artificer_guilds",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "industry_starter",
+        "name": "Industry Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "industry"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/industry_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "industry",
+        "secondary_faction": null,
+        "leader": "ind_l_foreman_kessler",
+        "doctrine": "ind_d_output_quota",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "military_standard",
+        "name": "Military Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/military_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "military",
+        "secondary_faction": null,
+        "leader": "mil_l_marshal_vane",
+        "doctrine": "mil_d_officer_cadre",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "military_starter",
+        "name": "Military Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/military_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "military",
+        "secondary_faction": null,
+        "leader": "mil_l_intendant_harrow",
+        "doctrine": "mil_d_field_discipline",
+        "card_entries": 5,
+        "card_count": 40
+      },
+      {
+        "id": "underworld_standard",
+        "name": "Underworld Standard (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "underworld"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/underworld_standard.json",
+        "format": "standard_reset",
+        "primary_faction": "underworld",
+        "secondary_faction": null,
+        "leader": "und_l_broker_vex",
+        "doctrine": "und_d_street_network",
+        "card_entries": 13,
+        "card_count": 40
+      },
+      {
+        "id": "underworld_starter",
+        "name": "Underworld Starter (Reset Alpha)",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "underworld"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/generations/gen-01/compiled/dev/decks/underworld_starter.json",
+        "format": "solo_starter_reset",
+        "primary_faction": "underworld",
+        "secondary_faction": null,
+        "leader": "und_l_dockboss_sable",
+        "doctrine": "und_d_long_ledger",
+        "card_entries": 5,
+        "card_count": 40
+      }
+    ]
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:fc822b244c0bef662587ab42a985fd4e229c535fd57c6a2c4450e3c5e39c49e4",
+  "source_hash": "sha256:4efc4157283750f5d64be6fbf2642a4de785f62bab4ab8db86aa8ec0650ba45c",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -1453,7 +1644,7 @@
       "status": "draft"
     }
   ],
-  "source_file_count": 101,
+  "source_file_count": 111,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

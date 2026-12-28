@@ -1,5 +1,8 @@
 extends RefCounted
-## Shared fixture helpers for RESET-30 vertical slice content tests.
+## Shared fixture helpers for the compiled Gen-1 reset alpha dev bundle
+## (`data/generations/gen-01/compiled/dev`, 65 cards + 10 Leaders + 10 Doctrines).
+## Retains the deterministic reset-rules engine builders used by the curated
+## slice-derived behavior tests and the full alpha dev tests.
 
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
@@ -17,7 +20,7 @@ static func _read_json(path: String) -> Variant:
 	return parsed
 
 
-static func _load_slice() -> Dictionary:
+static func _load_dev() -> Dictionary:
 	var cards: Array = []
 	var cards_dir := DEV_DIR + "/cards"
 	var dir := DirAccess.open(cards_dir)
@@ -138,7 +141,7 @@ static func _new_engine(slice: Dictionary, options: Dictionary = {}) -> GameEngi
 		p1["doctrine_id"] = str(options.get("p1_doctrine_id", "slice_doctrine"))
 		p1["doctrine_config"] = (options["p1_doctrine"] as Dictionary).duplicate(true)
 	var config := {
-		"match_id": "vertical_slice_probe",
+		"match_id": "alpha_dev_probe",
 		"seed": 20261230,
 		"first_player_seat": int(options.get("first_player_seat", 0)),
 		"rules_mode": "reset",

@@ -233,6 +233,41 @@ static func _first_faction(def: Dictionary) -> String:
 	return str(def.get("faction", ""))
 
 
+static func _prepare_ability_probe_state(engine, source_instance_id: int, ability: Dictionary) -> void:
+	# Exert/commit costs require a ready, non-summoning-sick source unit. Cards
+	# deployed during the same probe step are summoning sick, so ready the
+	# source for the activated-ability probe (the real Exert eligibility rule is
+	# exercised by curated tests and reset hooks).
+	var cost = ability.get("cost", null)
+	if cost is Array:
+		for raw_component in cost as Array:
+			if raw_component is Dictionary and str((raw_component as Dictionary).get("type", "")) == "commit":
+				var source_card: Dictionary = engine.state.card_instances.get(str(source_instance_id), {})
+				if not source_card.is_empty():
+					source_card["ready"] = true
+					source_card["committed"] = false
+					source_card["summoning_sick"] = false
+	_seed_condition_probe_counters(engine, ability)
+
+
+static func _seed_condition_probe_counters(engine, ability: Dictionary) -> void:
+	# Seed public counters/state referenced by closed conditions or event
+	# filters so conditional alpha abilities resolve through their real path.
+	var text := JSON.stringify(ability).to_lower()
+	var p0: Dictionary = engine.state.get_player(PLAYER_SEAT)
+	var p1: Dictionary = engine.state.get_player(OPPONENT_SEAT)
+	if p0.is_empty() or p1.is_empty():
+		return
+	if text.contains("leverage") and DerivedState.get_player_counter(p0, "leverage") < 3:
+		DerivedState.set_player_counter(p0, "leverage", 3)
+	if text.contains("command") and DerivedState.get_player_counter(p0, "command") < 2:
+		DerivedState.set_player_counter(p0, "command", 2)
+	if text.contains('"counter":"debt"') or text.contains('"counter": "debt"'):
+		var need := 3 if text.contains('"n":3') or text.contains('"n": 3') else 1
+		if DerivedState.get_player_counter(p1, "debt") < need:
+			DerivedState.set_player_counter(p1, "debt", need)
+
+
 static func _drain_probe_pending(engine) -> void:
 	for _i in range(24):
 		if not engine.state.pending_decisions.is_empty():

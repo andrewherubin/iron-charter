@@ -1197,12 +1197,12 @@ class ContentLintRuleTests(LintFixtures):
         self.assertEqual(report["per_faction"]["industry"]["units"], 1)
         self.assertIn("cross_exemplar_keywords", report)
 
-    def test_repository_source_is_not_forced_as_complete_pool_but_cli_flag_works(self) -> None:
+    def test_repository_source_auto_checks_complete_pool_and_cli_flag_works(self) -> None:
         linter = content_lint.ContentLinter(REPO_ROOT)
         issues = linter.run()
         self.assertEqual([], [issue.render() for issue in issues])
-        self.assertFalse(linter.pool_shape_report.get("checked"))
-        self.assertEqual(linter.pool_shape_report.get("reason"), "partial_pool")
+        self.assertTrue(linter.pool_shape_report.get("checked"))
+        self.assertEqual(int(linter.pool_shape_report.get("cards", 0)), 65)
 
     def test_lint_checks_compiled_outputs_when_present(self) -> None:
         bundle, files = content_compile.compile_source(self.root)

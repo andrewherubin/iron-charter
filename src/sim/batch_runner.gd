@@ -329,6 +329,11 @@ static func _seat_summary(config: Dictionary) -> Array:
 
 static func _decision_seat(engine) -> int:
 	var st = engine.state
+	var raw_decisions = st.pending_decisions
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var first = (raw_decisions as Array)[0]
+		if first is Dictionary:
+			return int((first as Dictionary).get("seat", st.active_seat))
 	var pending: Dictionary = st.pending_decision
 	if not pending.is_empty():
 		var ptype := str(pending.get("type", ""))

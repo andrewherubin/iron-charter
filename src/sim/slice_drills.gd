@@ -61,11 +61,16 @@ static func _run_drill(
 	hidden: Dictionary,
 	errors: Array
 ) -> Dictionary:
+	var drill_spec := {"faction": drill_faction, "name": "Drill"}
+	if strategy == "industry":
+		drill_spec["leader"] = "ind_l_foreman_kessler"
+	elif strategy == "military":
+		drill_spec["doctrine"] = "mil_d_field_discipline"
 	var built: Dictionary = (
 		SliceProxyScript
 		. build_match_config(
 			[
-				{"faction": drill_faction, "name": "Drill"},
+				drill_spec,
 				{"faction": opponent_faction, "name": "Opponent"},
 			],
 			seed_value,
@@ -259,9 +264,6 @@ static func _passive_action(candidates: Array) -> Dictionary:
 
 
 static func _choose_industry_development(engine, candidates: Array) -> Dictionary:
-	var processed := _find_process_filler(engine, candidates)
-	if not processed.is_empty():
-		return processed
 	if _has_type(candidates, "deploy_leader"):
 		return _first_of_type(candidates, ["deploy_leader"])
 	var crew := _find_deploy_card(engine, candidates, "deploy_unit", "ind_u_line_crew")
@@ -270,33 +272,27 @@ static func _choose_industry_development(engine, candidates: Array) -> Dictionar
 	var activate := _find_foreman_activation(engine, candidates)
 	if not activate.is_empty():
 		return activate
-	return _first_of_type(candidates, ["end_phase"]) if _has_type(candidates, "end_phase") else candidates[0]
-
-
-static func _choose_military_development(engine, candidates: Array) -> Dictionary:
-	if _has_type(candidates, "activate_doctrine"):
-		return _first_of_type(candidates, ["activate_doctrine"])
-	var breach := _find_deploy_card(engine, candidates, "deploy_unit", "mil_u_breach_column")
-	if not breach.is_empty():
-		return breach
 	var processed := _find_process_filler(engine, candidates)
 	if not processed.is_empty():
 		return processed
 	return _first_of_type(candidates, ["end_phase"]) if _has_type(candidates, "end_phase") else candidates[0]
 
 
-static func _find_process_filler(engine, candidates: Array) -> Dictionary:
-	var hand_cards: Dictionary = _hand_card_map(engine, 0)
-	for raw in candidates:
-		if not (raw is Dictionary):
-			continue
-		var action: Dictionary = raw
-		if str(action.get("type", "")) != "process_card":
-			continue
-		var iid := int((action.get("payload", {}) as Dictionary).get("instance_id", -1))
-		if SliceProxyScript.is_proxy_card_id(str(hand_cards.get(str(iid), ""))):
-			return action
-	return {}
+static func _choose_military_development(engine, candidates: Array) -> Dictionary:
+	if _has_type(candidates, "activate_doctrine"):
+		return _first_of_type(candidates, ["activate_doctrine"])
+	for wanted in ["mil_u_field_adjutant", "mil_u_standard_bearer", "mil_u_breach_column"]:
+		var source := _find_deploy_card(engine, candidates, "deploy_unit", wanted)
+		if not source.is_empty():
+			return source
+	var processed := _find_process_filler(engine, candidates)
+	if not processed.is_empty():
+		return processed
+	return _first_of_type(candidates, ["end_phase"]) if _has_type(candidates, "end_phase") else candidates[0]
+
+
+static func _find_process_filler(_engine, candidates: Array) -> Dictionary:
+	return _first_of_type(candidates, ["process_card"])
 
 
 static func _find_deploy_card(engine, candidates: Array, action_type: String, wanted_card_id: String) -> Dictionary:

@@ -1,10 +1,12 @@
 extends "res://tests/framework/test_case.gd"
-## RESET-30 vertical slice: validates compiled slice structure and vocabulary
-## coverage, then exercises representative slice cards and mechanics in the
-## real reset-rules engine. Per-entry probe coverage lives in
-## vertical_slice_probe_test.gd; this file adds focused cross-cutting checks.
+## Reset alpha dev bundle: validates the compiled 65-card / 10-Leader /
+## 10-Doctrine alpha bundle structure and vocabulary coverage, then exercises
+## representative slice-derived cards and mechanics in the real reset-rules
+## engine. Full per-entry probe coverage lives in ScenarioProbe and
+## alpha_dev_probe_test.gd; alpha_mechanics_test.gd covers the newer alpha
+## constructs (conditions, spend_counter abilities, optional may costs, etc.).
 
-const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
+const Fixture = preload("res://tests/unit/core/alpha_dev_fixture.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 const LAUNCH_KEYWORDS := [
@@ -48,6 +50,12 @@ const CARD_IDS := [
 	"und_u_grave_runner",
 	"und_x_call_in_favors",
 ]
+const SLICE_CARD_IDS := CARD_IDS
+const ALPHA_FACTIONS := ["commerce", "government", "industry", "military", "underworld"]
+const EXPECTED_CARDS := 65
+const EXPECTED_LEADERS := 10
+const EXPECTED_DOCTRINES := 10
+const EXPECTED_DECKS := 10
 const LEGACY_BANNED_WORDS := (
 	"overclock|retrofit|salvage|formation|ambush|barrage|dividend|brokerage|tariff|levy|"
 	+ "garrison|fortify|exploit|hit|poison|shield|mandate|toll|requisition|demand|offer|case|"
@@ -188,20 +196,21 @@ func _effects_have_signed(effects: Variant, op: String, power_sign: int) -> bool
 	return false
 
 
-func test_compiled_slice_structure_and_vocabulary_coverage() -> void:
-	var slice := Fixture._load_slice()
-	assert_eq((slice["cards"] as Array).size(), 10, "slice has 10 cards")
-	assert_eq((slice["leaders"] as Array).size(), 5, "slice has 5 Leaders")
-	assert_eq((slice["doctrines"] as Array).size(), 5, "slice has 5 Doctrines")
+func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
+	var slice := Fixture._load_dev()
+	assert_eq((slice["cards"] as Array).size(), EXPECTED_CARDS, "alpha dev bundle has 65 cards")
+	assert_eq((slice["leaders"] as Array).size(), EXPECTED_LEADERS, "alpha dev bundle has 10 Leaders")
+	assert_eq((slice["doctrines"] as Array).size(), EXPECTED_DOCTRINES, "alpha dev bundle has 10 Doctrines")
 	assert_eq((slice["keywords"] as Array).size(), 13, "13 launch keyword templates compile")
 	assert_eq((slice["tokens"] as Array).size(), 2, "two neutral token profiles compile")
 	var card_ids: Array = []
 	for raw in slice["cards"]:
 		card_ids.append(str((raw as Dictionary)["id"]))
 	card_ids.sort()
-	var expected_cards := CARD_IDS.duplicate()
-	expected_cards.sort()
-	assert_eq(card_ids, expected_cards, "slice card ids match the planned lineup")
+	for slice_card_id in SLICE_CARD_IDS:
+		assert_true(card_ids.has(slice_card_id), "slice-derived card %s remains in the alpha pool" % slice_card_id)
+	assert_eq(card_ids.size(), EXPECTED_CARDS, "all 65 card ids present")
+	assert_eq(_unique_sorted(card_ids).size(), EXPECTED_CARDS, "card ids are unique")
 	var all_ids: Array = []
 	var all_names: Array = []
 	for raw2 in slice["cards"]:
@@ -241,41 +250,51 @@ func test_compiled_slice_structure_and_vocabulary_coverage() -> void:
 	for raw6 in slice["tokens"]:
 		all_ids.append(str((raw6 as Dictionary)["id"]))
 		all_names.append(str((raw6 as Dictionary)["name"]).to_lower())
-	assert_eq(all_ids.size(), 35, "35 compiled slice definitions")
-	assert_eq(_unique_sorted(all_ids).size(), 35, "ids are unique across slice categories")
-	assert_eq(_unique_sorted(all_names).size(), 35, "display names are unique across slice categories")
-	for faction in FACTIONS:
+	assert_eq(
+		all_ids.size(),
+		100,
+		"100 compiled alpha definitions (65 cards + 10 Leaders + 10 Doctrines + 13 keywords + 2 tokens)"
+	)
+	assert_eq(_unique_sorted(all_ids).size(), 100, "ids are unique across alpha categories")
+	assert_eq(_unique_sorted(all_names).size(), 100, "display names are unique across alpha categories")
+	for faction in ALPHA_FACTIONS:
 		var faction_cards: Array = []
 		for raw7 in slice["cards"]:
 			if str((raw7 as Dictionary).get("factions", [""])[0]) == faction:
 				faction_cards.append(raw7)
-		assert_eq(faction_cards.size(), 2, "%s has 2 slice cards" % faction)
+		assert_eq(faction_cards.size(), 13, "%s has 13 alpha cards" % faction)
 		var unit_count := 0
 		var non_unit_count := 0
+		var non_unit_types: Array = []
 		for raw_card in faction_cards:
 			if str((raw_card as Dictionary).get("type", "")) == "unit":
 				unit_count += 1
 			else:
 				non_unit_count += 1
-		assert_eq(unit_count, 1, "%s has exactly one Unit card in the slice" % faction)
-		assert_eq(non_unit_count, 1, "%s has exactly one non-Unit card in the slice" % faction)
+				var card_type := str((raw_card as Dictionary).get("type", ""))
+				if not non_unit_types.has(card_type):
+					non_unit_types.append(card_type)
+		assert_eq(unit_count, 9, "%s has 9 Unit designs in the alpha pool" % faction)
+		assert_eq(non_unit_count, 4, "%s has 4 non-Unit designs in the alpha pool" % faction)
+		assert_greater_equal(non_unit_types.size(), 2, "%s has at least two non-Unit types" % faction)
 		var faction_leaders := 0
 		for raw_leader in slice["leaders"]:
 			if str((raw_leader as Dictionary).get("faction", "")) == faction:
 				faction_leaders += 1
-		assert_eq(faction_leaders, 1, "%s has one Leader in the slice" % faction)
+		assert_eq(faction_leaders, 2, "%s has two Leaders in the alpha pool" % faction)
 		var faction_doctrines := 0
 		for raw_doctrine in slice["doctrines"]:
 			if str((raw_doctrine as Dictionary).get("faction", "")) == faction:
 				faction_doctrines += 1
-		assert_eq(faction_doctrines, 1, "%s has one Doctrine in the slice" % faction)
+		assert_eq(faction_doctrines, 2, "%s has two Doctrines in the alpha pool" % faction)
 	for raw_leader2 in slice["leaders"]:
 		assert_true((raw_leader2 as Dictionary).has("cost"), "Leader cost compiled")
 		assert_true(int((raw_leader2 as Dictionary).get("mana_value", 0)) > 0, "Leader mana value compiled")
 	var manifest: Dictionary = Fixture._read_json("res://data/generations/gen-01/compiled/manifest.json")
-	assert_eq(int(manifest["counts"]["cards"]), 10, "manifest records 10 dev cards")
-	assert_eq(int(manifest["counts"]["leaders"]), 5, "manifest records 5 dev Leaders")
-	assert_eq(int(manifest["counts"]["doctrines"]), 5, "manifest records 5 dev Doctrines")
+	assert_eq(int(manifest["counts"]["cards"]), EXPECTED_CARDS, "manifest records 65 dev cards")
+	assert_eq(int(manifest["counts"]["leaders"]), EXPECTED_LEADERS, "manifest records 10 dev Leaders")
+	assert_eq(int(manifest["counts"]["doctrines"]), EXPECTED_DOCTRINES, "manifest records 10 dev Doctrines")
+	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 10 dev decks")
 	var active_counts: Dictionary = manifest["counts"]["active_by_kind"]
 	for kind in ["cards", "leaders", "doctrines", "keywords", "tokens"]:
 		assert_eq(int(active_counts[kind]), 0, "runtime accepted pool stays empty for %s" % kind)
@@ -286,23 +305,20 @@ func test_compiled_slice_structure_and_vocabulary_coverage() -> void:
 		assert_eq(str((raw_entry2 as Dictionary).get("status", "")), "experimental", "Leader is experimental")
 	for raw_entry3 in entries["doctrines"]:
 		assert_eq(str((raw_entry3 as Dictionary).get("status", "")), "experimental", "Doctrine is experimental")
+	for raw_entry4 in entries["decks"]:
+		assert_eq(str((raw_entry4 as Dictionary).get("status", "")), "experimental", "deck is experimental")
 
-	# Keyword coverage: 10 direct keyword refs + 3 mechanic-equivalent abilities.
+	# Every launch keyword is now printed literally on at least one alpha Unit;
+	# the 7 cross-exemplar keywords are tracked by content lint.
 	var direct: Array = []
 	for raw8 in slice["cards"]:
 		var card_def: Dictionary = raw8
 		for raw_ref in card_def.get("keywords", []):
 			direct.append(str((raw_ref as Dictionary).get("id", "")))
 	direct = _unique_sorted(direct)
-	var expected_direct := DIRECT_KEYWORDS.duplicate()
-	expected_direct.sort()
-	assert_eq(direct, expected_direct, "slice prints exactly 10 distinct keyword refs")
-	var all_represented: Array = direct.duplicate()
-	for keyword_id in MECHANIC_KEYWORDS:
-		all_represented.append(keyword_id)
 	var expected_all := LAUNCH_KEYWORDS.duplicate()
 	expected_all.sort()
-	assert_eq(_unique_sorted(all_represented), expected_all, "all 13 launch keywords represented")
+	assert_eq(direct, expected_all, "all 13 launch keywords are printed literally in the alpha pool")
 	var enforcement: Dictionary = slice["cards_by_id"]["gov_x_enforcement_order"]
 	var enforcement_found := {
 		"ops": [], "cost_types": [], "counters": [], "statuses": [], "tokens": [], "triggers": [], "filters": []
@@ -440,7 +456,7 @@ func test_compiled_slice_structure_and_vocabulary_coverage() -> void:
 
 
 func test_reset_core_mechanics_with_slice_cards() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	# Magistrate Aldous grants 2 Ward; damage is absorbed, lose_life bypasses it.
 	var magistrate := Fixture._leader_runtime(slice, "gov_l_magistrate_aldous")
 	var engine = (
@@ -518,7 +534,7 @@ func test_reset_core_mechanics_with_slice_cards() -> void:
 
 
 func test_conscript_tokens_force_attacks_and_cannot_block() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var drive := Fixture._card_runtime(slice, "mil_x_conscription_drive")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "military"})
 	assert_true(Fixture._start_to_development(engine), "conscript test reaches development")
@@ -555,7 +571,7 @@ func test_conscript_tokens_force_attacks_and_cannot_block() -> void:
 
 
 func test_breach_column_and_marshal_vane_combat_interaction() -> void:
-	var slice := Fixture._load_slice()
+	var slice := Fixture._load_dev()
 	var breach := Fixture._card_runtime(slice, "mil_u_breach_column")
 	var vane := Fixture._leader_runtime(slice, "mil_l_marshal_vane")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "military", "p2_faction": "military"})
