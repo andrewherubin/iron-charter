@@ -103,7 +103,10 @@ Live CI gates (`python tools/ci.py`) cover:
 - `python tools/content_lint.py` — pool shape, complexity budget, banned legacy/reserved vocabulary, text↔op alignment, token/counter/status allow-lists;
 - `python tools/build_manifest.py --check` — live manifest contract (`schema_version: 2`, `rules_version: 0.2-reset`, active pool/counts/entries);
 - `python tools/card_cost.py --check` — derived costs and reviewed overrides;
-- `python tools/build_site_cards.py --check` — `site/cards.html` regenerated from live reset content;
+- `python tools/build_site_cards.py --check` - `site/cards.html` regenerated from live reset content;
+- `python tools/build_visual_tokens.py --check` - generated `src/ui/ui_tokens.gd` and `site/assets/tokens.css` match `data/visual/style/palette.json` + `typography.json`;
+- `python tools/asset_build.py --check` - `data/visual/visual-manifest.json` is deterministic and current;
+- `python tools/asset_lint.py --check --stats` - visual assets/descriptors, provenance/licence ledger and size budgets (Phase 0 foundations; see `docs/visual-spikes/VISUAL_PIPELINE.md`);
 - Godot headless tests, formatting/lint, and smoke check; `tests/unit/core/live_reset_cutover_test.gd` asserts the normal boot loads 65/10/10/13/2, 2 formats, and 10 legal reset decks and can start a reset match.
 
 The legacy v1→v2 compiler (`tools/legacy_v2_compiler.py`) is fixture-only now; `legacy_v2_compiler.py --check` is no longer a live CI step. Its regression tests run against `tests/fixtures/archive/gen-01-iteration-1/`. Legacy fixture formats/decks/cards are loaded only by archive/legacy test paths, never by live `ContentDB.load_content` or the default site.

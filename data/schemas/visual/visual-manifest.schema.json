@@ -1,0 +1,287 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/visual/visual-manifest.schema.json",
+  "title": "Iron Charter compiled visual manifest",
+  "description": "Deterministic compiled output of data/visual/source/**/*.yaml plus budgets/licence digests. No timestamps; checked by asset_build.py --check and validated by asset_lint.py.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generator",
+    "generator_version",
+    "style_version",
+    "presentation_contract",
+    "content",
+    "budgets_sha256",
+    "licenses_sha256",
+    "licenses",
+    "resolution_defaults",
+    "counts",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {"type": "integer", "const": 1},
+    "generator": {"type": "string", "const": "asset_build"},
+    "generator_version": {"type": "integer", "const": 1},
+    "style_version": {"type": "string", "minLength": 1},
+    "presentation_contract": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hidden_face_down", "content_lookup", "missing_art_fallback"],
+      "properties": {
+        "hidden_face_down": {"type": "string", "minLength": 1},
+        "content_lookup": {"type": "string", "minLength": 1},
+        "missing_art_fallback": {"type": "string", "minLength": 1}
+      }
+    },
+    "content": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "source",
+        "content_hash",
+        "content_fingerprint",
+        "snapshot_sha256",
+        "counts"
+      ],
+      "properties": {
+        "generation": {"type": "string", "minLength": 1},
+        "source": {"type": "string", "minLength": 1},
+        "content_hash": {"type": ["string", "null"]},
+        "content_fingerprint": {"type": ["string", "null"]},
+        "snapshot_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "counts": {"type": "object"}
+      }
+    },
+    "budgets_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "licenses_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "licenses": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/license_item"}
+    },
+    "resolution_defaults": {
+      "type": "object",
+      "additionalProperties": {"$ref": "#/$defs/resolution_template"}
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "by_kind", "by_status"],
+      "properties": {
+        "total": {"type": "integer", "minimum": 0},
+        "by_kind": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "by_status": {
+          "type": "object",
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "entries": {
+      "type": "array",
+      "items": {"$ref": "#/$defs/entry"}
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "nullable_path": {
+      "type": ["string", "null"],
+      "pattern": "^(res://assets/|site/assets/|data/visual/)[A-Za-z0-9_./-]+$"
+    },
+    "derivative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "path", "format", "width", "height", "bytes", "sha256"],
+      "properties": {
+        "role": {"type": "string", "minLength": 1},
+        "path": {"type": "string", "minLength": 1},
+        "format": {"type": "string", "minLength": 1},
+        "width": {"type": ["integer", "null"], "minimum": 1},
+        "height": {"type": ["integer", "null"], "minimum": 1},
+        "bytes": {"type": "integer", "minimum": 0},
+        "sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "provenance": {
+      "type": ["object", "null"],
+      "additionalProperties": true
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["approved_by", "approved_on", "batch"],
+      "properties": {
+        "approved_by": {"type": ["string", "null"]},
+        "approved_on": {"type": ["string", "null"]},
+        "batch": {"type": ["string", "null"]},
+        "published_on": {"type": ["string", "null"]}
+      }
+    },
+    "content": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": [
+        "generation",
+        "content_kind",
+        "content_id",
+        "name",
+        "primary_faction",
+        "factions",
+        "card_type",
+        "tier",
+        "keywords",
+        "content_status",
+        "content_sha256"
+      ],
+      "properties": {
+        "generation": {"type": "string"},
+        "content_kind": {"type": "string", "enum": ["card", "leader", "doctrine", "token"]},
+        "content_id": {"type": "string"},
+        "name": {"type": "string"},
+        "primary_faction": {"type": ["string", "null"]},
+        "factions": {"type": "array", "items": {"type": "string"}},
+        "card_type": {"type": ["string", "null"]},
+        "tier": {"type": ["string", "null"]},
+        "keywords": {"type": "array", "items": {"type": "string"}},
+        "content_status": {"type": ["string", "null"]},
+        "content_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    },
+    "resolution_template": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain", "fallback"],
+      "properties": {
+        "chain": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1
+        },
+        "fallback": {"type": "string", "minLength": 1}
+      }
+    },
+    "resolution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["chain", "fallback", "available"],
+      "properties": {
+        "chain": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "minItems": 1
+        },
+        "fallback": {"type": "string", "minLength": 1},
+        "available": {"type": "boolean"}
+      }
+    },
+    "entry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "asset_id",
+        "kind",
+        "id",
+        "status",
+        "title",
+        "content_id",
+        "content_ids",
+        "standee_class",
+        "content",
+        "focal",
+        "alt_text",
+        "prompt_file",
+        "source_file",
+        "provenance",
+        "review",
+        "derivatives",
+        "resolution"
+      ],
+      "properties": {
+        "asset_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+        "kind": {"type": "string", "minLength": 1},
+        "id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+        "status": {
+          "type": "string",
+          "enum": ["planned", "pilot", "approved", "published", "archived", "placeholder"]
+        },
+        "title": {"type": ["string", "null"]},
+        "content_id": {"type": ["string", "null"]},
+        "content_ids": {
+          "type": "array",
+          "items": {"type": "string", "minLength": 1},
+          "uniqueItems": true
+        },
+        "standee_class": {
+          "type": ["string", "null"],
+          "enum": ["token", "line", "leader", null]
+        },
+        "content": {"$ref": "#/$defs/content"},
+        "focal": {
+          "oneOf": [
+            {"type": "null"},
+            {
+              "type": "array",
+              "prefixItems": [
+                {"type": "number", "minimum": 0, "maximum": 1},
+                {"type": "number", "minimum": 0, "maximum": 1}
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            }
+          ]
+        },
+        "alt_text": {"type": ["string", "null"]},
+        "prompt_file": {"$ref": "#/$defs/nullable_path"},
+        "source_file": {"type": "string", "pattern": "^data/visual/source/[a-z][a-z0-9_]*/[a-z][a-z0-9_]*\\.yaml$"},
+        "provenance": {"$ref": "#/$defs/provenance"},
+        "review": {"$ref": "#/$defs/review"},
+        "derivatives": {
+          "type": "array",
+          "items": {"$ref": "#/$defs/derivative"}
+        },
+        "resolution": {"$ref": "#/$defs/resolution"}
+      }
+    },
+    "license_item": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "asset_id",
+        "title",
+        "author",
+        "source_url",
+        "license_spdx",
+        "license_url",
+        "license_text_file",
+        "modifications",
+        "attribution_text",
+        "used_in",
+        "obtained_on",
+        "terms_snapshot",
+        "files"
+      ],
+      "properties": {
+        "asset_id": {"type": "string", "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$"},
+        "license_spdx": {"type": "string", "minLength": 1},
+        "license_text_file": {"type": "string", "minLength": 1},
+        "used_in": {"type": "array", "items": {"type": "string", "minLength": 1}},
+        "files": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "bytes", "sha256"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "bytes": {"type": "integer", "minimum": 0},
+              "sha256": {"$ref": "#/$defs/sha256"}
+            }
+          }
+        }
+      }
+    }
+  }
+}
