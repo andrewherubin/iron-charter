@@ -176,6 +176,8 @@ func _build_player(seat: int, config: Dictionary) -> Dictionary:
 		"life": int(config.get("life", STARTING_LIFE)),
 		"shield": 0,
 		"debt": 0,
+		"counters": {},
+		"statuses": {},
 		"resources": resources,
 		"zones":
 		{
@@ -622,10 +624,15 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"summoning_sick": false,
 		"damage": 0,
 		"processed_faction": "",
+		"counters": {},
+		"statuses": {},
 	}
 	if resolved_config.has("condition"):
 		var raw_condition = resolved_config.get("condition", "")
 		card["condition"] = "" if raw_condition == null else str(raw_condition)
+	var raw_flags = resolved_config.get("capability_flags", null)
+	if raw_flags is Array and not (raw_flags as Array).is_empty():
+		card["capability_flags"] = (raw_flags as Array).duplicate()
 	state.card_instances[str(instance_id)] = card
 	return instance_id
 
@@ -653,14 +660,7 @@ func _remove_from_zone(player: Dictionary, zone_name: String, instance_id: int, 
 
 
 func _add_to_zone(player: Dictionary, zone_name: String, instance_id: int) -> void:
-	player["zones"][zone_name].append(instance_id)
-	var card: Dictionary = state.card_instances.get(str(instance_id), {})
-	if not card.is_empty():
-		card["zone"] = zone_name
-	if zone_name == "battlefield":
-		if not card.is_empty():
-			card.erase("pinned")
-		StatEffects.recompute(self)
+	ZoneMover.add_to_zone(self, player, zone_name, instance_id)
 
 
 func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
@@ -720,16 +720,16 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 	if factions.size() == 1:
 		chosen = str(factions[0])
 
-	_remove_from_zone(player, "hand", instance_id, events)
-	_add_to_zone(player, "processing_zone", instance_id)
-	card["face_up"] = true
-	card["processed_faction"] = chosen
+	var process_options := {
+		"events": events,
+		"actor_seat": actor,
+		"reason": "process",
+		"processed_faction": chosen,
+	}
+	var move_result := ZoneMover.move_card(self, instance_id, "processing_zone", process_options)
+	if not bool(move_result.get("ok", false)):
+		card["processed_faction"] = chosen
 	player["turn"]["has_processed"] = true
-
-	var resources: Dictionary = player.get("resources", {})
-	if resources.has(chosen):
-		resources[chosen]["capacity"] = int(resources[chosen].get("capacity", 0)) + 1
-		resources[chosen]["available"] = int(resources[chosen].get("available", 0)) + 1
 	_append_event(
 		events,
 		"card_processed",
@@ -881,13 +881,8 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 	var card: Dictionary = state.card_instances[str(instance_id)]
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "hand", instance_id, events)
-	_add_to_zone(player, "battlefield", instance_id)
-	card["face_up"] = true
-	card["ready"] = true
-	card["committed"] = false
-	card["summoning_sick"] = true
-	card["damage"] = 0
+	var deploy_options := {"events": events, "actor_seat": actor, "reason": "deploy_from_hand"}
+	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
 	_append_event(
 		events,
 		"unit_deployed",
@@ -935,13 +930,8 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 	var payload: Dictionary = action.get("payload", {})
 	var payment: Dictionary = payload.get("payment", {})
 	_apply_payment(player, payment)
-	_remove_from_zone(player, "leader_zone", instance_id, events)
-	_add_to_zone(player, "battlefield", instance_id)
-	card["face_up"] = true
-	card["ready"] = true
-	card["committed"] = false
-	card["summoning_sick"] = true
-	card["damage"] = 0
+	var deploy_options := {"events": events, "actor_seat": actor, "reason": "leader_deploy"}
+	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
 	_append_event(
 		events,
 		"leader_deployed",

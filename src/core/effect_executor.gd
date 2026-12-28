@@ -355,17 +355,21 @@ static func apply_damage_to_player(engine: GameEngine, actor: int, seat: int, am
 	if player.is_empty():
 		return {"ok": false, "error": "INVALID_TARGET", "life_before": 0, "life_after": 0, "absorbed": 0, "damage": 0}
 	var before := int(player.get("life", 0))
-	var shield := int(player.get("shield", 0))
+	var shield := DerivedState.get_player_counter(player, "shield")
 	var absorbed := mini(shield, maxi(0, amount))
 	if absorbed > 0:
-		player["shield"] = shield - absorbed
+		DerivedState.set_player_counter(player, "shield", shield - absorbed)
 		(
 			engine
 			. _append_event(
 				events,
 				"shield_absorbed",
 				actor,
-				{"target_seat": seat, "amount": absorbed, "shield_after": int(player["shield"])},
+				{
+					"target_seat": seat,
+					"amount": absorbed,
+					"shield_after": DerivedState.get_player_counter(player, "shield"),
+				},
 			)
 		)
 	var remaining := maxi(0, amount - absorbed)
@@ -410,8 +414,9 @@ static func _gain_shield(engine: GameEngine, actor: int, effect: Dictionary, eve
 	var player := engine.state.get_player(actor)
 	if player.is_empty():
 		return {"ok": false, "error": "INVALID_TARGET"}
-	player["shield"] = int(player.get("shield", 0)) + amount
-	engine._append_event(events, "shield_gained", actor, {"amount": amount, "shield": int(player["shield"])})
+	var shield_after := DerivedState.get_player_counter(player, "shield") + amount
+	DerivedState.set_player_counter(player, "shield", shield_after)
+	engine._append_event(events, "shield_gained", actor, {"amount": amount, "shield": shield_after})
 	return {"ok": true}
 
 
@@ -427,9 +432,22 @@ static func _add_debt(
 	if amount <= 0:
 		return {"ok": true}
 	var target_player := engine.state.get_player(seat)
-	target_player["debt"] = int(target_player.get("debt", 0)) + amount
-	engine._append_event(
-		events, "debt_added", actor, {"target_seat": seat, "amount": amount, "debt": int(target_player["debt"])}
+	# Legacy Debt remains uncapped/cleared at Start until the Debt hook (RESET-17A).
+	DerivedState.add_player_counter(
+		engine, target_player, "debt", amount, events, {"cap": -1, "emit_event": false, "reason": "legacy_debt"}
+	)
+	(
+		engine
+		. _append_event(
+			events,
+			"debt_added",
+			actor,
+			{
+				"target_seat": seat,
+				"amount": amount,
+				"debt": DerivedState.get_player_counter(target_player, "debt"),
+			}
+		)
 	)
 	return {"ok": true}
 
@@ -454,7 +472,21 @@ static func _pin_unit(
 		return {"ok": false, "error": "INVALID_TARGET"}
 	if str(card.get("zone", "")) != "battlefield" or str(card.get("kind", "")) not in EffectTargeting.UNIT_LIKE_KINDS:
 		return {"ok": false, "error": "INVALID_TARGET"}
-	card["pinned"] = true
+	(
+		DerivedState
+		. add_status(
+			engine,
+			card,
+			DerivedState.STATUS_PINNED,
+			events,
+			{
+				"reason": "pin",
+				"target_kind": "card",
+				"actor_seat": actor,
+				"source_instance_id": int(source.get("instance_id", -1)),
+			}
+		)
+	)
 	(
 		engine
 		. _append_event(
@@ -483,14 +515,22 @@ static func _recover_unit(engine: GameEngine, actor: int, effect: Dictionary, ev
 		if chosen < 0:
 			break
 		var card_chosen: Dictionary = engine.state.card_instances[str(chosen)]
-		engine._remove_from_zone(player, "graveyard", chosen, events)
-		engine._add_to_zone(player, "hand", chosen)
-		card_chosen["face_up"] = false
-		card_chosen["ready"] = false
-		card_chosen["committed"] = false
-		card_chosen["summoning_sick"] = false
-		card_chosen["damage"] = 0
-		card_chosen.erase("pinned")
+		(
+			ZoneMover
+			. move_card(
+				engine,
+				chosen,
+				"hand",
+				{
+					"events": events,
+					"actor_seat": actor,
+					"reason": "recover_unit",
+					"source": "recover_unit",
+					"to_seat": int(player.get("seat", -1)),
+					"face_up": false,
+				}
+			)
+		)
 		ExileHelper.clear_battlefield_statuses(card_chosen)
 		(
 			engine
@@ -602,20 +642,30 @@ static func _discard_random(
 		return {"ok": true}
 	var idx := engine._rng_next_int(0, hand.size() - 1)
 	var chosen := int(hand[idx])
-	engine._remove_from_zone(player, "hand", chosen, events)
-	engine._add_to_zone(player, "graveyard", chosen)
-	var card: Dictionary = engine.state.card_instances.get(str(chosen), {})
-	if not card.is_empty():
-		card["face_up"] = true
-		card["ready"] = false
-		card["committed"] = false
+	var discarded: Dictionary = engine.state.card_instances.get(str(chosen), {})
+	(
+		ZoneMover
+		. move_card(
+			engine,
+			chosen,
+			"graveyard",
+			{
+				"events": events,
+				"actor_seat": actor,
+				"reason": "discard_random",
+				"source": "discard_random",
+				"to_seat": seat,
+				"face_up": true,
+			}
+		)
+	)
 	(
 		engine
 		. _append_event(
 			events,
 			"card_discarded_random",
 			actor,
-			{"seat": seat, "instance_id": chosen, "card_id": str(card.get("card_id", ""))},
+			{"seat": seat, "instance_id": chosen, "card_id": str(discarded.get("card_id", ""))},
 		)
 	)
 	Checkpoint.notify_card_entered_graveyard(engine, seat, chosen, "hand", "discard_random", events)
@@ -700,11 +750,22 @@ static func _destroy_permanent(
 		var owner := engine.state.get_player(int(card.get("controller_seat", -1)))
 		if owner.is_empty():
 			return {"ok": false, "error": "INVALID_TARGET"}
-		engine._remove_from_zone(owner, "operation_zone", iid, events)
-		engine._add_to_zone(owner, "graveyard", iid)
-		card["face_up"] = true
-		card["ready"] = false
-		card["committed"] = false
+		(
+			ZoneMover
+			. move_card(
+				engine,
+				iid,
+				"graveyard",
+				{
+					"events": events,
+					"actor_seat": actor,
+					"reason": "operation_destroyed",
+					"source": "operation_destroyed",
+					"to_seat": int(owner.get("seat", -1)),
+					"face_up": true,
+				}
+			)
+		)
 		engine._append_event(events, "operation_destroyed", actor, {"instance_id": iid})
 		Checkpoint.notify_card_entered_graveyard(
 			engine, int(owner.get("seat", -1)), iid, "operation_zone", "operation_destroyed", events
@@ -740,43 +801,75 @@ static func _return_to_hand(
 	):
 		return {"ok": false, "error": "INVALID_TARGET"}
 	var owner_seat := int(card.get("controller_seat", -1))
-	var owner_player := engine.state.get_player(owner_seat)
+	var card_id := str(card.get("card_id", ""))
 	if str(card.get("kind", "")) == "leader":
 		engine._destroy_or_sacrifice_leader(owner_seat, iid, events, "returned")
 		engine._run_checkpoint(events)
 		return {"ok": true}
 	if bool(card.get("is_token", false)):
-		engine._remove_from_zone(owner_player, "battlefield", iid, events)
+		(
+			ZoneMover
+			. move_card(
+				engine,
+				iid,
+				"hand",
+				{
+					"events": events,
+					"actor_seat": actor,
+					"reason": "return_to_hand",
+					"source": "return_to_hand",
+					"to_seat": owner_seat,
+				}
+			)
+		)
 		(
 			engine
 			. _append_event(
 				events,
 				"token_removed",
 				actor,
-				{"target_instance_id": iid, "card_id": str(card.get("card_id", ""))},
+				{"target_instance_id": iid, "card_id": card_id},
 			)
 		)
-		engine.state.card_instances.erase(str(iid))
 		StatEffects.recompute(engine)
 		engine._run_checkpoint(events)
 		return {"ok": true}
 	if str(card.get("zone", "")) == "operation_zone":
-		engine._remove_from_zone(owner_player, "operation_zone", iid, events)
-		engine._add_to_zone(owner_player, "hand", iid)
-		card["face_up"] = false
-		card["ready"] = false
-		card["committed"] = false
+		(
+			ZoneMover
+			. move_card(
+				engine,
+				iid,
+				"hand",
+				{
+					"events": events,
+					"actor_seat": actor,
+					"reason": "return_to_hand",
+					"source": "return_to_hand",
+					"to_seat": owner_seat,
+					"face_up": false,
+				}
+			)
+		)
 		engine._append_event(events, "operation_returned_to_hand", actor, {"instance_id": iid})
 		engine._run_checkpoint(events)
 		return {"ok": true}
-	engine._remove_from_zone(owner_player, "battlefield", iid, events)
-	engine._add_to_zone(owner_player, "hand", iid)
-	card["face_up"] = false
-	card["damage"] = 0
-	card["committed"] = false
-	card["ready"] = false
-	card["summoning_sick"] = false
-	card.erase("pinned")
+	(
+		ZoneMover
+		. move_card(
+			engine,
+			iid,
+			"hand",
+			{
+				"events": events,
+				"actor_seat": actor,
+				"reason": "return_to_hand",
+				"source": "return_to_hand",
+				"to_seat": owner_seat,
+				"face_up": false,
+			}
+		)
+	)
 	ExileHelper.clear_battlefield_statuses(card)
 	engine._append_event(events, "permanent_returned_to_hand", actor, {"target_instance_id": iid})
 	StatEffects.recompute(engine)

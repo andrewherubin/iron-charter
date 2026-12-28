@@ -43,10 +43,7 @@ static func validate_declare_attackers(engine: GameEngine, actor: int, action: D
 				if str(card.get("kind", "")) not in ["unit", "leader"]:
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
-				if not bool(card.get("ready", false)) or bool(card.get("committed", false)):
-					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
-					break
-				if bool(card.get("summoning_sick", false)) or bool(card.get("pinned", false)):
+				if not DerivedState.can_attack(card, actor):
 					result = engine._err(engine.ERROR_CODES.INVALID_ATTACKER)
 					break
 				if not _is_valid_attack_target(state, actor, target):
@@ -161,11 +158,7 @@ static func validate_assign_blockers(engine: GameEngine, actor: int, action: Dic
 			if str(blocker.get("kind", "")) not in ["unit", "leader"]:
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
-			if (
-				not bool(blocker.get("ready", false))
-				or bool(blocker.get("committed", false))
-				or bool(blocker.get("pinned", false))
-			):
+			if not DerivedState.can_block(blocker, actor):
 				result = engine._err(engine.ERROR_CODES.INVALID_BLOCKER)
 				break
 			var declaration := _find_declaration(pending, attacker_id)

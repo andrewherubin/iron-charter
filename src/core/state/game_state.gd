@@ -176,8 +176,8 @@ func to_dict() -> Dictionary:
 		"deferred_combat": _deep_copy_variant(deferred_combat),
 		"declined_trigger_ops": _deep_copy_variant(declined_trigger_ops),
 		"temporary_effects": _deep_copy_variant(temporary_effects),
-		"players": _deep_copy_variant(players),
-		"card_instances": _deep_copy_variant(card_instances),
+		"players": _serialize_entity_list(players),
+		"card_instances": _serialize_card_instances(card_instances),
 		"winner_seat": winner_seat,
 		"is_draw": is_draw,
 		"game_over": game_over,
@@ -216,7 +216,80 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.winner_seat = int(data.get("winner_seat", -1))
 	state.is_draw = bool(data.get("is_draw", false))
 	state.game_over = bool(data.get("game_over", false))
+	_ensure_runtime_maps(state.players, state.card_instances)
 	return state
+
+
+## Canonical runtime maps exist on every player/card, but empty maps are
+## omitted from serialization to preserve legacy snapshot/hash byte parity.
+static func _serialize_entity_list(raw_players: Array) -> Array:
+	var copied = _deep_copy_variant(raw_players)
+	if not (copied is Array):
+		return []
+	for raw_player in copied:
+		if raw_player is Dictionary:
+			_strip_empty_runtime_maps(raw_player)
+	return copied
+
+
+static func _serialize_card_instances(raw_cards: Dictionary) -> Dictionary:
+	var copied = _deep_copy_variant(raw_cards)
+	if not (copied is Dictionary):
+		return {}
+	for key in (copied as Dictionary).keys():
+		var card = (copied as Dictionary)[key]
+		if card is Dictionary:
+			_strip_empty_runtime_maps(card)
+	return copied
+
+
+static func _strip_empty_runtime_maps(entity: Dictionary) -> void:
+	for key in ["counters", "statuses"]:
+		if entity.has(key) and entity[key] is Dictionary and (entity[key] as Dictionary).is_empty():
+			entity.erase(key)
+
+
+static func _ensure_runtime_maps(raw_players: Array, raw_cards: Dictionary) -> void:
+	for raw_player in raw_players:
+		if raw_player is Dictionary:
+			_ensure_entity_maps(raw_player)
+	for key in raw_cards.keys():
+		var card = raw_cards[key]
+		if card is Dictionary:
+			_ensure_entity_maps(card)
+
+
+static func _ensure_entity_maps(entity: Dictionary) -> void:
+	if not (entity.get("counters", null) is Dictionary):
+		entity["counters"] = {}
+	if not (entity.get("statuses", null) is Dictionary):
+		entity["statuses"] = {}
+
+
+func get_player_counter(seat: int, counter_id: String) -> int:
+	return DerivedState.get_player_counter(get_player(seat), counter_id)
+
+
+func get_player_counters(seat: int) -> Dictionary:
+	return DerivedState.get_player_counters(get_player(seat))
+
+
+func set_player_counter(seat: int, counter_id: String, value: int) -> void:
+	DerivedState.set_player_counter(get_player(seat), counter_id, value)
+
+
+func get_card_counter(instance_id: int, counter_id: String) -> int:
+	var card: Dictionary = card_instances.get(str(instance_id), {})
+	return DerivedState.get_card_counter(card, counter_id)
+
+
+func get_card_statuses(instance_id: int) -> Dictionary:
+	var card: Dictionary = card_instances.get(str(instance_id), {})
+	return DerivedState.get_statuses(card).duplicate(true)
+
+
+func get_player_statuses(seat: int) -> Dictionary:
+	return DerivedState.get_statuses(get_player(seat)).duplicate(true)
 
 
 func clone() -> GameState:

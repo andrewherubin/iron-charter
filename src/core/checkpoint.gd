@@ -33,14 +33,22 @@ static func destroy_nonleader(
 		return bool(exile_result.get("ok", false))
 	var kind := str(card.get("kind", ""))
 	var is_token := bool(card.get("is_token", false))
-	engine._remove_from_zone(player, "battlefield", instance_id, events)
-	if not is_token:
-		engine._add_to_zone(player, "graveyard", instance_id)
-	ExileHelper.clear_battlefield_statuses(card)
-	card["damage"] = 0
-	card["committed"] = false
-	card["ready"] = false
-	card["summoning_sick"] = false
+	var card_id := str(card.get("card_id", ""))
+	(
+		ZoneMover
+		. move_card(
+			engine,
+			instance_id,
+			"graveyard",
+			{
+				"events": events,
+				"actor_seat": seat,
+				"reason": source,
+				"source": source,
+				"face_up": true,
+			}
+		)
+	)
 	var event_type := "unit_destroyed" if kind == "unit" else "permanent_destroyed"
 	(
 		engine
@@ -50,7 +58,7 @@ static func destroy_nonleader(
 			seat,
 			{
 				"instance_id": instance_id,
-				"card_id": str(card.get("card_id", "")),
+				"card_id": card_id,
 				"source": source,
 				"token": is_token,
 			},
@@ -76,7 +84,8 @@ static func destroy_nonleader(
 			)
 		)
 	if is_token:
-		engine.state.card_instances.erase(str(instance_id))
+		if engine.state.card_instances.has(str(instance_id)):
+			engine.state.card_instances.erase(str(instance_id))
 	else:
 		notify_card_entered_graveyard(engine, seat, instance_id, "battlefield", source, events)
 	return true
@@ -145,13 +154,21 @@ static func sacrifice_permanent(
 	var is_token := bool(card.get("is_token", false))
 	var card_id := str(card.get("card_id", ""))
 	var owner_seat := int(card.get("owner_seat", seat))
-	engine._remove_from_zone(player, "battlefield", instance_id, events)
-	if not is_token:
-		engine._add_to_zone(player, "graveyard", instance_id)
-	card["damage"] = 0
-	card["committed"] = false
-	card["ready"] = false
-	card["summoning_sick"] = false
+	(
+		ZoneMover
+		. move_card(
+			engine,
+			instance_id,
+			"graveyard",
+			{
+				"events": events,
+				"actor_seat": seat,
+				"reason": "sacrificed",
+				"source": source,
+				"face_up": true,
+			}
+		)
+	)
 	var event_type := "unit_sacrificed" if kind == "unit" else "permanent_sacrificed"
 	(
 		engine
@@ -180,7 +197,8 @@ static func sacrifice_permanent(
 		"owner_seat": owner_seat,
 	}
 	if is_token:
-		engine.state.card_instances.erase(str(instance_id))
+		if engine.state.card_instances.has(str(instance_id)):
+			engine.state.card_instances.erase(str(instance_id))
 	else:
 		notify_card_entered_graveyard(engine, seat, instance_id, "battlefield", source, events)
 	var trigger_entries: Array = []
@@ -228,7 +246,11 @@ static func apply_persistent_doctrine_effects(engine) -> void:
 						break
 					engine._draw_one_card(player)
 			elif op == "gain_shield":
-				player["shield"] = int(player.get("shield", 0)) + maxi(0, int(effect.get("amount", 0)))
+				DerivedState.set_player_counter(
+					player,
+					"shield",
+					DerivedState.get_player_counter(player, "shield") + maxi(0, int(effect.get("amount", 0)))
+				)
 			elif op == "create_token":
 				var token_id := str(effect.get("token", ""))
 				var token_count := maxi(0, int(effect.get("count", 1)))
