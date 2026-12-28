@@ -4,6 +4,7 @@ extends RefCounted
 
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
+const UiKeywordReminder = preload("res://src/ui/keyword_reminder.gd")
 
 const FACTION_ORDER: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
 const KIND_LABELS := {
@@ -31,6 +32,19 @@ const KIND_SUBTITLES := {
 	"doctrine": "PERSISTENT",
 }
 const KEYWORD_NAMES := {
+	"muster": "Muster",
+	"assess": "Assess",
+	"warrant": "Warrant",
+	"command": "Command",
+	"vigil": "Vigil",
+	"breakthrough": "Breakthrough",
+	"mobilize": "Mobilize",
+	"assemble": "Assemble",
+	"refit": "Refit",
+	"collect": "Collect",
+	"buyout": "Buyout",
+	"extort": "Extort",
+	"fallback": "Fallback",
 	"overclock": "Overclock",
 	"retrofit": "Retrofit",
 	"salvage": "Salvage",
@@ -48,6 +62,34 @@ const KEYWORD_NAMES := {
 	"poison": "Poison",
 }
 const MAX_PIPS_PER_FACTION := 8
+const TOKEN_PROFILES := {
+	"citizen_token":
+	{
+		"name": "Citizen",
+		"glyph": "C",
+		"accent": Color(0.78, 0.74, 0.64, 1),
+		"flags": [],
+		"short_rule": "1/1 vanilla Citizen token.",
+		"rules_text":
+		(
+			"Citizen token — 1/1 vanilla neutral Unit token. Enters ready with summoning sickness; "
+			+ "tokens never trigger enter-from-hand effects."
+		),
+	},
+	"conscript_token":
+	{
+		"name": "Conscript",
+		"glyph": "K",
+		"accent": Color(0.95, 0.55, 0.38, 1),
+		"flags": ["cannot_block", "must_attack"],
+		"short_rule": "Cannot block. Must attack if able.",
+		"rules_text": "Conscript token — 1/1 neutral Unit token. Cannot block. Must attack if able.",
+	},
+}
+const FLAG_LABELS := {
+	"cannot_block": "Cannot block",
+	"must_attack": "Must attack",
+}
 
 
 static func kind_display(kind: String) -> String:
@@ -79,8 +121,13 @@ static func keyword_labels(definition: Dictionary) -> Array[String]:
 		var keyword_id := str((raw_ref as Dictionary).get("id", ""))
 		if keyword_id == "":
 			continue
-		var display := str(KEYWORD_NAMES.get(keyword_id, keyword_id.capitalize()))
+		var display := str(
+			KEYWORD_NAMES.get(keyword_id, UiKeywordReminder.definition(keyword_id).get("name", keyword_id.capitalize()))
+		)
 		var amount := int((raw_ref as Dictionary).get("amount", 1))
+		var raw_params = (raw_ref as Dictionary).get("params", null)
+		if raw_params is Dictionary and (raw_params as Dictionary).has("n"):
+			amount = int((raw_params as Dictionary).get("n", amount))
 		out.append("%s %d" % [display, amount])
 	return out
 
@@ -132,13 +179,19 @@ static func display_name(card: Dictionary, def: Dictionary = {}) -> String:
 	return "#%d" % int(card.get("instance_id", -1))
 
 
-static func rules_text(card: Dictionary, def: Dictionary = {}) -> String:
+static func rules_text(card: Dictionary, def: Dictionary = {}, content: Dictionary = {}) -> String:
 	var def_rules := str(def.get("rules_text", "")).strip_edges() if def is Dictionary else ""
 	if def_rules != "":
 		return def_rules
 	var card_rules := str(card.get("rules_text", "")).strip_edges()
 	if card_rules != "":
 		return card_rules
+	var reminder_lines := _keyword_reminder_lines(card, def, content)
+	if not reminder_lines.is_empty():
+		return "\n".join(reminder_lines)
+	var profile := token_profile(card, content)
+	if not profile.is_empty() and bool(profile.get("launch_token", false)):
+		return str(profile.get("short_rule", ""))
 	var names: Array[String] = []
 	for source in [def, card]:
 		if not (source is Dictionary):
@@ -255,6 +308,11 @@ static func card_palette(card: Dictionary, def: Dictionary = {}) -> Dictionary:
 				factions = [single]
 	var faction := str(factions[0]) if not factions.is_empty() else ""
 	var accent := UiPresenter.faction_color(faction)
+	var profile := token_profile(card, {})
+	if not profile.is_empty() and bool(profile.get("launch_token", false)):
+		var raw_accent = profile.get("accent", accent)
+		if raw_accent is Color:
+			accent = raw_accent
 	return {
 		"faction": faction,
 		"accent": accent,
@@ -282,8 +340,22 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 		badges.append({"text": "READY", "color": UiTheme.GREEN, "kind": "ready"})
 	if bool(card.get("summoning_sick", false)):
 		badges.append({"text": "SUMMONING SICK", "color": Color(0.55, 0.75, 0.95, 1), "kind": "summoning_sick"})
-	if bool(card.get("pinned", false)):
-		badges.append({"text": "PINNED", "color": Color(0.85, 0.55, 0.85, 1), "kind": "pinned"})
+	if _is_pinned(card):
+		(
+			badges
+			. append(
+				{
+					"text": "PINNED",
+					"color": Color(0.85, 0.55, 0.85, 1),
+					"kind": "pinned",
+					"tooltip":
+					(
+						"Pinned: cannot attack or block; can still be targeted and use abilities; "
+						+ "clears at your next Start."
+					),
+				}
+			)
+		)
 	if bool(card.get("exile_on_death", false)):
 		badges.append({"text": "EXILE ON DEATH", "color": Color(0.78, 0.62, 0.98, 1), "kind": "exile_on_death"})
 	var zone := str(card.get("zone", ""))
@@ -297,6 +369,49 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 		badges.append({"text": "EXILED", "color": Color(0.78, 0.62, 0.98, 1), "kind": "exiled"})
 	if bool(card.get("is_token", false)) or kind == "token":
 		badges.append({"text": "TOKEN", "color": Color(0.72, 0.76, 0.82, 1), "kind": "token"})
+	for raw_flag in _capability_flags(card):
+		var flag := str(raw_flag)
+		if flag == "cannot_block":
+			(
+				badges
+				. append(
+					{
+						"text": "CANNOT BLOCK",
+						"color": Color(1.0, 0.55, 0.42, 1),
+						"kind": "cannot_block",
+						"tooltip": "Cannot block. This unit cannot be declared as a blocker.",
+					}
+				)
+			)
+		elif flag == "must_attack":
+			(
+				badges
+				. append(
+					{
+						"text": "MUST ATTACK",
+						"color": Color(1.0, 0.72, 0.36, 1),
+						"kind": "must_attack",
+						"tooltip": "Must attack if able in each of its controller's Combat Phases.",
+					}
+				)
+			)
+		else:
+			badges.append({"text": flag.replace("_", " ").to_upper(), "color": UiTheme.AMBER, "kind": flag})
+	for raw_counter in card_counters(card):
+		var counter: Dictionary = raw_counter
+		(
+			badges
+			. append(
+				{
+					"text": str(counter.get("text", "")),
+					"color": str(counter.get("id", "")) == "+1/+1" and UiTheme.GREEN or UiTheme.AMBER,
+					"kind": "counter",
+					"counter_id": str(counter.get("id", "")),
+					"amount": int(counter.get("amount", 0)),
+					"tooltip": str(counter.get("tooltip", "")),
+				}
+			)
+		)
 	var damage := int(card.get("damage", 0))
 	if damage > 0:
 		badges.append({"text": "DMG %d" % damage, "color": UiTheme.RED, "kind": "damage"})
@@ -306,6 +421,203 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 	if bool(context.get("blocking", false)):
 		badges.append({"text": "BLOCKING", "color": UiTheme.TEAL, "kind": "blocking"})
 	return badges
+
+
+## Projected card counters (e.g. +1/+1) from PlayerView/DerivedState fields.
+static func card_counters(card: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var raw_counters = card.get("counters", null)
+	if not (raw_counters is Dictionary):
+		return out
+	var counters: Dictionary = raw_counters
+	var keys: Array = counters.keys()
+	keys.sort()
+	for raw_key in keys:
+		var counter_id := str(raw_key)
+		var amount := int(counters[raw_key])
+		if amount <= 0:
+			continue
+		var tooltip := "Counter on this card; removed when it leaves the battlefield."
+		if counter_id == "+1/+1":
+			tooltip = (
+				"Each +1/+1 counter gives +1 power and +1 toughness; counters are removed when the card "
+				+ "leaves the battlefield."
+			)
+		(
+			out
+			. append(
+				{
+					"id": counter_id,
+					"amount": amount,
+					"text": "%s x%d" % [counter_id, amount],
+					"label": "%s x%d" % [counter_id, amount],
+					"tooltip": tooltip,
+				}
+			)
+		)
+	return out
+
+
+## Token profile visuals/flags from projected card fields or content token definitions.
+static func token_profile(card: Dictionary, content: Dictionary = {}) -> Dictionary:
+	if card.is_empty():
+		return {}
+	var card_id := str(card.get("card_id", ""))
+	var is_token := bool(card.get("is_token", false)) or str(card.get("kind", "")) == "token"
+	if not is_token and not card_id.ends_with("_token"):
+		return {}
+	var raw_def = null
+	if content is Dictionary:
+		var tokens_by_id = content.get("tokens_by_id", {})
+		if tokens_by_id is Dictionary and card_id != "":
+			raw_def = (tokens_by_id as Dictionary).get(card_id, null)
+	var def: Dictionary = raw_def if raw_def is Dictionary else {}
+	var launch := TOKEN_PROFILES.has(card_id)
+	var static_profile: Dictionary = TOKEN_PROFILES.get(card_id, {})
+	var name := str(card.get("name", def.get("name", static_profile.get("name", card_id))))
+	if name == "":
+		name = "Token"
+	var glyph := str(static_profile.get("glyph", name.substr(0, 1).to_upper() if name != "" else "T"))
+	var accent := _token_accent(card, static_profile, launch)
+	var raw_flags: Variant = null
+	if card.has("capability_flags") and card.get("capability_flags") is Array:
+		raw_flags = card.get("capability_flags")
+	elif def.has("capability_flags") and def.get("capability_flags") is Array:
+		raw_flags = def.get("capability_flags")
+	elif static_profile.has("flags"):
+		raw_flags = static_profile.get("flags")
+	var flags: Array[String] = []
+	var flag_labels: Array[String] = []
+	var flag_badges: Array[String] = []
+	if raw_flags is Array:
+		for raw_flag in raw_flags as Array:
+			var flag := str(raw_flag)
+			if flag == "":
+				continue
+			flags.append(flag)
+			flag_labels.append(str(FLAG_LABELS.get(flag, flag.replace("_", " ").capitalize())))
+			flag_badges.append(
+				(
+					"CANNOT BLOCK"
+					if flag == "cannot_block"
+					else ("MUST ATTACK" if flag == "must_attack" else flag.to_upper())
+				)
+			)
+	var rules := str(def.get("rules_text", card.get("rules_text", static_profile.get("rules_text", "")))).strip_edges()
+	if rules == "" and static_profile.has("rules_text"):
+		rules = str(static_profile.get("rules_text", ""))
+	var short_rule := str(static_profile.get("short_rule", ""))
+	if short_rule == "":
+		short_rule = rules if rules != "" else "Token permanent (ceases to exist when it leaves the battlefield)."
+	var tooltip := "%s token — %s" % [name, short_rule]
+	if flags.has("cannot_block"):
+		tooltip += " Cannot block."
+	if flags.has("must_attack"):
+		tooltip += " Must attack if able."
+	if not launch:
+		tooltip = "%s token. %s" % [name, short_rule]
+	return {
+		"is_token": true,
+		"known": true,
+		"launch_token": launch,
+		"id": card_id,
+		"name": name,
+		"display_name": name,
+		"glyph": glyph,
+		"accent": accent if accent is Color else Color(0.66, 0.7, 0.76, 1),
+		"flags": flags,
+		"flag_labels": flag_labels,
+		"flag_badges": flag_badges,
+		"rules_text": rules,
+		"short_rule": short_rule,
+		"tooltip": tooltip,
+	}
+
+
+## Readable hover/detail tooltip combining token, flag, counter, and keyword reminder text.
+static func card_tooltip(card: Dictionary, def: Dictionary = {}, content: Dictionary = {}) -> String:
+	var lines: Array[String] = []
+	var name := display_name(card, def)
+	if name != "":
+		lines.append(name)
+	var type_text := type_line(card, def)
+	if type_text != "":
+		lines.append(type_text)
+	if is_unit_like(card):
+		lines.append("P/T %s" % str(power_toughness(card).get("text", "")))
+	var profile := token_profile(card, content)
+	if not profile.is_empty():
+		lines.append(str(profile.get("tooltip", "")))
+		for raw_flag in profile.get("flag_labels", []):
+			lines.append("Flag: %s" % str(raw_flag))
+	for raw_counter in card_counters(card):
+		lines.append("Counter: %s" % str((raw_counter as Dictionary).get("text", "")))
+	if _is_pinned(card):
+		lines.append(
+			"Pinned: cannot attack or block; can still be targeted and use abilities; " + "clears at your next Start."
+		)
+	var reminder_lines := _keyword_reminder_lines(card, def, content)
+	for raw_line in reminder_lines:
+		lines.append(str(raw_line))
+	var rules := rules_text(card, def, content)
+	if rules != "" and not reminder_lines.has(rules):
+		lines.append(rules)
+	return "\n".join(lines)
+
+
+static func _token_accent(card: Dictionary, static_profile: Dictionary, launch: bool) -> Color:
+	if static_profile.has("accent"):
+		var raw_accent = static_profile.get("accent")
+		if raw_accent is Color:
+			return raw_accent
+	var factions = card.get("factions", [])
+	if factions is Array and not (factions as Array).is_empty():
+		return UiPresenter.faction_color(str((factions as Array)[0]))
+	if launch:
+		return Color(0.78, 0.74, 0.64, 1)
+	return Color(0.66, 0.7, 0.76, 1)
+
+
+static func _is_pinned(card: Dictionary) -> bool:
+	if bool(card.get("pinned", false)):
+		return true
+	var raw_statuses = card.get("statuses", null)
+	if raw_statuses is Dictionary:
+		return bool((raw_statuses as Dictionary).get("pinned", false))
+	return false
+
+
+static func _capability_flags(card: Dictionary) -> Array:
+	var out: Array = []
+	var raw_flags = card.get("capability_flags", null)
+	if raw_flags is Array:
+		for raw_flag in raw_flags as Array:
+			var flag := str(raw_flag)
+			if flag != "" and not out.has(flag):
+				out.append(flag)
+	elif raw_flags is Dictionary:
+		for key in (raw_flags as Dictionary).keys():
+			if bool((raw_flags as Dictionary)[key]):
+				out.append(str(key))
+	return out
+
+
+static func _keyword_reminder_lines(card: Dictionary, def: Dictionary, content: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	var seen := {}
+	for source in [def, card]:
+		if not (source is Dictionary):
+			continue
+		for raw_entry in UiKeywordReminder.reminders_for(source as Dictionary, content):
+			var entry: Dictionary = raw_entry
+			var key := "%s:%d" % [str(entry.get("id", "")), int(entry.get("amount", 1))]
+			if seen.has(key):
+				continue
+			seen[key] = true
+			var line := str(entry.get("line", ""))
+			if line != "":
+				out.append(line)
+	return out
 
 
 static func doctrine_card(def: Dictionary, faction: String = "") -> Dictionary:

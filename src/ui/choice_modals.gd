@@ -10,6 +10,7 @@ const UiActionView = preload("res://src/ui/action_view.gd")
 const UiBoardView = preload("res://src/ui/board_view.gd")
 const UiCombatUI = preload("res://src/ui/combat_ui.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
+const UiDecisionModal = preload("res://src/ui/decision_modal.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 
 
@@ -48,16 +49,7 @@ static func route_human_action(host, action: Dictionary) -> bool:
 
 
 static func answer_action(decision: Dictionary, response: Dictionary) -> Dictionary:
-	return {
-		"actor": int(decision.get("seat", -1)),
-		"type": "answer_decision",
-		"payload":
-		{
-			"decision_id": int(decision.get("decision_id", 0)),
-			"decision_kind": str(decision.get("kind", "")),
-			"response": response.duplicate(true),
-		},
-	}
+	return UiDecisionModal.answer_action(decision, response)
 
 
 ## Builds modal entries from the owner-projected legal responses (the core
@@ -71,57 +63,64 @@ static func decision_response_entries(view: Dictionary, seat: int, cards: Dictio
 	var resolved_cards: Dictionary = cards
 	if resolved_cards.is_empty():
 		resolved_cards = UiBoardView.card_lookup(view)
-	var kind := str(decision.get("kind", ""))
-	var raw_responses = decision.get("legal_responses", [])
-	var entries: Array = []
-	if raw_responses is Array:
-		for raw_response in raw_responses as Array:
-			if not (raw_response is Dictionary):
-				continue
-			var response: Dictionary = raw_response
-			(
-				entries
-				. append(
-					{
-						"label": UiActionView.response_summary(kind, decision, response, resolved_cards),
-						"response": response,
-						"action": answer_action(decision, response),
-					}
-				)
-			)
-	return entries
+	return UiDecisionModal.response_entries(decision, resolved_cards)
 
 
 static func decision_prompt(decision: Dictionary) -> String:
-	var prompt_value := str(decision.get("prompt", ""))
-	if prompt_value != "":
-		return prompt_value
-	return str(decision.get("kind", "decision")).replace("_", " ").capitalize()
+	return UiDecisionModal.prompt_text(decision)
 
 
 static func open_generic_decision(host) -> bool:
 	var view: Dictionary = host._view if host._view is Dictionary else {}
 	var seat := int(host._human_seat)
 	var decision: Dictionary = UiActionView.pending_decision_for_view(view)
-	if decision.is_empty() or not decision.has("kind") or decision.has("type"):
-		return false
-	if int(decision.get("seat", -1)) != seat:
+	if not UiDecisionModal.is_owner_decision(decision, seat):
 		return false
 	var cards: Dictionary = host._view_cards if host._view_cards is Dictionary else {}
 	if cards.is_empty():
 		cards = UiBoardView.card_lookup(view)
-	var entries: Array = decision_response_entries(view, seat, cards)
-	host._open_modal("decision", "DECISION REQUIRED", true)
+	var content := _host_content(host)
+	var model := UiDecisionModal.modal_model(view, seat, cards, content)
+	if not bool(model.get("visible", false)) or not bool(model.get("owner", false)):
+		return false
+	var order_options: Array = model.get("order_options", [])
+	var order_state: Array = []
+	for i in range(order_options.size()):
+		order_state.append(i)
+	_render_generic_decision(host, model, cards, content, order_state, decision)
+	return true
+
+
+static func _render_generic_decision(
+	host, model: Dictionary, cards: Dictionary, content: Dictionary, order_state: Array, decision: Dictionary
+) -> void:
+	host._open_modal("decision", str(model.get("title", "DECISION REQUIRED")), true)
 	host._modal_close.text = "Minimize"
-	host._modal_body.add_child(UiTheme.wrap_label(decision_prompt(decision), 15, UiTheme.AMBER_BRIGHT))
-	var raw_options = decision.get("options", [])
-	if raw_options is Array and not (raw_options as Array).is_empty():
+	host._modal_body.add_child(UiTheme.wrap_label(str(model.get("prompt", "")), 15, UiTheme.AMBER_BRIGHT))
+	var instructions := str(model.get("instructions", ""))
+	if instructions != "":
+		host._modal_body.add_child(UiTheme.wrap_label(instructions, 12, UiTheme.TEXT_MUTED))
+	var cost_lines: Array = model.get("cost_lines", [])
+	if not cost_lines.is_empty():
+		host._modal_body.add_child(UiTheme.wrap_label("Cost: " + " + ".join(cost_lines), 12, UiTheme.AMBER_BRIGHT))
+	var kind := str(model.get("kind", ""))
+	var raw_options: Array = model.get("options", [])
+	if kind == "order_items" and order_state.size() >= 2:
+		_render_order_controls(host, model, cards, content, order_state, decision)
+		return
+	if not raw_options.is_empty():
 		var option_lines: Array[String] = []
-		for raw_option in raw_options as Array:
-			if raw_option is Dictionary:
-				var option_label := str((raw_option as Dictionary).get("label", ""))
-				if option_label != "":
-					option_lines.append("• %s" % option_label)
+		for raw_option in raw_options:
+			if not (raw_option is Dictionary):
+				continue
+			var option: Dictionary = raw_option
+			var option_label := str(option.get("label", ""))
+			if option_label == "":
+				continue
+			var zone_label := str(option.get("zone_label", ""))
+			if zone_label != "":
+				option_label += " (%s)" % zone_label
+			option_lines.append("• %s" % option_label)
 		if not option_lines.is_empty():
 			host._modal_body.add_child(UiTheme.wrap_label("\n".join(option_lines), 12, UiTheme.TEXT_MUTED))
 	host._modal_body.add_child(
@@ -132,9 +131,10 @@ static func open_generic_decision(host) -> bool:
 		)
 	)
 	host._modal_body.add_child(UiTheme.divider())
+	var entries: Array = model.get("entries", [])
 	if entries.is_empty():
 		host._modal_body.add_child(UiTheme.wrap_label("No legal responses right now.", 12, UiTheme.TEXT_DIM))
-		return true
+		return
 	var shown := 0
 	for raw_entry in entries:
 		if not (raw_entry is Dictionary):
@@ -148,7 +148,74 @@ static func open_generic_decision(host) -> bool:
 		button.pressed.connect(host._on_modal_action_pressed.bind(action))
 		host._modal_body.add_child(button)
 		shown += 1
-	return true
+
+
+static func _render_order_controls(
+	host, model: Dictionary, cards: Dictionary, content: Dictionary, order_state: Array, decision: Dictionary
+) -> void:
+	var order_options: Array = model.get("order_options", [])
+	host._modal_body.add_child(UiTheme.wrap_label("Use Up/Down to reorder, then Confirm Order.", 11, UiTheme.TEXT_DIM))
+	host._modal_body.add_child(UiTheme.divider())
+	for pos in range(order_state.size()):
+		var option_index := int(order_state[pos])
+		var option: Dictionary = (
+			order_options[option_index] if option_index >= 0 and option_index < order_options.size() else {}
+		)
+		var row_panel := PanelContainer.new()
+		row_panel.add_theme_stylebox_override(
+			"panel", UiTheme.panel_style(Color(0.07, 0.08, 0.1, 0.85), Color(0.18, 0.2, 0.25, 1), 5, 1, 4)
+		)
+		host._modal_body.add_child(row_panel)
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 8)
+		row_panel.add_child(row)
+		var pos_label := UiTheme.label("#%d" % (pos + 1), 12, UiTheme.TEXT_DIM)
+		pos_label.custom_minimum_size = Vector2(28, 0)
+		row.add_child(pos_label)
+		var name_label := UiTheme.label(str(option.get("label", "Item %d" % (option_index + 1))), 13, UiTheme.TEXT)
+		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		name_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		row.add_child(name_label)
+		var up := UiTheme.button("Up", "GhostButton")
+		up.tooltip_text = "Resolve this item earlier"
+		up.disabled = pos == 0
+		up.pressed.connect(_on_decision_order_move.bind(host, model, cards, content, order_state, pos, -1, decision))
+		row.add_child(up)
+		var down := UiTheme.button("Down", "GhostButton")
+		down.tooltip_text = "Resolve this item later"
+		down.disabled = pos == order_state.size() - 1
+		down.pressed.connect(_on_decision_order_move.bind(host, model, cards, content, order_state, pos, 1, decision))
+		row.add_child(down)
+	host._modal_body.add_child(UiTheme.divider())
+	var confirm := UiTheme.button("Confirm Order", "PrimaryButton")
+	confirm.add_theme_font_size_override("font_size", 14)
+	confirm.pressed.connect(_on_decision_order_confirm.bind(host, order_state, decision))
+	host._modal_body.add_child(confirm)
+
+
+static func _host_content(host) -> Dictionary:
+	var raw = host.get("_content")
+	return raw if raw is Dictionary else {}
+
+
+static func _on_decision_order_move(
+	host,
+	model: Dictionary,
+	cards: Dictionary,
+	content: Dictionary,
+	order_state: Array,
+	index: int,
+	delta: int,
+	decision: Dictionary
+) -> void:
+	var next_state := UiDecisionModal.reorder_indices(order_state, index, delta)
+	_render_generic_decision(host, model, cards, content, next_state, decision)
+
+
+static func _on_decision_order_confirm(host, order_state: Array, decision: Dictionary) -> void:
+	var response := {"order": order_state.duplicate()}
+	var action := UiDecisionModal.answer_action(decision, response)
+	host._on_modal_action_pressed(action)
 
 
 ## ---- Blocker order -------------------------------------------------------
@@ -485,7 +552,10 @@ static func open_card_info(host, instance_id: int) -> void:
 	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	host._modal_body.add_child(row)
 	var preview := UiCardWidget.new()
-	preview.configure(card, host._card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false})
+	var content := _host_content(host)
+	preview.configure(
+		card, host._card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false, "content": content}
+	)
 	preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	row.add_child(preview)
@@ -560,8 +630,13 @@ static func _pile_row(host, lookup: Dictionary, card_id: int, detail: String, ta
 	if raw_card is Dictionary:
 		var card: Dictionary = raw_card
 		var preview := UiCardWidget.new()
+		var content := _host_content(host)
 		preview.configure(
-			card, host._card_def_for(card), -1, UiCardWidget.Mode.HAND, {"clickable": false, "scale": 0.9}
+			card,
+			host._card_def_for(card),
+			-1,
+			UiCardWidget.Mode.HAND,
+			{"clickable": false, "scale": 0.9, "content": content}
 		)
 		preview.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 		preview.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

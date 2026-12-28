@@ -5,6 +5,7 @@ extends RefCounted
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiBoardView = preload("res://src/ui/board_view.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 
 
 static func legal_declare_attack_actions(legal: Array) -> Array:
@@ -186,7 +187,7 @@ static func combat_summary(
 	var raw_pending = view.get("pending_decision", {}) if view is Dictionary else {}
 	if raw_pending is Dictionary and str((raw_pending as Dictionary).get("type", "")) == "combat":
 		var lines := UiBoardView.pending_lines(raw_pending as Dictionary, view, human_seat)
-		for preview_line in _combat_preview_lines(raw_pending as Dictionary, cards):
+		for preview_line in _combat_preview_lines(raw_pending as Dictionary, cards, {}, view):
 			if not lines.has(preview_line):
 				lines.append(preview_line)
 		if not lines.is_empty():
@@ -199,8 +200,12 @@ static func combat_summary(
 
 
 ## Combat damage preview for every declared attacker (effective power, lethal per blocker,
-## Breakthrough excess to the defending player). Shared arithmetic lives in CombatModifiers.
-static func combat_preview(pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}) -> Dictionary:
+## Breakthrough excess to the defending player, Vigil/modifier notes, and projected Ward
+## absorption). Shared damage arithmetic lives in CombatModifiers; Ward values come from
+## PlayerView projections only.
+static func combat_preview(
+	pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}, view: Dictionary = {}
+) -> Dictionary:
 	var out := {}
 	if str(pending.get("type", "")) != "combat":
 		return out
@@ -227,9 +232,20 @@ static func combat_preview(pending: Dictionary, cards: Dictionary, attacker_orde
 					if bid >= 0:
 						blocker_ids.append(bid)
 		var blocker_cards: Array = []
+		var blocker_vigil := 0
+		var blocker_vigil_events: Array = []
 		for bid2 in blocker_ids:
-			if cards.has(str(int(bid2))):
-				blocker_cards.append(cards[str(int(bid2))])
+			if not cards.has(str(int(bid2))):
+				continue
+			var raw_blocker_card = cards[str(int(bid2))]
+			if not (raw_blocker_card is Dictionary):
+				continue
+			var blocker_card: Dictionary = raw_blocker_card
+			blocker_cards.append(blocker_card)
+			var vigil := CombatModifiers.vigil_amount(blocker_card)
+			if vigil > 0:
+				blocker_vigil += vigil
+				blocker_vigil_events.append({"instance_id": int(bid2), "amount": vigil})
 		var raw_order = attacker_orders.get(str(attacker_id), [])
 		var order: Array = raw_order if raw_order is Array else []
 		var preview: Dictionary
@@ -243,15 +259,26 @@ static func combat_preview(pending: Dictionary, cards: Dictionary, attacker_orde
 		preview["attacker_name"] = _card_name(cards, attacker_id)
 		preview["target_seat"] = int(decl.get("target_seat", -1))
 		preview["blocker_ids"] = blocker_ids.duplicate()
+		preview["base_power"] = int(attacker_card.get("base_power", int(attacker_card.get("power", 0))))
+		preview["power_modified"] = int(preview.get("attacker_power", 0)) != int(preview["base_power"])
+		preview["blocker_vigil"] = blocker_vigil
+		preview["blocker_vigil_events"] = blocker_vigil_events
+		var target_seat := int(preview.get("target_seat", -1))
+		var target_ward := UiCounterBadges.seat_counter(view, target_seat, "ward") if not view.is_empty() else 0
+		var player_damage := maxi(0, int(preview.get("player_damage", 0)))
+		var ward_absorbed := mini(player_damage, target_ward) if target_ward > 0 else 0
+		preview["target_ward"] = target_ward
+		preview["ward_absorbed"] = ward_absorbed
+		preview["life_damage"] = player_damage - ward_absorbed
 		out[str(attacker_id)] = preview
 	return out
 
 
 static func _combat_preview_lines(
-	pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}
+	pending: Dictionary, cards: Dictionary, attacker_orders: Dictionary = {}, view: Dictionary = {}
 ) -> Array[String]:
 	var lines: Array[String] = []
-	var previews := combat_preview(pending, cards, attacker_orders)
+	var previews := combat_preview(pending, cards, attacker_orders, view)
 	var keys: Array = previews.keys()
 	keys.sort_custom(func(a, b): return int(str(a)) < int(str(b)))
 	for key in keys:
@@ -266,8 +293,12 @@ static func _combat_preview_lines(
 			continue
 		var attacker_name := str(preview.get("attacker_name", _card_name(cards, attacker_id)))
 		var target_seat := int(preview.get("target_seat", -1))
+		var power_suffix := _preview_power_suffix(preview)
 		if not bool(preview.get("blocked", false)):
-			lines.append("%s %d power → P%d" % [attacker_name, int(preview.get("player_damage", 0)), target_seat])
+			var line_unblocked := (
+				"%s %d power%s → P%d" % [attacker_name, int(preview.get("player_damage", 0)), power_suffix, target_seat]
+			)
+			lines.append(line_unblocked + _preview_ward_suffix(preview, target_seat))
 			continue
 		var parts: Array[String] = []
 		for raw_assignment in preview.get("blockers", []):
@@ -285,7 +316,9 @@ static func _combat_preview_lines(
 					]
 				)
 			)
-		var line := "%s %d power: %s" % [attacker_name, int(preview.get("attacker_power", 0)), ", ".join(parts)]
+		var line := (
+			"%s %d power%s: %s" % [attacker_name, int(preview.get("attacker_power", 0)), power_suffix, ", ".join(parts)]
+		)
 		var player_damage := int(preview.get("player_damage", 0))
 		if int(preview.get("breakthrough", 0)) > 0 and player_damage > 0:
 			line = (
@@ -297,8 +330,29 @@ static func _combat_preview_lines(
 			)
 		elif player_damage > 0:
 			line += " → P%d takes %d" % [target_seat, player_damage]
+		line += _preview_ward_suffix(preview, target_seat)
+		if int(preview.get("blocker_vigil", 0)) > 0:
+			line += " · Vigil -%d when blocking" % int(preview.get("blocker_vigil", 0))
 		lines.append(line)
 	return lines
+
+
+static func _preview_power_suffix(preview: Dictionary) -> String:
+	if not bool(preview.get("power_modified", false)):
+		return ""
+	var base_power := int(preview.get("base_power", 0))
+	var effective := int(preview.get("attacker_power", 0))
+	return " (base %d, modifiers %+d)" % [base_power, effective - base_power]
+
+
+static func _preview_ward_suffix(preview: Dictionary, target_seat: int) -> String:
+	var absorbed := int(preview.get("ward_absorbed", 0))
+	if absorbed <= 0:
+		return ""
+	var life_damage := int(preview.get("life_damage", 0))
+	if life_damage <= 0:
+		return " · Ward absorbs %d (no life loss)" % absorbed
+	return " · Ward absorbs %d, P%d loses %d life" % [absorbed, target_seat, life_damage]
 
 
 ## Blocked attackers in declaration order with their blockers in assignment order.
@@ -399,7 +453,7 @@ static func combat_status(
 					"active": true,
 				}
 		else:
-			var preview_lines := _combat_preview_lines(pending, cards)
+			var preview_lines := _combat_preview_lines(pending, cards, {}, view)
 			var preview_suffix := "" if preview_lines.is_empty() else " · " + " · ".join(preview_lines)
 			if blocker_order_required(pending):
 				result = {
@@ -411,6 +465,7 @@ static func combat_status(
 				result = {
 					"text": "Combat is ready - click Resolve Combat to apply damage" + preview_suffix, "active": true
 				}
+			result["previews"] = combat_preview(pending, cards, {}, view)
 	elif step == "blocks":
 		result = {"text": "Opponent is choosing blockers...", "active": false}
 	else:

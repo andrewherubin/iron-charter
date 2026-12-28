@@ -30,6 +30,7 @@ const UiArenaPiles = preload("res://src/ui/arena_piles.gd")
 const UiArenaFeedback = preload("res://src/ui/arena_feedback.gd")
 const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 
 const RESOURCE_CHIP_IDS: Array[String] = ["industry", "military", "commerce", "government", "underworld", "generic"]
@@ -64,6 +65,7 @@ var _hand_box: HBoxContainer
 var _hand_scroll: ScrollContainer
 var _hand_count_label: Label
 var _turn_label: Label
+var _initiative_label: Label
 var _center_status: Label
 var _primary_box: HBoxContainer
 var _play_zone: UiDropZone
@@ -245,7 +247,10 @@ func _render_empty() -> void:
 		side["name"].text = "-"
 		side["life"].text = "-"
 		side["status"].text = ""
+		side["status"].tooltip_text = ""
+		UiArenaLayout.reset_side_badges(side)
 	_turn_label.text = "TURN -"
+	UiCounterBadges.apply_initiative_label(_initiative_label, {}, 0, {})
 	_center_status.text = "Open Match Setup to begin."
 	_center_status.tooltip_text = _center_status.text
 	if _primary_box != null:
@@ -277,14 +282,7 @@ func _update_side(
 	var life := int(player.get("life", 0))
 	nodes["life"].text = str(life)
 	nodes["life"].add_theme_color_override("font_color", UiTheme.RED if life <= 5 else UiTheme.TEXT)
-	if nodes.has("shield"):
-		var shield := int(player.get("shield", 0))
-		(nodes["shield"] as Label).text = "SHD %d" % shield if shield > 0 else ""
-		(nodes["shield"] as Label).visible = shield > 0
-	if nodes.has("debt"):
-		var debt := int(player.get("debt", 0))
-		(nodes["debt"] as Label).text = "DEBT %d" % debt if debt > 0 else ""
-		(nodes["debt"] as Label).visible = debt > 0
+	UiArenaLayout.update_player_badges(nodes, player, view, _ui_scale)
 	var active_seat := int(view.get("active_seat", -1))
 	var deciding := UiActionView.deciding_seat_for_view(view)
 	var raw_pending = view.get("pending_decision", {})
@@ -302,6 +300,12 @@ func _update_side(
 		status_color = UiTheme.TEAL
 	nodes["status"].text = status_text
 	nodes["status"].add_theme_color_override("font_color", status_color)
+	var elimination := UiCounterBadges.elimination_summary(player, view)
+	nodes["status"].tooltip_text = (
+		str(elimination.get("tooltip", ""))
+		if bool(elimination.get("eliminated", false))
+		else "Player status: %s" % status_text.capitalize()
+	)
 	var zones_raw = player.get("zones", {})
 	var zones: Dictionary = zones_raw if zones_raw is Dictionary else {}
 	_update_leader_section(nodes, player, zones, seat, cards, content, is_human)
@@ -406,6 +410,7 @@ func _update_doctrine_section(
 				"drop_enabled": true,
 				"drop_validator": Callable(self, "_validate_card_drop"),
 				"scale": _ui_scale,
+				"content": content,
 			}
 		)
 	)
@@ -583,6 +588,7 @@ func _make_card_widget(card: Dictionary, card_def: Dictionary, mode: int, seat: 
 				"drop_enabled": true,
 				"drop_validator": Callable(self, "_validate_card_drop"),
 				"scale": _ui_scale,
+				"content": _content,
 			}
 		)
 	)
@@ -598,6 +604,7 @@ func _make_card_widget(card: Dictionary, card_def: Dictionary, mode: int, seat: 
 func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> void:
 	var phase := int(view.get("phase", 0))
 	_turn_label.text = "TURN %d" % int(view.get("turn_number", 0))
+	UiCounterBadges.apply_initiative_label(_initiative_label, view, human_seat, _content)
 	var states := UiPresenter.phase_step_states(phase)
 	for step in _step_nodes:
 		var state := "upcoming"
@@ -636,7 +643,7 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 			status_text = "No actions available - advancing to the next phase..."
 			status_color = UiTheme.AMBER_BRIGHT
 		else:
-			status_text = _phase_hint(phase)
+			status_text = UiPresenter.phase_hint(phase)
 			status_color = Color(0.75, 0.92, 0.82, 1)
 	else:
 		var deciding := UiActionView.deciding_seat_for_view(view)
@@ -651,7 +658,7 @@ func _update_center(view: Dictionary, cards: Dictionary, human_seat: int) -> voi
 			else:
 				status_text = UiPresenter.pending_prompt(pending)
 		else:
-			status_text = _phase_hint(phase)
+			status_text = UiPresenter.phase_hint(phase)
 	if _drop_feedback == "" and not bool(view.get("game_over", false)):
 		var combat_status := CombatUI.combat_status(view, cards, human_seat, _block_selection)
 		if not combat_status.is_empty():
@@ -732,16 +739,6 @@ func _update_primary_controls(view: Dictionary, cards: Dictionary, human_seat: i
 		else:
 			hint.text = "Drag a ready unit onto the opponent's LIFE bar to attack"
 		_primary_box.add_child(hint)
-
-
-func _phase_hint(phase: int) -> String:
-	match phase:
-		3:
-			return "Drag cards to sections, or click a card to act or inspect"
-		4:
-			return "Drag a ready unit onto the opponent's LIFE bar to attack, or onto attackers to block"
-		_:
-			return "Drag cards to sections, or click a card to act or inspect"
 
 
 func _shorten_status(text: String) -> String:
@@ -841,7 +838,7 @@ func _show_zoom(card: Dictionary, card_def: Dictionary, hidden: bool) -> void:
 		card_def if not hidden else {},
 		-1,
 		UiCardWidget.Mode.ZOOM,
-		{"face_down": hidden, "hidden": hidden, "scale": _ui_scale}
+		{"face_down": hidden, "hidden": hidden, "scale": _ui_scale, "content": _content}
 	)
 	_place_zoom()
 	_zoom_widget.visible = true

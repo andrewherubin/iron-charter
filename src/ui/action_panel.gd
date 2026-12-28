@@ -7,6 +7,8 @@ const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
 const UiActionContext = preload("res://src/ui/action_context.gd")
 const UiBoardView = preload("res://src/ui/board_view.gd")
+const UiDecisionModal = preload("res://src/ui/decision_modal.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 const CombatUI = preload("res://src/ui/combat_ui.gd")
 
 var _host = null
@@ -109,7 +111,11 @@ func render_actions(host, legal: Array) -> void:
 	if deciding != human_seat:
 		var waiting_text := "Waiting for opponent..."
 		if not pending.is_empty():
-			waiting_text = "Opponent decision: %s" % UiPresenter.pending_prompt(pending).replace("Prompt: ", "")
+			var notice := UiDecisionModal.opponent_notice(view, human_seat)
+			if not notice.is_empty():
+				waiting_text = str(notice.get("text", waiting_text))
+			else:
+				waiting_text = "Opponent decision: %s" % UiPresenter.pending_prompt(pending).replace("Prompt: ", "")
 			var lines := UiBoardView.pending_lines(pending, view, human_seat)
 			_set_prompt("OPPONENT DECIDING", "\n".join(lines) if not lines.is_empty() else waiting_text, false)
 		else:
@@ -120,11 +126,16 @@ func render_actions(host, legal: Array) -> void:
 		return
 	if not pending.is_empty():
 		var lines2 := UiBoardView.pending_lines(pending, view, human_seat)
-		_set_prompt(
-			UiPresenter.pending_prompt(pending).replace("Prompt: ", "").to_upper(),
-			"\n".join(lines2) if not lines2.is_empty() else "Choose a response.",
-			true
-		)
+		var prompt_title := UiPresenter.pending_prompt(pending).replace("Prompt: ", "").to_upper()
+		if pending.has("kind") and not pending.has("type"):
+			prompt_title = UiDecisionModal.kind_label(str(pending.get("kind", ""))).to_upper()
+		_set_prompt(prompt_title, "\n".join(lines2) if not lines2.is_empty() else "Choose a response.", true)
+		if pending.has("kind") and not pending.has("type"):
+			var model := UiDecisionModal.modal_model(view, human_seat, cards, content)
+			_prompt_body.tooltip_text = str(model.get("instructions", ""))
+		var initiative := UiCounterBadges.initiative_indicator(view, human_seat)
+		if bool(initiative.get("visible", false)):
+			_header_sub.tooltip_text = "%s\n%s" % [turn_text, str(initiative.get("text", ""))]
 	var primary := UiActionContext.primary_actions(legal)
 	var declare_actions := CombatUI.legal_declare_attack_actions(legal)
 	var block_actions := CombatUI.legal_assign_block_actions(legal)
