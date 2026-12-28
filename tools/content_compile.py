@@ -112,6 +112,7 @@ EFFECT_FIELD_ORDER = (
     "selector",
     "amount",
     "count",
+    "take",
     "faction",
     "token",
     "counter",
@@ -1024,6 +1025,8 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         return f"{target or 'target unit'} is {str(effect.get('status', 'pinned'))}"
     if op == "breakthrough":
         return f"up to {amount} excess combat damage is dealt to the defending player"
+    if op in ("look_top_select", "search_deck", "mill_cards"):
+        return _deck_op_render(effect, selectors, op)
     if op == "may":
         then_effects = [child for child in effect.get("then", []) if isinstance(child, dict)]
         then_body = (
@@ -1107,6 +1110,71 @@ def _join_phrases(phrases: list[str]) -> str:
     if len(phrases) == 2:
         return f"{phrases[0]} and {phrases[1]}"
     return ", ".join(phrases[:-1]) + ", and " + phrases[-1]
+
+
+_DECK_KIND_LABELS = {
+    "unit": "Unit",
+    "leader": "Leader",
+    "infrastructure": "Infrastructure",
+    "directive": "Directive",
+    "operation": "Operation",
+    "permanent": "permanent",
+    "card": "card",
+}
+
+
+def _deck_filter_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> str:
+    raw_selector = effect.get("selector")
+    selector: dict[str, Any] | None = None
+    if isinstance(raw_selector, str):
+        candidate = selectors.get(raw_selector)
+        if isinstance(candidate, dict):
+            selector = candidate
+    elif isinstance(raw_selector, dict):
+        selector = raw_selector
+    if not isinstance(selector, dict):
+        return "card"
+    kinds = [str(kind) for kind in selector.get("kinds", []) or []]
+    kind_id = kinds[0] if len(kinds) == 1 else "card"
+    kind_word = _DECK_KIND_LABELS.get(kind_id, kind_id.replace("_", " "))
+    base = "card" if kind_word == "card" else f"{kind_word} card"
+    filters = selector.get("filters", [])
+    if not isinstance(filters, list):
+        filters = []
+    suffix = _filters_phrase(filters, True).strip()
+    return base if not suffix else f"{base} {suffix}"
+
+
+def _deck_selector_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> str:
+    desc = _deck_filter_phrase(effect, selectors)
+    return "card" if desc == "card" else f"matching {desc}"
+
+
+def _deck_pick_phrase(effect: dict[str, Any], selectors: dict[str, Any], take: Any) -> str:
+    desc = _deck_selector_phrase(effect, selectors)
+    take_count = take if isinstance(take, int) and not isinstance(take, bool) else 1
+    if take_count == 1:
+        return f"up to 1 {desc}"
+    return f"up to {take_count} {desc}s"
+
+
+def _deck_op_render(effect: dict[str, Any], selectors: dict[str, Any], op: str) -> str:
+    count = effect.get("count", 1)
+    take = effect.get("take", 1)
+    if op == "look_top_select":
+        top = "top card" if count == 1 else f"top {count} cards"
+        return (
+            f"look at the {top} of your deck, put {_deck_pick_phrase(effect, selectors, take)} "
+            "into your hand, and put the rest on the bottom of your deck"
+        )
+    if op == "search_deck":
+        return (
+            f"search your deck for {_deck_pick_phrase(effect, selectors, take)}, "
+            "reveal it, put it into your hand, then shuffle your deck"
+        )
+    if count == 1:
+        return "put the top card of your deck into your graveyard"
+    return f"put the top {count} cards of your deck into your graveyard"
 
 
 _TRIGGER_PHRASES = {
@@ -1542,6 +1610,99 @@ def _normalize_cost(
     return components if ok else None
 
 
+def _is_bounded_int(value: Any, minimum: int, maximum: int) -> bool:
+    return (
+        isinstance(value, int)
+        and not isinstance(value, bool)
+        and minimum <= value <= maximum
+    )
+
+
+def _deck_selector_owned(selector: Any) -> bool:
+    if not isinstance(selector, dict):
+        return True
+    controller = str(selector.get("controller", "self"))
+    if controller not in ("self", "owner"):
+        return False
+    if str(selector.get("zone", "deck")) != "deck":
+        return False
+    kinds = selector.get("kinds", [])
+    if isinstance(kinds, list):
+        for kind in kinds:
+            if str(kind) == "player":
+                return False
+    return True
+
+
+def _validate_deck_effect_fields(
+    effect: dict[str, Any],
+    selectors: dict[str, Any],
+    op: str,
+    label: str,
+    bundle: SourceBundle,
+    rel_path: str,
+    owner_id: str,
+) -> bool:
+    ok = True
+    if op == "mill_cards":
+        if "take" in effect or "selector" in effect:
+            bundle.add(
+                "INVALID_EFFECT_FIELD",
+                rel_path,
+                f"{label}: mill_cards only accepts 'count'",
+                owner_id,
+            )
+            ok = False
+        if not _is_bounded_int(effect.get("count", 1), 0, 10):
+            bundle.add(
+                "INVALID_EFFECT_FIELD",
+                rel_path,
+                f"{label}: mill_cards count must be an integer 0..10",
+                owner_id,
+            )
+            ok = False
+        return ok
+    if op == "search_deck" and "count" in effect:
+        bundle.add(
+            "INVALID_EFFECT_FIELD",
+            rel_path,
+            f"{label}: search_deck does not accept 'count' (use 'take')",
+            owner_id,
+        )
+        ok = False
+    if op == "look_top_select" and not _is_bounded_int(effect.get("count", 1), 0, 10):
+        bundle.add(
+            "INVALID_EFFECT_FIELD",
+            rel_path,
+            f"{label}: look_top_select count must be an integer 0..10",
+            owner_id,
+        )
+        ok = False
+    if not _is_bounded_int(effect.get("take", 1), 0, 6):
+        bundle.add(
+            "INVALID_EFFECT_FIELD",
+            rel_path,
+            f"{label}: {op} take must be an integer 0..6",
+            owner_id,
+        )
+        ok = False
+    raw_selector = effect.get("selector", None)
+    resolved = None
+    if isinstance(raw_selector, str):
+        resolved = selectors.get(raw_selector)
+    elif isinstance(raw_selector, dict):
+        resolved = raw_selector
+    if resolved is not None and not _deck_selector_owned(resolved):
+        bundle.add(
+            "DECK_SELECTOR_NOT_OWNED",
+            rel_path,
+            f"{label}: {op} selector must target the owner's own deck (controller self/owner, zone deck)",
+            owner_id,
+        )
+        ok = False
+    return ok
+
+
 def _normalize_effect_list(
     raw_effects: Any,
     bundle: SourceBundle,
@@ -1665,6 +1826,15 @@ def _normalize_effect_list(
                 elif isinstance(pair_value, dict):
                     if "controller" in pair_value:
                         effect[ref_field] = _normalize_selector(pair_value)
+        if op in ("look_top_select", "search_deck", "mill_cards"):
+            deck_check_ok = _validate_deck_effect_fields(
+                effect, selectors, op, label, bundle, rel_path, owner_id
+            )
+            ok = ok and deck_check_ok
+            if op in ("look_top_select", "search_deck") and isinstance(effect.get("selector"), dict):
+                inline_selector = effect.get("selector")
+                if isinstance(inline_selector, dict) and "controller" in inline_selector:
+                    effect["selector"] = _normalize_selector(inline_selector)
         # Placeholder validation recursively for the whole effect object.
         found = _collect_placeholders(effect)
         if allow_placeholders:

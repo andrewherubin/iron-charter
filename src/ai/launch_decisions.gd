@@ -410,6 +410,49 @@ static func _find_option_by_instance(options: Array, instance_id: int) -> Dictio
 	return result
 
 
+static func deck_effect_score(view: Dictionary, effect: Dictionary) -> int:
+	var op := str(effect.get("op", ""))
+	var own := _as_dict(view.get("you", {}))
+	var zones := _as_dict(own.get("zones", {}))
+	var deck_count := int(_as_dict(zones.get("deck", {})).get("count", 0))
+	var result := 0
+	if deck_count > 0:
+		if op == "look_top_select":
+			var look_count := maxi(0, int(effect.get("count", 1)))
+			var take_count := maxi(0, int(effect.get("take", 1)))
+			if look_count > 0 and take_count > 0:
+				var actual_look: int = mini(look_count, deck_count)
+				var actual_take: int = mini(take_count, actual_look)
+				result = actual_take * 8 + mini(actual_look, 4) * 2
+		elif op == "search_deck":
+			var take_count2 := maxi(0, int(effect.get("take", 1)))
+			if take_count2 > 0:
+				result = 8 + mini(take_count2, mini(2, deck_count)) * 8
+		elif op == "mill_cards":
+			var mill_count := maxi(0, int(effect.get("count", 1)))
+			if mill_count > 0:
+				result = -5000 if deck_count <= mill_count else -mill_count * 3
+	return result
+
+
+## Generic deterministic value for an owner-private deck option. Only option
+## metadata from the owner-projected decision is read (never full state/deck).
+static func deck_option_value(option: Dictionary) -> int:
+	var kind := str(option.get("kind", ""))
+	match kind:
+		"unit":
+			return 8
+		"infrastructure":
+			return 7
+		"leader":
+			return 12
+		"directive":
+			return 5
+		"operation":
+			return 5
+	return 4
+
+
 static func decision_response_score(
 	view: Dictionary, seat: int, decision: Dictionary, response: Dictionary, bot_options: Dictionary = {}
 ) -> int:
@@ -422,6 +465,11 @@ static func decision_response_score(
 			if option.is_empty():
 				option = {"instance_id": int(raw_id)}
 			result += _option_card_value(view, seat, option, decision)
+	elif kind == "hidden_zone_search":
+		for raw_id2 in _as_array(response.get("instance_ids", [])):
+			var deck_option := _find_option_by_instance(options, int(raw_id2))
+			if not deck_option.is_empty():
+				result += deck_option_value(deck_option)
 	elif kind == "choose_mode":
 		var option_id := str(response.get("option_id", ""))
 		result = -int(response.get("mode", 0))

@@ -34,37 +34,46 @@ static func node_id(node: Dictionary) -> String:
 
 
 static func needs_interpreter(effects: Variant) -> bool:
-	if not (effects is Array):
-		return false
-	for item in effects as Array:
-		if item is Dictionary:
-			if is_ast_node(item):
-				return true
-			if (item as Dictionary).has("target_from"):
-				return true
-			if CombatModifiers.has_implicit_event_target(item as Dictionary):
-				return true
-			if EffectTargeting._effect_uses_opponent_chooser(item as Dictionary):
-				return true
-	return false
+	var result := false
+	if effects is Array:
+		for item in effects as Array:
+			if item is Dictionary:
+				var effect: Dictionary = item
+				if (
+					is_ast_node(effect)
+					or effect.has("target_from")
+					or CombatModifiers.has_implicit_event_target(effect)
+					or EffectTargeting._effect_uses_opponent_chooser(effect)
+					or DeckOps.is_private_choice_op(str(effect.get("op", "")))
+				):
+					result = true
+					break
+	return result
 
 
 static func validate_effects_shape(effects: Variant, depth: int = 0) -> Dictionary:
-	if not (effects is Array):
-		return {"ok": false, "error": "INVALID_EFFECT"}
-	if depth > MAX_AST_DEPTH:
-		return {"ok": false, "error": "INVALID_EFFECT"}
-	for item in effects as Array:
-		if not (item is Dictionary):
-			return {"ok": false, "error": "INVALID_EFFECT"}
-		var effect: Dictionary = item
-		if is_ast_node(effect):
-			var node_result := validate_node_shape(effect, depth)
-			if not bool(node_result.get("ok", false)):
-				return node_result
-		elif str(effect.get("op", "")) == "":
-			return {"ok": false, "error": "INVALID_EFFECT"}
-	return {"ok": true}
+	var result := {"ok": false, "error": "INVALID_EFFECT"}
+	if effects is Array and depth <= MAX_AST_DEPTH:
+		result = {"ok": true, "error": ""}
+		for item in effects as Array:
+			if not (item is Dictionary):
+				result = {"ok": false, "error": "INVALID_EFFECT"}
+				break
+			var effect: Dictionary = item
+			if is_ast_node(effect):
+				var node_result := validate_node_shape(effect, depth)
+				if not bool(node_result.get("ok", false)):
+					result = node_result
+					break
+			elif str(effect.get("op", "")) == "":
+				result = {"ok": false, "error": "INVALID_EFFECT"}
+				break
+			elif DeckOps.is_deck_op(str(effect.get("op", ""))):
+				var deck_result := DeckOps.validate_effect(effect)
+				if not bool(deck_result.get("ok", false)):
+					result = deck_result
+					break
+	return result
 
 
 static func validate_node_shape(node: Dictionary, depth: int = 0) -> Dictionary:
@@ -664,6 +673,8 @@ static func _process_atomic(engine, frame: Dictionary, effect: Dictionary, event
 	var seat := int(frame.get("seat", -1))
 	var raw_ctx = frame.get("context", {})
 	var ctx: Dictionary = raw_ctx if raw_ctx is Dictionary else {}
+	if DeckOps.is_private_choice_op(str(effect.get("op", ""))):
+		return DeckOps.process_choice_frame(engine, frame, effect, events, ctx)
 	var index := int(frame.get("index", 0))
 	var raw_target_spec = effect.get("target", {})
 	var target_spec: Dictionary = raw_target_spec if raw_target_spec is Dictionary else {}
@@ -833,6 +844,15 @@ static func _complete_decision(
 	var ctx: Dictionary = raw_ctx if raw_ctx is Dictionary else {}
 	var index := int(frame.get("index", 0))
 	match kind:
+		"deck_choice":
+			var completion := DeckOps.complete_choice(engine, frame, awaiting, response, events, declined, failed)
+			if not bool(completion.get("ok", true)):
+				return {
+					"ok": false,
+					"error": str(completion.get("error", "INVALID_EFFECT")),
+				}
+			AstNodesSupport.mark_trigger_limit_if_any(engine, ctx)
+			frame["index"] = index + 1
 		"choose":
 			var decision_kind := str(awaiting.get("decision_kind", "choose_cards"))
 			var store := str(awaiting.get("store", "chosen"))

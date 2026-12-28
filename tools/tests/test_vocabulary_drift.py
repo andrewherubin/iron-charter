@@ -646,13 +646,13 @@ class VocabularyRegistryTests(unittest.TestCase):
 
     def test_launch_baseline_counts(self) -> None:
         # Lexicon launch budget: 13 keywords, 4 player counters, 1 card counter,
-        # 1 status, 2 token profiles, 6 decision kinds, 8 cost components.
+        # 1 status, 2 token profiles, 7 decision kinds, 8 cost components.
         self.assertEqual(len(vr.ids_by_status(self.registry, "keywords", "launch")), 13)
         self.assertEqual(vr.ids_by_status(self.registry, "counters.player", "launch"), ["command", "debt", "leverage", "ward"])
         self.assertEqual(vr.ids_by_status(self.registry, "counters.card", "launch"), ["+1/+1"])
         self.assertEqual(vr.ids_by_status(self.registry, "statuses", "launch"), ["pinned"])
         self.assertEqual(vr.ids_by_status(self.registry, "tokens", "launch"), ["citizen_token", "conscript_token"])
-        self.assertEqual(len(vr.ids_by_status(self.registry, "decision_kinds", "launch")), 6)
+        self.assertEqual(len(vr.ids_by_status(self.registry, "decision_kinds", "launch")), 7)
         self.assertEqual(len(vr.ids_by_status(self.registry, "cost_components", "launch")), 8)
         debt = vr.lookup(self.registry, "counters.player", "debt")
         ward = vr.lookup(self.registry, "counters.player", "ward")
@@ -792,7 +792,7 @@ class VocabularyDriftTests(unittest.TestCase):
 
     def test_reset_06_removed_dead_vocabulary_is_gone(self) -> None:
         schema = vr.scan_schema(REPO_ROOT)
-        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+        for op_id in ("custom", "move_to_processing", "set_operation"):
             self.assertNotIn(op_id, schema["enums"]["effect_op"])
             self.assertIsNone(vr.lookup(self.registry, "ops", op_id))
         self.assertNotIn("block_declared", schema["enums"]["trigger_event"])

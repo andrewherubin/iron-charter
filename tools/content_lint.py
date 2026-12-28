@@ -307,6 +307,10 @@ class ContentLinter:
             + vr.ids_by_status(self.registry, "counters.card", "launch")
         )
         self.launch_keywords = frozenset(vr.ids_by_status(self.registry, "keywords", "launch"))
+        self.launch_selector_filters = frozenset(
+            vr.ids_by_status(self.registry, "selector_filters", "launch")
+            + vr.ids_by_status(self.registry, "selector_filters", "legacy")
+        )
         self.banned_text_re = _word_pattern(BANNED_DISPLAY_NAMES | BANNED_KEYWORD_IDS)
         self.reserved_names: dict[str, str] = {}
         for keyword_id, entry in self.keywords_registry.items():
@@ -647,6 +651,7 @@ class ContentLinter:
             self._check_keywords()
             self._check_complexity()
             self._check_doctrines()
+            self._check_deck_ops()
             self._check_allow_lists_and_vocab()
             self._check_each_opponent_and_cost_modifiers()
             self._check_pool_shape()
@@ -1268,6 +1273,99 @@ class ContentLinter:
                     f"({faction} has {len(ordered)})",
                     str(card["id"]),
                 )
+
+    # ------------------------------------------------------------------ deck ops
+    def _check_deck_ops(self) -> None:
+        for _kind, definition in self._compiled_definitions():
+            definition_id = str(definition.get("id", ""))
+            path = self.bundle.path_by_id.get(definition_id, "")
+            for ability in self._abilities_for(definition):
+                if not isinstance(ability, dict):
+                    continue
+                selectors = ability.get("selectors", {})
+                selectors_map = selectors if isinstance(selectors, dict) else {}
+                for effect in self._iter_effects(ability):
+                    if not isinstance(effect, dict):
+                        continue
+                    op = str(effect.get("op", ""))
+                    if op not in ("look_top_select", "search_deck", "mill_cards"):
+                        continue
+                    if op == "mill_cards":
+                        if "take" in effect or "selector" in effect:
+                            self.add(
+                                "DECK_OP_FIELD_INVALID",
+                                path,
+                                "mill_cards only accepts 'count'",
+                                definition_id,
+                            )
+                        if not self._is_int_in_range(effect.get("count", 1), 0, 10):
+                            self.add(
+                                "DECK_OP_PARAM_INVALID",
+                                path,
+                                "mill_cards count must be an integer 0..10",
+                                definition_id,
+                            )
+                        continue
+                    if op == "search_deck" and "count" in effect:
+                        self.add(
+                            "DECK_OP_FIELD_INVALID",
+                            path,
+                            "search_deck accepts 'take' (not 'count')",
+                            definition_id,
+                        )
+                    if op == "look_top_select" and not self._is_int_in_range(
+                        effect.get("count", 1), 0, 10
+                    ):
+                        self.add(
+                            "DECK_OP_PARAM_INVALID",
+                            path,
+                            "look_top_select count must be an integer 0..10",
+                            definition_id,
+                        )
+                    if not self._is_int_in_range(effect.get("take", 1), 0, 6):
+                        self.add(
+                            "DECK_OP_PARAM_INVALID",
+                            path,
+                            f"{op} take must be an integer 0..6",
+                            definition_id,
+                        )
+                    raw_selector = effect.get("selector", None)
+                    selector: Any = None
+                    if isinstance(raw_selector, str):
+                        selector = selectors_map.get(raw_selector)
+                    elif isinstance(raw_selector, dict):
+                        selector = raw_selector
+                    elif raw_selector is None:
+                        continue
+                    if not isinstance(selector, dict):
+                        continue
+                    controller = str(selector.get("controller", "self"))
+                    zone = str(selector.get("zone", "deck"))
+                    kinds = [str(kind) for kind in selector.get("kinds", []) or []]
+                    if controller not in ("self", "owner") or zone != "deck" or "player" in kinds:
+                        self.add(
+                            "DECK_SELECTOR_NOT_OWNED",
+                            path,
+                            f"{op} selector must target the owner's own deck "
+                            "(controller self/owner, zone deck, non-player)",
+                            definition_id,
+                        )
+                    filters = selector.get("filters", [])
+                    if isinstance(filters, list):
+                        for raw_filter in filters:
+                            if isinstance(raw_filter, str):
+                                filter_id = raw_filter
+                            elif isinstance(raw_filter, dict):
+                                filter_id = str(raw_filter.get("id", raw_filter.get("filter", "")))
+                            else:
+                                filter_id = ""
+                            if filter_id and filter_id not in self.launch_selector_filters:
+                                self.add(
+                                    "DECK_FILTER_NOT_ALLOWED",
+                                    path,
+                                    f"selector filter '{filter_id}' is not a closed launch selector filter",
+                                    definition_id,
+                                )
 
     # ------------------------------------------------------------------ doctrines
     @staticmethod

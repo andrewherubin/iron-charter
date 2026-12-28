@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.13.0",
+  "registry_version": "0.14.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -285,17 +285,47 @@
     },
     {
       "id": "look_top_select",
-      "status": "reserved",
-      "description": "Reserved top-deck look primitive (look N, take 1, bottom rest; visibility param); public-reveal Survey before private Case.",
+      "status": "launch",
+      "description": "Owner looks at the top N cards of their own deck (N capped 10), privately selects up to K matching cards (K capped 6) for hand, and puts the rest on the bottom preserving looked order; owner-private hidden_zone_search decision, auto-resolves when no match, N<=0, or K covers all matches.",
       "follow_up_wp": "RESET-61",
       "params": {
         "count": "int",
-        "visibility": "enum"
+        "take": "int",
+        "selector": "selector_ref"
       },
       "handler": "EffectExecutor.look_top_select",
-      "handler_status": "reserved",
-      "cost_weight": "TBD:RESET-46",
-      "probe": "TBD:RESET-18",
+      "handler_status": "implemented",
+      "cost_weight": "reset_effect_points.look_top_select_per_card",
+      "probe": "scenario_probe:op:look_top_select",
+      "conditional_on": null
+    },
+    {
+      "id": "search_deck",
+      "status": "launch",
+      "description": "Owner searches their own deck for matching cards (own-deck selector/filter), selects up to K (capped 6), reveals selected cards publicly (card_revealed), puts them into hand, then shuffles the deck deterministically with DeterministicRng (deck_shuffled); failed search (no match or K<=0) changes nothing and does not shuffle.",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "take": "int",
+        "selector": "selector_ref"
+      },
+      "handler": "EffectExecutor.search_deck",
+      "handler_status": "implemented",
+      "cost_weight": "reset_effect_points.search_deck_per_card",
+      "probe": "scenario_probe:op:search_deck",
+      "conditional_on": null
+    },
+    {
+      "id": "mill_cards",
+      "status": "launch",
+      "description": "Owner puts the top N cards (N capped 10) of their own deck into their public graveyard in top-to-bottom mill order with card_entered_graveyard events; no choice prompt; empty deck mills as many as available.",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "count": "int"
+      },
+      "handler": "EffectExecutor.mill_cards",
+      "handler_status": "implemented",
+      "cost_weight": "reset_effect_points.mill_cards_per_card",
+      "probe": "scenario_probe:op:mill_cards",
       "conditional_on": null
     },
     {
@@ -2404,13 +2434,13 @@
     },
     {
       "id": "hidden_zone_search",
-      "status": "reserved",
-      "description": "Reserved hidden-zone search/choose decision; launch has no private look/search.",
+      "status": "launch",
+      "description": "Owner-private own-deck look/search card selection (up to max, optional/declinable) used by look_top_select and search_deck; options/legal responses are projected only to the deciding seat and non-owners see only the neutral pending marker.",
       "follow_up_wp": "RESET-61",
       "own_seat_only": true,
-      "handler_status": "reserved",
+      "handler_status": "implemented",
       "cost_weight": "none",
-      "probe": "none"
+      "probe": "scenario_probe:decision:hidden_zone_search"
     },
     {
       "id": "schedule",

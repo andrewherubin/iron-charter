@@ -15,6 +15,7 @@ const IMPLEMENTED_DECISION_KINDS := [
 	"confirm",
 	"pay_cost",
 	"order_items",
+	"hidden_zone_search",
 ]
 
 const MAX_LEGAL_RESPONSES := 64
@@ -198,7 +199,7 @@ static func legal_responses_for_state(state: GameState, decision: Dictionary) ->
 						break
 		elif kind == "order_items":
 			responses = _order_responses(options)
-		elif kind == "choose_cards":
+		elif kind == "choose_cards" or kind == "hidden_zone_search":
 			var min_count := int(decision.get("min", 1))
 			var max_count := int(decision.get("max", min_count))
 			var optional := bool(decision.get("optional", false))
@@ -370,7 +371,7 @@ static func validate_response(state: GameState, decision: Dictionary, response: 
 		elif kind == "order_items":
 			if bool(ordered_indices(decision, response_dict).get("ok", false)):
 				result = {"ok": true}
-		elif kind == "choose_cards":
+		elif kind == "choose_cards" or kind == "hidden_zone_search":
 			result = _validate_choose_cards(decision, response_dict)
 		elif kind == "choose_targets":
 			result = _validate_choose_targets(decision, response_dict)

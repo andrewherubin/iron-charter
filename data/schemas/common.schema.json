@@ -229,7 +229,10 @@
         "add_counter",
         "remove_counter",
         "move_counter",
-        "add_status"
+        "add_status",
+        "look_top_select",
+        "search_deck",
+        "mill_cards"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."
     },
@@ -261,6 +264,13 @@
         "op": {
           "$ref": "#/$defs/effect_op"
         },
+        "selector": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ],
+          "description": "Selector slot reference or inline selector (schema v2/content-compiler style; optional legacy carrier for deck-filter ops)."
+        },
         "target": {
           "$ref": "#/$defs/target_spec"
         },
@@ -278,6 +288,11 @@
           "type": "integer",
           "minimum": 0,
           "maximum": 20
+        },
+        "take": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
         },
         "faction": {
           "$ref": "#/$defs/resource_id"
@@ -538,6 +553,13 @@
         "op": {
           "$ref": "#/$defs/effect_op"
         },
+        "selector": {
+          "anyOf": [
+            {"type": "string", "pattern": "^[a-z][a-z0-9_]*$"},
+            {"type": "object"}
+          ],
+          "description": "Selector slot reference or inline selector (schema v2/content-compiler style; optional legacy carrier for deck-filter ops)."
+        },
         "target": {
           "$ref": "#/$defs/target_spec"
         },
@@ -551,6 +573,11 @@
         },
         "count": {
           "$ref": "#/$defs/keyword_amount"
+        },
+        "take": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6
         },
         "faction": {
           "$ref": "#/$defs/resource_id"

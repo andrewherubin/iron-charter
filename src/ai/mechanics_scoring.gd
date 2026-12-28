@@ -351,6 +351,11 @@ static func decision_response_score(view: Dictionary, seat: int, decision: Dicti
 			if option.is_empty():
 				option = {"instance_id": int(iid)}
 			score += decision_option_value(view, seat, option, decision)
+	elif kind == "hidden_zone_search":
+		for raw_id in _as_array(response.get("instance_ids", [])):
+			var deck_option := _find_option_by_instance(options, int(raw_id))
+			if not deck_option.is_empty():
+				score += LaunchDecisions.deck_option_value(deck_option)
 	elif kind == "choose_mode":
 		var option_id := str(response.get("option_id", ""))
 		var matched_index := -1

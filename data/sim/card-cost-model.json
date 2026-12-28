@@ -256,7 +256,10 @@
   },
   "reset_effect_points": {
     "move_counter_per_counter": 0.35,
-    "breakthrough_per_point": 1.0
+    "breakthrough_per_point": 1.0,
+    "look_top_select_per_card": 1.6,
+    "search_deck_per_card": 3.0,
+    "mill_cards_per_card": -0.2
   },
   "cost_component_points": {
     "resources_per_generic": 0.4,

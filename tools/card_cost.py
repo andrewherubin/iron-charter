@@ -274,7 +274,15 @@ def _effect_scope(effect: dict[str, Any]) -> str:
     op = str(effect.get("op", ""))
     if op in ("deal_damage_to_player", "discard_random", "add_debt"):
         return "any_opponent"
-    if op in ("gain_resource_capacity", "spend_resource", "gain_shield", "reclaim_processed"):
+    if op in (
+        "gain_resource_capacity",
+        "spend_resource",
+        "gain_shield",
+        "reclaim_processed",
+        "look_top_select",
+        "search_deck",
+        "mill_cards",
+    ):
         return "self"
     if op == "pin_unit":
         return "opposing_unit"
@@ -386,7 +394,11 @@ def _resolve_effect_selectors(effect: Any, selectors: dict[str, Any]) -> Any:
                 modes.append(_resolve_effect_selectors(mode, selectors))
         out["modes"] = modes
     raw_selector = out.get("selector")
-    if isinstance(raw_selector, str) and raw_selector in selectors:
+    if (
+        isinstance(raw_selector, str)
+        and raw_selector in selectors
+        and str(out.get("op", "")) not in ("look_top_select", "search_deck")
+    ):
         scope = _selector_scope_for_cost(selectors[raw_selector])
         if not isinstance(out.get("target"), dict):
             out["target"] = {"scope": scope}
@@ -489,6 +501,24 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
             amount = 1
         key = "move_counter_per_counter" if op == "move_counter" else "breakthrough_per_point"
         points = float(amount) * float(reset_weights.get(key, 0.0))
+    elif op == "look_top_select":
+        reset_weights = model.get("reset_effect_points", {}) if isinstance(model.get("reset_effect_points"), dict) else {}
+        take = effect.get("take", 1)
+        if not isinstance(take, (int, float)) or isinstance(take, bool):
+            take = 1
+        points = float(max(0, int(take))) * float(reset_weights.get("look_top_select_per_card", 0.0))
+    elif op == "search_deck":
+        reset_weights = model.get("reset_effect_points", {}) if isinstance(model.get("reset_effect_points"), dict) else {}
+        take = effect.get("take", 1)
+        if not isinstance(take, (int, float)) or isinstance(take, bool):
+            take = 1
+        points = float(max(0, int(take))) * float(reset_weights.get("search_deck_per_card", 0.0))
+    elif op == "mill_cards":
+        reset_weights = model.get("reset_effect_points", {}) if isinstance(model.get("reset_effect_points"), dict) else {}
+        count = effect.get("count", 1)
+        if not isinstance(count, (int, float)) or isinstance(count, bool):
+            count = 1
+        points = float(max(0, int(count))) * float(reset_weights.get("mill_cards_per_card", 0.0))
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)
