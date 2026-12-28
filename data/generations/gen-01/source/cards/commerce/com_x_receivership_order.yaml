@@ -41,7 +41,7 @@ abilities:
               params:
                 player: controller
                 counter: debt
-                n: 3
+                n: 2
         right:
           op: count
           selector:
@@ -55,15 +55,15 @@ abilities:
     token: citizen_token
     count: 1
     controller: controller
-rules_text: 'Development: If each opponent has 3 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.'
+rules_text: 'Development: If each opponent has 2 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.'
 flavor: The court does not ask whether the debt is fair, only whether it is owed.
 design:
-  intent: Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 3 Debt (the target's controller in 1v1) and leaves a Citizen behind.
+  intent: Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 2 Debt (the Debt cap; the target's controller in 1v1) and leaves a Citizen behind.
   role:
   - removal
   - debt_payoff
   - token_maker
   assumptions:
-  - Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.
+  - Debt gate uses a closed expression (every opponent has debt 2 or more) inside an AST if node, so any target's controller owes at least 2 Debt; identical to the canonical Foreclosure gate in 1v1.
   - Directive has one target-requiring effect (conditional destroy) plus targetless token creation; no activation cost.
   source_decision: reset-alpha-com

@@ -51,6 +51,7 @@ func test_reset_format_fields_and_live_formats() -> void:
 	for format_id in ["standard", "solo_starter"]:
 		var fmt: Dictionary = formats[format_id]
 		assert_eq(int(fmt.get("starting_life", 0)), 24)
+		assert_eq(int(fmt.get("opening_hand", 0)), 6)
 		assert_eq(int(fmt.get("second_player_bonus_capacity_turns", -1)), 2)
 		assert_eq(int(fmt.get("second_player_first_turn_extra_draw", -1)), 0)
 		var rules: Dictionary = fmt.get("deck", {})

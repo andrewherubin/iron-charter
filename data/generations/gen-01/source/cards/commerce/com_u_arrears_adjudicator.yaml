@@ -50,7 +50,7 @@ abilities:
               params:
                 player: controller
                 counter: debt
-                n: 3
+                n: 2
         right:
           op: count
           selector:
@@ -60,14 +60,14 @@ abilities:
     then:
     - op: destroy_permanent
       selector: target_unit
-rules_text: 'Development: Pay 2 Commerce: If each opponent has 3 or more Debt, destroy target opposing unit. (once each turn)'
+rules_text: 'Development: Pay 2 Commerce: If each opponent has 2 or more Debt, destroy target opposing unit. (once each turn)'
 flavor: The docket is short when the debtor cannot answer the summons.
 design:
-  intent: Tier_3 Debt-gated removal body; a repeatable but costed and once-per-turn Foreclosure-style ability rewarding opponents pushed to 3 Debt.
+  intent: Tier_3 Debt-gated removal body; a repeatable but costed and once-per-turn Foreclosure-style ability rewarding opponents pushed to 2 Debt (the Debt cap).
   role:
   - removal
   - debt_payoff
   assumptions:
-  - Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.
+  - Debt gate uses a closed expression (every opponent has debt 2 or more) inside an AST if node, so any target's controller owes at least 2 Debt; identical to the canonical Foreclosure gate in 1v1.
   - Activated ability uses an authored RESET-14 resources component cost of 2 Commerce and once-per-turn limits; if the gate is unmet the ability resolves without destroying.
   source_decision: reset-alpha-com

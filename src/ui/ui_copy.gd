@@ -215,8 +215,8 @@ static func help_sections() -> Array[Dictionary]:
 			"lines":
 			[
 				(
-					"Debt (cap 3): at the start of your turn, auto-pay 1 available primary resource per Debt; "
-					+ "each unpaid Debt costs 1 life (lose_life, not damage). Debt persists until paid. "
+					"Debt (cap 2): at the start of your turn, auto-pay 1 available primary resource per Debt; "
+					+ "each unpaid Debt costs 1 life (lose_life, not damage). All Debt clears after collection. "
 					+ "Unpaid Debt is shown as a projected next-start life-loss warning."
 				),
 				(

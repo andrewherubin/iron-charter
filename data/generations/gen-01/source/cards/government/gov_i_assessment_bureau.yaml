@@ -32,5 +32,5 @@ design:
   assumptions:
   - Experimental reset alpha Government card; not part of the live legacy pool.
   - Activation cost is derived by the deterministic cost model and checked against rules text.
-  - Debt is a public player counter capped at 3; excess gains are ignored and logged.
+  - Debt is a public player counter capped at 2; excess gains are ignored and logged.
   source_decision: reset-alpha-gov

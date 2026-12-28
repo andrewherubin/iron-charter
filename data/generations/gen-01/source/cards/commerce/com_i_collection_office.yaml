@@ -30,5 +30,5 @@ design:
   - debt_source
   assumptions:
   - Carried over from the RESET-30 vertical slice as the tier_2 non-Unit of the reset-alpha Commerce pool.
-  - Debt is a public player counter capped at 3; excess is ignored and logged.
+  - Debt is a public player counter capped at 2; excess is ignored and logged.
   source_decision: reset-alpha-com

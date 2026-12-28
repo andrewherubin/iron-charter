@@ -1218,6 +1218,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         starter = self._format("solo_starter")
         for fmt in (standard, starter):
             self.assertEqual(fmt["starting_life"], 24)
+            self.assertEqual(fmt["opening_hand"], 6)
             self.assertEqual(fmt["second_player_bonus_capacity_turns"], 2)
             self.assertEqual(fmt["second_player_first_turn_extra_draw"], 0)
             self.assertEqual(fmt["deck"]["min_type_counts"]["unit"], 24)

@@ -79,7 +79,7 @@ static func _probe_assess(keywords: Dictionary, token_defs: Dictionary) -> Dicti
 	var cap_result := _assess_cap_case(runtime, blocker_runtime, token_defs)
 	if not bool(cap_result.get("ok", false)):
 		return cap_result
-	return S._result(true, {"debt": debt, "clamped": 3, "ops": ["add_counter"]})
+	return S._result(true, {"debt": debt, "clamped": 2, "ops": ["add_counter"]})
 
 
 static func _assess_cap_case(runtime: Dictionary, blocker_runtime: Dictionary, token_defs: Dictionary) -> Dictionary:
@@ -89,7 +89,7 @@ static func _assess_cap_case(runtime: Dictionary, blocker_runtime: Dictionary, t
 		var attacker2 := S._spawn_battlefield(engine2, 0, runtime, true, false)
 		S._spawn_battlefield(engine2, 1, blocker_runtime, true, false)
 		var player2: Dictionary = engine2.state.get_player(1)
-		DerivedState.set_player_counter(player2, "debt", 3)
+		DerivedState.set_player_counter(player2, "debt", 2)
 		var life_before := int(player2.get("life", 0))
 		var attack2 := S._submit(
 			engine2, 0, "declare_attackers", {"attackers": [{"instance_id": attacker2, "target_seat": 1}]}
@@ -100,7 +100,7 @@ static func _assess_cap_case(runtime: Dictionary, blocker_runtime: Dictionary, t
 			var drain2 := S._drain(engine2)
 			if not bool(drain2.get("ok", false)):
 				error = "DRAIN_FAILED"
-			elif DerivedState.get_player_counter(player2, "debt") != 3 or int(player2.get("life", 0)) < life_before - 1:
+			elif DerivedState.get_player_counter(player2, "debt") != 2 or int(player2.get("life", 0)) < life_before - 1:
 				error = "ASSESS_CAP_MISMATCH"
 	return S._result(error == "", {"error": error})
 

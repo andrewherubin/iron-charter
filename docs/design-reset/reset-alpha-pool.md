@@ -1,6 +1,6 @@
 # Reset Alpha Pool — 65 Cards, 10 Leaders, 10 Doctrines
 
-**Status:** **Live Gen-1 reset alpha content** (cutover 2026-12-28, RESET-50). Authored as YAML source under `data/generations/gen-01/source/` and compiled to schema-v2 runtime (`data/generations/gen-01/` and `compiled/runtime/`), dev bundle (`compiled/dev/`), and live decks (`data/decks/`). All source entries and all ten preset decks are `status: accepted`; generation/set status is `active`; manifest `rules_version` is `0.2-reset`. Legacy 56-card content remains untouched in `archive/gen-01-iteration-1/` and is not live. This document is a pool reference, not a balance certification; balance confirmation remains RESET-46/47/51 and initial screen observations live in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md).
+**Status:** **Live Gen-1 reset alpha content** (cutover 2026-12-28, RESET-50; Debt v2 cap 2 / clears at Start S7 and 2+ Debt thresholds revised 2026-12-28). Authored as YAML source under `data/generations/gen-01/source/` and compiled to schema-v2 runtime (`data/generations/gen-01/` and `compiled/runtime/`), dev bundle (`compiled/dev/`), and live decks (`data/decks/`). All source entries and all ten preset decks are `status: accepted`; generation/set status is `active`; manifest `rules_version` is `0.2-reset`. Legacy 56-card content remains untouched in `archive/gen-01-iteration-1/` and is not live. This document is a pool reference, not a balance certification; balance confirmation remains RESET-46/47/51 and initial screen observations live in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md).
 
 **Classification:** Pool shape follows accepted `DECISIONS.md` §4 **D-01..D-16** (13 ownerless keywords, 4 public player counters, 2 token profiles, ≥8 Unit + ≥4 non-Unit designs/faction, 2 Leaders + 2 Doctrines/faction, alpha 65-70 cards; Edicts deferred by **D-11**). Individual card numbers and costs are **coding-agent authored tuning values** under delegated design authority; they are **not Established and not balance-certified**.
 
@@ -122,11 +122,11 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `com_u_consolidator` | Consolidator | Unit / t2 / 3 | 3/3 | **Buyout 2** | Entry may sacrifice another friendly unit for 2 counters. |
 | `com_u_ledger_auditor` | Ledger Auditor | Unit / t2 / 3 | 2/3 | Debt payoff | Whenever you give an opponent Debt, +1/+1 counter on this unit. |
 | `com_u_principal_receiver` | Principal Receiver | Unit / t3 / 4 | 4/5 | **Assess 2, Collect 2** | Attack adds 2 Debt; attack bonus +2/+0 if defender has Debt. |
-| `com_u_arrears_adjudicator` | Arrears Adjudicator | Unit / t3 / 3 | 3/4 | Foreclosure/Arrears gate | Pay 2 Commerce: if each opponent has 3+ Debt, destroy target opposing unit (once/turn). |
+| `com_u_arrears_adjudicator` | Arrears Adjudicator | Unit / t3 / 3 | 3/4 | Foreclosure/Arrears gate | Pay 2 Commerce: if each opponent has 2+ Debt, destroy target opposing unit (once/turn). |
 | `com_i_counting_house` | Counting House | Infrastructure / t1 / 1 | — | Debt-conditioned start trigger | Start of your turn, if an opponent has Debt: create a Citizen. |
 | `com_i_collection_office` | Collection Office | Infrastructure / t2 / 1 | — | Activated Debt | Pay 1 Commerce: target opponent gains 1 Debt (once/turn). |
 | `com_x_collection_notice` | Collection Notice | Directive / t1 / 1 | — | Debt + draw | Target opponent gains 1 Debt; draw a card. |
-| `com_x_receivership_order` | Receivership Order | Directive / t3 / 2 | — | Foreclosure/Arrears gate | If each opponent has 3+ Debt, destroy target opposing unit; create a Citizen. |
+| `com_x_receivership_order` | Receivership Order | Directive / t3 / 2 | — | Foreclosure/Arrears gate | If each opponent has 2+ Debt, destroy target opposing unit; create a Citizen. |
 | `com_l_sera_quill` | Bailiff Sera Quill | Leader / — / 2 | 2/3 | Attack Debt + reach | Attack adds 1 Debt; pay 1 Commerce: opponent loses 1 life. |
 | `com_l_guildmaster_orla_vey` | Guildmaster Orla Vey | Leader / — / 3 | 2/4 | Aura + token | Friendly units +1/+0; pay 1 Commerce for a Citizen. |
 | `com_d_compound_ledger` | Compound Ledger | Doctrine | — | Passive: attack vs 2+ Debt | First time each turn a friendly unit attacks a player who has 2 or more Debt: that player gains 1 Debt and loses 1 life. |
@@ -182,7 +182,7 @@ Counter/currency sinks (D-04 requires ≥4 sinks each, ≥2 non-Leader/Doctrine)
 
 - **Command sinks:** `mil_i_signal_relay`, `mil_u_siege_bombard`, `mil_x_fire_mission` (optional), `mil_l_intendant_harrow` (4 total; 3 non-Leader/Doctrine).
 - **Leverage sinks:** `und_i_backroom_ledger`, `und_u_tallyhouse_enforcer`, `und_i_cipher_wire`, `und_x_call_in_favors` (optional), `und_o_quiet_knock` (optional), `und_l_dockboss_sable` (6 total; 5 non-Leader/Doctrine).
-- **Debt/Foreclosure gates:** `com_u_arrears_adjudicator`, `com_x_receivership_order`; Debt-conditioned triggers on `com_i_counting_house`, `com_u_ledger_auditor`, and all Collect cards.
+- **Debt/Foreclosure gates:** `com_u_arrears_adjudicator`, `com_x_receivership_order` (2+ Debt under Debt v2 cap 2 / one-shot S7 clear); Debt-conditioned triggers on `com_i_counting_house`, `com_u_ledger_auditor`, and all Collect cards.
 - **Exert/reprisal/card-text templates:** Exert costs on `gov_u_ledger_auditor`, `gov_u_high_constable`, `gov_l_master_of_works`, `ind_i_treadle_mill`, `ind_u_boiler_tender`, `mil_u_checkpoint_guard`, plus Assemble keyword; Reprisal-style text on `gov_u_ward_constable`, `gov_i_high_tribunal`.
 
 ---

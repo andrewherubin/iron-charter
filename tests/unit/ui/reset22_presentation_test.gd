@@ -197,14 +197,15 @@ func _reset_view(player_override: Dictionary = {}) -> Dictionary:
 
 
 func test_counter_badges_rules_caps_tooltips_and_legacy_isolation() -> void:
-	assert_eq(UiCounterBadges.counter_info("debt").get("cap", -1), 3)
+	assert_eq(UiCounterBadges.counter_info("debt").get("cap", -1), 2)
 	assert_eq(UiCounterBadges.counter_info("command").get("cap", -1), 5)
 	assert_eq(UiCounterBadges.counter_info("leverage").get("cap", -1), 6)
 	assert_eq(UiCounterBadges.counter_info("ward").get("cap", -1), -1)
 	var debt_rules := UiCounterBadges.counter_rules("debt")
-	assert_true(debt_rules.contains("cap 3"))
+	assert_true(debt_rules.contains("cap 2"))
 	assert_true(debt_rules.contains("lose_life"))
-	assert_true(debt_rules.contains("persists"))
+	assert_true(debt_rules.contains("clears"))
+	assert_false(debt_rules.contains("persists"))
 	var ward_rules := UiCounterBadges.counter_rules("ward")
 	assert_true(ward_rules.contains("absorbs damage"))
 	assert_true(ward_rules.contains("expires at start of your next turn"))
@@ -219,7 +220,7 @@ func test_counter_badges_rules_caps_tooltips_and_legacy_isolation() -> void:
 		assert_true(str(badge.get("tooltip", "")) != "", "badge has rules tooltip")
 		assert_true(str(badge.get("rules_text", "")) != "", "badge has rules text")
 	assert_eq(ids, ["debt", "ward", "command", "leverage"])
-	assert_eq(str(badges[0].get("text", "")), "DEBT 2/3")
+	assert_eq(str(badges[0].get("text", "")), "DEBT 2/2")
 	assert_eq(str(badges[1].get("text", "")), "WARD 1")
 	assert_eq(str(badges[2].get("text", "")), "COMMAND 2/5")
 	assert_eq(str(badges[2].get("short_text", "")), "CMD 2/5")
@@ -245,13 +246,14 @@ func test_debt_projection_lethal_preview_and_elimination_cleanup() -> void:
 	assert_true(str(projection.get("summary", "")).contains("projected life loss 0"))
 	var preview := UiCounterBadges.debt_preview_badge(safe)
 	assert_true(str(preview.get("text", "")).contains("Start: pay 2"))
-	assert_true(str(preview.get("tooltip", "")).contains("Debt (cap 3)"))
+	assert_true(str(preview.get("tooltip", "")).contains("Debt (cap 2)"))
+	assert_false(str(preview.get("tooltip", "")).contains("persists"))
 	var lethal_player := _reset_player(
 		{
-			"life": 2,
-			"debt": 3,
-			"counters": {"debt": 3},
-			"debt_projection": {"payment": 1, "life_loss": 2, "life_after": 0, "debt": 3},
+			"life": 1,
+			"debt": 2,
+			"counters": {"debt": 2},
+			"debt_projection": {"payment": 1, "life_loss": 1, "life_after": 0, "debt": 2},
 		}
 	)
 	var lethal := UiCounterBadges.debt_projection(lethal_player)
@@ -797,7 +799,7 @@ func test_arena_reset_badges_initiative_elimination_and_legacy_safe() -> void:
 	var labels: Array[String] = []
 	var tooltips: Array[String] = []
 	_collect_labels(player_side["reset_counters"], labels, tooltips)
-	assert_true(labels.has("DEBT 2/3"))
+	assert_true(labels.has("DEBT 2/2"))
 	assert_true(labels.has("WARD 1"))
 	assert_true(labels.has("CMD 2/5"))
 	assert_true(labels.has("LEV 3/6"))
@@ -805,7 +807,7 @@ func test_arena_reset_badges_initiative_elimination_and_legacy_safe() -> void:
 	var combined_tips := "\n".join(tooltips)
 	assert_true(combined_tips.contains("absorbs damage"))
 	assert_true(combined_tips.contains("expires at start of your next turn"))
-	assert_true(combined_tips.contains("Debt (cap 3)"))
+	assert_true(combined_tips.contains("Debt (cap 2)"))
 	assert_false((player_side["shield"] as Control).visible, "legacy shield badge hidden in reset presentation")
 	assert_false((player_side["debt"] as Control).visible, "legacy debt label hidden in reset presentation")
 	var opponent_labels: Array[String] = []

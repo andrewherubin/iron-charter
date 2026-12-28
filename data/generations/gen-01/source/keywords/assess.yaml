@@ -40,6 +40,6 @@ design:
   - keyword_template
   - attack_payoff
   assumptions:
-  - Debt is clamped at cap 3 with overflow logging (RESET-17A); N=3 only on approved tier_3 elite cards.
+  - Debt is clamped at cap 2 with overflow logging (Debt v2, 2026-12-28); N=3 only on approved tier_3 elite cards (overflow above the cap is ignored/logged).
   - Multi-defender combat uses each attacker's own defending player; trigger resolves before blockers.
   source_decision: reset-r16-keyword-templates

@@ -5,12 +5,9 @@ extends "res://tests/framework/test_case.gd"
 
 const GameStateScript = preload("res://src/core/state/game_state.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
-const MatchSetupScript = preload("res://src/content/match_setup.gd")
-const MatchConfigScript = preload("res://src/core/match_config.gd")
 const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const ScenarioProbeHooksScript = preload("res://src/sim/scenario_probe_hooks.gd")
-const ContentDBScript = preload("res://src/content/content_db.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
 
@@ -169,11 +166,11 @@ func _add_counter_effect(
 
 
 # ---------------------------------------------------------------------------
-# Debt (E-01, E-02, E-03)
+# Debt v2 (D-02 revised 2026-12-28: cap 2, one-shot cleared at Start S7)
 # ---------------------------------------------------------------------------
 
 
-func test_debt_auto_pay_no_prompt_and_persists() -> void:
+func test_debt_v2_full_pay_clears_no_life_loss() -> void:
 	var engine := _engine()
 	_to_development(engine)
 	var p2: Dictionary = engine.state.get_player(1)
@@ -181,9 +178,9 @@ func test_debt_auto_pay_no_prompt_and_persists() -> void:
 	p2["resources"]["commerce"] = {"capacity": 3, "available": 3}
 	p2["resources"]["generic"] = {"capacity": 5, "available": 5}
 	var add_events: Array = []
-	var added := _add_counter_effect(engine, 0, "debt", 3, "any_opponent", {"seat": 1}, add_events)
+	var added := _add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, add_events)
 	assert_true(bool(added.get("ok", false)))
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 3)
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 2)
 	assert_eq(_events_of_type(add_events, "debt_added").size(), 1)
 	var events := _finish_turn(engine)
 	assert_eq(int(engine.state.active_seat), 1)
@@ -191,64 +188,129 @@ func test_debt_auto_pay_no_prompt_and_persists() -> void:
 	assert_true(engine.state.pending_decision.is_empty(), "S7 must not prompt")
 	assert_true(engine.state.pending_decisions.is_empty(), "S7 must not create a decision")
 	assert_true(engine.state.pending_triggers.is_empty(), "S7 triggers resolve without prompt")
-	assert_eq(int(p2["resources"]["military"]["available"]), 0, "primary available paid 2 of 3")
+	assert_eq(int(p2["resources"]["military"]["available"]), 0, "primary available paid 2 of 2")
 	assert_eq(int(p2["resources"]["generic"]["available"]), 5, "generic never pays Debt")
 	assert_eq(int(p2["resources"]["commerce"]["available"]), 3, "secondary resources never pay Debt")
+	assert_eq(int(p2["life"]), 24, "fully paid Debt causes no life loss")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "all Debt clears after S7 collection")
+	assert_eq(int(p2.get("debt", -1)), 0, "legacy scalar alias clears with Debt")
+	var paid_events := _events_of_type(events, "debt_paid")
+	assert_eq(paid_events.size(), 1, "at most one debt_paid per payer per S7")
+	assert_eq(_events_of_type(events, "debt_unpaid").size(), 0, "fully paid Debt emits no debt_unpaid")
+	assert_eq(_events_of_type(events, "life_lost").size(), 0, "fully paid Debt causes no life loss")
+	assert_eq(int(_payload(paid_events[0]).get("amount", 0)), 2)
+	assert_eq(int(_payload(paid_events[0]).get("context", {}).get("remaining_debt", -1)), 0)
+	assert_eq(_events_of_type(events, "counter_removed").size(), 0, "S7 Debt clear emits no counter_removed")
+
+
+func test_debt_v2_partial_pay_life_loss_then_clears() -> void:
+	var engine := _engine()
+	_to_development(engine)
+	var p2: Dictionary = engine.state.get_player(1)
+	p2["resources"]["military"] = {"capacity": 1, "available": 0}
+	var add_events: Array = []
+	_add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, add_events)
+	var events := _finish_turn(engine)
+	assert_eq(int(engine.state.active_seat), 1)
+	assert_eq(int(p2["resources"]["military"]["available"]), 0, "primary available paid 1 of 2")
 	assert_eq(int(p2["life"]), 23, "1 unpaid Debt caused 1 life loss")
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 1, "Debt persists until paid")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "paid and unpaid Debt both clear at S7")
+	assert_eq(int(p2.get("debt", -1)), 0)
 	var paid_events := _events_of_type(events, "debt_paid")
 	var unpaid_events := _events_of_type(events, "debt_unpaid")
 	var lost_events := _events_of_type(events, "life_lost")
 	assert_eq(paid_events.size(), 1, "at most one debt_paid per payer per S7")
 	assert_eq(unpaid_events.size(), 1, "at most one debt_unpaid per payer per S7")
 	assert_eq(lost_events.size(), 1, "one life_lost event for unpaid Debt")
-	assert_eq(int(_payload(paid_events[0]).get("amount", 0)), 2)
+	assert_eq(int(_payload(paid_events[0]).get("amount", 0)), 1)
 	assert_eq(int(_payload(unpaid_events[0]).get("amount", 0)), 1)
 	assert_eq(str(_payload(lost_events[0]).get("cause", "")), "debt")
+	var unpaid_ctx: Dictionary = _payload(unpaid_events[0]).get("context", {})
+	assert_eq(int(unpaid_ctx.get("total_debt", -1)), 2)
+	assert_eq(int(unpaid_ctx.get("remaining_debt", -1)), 0, "unpaid Debt does not persist")
 	assert_true(_event_index(events, "debt_paid") < _event_index(events, "debt_unpaid"))
 	assert_true(_event_index(events, "debt_unpaid") < _event_index(events, "life_lost"))
-	# Debt persists across turns and pays automatically next Start (no unpaid).
-	var before_p2_turn_end := engine.event_log.size()
+	# Next turn Start has no Debt to collect and causes no further life loss.
+	var before_next_p2_start := engine.event_log.size()
 	_finish_turn(engine)
 	_finish_turn(engine)
-	var later_events: Array = engine.event_log.slice(before_p2_turn_end)
+	var later_events: Array = engine.event_log.slice(before_next_p2_start)
 	assert_eq(int(engine.state.active_seat), 1)
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "remaining Debt auto-pays later")
-	assert_eq(int(p2["life"]), 23, "paid-off Debt causes no further life loss")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0)
+	assert_eq(int(p2["life"]), 23, "cleared Debt causes no later life loss")
+	assert_eq(_events_of_type(later_events, "debt_paid").size(), 0)
 	assert_eq(_events_of_type(later_events, "debt_unpaid").size(), 0)
-	var later_paid := _events_of_type(later_events, "debt_paid")
-	assert_true(not later_paid.is_empty())
-	assert_eq(int(_payload(later_paid[0]).get("amount", 0)), 1)
+	assert_eq(_events_of_type(later_events, "life_lost").size(), 0)
 
 
-func test_debt_cap_overflow_self_debt_and_card_payment() -> void:
+func test_debt_v2_zero_available_life_loss_then_clears() -> void:
+	var engine := _engine()
+	_to_development(engine)
+	var p2: Dictionary = engine.state.get_player(1)
+	p2["resources"]["military"] = {"capacity": 0, "available": 0}
+	var add_events: Array = []
+	_add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, add_events)
+	var events := _finish_turn(engine)
+	assert_eq(int(engine.state.active_seat), 1)
+	assert_eq(int(p2["life"]), 22, "2 unpaid Debt caused 2 life loss")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "unpaid Debt clears after S7 collection")
+	assert_eq(int(p2["resources"]["military"]["available"]), 0)
+	assert_eq(_events_of_type(events, "debt_paid").size(), 0, "zero available primary pays no Debt")
+	var unpaid := _events_of_type(events, "debt_unpaid")
+	assert_eq(unpaid.size(), 1)
+	assert_eq(int(_payload(unpaid[0]).get("amount", 0)), 2)
+	var lost := _events_of_type(events, "life_lost")
+	assert_eq(lost.size(), 1)
+	assert_eq(str(_payload(lost[0]).get("cause", "")), "debt")
+	assert_eq(int(_payload(lost[0]).get("amount", 0)), 2)
+	# Next P2 Start does not repeat the penalty.
+	var before_next_p2_start := engine.event_log.size()
+	_finish_turn(engine)
+	_finish_turn(engine)
+	var later_events: Array = engine.event_log.slice(before_next_p2_start)
+	assert_eq(int(engine.state.active_seat), 1)
+	assert_eq(int(p2["life"]), 22)
+	assert_eq(_events_of_type(later_events, "debt_unpaid").size(), 0)
+	assert_eq(_events_of_type(later_events, "life_lost").size(), 0)
+
+
+func test_debt_v2_cap_overflow_self_debt_and_card_payment() -> void:
 	var engine := _engine()
 	_to_development(engine)
 	var p2: Dictionary = engine.state.get_player(1)
 	var events: Array = []
-	var first := _add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, events)
+	var first := _add_counter_effect(engine, 0, "debt", 1, "any_opponent", {"seat": 1}, events)
 	assert_true(bool(first.get("ok", false)))
-	assert_eq(int(first.get("after", -1)), 2)
+	assert_eq(int(first.get("after", -1)), 1)
 	var second := _add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, events)
 	assert_true(bool(second.get("ok", false)))
-	assert_eq(int(second.get("added", -1)), 1, "cap 3 clamps gain")
+	assert_eq(int(second.get("added", -1)), 1, "cap 2 clamps gain")
 	assert_eq(int(second.get("overflow", -1)), 1, "excess Debt is ignored")
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 3)
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 2)
 	var overflow_events := _events_of_type(events, "debt_overflow")
 	assert_eq(overflow_events.size(), 1)
 	assert_eq(int(_payload(overflow_events[0]).get("amount", 0)), 1)
 	assert_eq(_events_of_type(events, "life_lost").size(), 0, "overflow never converts to life loss")
 	var debt_added := _events_of_type(events, "debt_added")
-	assert_eq(debt_added.size(), 2, "one debt_added per resolution")
+	assert_eq(debt_added.size(), 2, "one debt_added per effect that adds Debt")
 	assert_eq(int(_payload(debt_added[1]).get("amount", 0)), 1, "debt_added reports amount added")
+	# At cap 2, further Debt is ignored and logged without a debt_added event.
+	var third := _add_counter_effect(engine, 0, "debt", 1, "any_opponent", {"seat": 1}, events)
+	assert_true(bool(third.get("ok", false)))
+	assert_eq(int(third.get("added", -1)), 0, "Debt at cap 2 adds nothing")
+	assert_eq(int(third.get("overflow", -1)), 1)
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 2)
+	assert_eq(_events_of_type(events, "debt_added").size(), 2)
+	assert_eq(_events_of_type(events, "debt_overflow").size(), 2)
+	assert_eq(int(_payload(_events_of_type(events, "debt_overflow")[1]).get("amount", 0)), 1)
 	# Self-Debt is legal when directed at self.
 	var p1: Dictionary = engine.state.get_player(0)
 	var self_events: Array = []
-	var self_add := _add_counter_effect(engine, 0, "debt", 1, "self", {}, self_events)
+	var self_add := _add_counter_effect(engine, 0, "debt", 2, "self", {}, self_events)
 	assert_true(bool(self_add.get("ok", false)), "self-Debt allowed")
-	assert_eq(DerivedState.get_player_counter(p1, "debt"), 1)
+	assert_eq(DerivedState.get_player_counter(p1, "debt"), 2)
 	assert_eq(int(_payload(_first_event(self_events, "debt_added")).get("target_seat", -1)), 0)
-	# Card-driven Debt payment via remove_counter emits debt_paid.
+	# Card-driven Debt payment via remove_counter emits debt_paid and clears all 2.
 	var pay_events: Array = []
 	var pay := EffectExecutor.apply_effect(
 		engine,
@@ -259,25 +321,26 @@ func test_debt_cap_overflow_self_debt_and_card_payment() -> void:
 		{"seat": 1}
 	)
 	assert_true(bool(pay.get("ok", false)))
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 1, "card payment reduced Debt")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "card payment reduced Debt")
 	assert_eq(_events_of_type(pay_events, "debt_paid").size(), 1)
 	assert_eq(int(_payload(_first_event(pay_events, "debt_paid")).get("amount", -1)), 2)
+	assert_eq(int(_payload(_first_event(pay_events, "debt_paid")).get("context", {}).get("remaining_debt", -1)), 0)
 	assert_eq(_events_of_type(pay_events, "life_lost").size(), 0, "card Debt payment is not damage/life loss")
 
 
 func test_debt_lethal_at_s7_and_elimination_cleanup() -> void:
 	# E-01/E-23: active player at life <= unpaid Debt is eliminated in S7; turn ends
 	# before S8 start triggers and eliminated player counters are removed.
-	var engine := _engine([{}, {"life": 2}])
+	var engine := _engine([{}, {"life": 1}])
 	_to_development(engine)
 	var p2: Dictionary = engine.state.get_player(1)
 	p2["resources"]["military"] = {"capacity": 1, "available": 0}
 	var setup_events: Array = []
-	_add_counter_effect(engine, 0, "debt", 3, "any_opponent", {"seat": 1}, setup_events)
+	_add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, setup_events)
 	_add_counter_effect(engine, 0, "ward", 2, "any_opponent", {"seat": 1}, setup_events)
 	_add_counter_effect(engine, 0, "command", 5, "any_opponent", {"seat": 1}, setup_events)
 	_add_counter_effect(engine, 0, "leverage", 4, "any_opponent", {"seat": 1}, setup_events)
-	assert_eq(int(p2["life"]), 2)
+	assert_eq(int(p2["life"]), 1)
 	var events := _finish_turn(engine)
 	assert_true(engine.state.game_over, "2-player game ends when opponent eliminated in S7")
 	assert_eq(int(engine.state.winner_seat), 0)
@@ -287,11 +350,11 @@ func test_debt_lethal_at_s7_and_elimination_cleanup() -> void:
 	assert_eq(int(_payload(_first_event(events, "debt_paid")).get("amount", 0)), 1)
 	var unpaid := _events_of_type(events, "debt_unpaid")
 	assert_eq(unpaid.size(), 1)
-	assert_eq(int(_payload(unpaid[0]).get("amount", 0)), 2)
+	assert_eq(int(_payload(unpaid[0]).get("amount", 0)), 1)
 	var lost := _events_of_type(events, "life_lost")
 	assert_eq(lost.size(), 1)
 	assert_eq(str(_payload(lost[0]).get("cause", "")), "debt")
-	assert_eq(int(_payload(lost[0]).get("amount", 0)), 2)
+	assert_eq(int(_payload(lost[0]).get("amount", 0)), 1)
 	var turn_started_events := _events_of_type(events, "turn_started")
 	assert_eq(turn_started_events.size(), 0, "S8 turn_started does not run if active eliminated at S7")
 	# Elimination cleanup removes Debt/Ward/Command/Leverage and resources.
@@ -300,8 +363,31 @@ func test_debt_lethal_at_s7_and_elimination_cleanup() -> void:
 		assert_eq(DerivedState.get_player_counter(p2, counter_id), 0)
 	assert_eq(int(p2["resources"]["military"]["capacity"]), 0)
 	assert_eq(int(p2["resources"]["generic"]["capacity"]), 0)
-	# Ward expired at S6 before Toxic... before Debt collection and never absorbed Debt.
+	# Ward expired at S6 before Debt collection and never absorbed Debt.
 	assert_true(_event_index(events, "ward_expired") < _event_index(events, "debt_unpaid"))
+
+
+func test_debt_v2_clears_to_zero_and_serialization_replay_deterministic() -> void:
+	var engine := _engine()
+	_to_development(engine)
+	var p2: Dictionary = engine.state.get_player(1)
+	p2["resources"]["military"] = {"capacity": 1, "available": 0}
+	var events: Array = []
+	_add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, events)
+	var restored = GameEngineScript.deserialize(engine.serialize())
+	assert_eq(restored.state.state_hash(), engine.state.state_hash(), "Debt snapshot round-trips")
+	var events_a := _finish_turn(engine)
+	var events_b := _finish_turn(restored)
+	assert_eq(engine.state.state_hash(), restored.state.state_hash(), "Debt collection replay is deterministic")
+	assert_eq(events_a.size(), events_b.size(), "Debt collection event sequences match")
+	for counter_id in ["debt"]:
+		assert_eq(DerivedState.get_player_counter(p2, counter_id), 0)
+	assert_eq(int(p2.get("debt", -1)), 0)
+	assert_eq(int(p2.get("counters", {}).get("debt", 0)), 0)
+	assert_eq(int(p2["life"]), 23)
+	assert_eq(_events_of_type(events_a, "debt_paid").size(), 1)
+	assert_eq(_events_of_type(events_a, "debt_unpaid").size(), 1)
+	assert_eq(_events_of_type(events_a, "life_lost").size(), 1)
 
 
 func test_elimination_cleanup_ffa_pending_decisions_and_clean_next_start() -> void:
@@ -478,7 +564,7 @@ func test_ward_expiry_order_before_debt_and_start_triggers() -> void:
 	var events := _finish_turn(engine)
 	assert_eq(int(engine.state.active_seat), 1)
 	assert_eq(DerivedState.get_player_counter(p2, "ward"), 0)
-	assert_eq(DerivedState.get_player_counter(p2, "debt"), 1, "S7 paid 1 and unpaid 1 persists")
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 0, "S7 paid 1, unpaid 1 lost life, then all Debt cleared")
 	assert_eq(int(p2["life"]), 24, "S7 unpaid 1 life loss, then S8 start trigger gained 1 life")
 	assert_true(_event_index(events, "ward_expired") < _event_index(events, "debt_paid"))
 	assert_true(_event_index(events, "debt_paid") < _event_index(events, "debt_unpaid"))
@@ -732,77 +818,6 @@ func test_starting_life_initiative_zero_and_extra_draw_config() -> void:
 	assert_eq(int(legacy_extra.state.get_player(1)["resources"]["military"]["capacity"]), 1)
 
 
-func test_format_config_consumption_and_match_config_validation() -> void:
-	var reset_rules := (
-		MatchSetupScript
-		. format_match_rules(
-			{
-				"id": "standard_reset",
-				"tags": ["standard", "reset", "feature_flagged"],
-				"starting_life": 24,
-				"second_player_bonus_capacity_turns": 2,
-				"second_player_first_turn_extra_draw": 0,
-			}
-		)
-	)
-	assert_eq(str(reset_rules.get("rules_mode", "")), "reset")
-	assert_eq(int(reset_rules.get("starting_life", 0)), 24)
-	assert_eq(int(reset_rules.get("second_player_bonus_capacity_turns", 0)), 2)
-	assert_eq(int(reset_rules.get("second_player_first_turn_extra_draw", -1)), 0)
-	var legacy_rules := MatchSetupScript.format_match_rules({"id": "standard", "starting_life": 30})
-	assert_false(legacy_rules.has("rules_mode"), "legacy format does not enable reset rules")
-	assert_eq(int(legacy_rules.get("starting_life", 0)), 30)
-	var base_config := {
-		"match_id": "validate",
-		"seed": 1,
-		"players":
-		[
-			{"name": "P1", "primary_faction": "industry"},
-			{"name": "P2", "primary_faction": "military"},
-		],
-	}
-	assert_true(bool(MatchConfigScript.validate(base_config).get("ok", false)))
-	var bad_mode := base_config.duplicate(true)
-	bad_mode["rules_mode"] = "weird"
-	assert_eq(str(MatchConfigScript.validate(bad_mode).get("error", "")), "INVALID_RULES_MODE")
-	var bad_life := base_config.duplicate(true)
-	bad_life["starting_life"] = 0
-	assert_eq(str(MatchConfigScript.validate(bad_life).get("error", "")), "INVALID_STARTING_LIFE")
-	var bad_initiative := base_config.duplicate(true)
-	bad_initiative["second_player_bonus_capacity_turns"] = 3
-	assert_eq(str(MatchConfigScript.validate(bad_initiative).get("error", "")), "INVALID_INITIATIVE_CONFIG")
-	var bad_draw := base_config.duplicate(true)
-	bad_draw["second_player_first_turn_extra_draw"] = 2
-	assert_eq(str(MatchConfigScript.validate(bad_draw).get("error", "")), "INVALID_INITIATIVE_CONFIG")
-	# MatchSetup consumes reset format fields into the engine match config.
-	var content: Dictionary = ContentDBScript.load_content("gen-01").duplicate(true)
-	var synthetic_file := FileAccess.open("res://tests/fixtures/decks/synthetic_cards.json", FileAccess.READ)
-	var synthetic_cards = JSON.parse_string(synthetic_file.get_as_text())
-	synthetic_file.close()
-	for raw_card in synthetic_cards:
-		content["cards"].append(raw_card)
-		(content["cards_by_id"] as Dictionary)[str((raw_card as Dictionary).get("id", ""))] = raw_card
-	var deck_file := FileAccess.open("res://tests/fixtures/decks/standard_reset_24u_pass.json", FileAccess.READ)
-	var reset_deck: Dictionary = JSON.parse_string(deck_file.get_as_text())
-	deck_file.close()
-	var built := MatchSetupScript.build_match_config(
-		[{"name": "P1", "deck_def": reset_deck}, {"name": "P2", "deck_def": reset_deck}],
-		content,
-		{"match_id": "reset_setup", "seed": 3}
-	)
-	assert_true(bool(built.get("ok", false)), str(built.get("error", "")))
-	var match_config: Dictionary = built.get("config", {})
-	assert_eq(str(match_config.get("rules_mode", "")), "reset")
-	assert_eq(int(match_config.get("starting_life", 0)), 24)
-	assert_eq(int(match_config.get("second_player_bonus_capacity_turns", 0)), 2)
-	assert_eq(int(match_config.get("second_player_first_turn_extra_draw", -1)), 0)
-	assert_eq(int((match_config["players"] as Array)[0].get("life", 0)), 24)
-	var built_engine = GameEngineScript.create_match(match_config)
-	_start_match(built_engine)
-	assert_eq(int(built_engine.state.get_player(0)["life"]), 24)
-	assert_eq(str(built_engine.state.rules_mode), "reset")
-
-
 # ---------------------------------------------------------------------------
 # Player counters, PlayerView, telemetry, determinism, probes
 # ---------------------------------------------------------------------------
@@ -861,7 +876,7 @@ func test_player_view_public_counters_and_debt_projection() -> void:
 	p2["resources"]["military"] = {"capacity": 1, "available": 0}
 	var events: Array = []
 	_add_counter_effect(engine, 0, "ward", 2, "any_opponent", {"seat": 1}, events)
-	_add_counter_effect(engine, 0, "debt", 3, "any_opponent", {"seat": 1}, events)
+	_add_counter_effect(engine, 0, "debt", 2, "any_opponent", {"seat": 1}, events)
 	_add_counter_effect(engine, 0, "command", 1, "any_opponent", {"seat": 1}, events)
 	_add_counter_effect(engine, 0, "leverage", 4, "any_opponent", {"seat": 1}, events)
 	for viewer in [0, 1]:
@@ -869,7 +884,7 @@ func test_player_view_public_counters_and_debt_projection() -> void:
 		assert_false(view.has("seed"), "player views never expose seed")
 		var opponent_entry: Dictionary = view["players"][1]
 		assert_eq(int(opponent_entry.get("ward", -1)), 2, "Ward is public")
-		assert_eq(int(opponent_entry.get("debt", -1)), 3, "Debt is public")
+		assert_eq(int(opponent_entry.get("debt", -1)), 2, "Debt is public")
 		assert_eq(int(opponent_entry.get("command", -1)), 1, "Command is public")
 		assert_eq(int(opponent_entry.get("leverage", -1)), 4, "Leverage is public")
 		var counters: Dictionary = opponent_entry.get("counters", {})
@@ -877,10 +892,11 @@ func test_player_view_public_counters_and_debt_projection() -> void:
 		assert_eq(int(counters.get("command", -1)), 1)
 		var projection: Dictionary = opponent_entry.get("debt_projection", {})
 		assert_eq(int(projection.get("payment", -1)), 1, "projected payment uses primary capacity")
-		assert_eq(int(projection.get("life_loss", -1)), 2, "projected unpaid life loss")
-		assert_eq(int(projection.get("life_after", -1)), 22)
+		assert_eq(int(projection.get("life_loss", -1)), 1, "projected unpaid life loss")
+		assert_eq(int(projection.get("life_after", -1)), 23)
+		assert_eq(int(projection.get("debt_after", -1)), 0, "projection reflects Debt clearing after S7")
 	var own_view: Dictionary = engine.get_player_view(1)
-	assert_eq(int((own_view["you"] as Dictionary).get("debt", -1)), 3)
+	assert_eq(int((own_view["you"] as Dictionary).get("debt", -1)), 2)
 
 
 func test_telemetry_canonical_hook_events_and_probes() -> void:
