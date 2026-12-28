@@ -1,0 +1,38 @@
+id: lab_gov_x_seizure_order
+name: Lab Seizure Order
+set: lab
+status: experimental
+faction: government
+type: directive
+tier: tier_1
+abilities:
+- kind: activated
+  name: Lab Seizure Order
+  timing: development
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_status
+    status: pinned
+    selector: target_unit
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+design:
+  intent: Lab smoke Directive; pins an opposing unit and creates one Citizen token.
+  role:
+  - directive
+  - removal
+  - token_maker
+  mechanics:
+  - lab_pin_control
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost and rules text are derived by the deterministic compiler/cost model.
+  source_decision: mechanic-lab-wp01

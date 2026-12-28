@@ -1,0 +1,23 @@
+id: lab_mil_u_skirmisher
+name: Lab Skirmisher
+set: lab
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: breakthrough
+  n: 1
+design:
+  intent: Lab smoke Unit with Breakthrough 1; blocked excess damage up to 1 reaches the defending player.
+  role:
+  - attacker
+  mechanics:
+  - lab_breakthrough
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: mechanic-lab-wp01

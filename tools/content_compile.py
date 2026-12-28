@@ -2,7 +2,9 @@
 """Compile declarative Gen-1 YAML content source into canonical schema-v2 JSON.
 
 The human-authored source of truth lives under
-``data/generations/<generation>/source/`` (D-16 accepted). This tool is a thin,
+``data/generations/<generation>/source/`` (D-16 accepted) for live/release
+generations and under ``data/lab/source/`` for the isolated mechanic lab lane
+(generation id ``lab-*``; compiled to ``data/lab/compiled/``). This tool is a thin,
 deterministic compiler -- it is not a scripting language: no expressions,
 conditionals, macros, or arbitrary fragments are accepted. It:
 
@@ -280,7 +282,19 @@ class SourceBundle:
 # ---------------------------------------------------------------------------
 
 
+LAB_GENERATION_PREFIX = "lab-"
+
+
+def is_lab_generation(generation_id: str) -> bool:
+    """True for the opt-in mechanic lab lane generation ids (e.g. ``lab-01``)."""
+    return str(generation_id).startswith(LAB_GENERATION_PREFIX)
+
+
 def generation_dir(root: Path, generation_id: str = GENERATION_ID) -> Path:
+    # The lab lane lives at data/lab/ so live content validation, manifest
+    # builders, site generation, and gen-01 pool/hash checks never scan it.
+    if is_lab_generation(generation_id):
+        return Path(root) / "data" / "lab"
     return Path(root) / "data" / "generations" / generation_id
 
 
@@ -3079,7 +3093,7 @@ def build_compiled_outputs(
     """Return ``{repository-relative path: canonical text}`` for all compiled outputs."""
     root = Path(root) if root is not None else bundle.root
     gen_id = generation_id or bundle.generation_id
-    base_rel = f"data/generations/{gen_id}/compiled"
+    base_rel = _rel(root, compiled_dir(root, gen_id))
     status_lookup = bundle.status_by_id
 
     all_definitions: dict[str, list[dict[str, Any]]] = {
@@ -3422,7 +3436,8 @@ def main(argv: list[str] | None = None) -> int:
             print(f"ERROR [STALE_COMPILED] {problem}", file=sys.stderr)
         if problems or lint_issues:
             return 1
-        manifest = json.loads(files[f"data/generations/{generation}/compiled/manifest.json"])
+        manifest_rel = _rel(root, compiled_dir(root, generation) / "manifest.json")
+        manifest = json.loads(files[manifest_rel])
         print(
             "Compiled YAML source is up to date "
             f"(cards={manifest['counts']['cards']}; active_cards={len(manifest['active_pool']['cards'])}; "
@@ -3431,7 +3446,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     write_compiled_outputs(root, generation, files)
-    manifest = json.loads(files[f"data/generations/{generation}/compiled/manifest.json"])
+    manifest_rel = _rel(root, compiled_dir(root, generation) / "manifest.json")
+    manifest = json.loads(files[manifest_rel])
     print(
         f"Wrote {len(files)} compiled source files for {generation} "
         f"(cards={manifest['counts']['cards']}; active_cards={len(manifest['active_pool']['cards'])}; "

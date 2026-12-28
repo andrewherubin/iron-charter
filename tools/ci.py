@@ -5,18 +5,19 @@ Steps:
   1. Validate content and schema fixtures.
   2. Check YAML source compilation (RESET-19 --check).
   3. Lint YAML source content (RESET-19).
-  4. Check the generated generation manifest (--check).
-  5. Validate card and keyword costs.
-  6. Check the generated GitHub Pages card list.
-  7. Check generated visual tokens (visual_tokens; palette/typography -> UiTokens + tokens.css).
-  8. Check the visual asset manifest (asset_build --check).
-  9. Lint visual assets, provenance, licences, and size budgets (asset_lint --check --stats).
-  10. Import the Godot project headlessly.
-  11. Run Python validator/contract tests.
-  12. Check GDScript formatting with gdformat.
-  13. Lint GDScript with gdlint.
-  14. Run the headless GDScript test suite.
-  15. Run the headless smoke check.
+  4. Check the isolated mechanic lab lane (compile --check + lab lint profile).
+  5. Check the generated generation manifest (--check).
+  6. Validate card and keyword costs.
+  7. Check the generated GitHub Pages card list.
+  8. Check generated visual tokens (visual_tokens; palette/typography -> UiTokens + tokens.css).
+  9. Check the visual asset manifest (asset_build --check).
+  10. Lint visual assets, provenance, licences, and size budgets (asset_lint --check --stats).
+  11. Import the Godot project headlessly.
+  12. Run Python validator/contract tests.
+  13. Check GDScript formatting with gdformat.
+  14. Lint GDScript with gdlint.
+  15. Run the headless GDScript test suite.
+  16. Run the headless smoke check.
 
 The legacy v1->v2 compiler is fixture-only after the reset cutover; its
 regression tests run against tests/fixtures/archive/gen-01-iteration-1/ and it
@@ -156,6 +157,10 @@ def main() -> int:
         (
             "Lint YAML source content",
             [sys.executable, "tools/content_lint.py"],
+        ),
+        (
+            "Check mechanic lab content",
+            [sys.executable, "tools/mechanic_lab.py", "check"],
         ),
         (
             "Check generation manifest",

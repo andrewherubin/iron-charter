@@ -1,0 +1,37 @@
+id: muster
+name: Muster
+set: lab
+status: experimental
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: When this unit enters from your hand, create {n} 1/1 Citizen tokens.
+abilities:
+- kind: triggered
+  name: Muster {n}
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: '{n}'
+    controller: controller
+design:
+  intent: Lab copy of the launch Muster template used by smoke fixtures.
+  role:
+  - keyword_template
+  - token_maker
+  assumptions:
+  - Shared launch keyword template copied into the isolated lab bundle; not a new mechanic.
+  source_decision: mechanic-lab-wp01

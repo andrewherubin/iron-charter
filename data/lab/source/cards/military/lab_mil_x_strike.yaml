@@ -1,0 +1,33 @@
+id: lab_mil_x_strike
+name: Lab Strike
+set: lab
+status: experimental
+faction: military
+type: directive
+tier: tier_1
+abilities:
+- kind: activated
+  name: Lab Strike
+  timing: development
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: deal_damage
+    amount: 2
+    selector: target_unit
+design:
+  intent: Lab smoke Directive; deals 2 damage to a target opposing unit.
+  role:
+  - directive
+  - removal
+  mechanics:
+  - lab_removal
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost and rules text are derived by the deterministic compiler/cost model.
+  source_decision: mechanic-lab-wp01

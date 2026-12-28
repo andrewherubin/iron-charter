@@ -1,0 +1,122 @@
+[
+  {
+    "schema_version": 2,
+    "id": "lab_gov_d_ledger",
+    "name": "Lab Civic Ledger",
+    "generation": "lab-01",
+    "faction": "government",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create 1 1/1 Citizen tokens (once each turn).",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Lab Ledger Discipline",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Lab Call the Clerks",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "government",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_d_cadre",
+    "name": "Lab Field Cadre",
+    "generation": "lab-01",
+    "faction": "military",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 1 Military: Create 1 1/1 Conscript tokens (once each turn).",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Lab Drilled Ranks",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Lab Call Conscripts",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "conscript_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "lab01"
+    ]
+  }
+]

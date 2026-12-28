@@ -64,6 +64,8 @@ data/decks/<faction>_starter.json, <faction>_standard.json
 
 Source entries are `status: accepted`; generation/set status is `active`; live manifest active pool is 65 cards / 10 Leaders / 10 Doctrines / 13 keywords / 2 tokens. The compiler is the single source of truth for derived costs, keyword expansion, rules-text cost/keyword phrases, and deck legality; never hand-edit compiled JSON or printed costs.
 
+An opt-in **mechanic lab lane** lives separately under `data/lab/` (generation `lab-01`; lab-only formats/decks; lab lint profile; CLI `tools/mechanic_lab.py`). It never loads on live content boot and never alters live `gen-01` source, bundles, hashes, or tests. See [`docs/design-reset/mechanic-lab.md`](design-reset/mechanic-lab.md) for the prototype workflow and scorecard/telemetry reference.
+
 ## 4. Schema v2 content model and runtime adapter
 
 Live definitions use **schema v2** (`data/schemas/schema-v2/`) with one uniform `abilities: [AbilitySpec]` array for cards, Leaders, Doctrines, keywords, and tokens:
