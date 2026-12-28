@@ -232,7 +232,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)",
+    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)\nWhen this unit enters from your hand, put a +1/+1 counter on this unit.",
     "abilities": [
       {
         "kind": "triggered",
@@ -302,6 +302,41 @@
           }
         },
         "keyword_id": "refit"
+      },
+      {
+        "kind": "triggered",
+        "name": "Scrap Plate",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "self_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [
@@ -452,7 +487,7 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "When this unit enters from your hand, gain 2 Leverage.",
+    "rules_text": "When this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 2 Leverage.",
     "abilities": [
       {
         "kind": "triggered",
@@ -470,6 +505,10 @@
           }
         },
         "effects": [
+          {
+            "op": "mill_cards",
+            "count": 2
+          },
           {
             "op": "add_counter",
             "selector": "controller_player",
@@ -515,7 +554,7 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 1
+      "toughness": 2
     },
     "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nFallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
     "abilities": [
@@ -774,9 +813,9 @@
     },
     "stats": {
       "power": 1,
-      "toughness": 2
+      "toughness": 1
     },
-    "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
+    "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)\nWhen this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 1 Leverage.",
     "abilities": [
       {
         "kind": "triggered",
@@ -815,6 +854,44 @@
           }
         ],
         "keyword_id": "fallback"
+      },
+      {
+        "kind": "triggered",
+        "name": "Case the Block",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "mill_cards",
+            "count": 2
+          },
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [
@@ -988,7 +1065,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 1 additional life.",
+    "rules_text": "Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 2 additional life.",
     "abilities": [
       {
         "kind": "activated",
@@ -1005,7 +1082,7 @@
               {
                 "op": "lose_life",
                 "selector": "target_opponent",
-                "amount": 1
+                "amount": 2
               }
             ],
             "cost": [
@@ -1015,7 +1092,7 @@
                 "amount": 2
               }
             ],
-            "prompt": "Spend 2 Leverage to make that opponent lose 1 additional life?"
+            "prompt": "Spend 2 Leverage to make that opponent lose 2 additional life?"
           }
         ],
         "selectors": {

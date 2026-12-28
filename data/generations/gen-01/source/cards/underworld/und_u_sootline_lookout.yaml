@@ -7,16 +7,46 @@ type: unit
 tier: tier_1
 stats:
   power: 1
-  toughness: 2
+  toughness: 1
 keywords:
 - id: fallback
   n: 1
+abilities:
+- kind: triggered
+  name: Case the Block
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: mill_cards
+    count: 2
+  - op: add_counter
+    counter: leverage
+    amount: 1
+    selector: controller_player
+rules_text: When this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 1 Leverage.
 design:
-  intent: Early defensive Underworld Unit whose Fallback leaves a Citizen token behind, making trades and removal soft.
+  intent: Early defensive Underworld Unit whose Fallback leaves a Citizen token behind while its entry mills two cards and banks Leverage.
   role:
   - defender
   - resilience
+  - currency_source
+  - self_mill
   assumptions:
+  - Reset alpha balance pass 2026-12-28; added self-mill_cards(2) plus Leverage on entry to establish Underworld's graveyard/dig card-flow identity and fuel Leverage sinks.
   - Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).
+  - The top 2 own deck cards enter the public graveyard via mill_cards; no opponent hidden-zone interaction.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-und

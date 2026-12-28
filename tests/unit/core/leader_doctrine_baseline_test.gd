@@ -274,7 +274,7 @@ func test_intendant_harrow_command_spend_grants_cannot_be_blocked_once_per_turn(
 	assert_false(relay_action.is_empty(), "Signal Relay is legal with 2 Command")
 	assert_true(bool(Fixture._submit_legal(engine, relay_action).get("ok", false)), "Signal Relay spends Command")
 	_resolve_triggers(engine)
-	assert_eq(DerivedState.get_player_counter(p1, "command"), 0, "2 Command spent")
+	assert_eq(DerivedState.get_player_counter(p1, "command"), 1, "1 Command spent by Signal Relay")
 	assert_eq(_flagged_cannot_be_blocked_count(engine, p1), 1, "Harrow grants one friendly unit cannot_be_blocked")
 	var granted_card: Dictionary = {}
 	for raw_iid in p1["zones"]["battlefield"]:

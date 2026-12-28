@@ -16,7 +16,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Pay 1 Industry: Draw a card (once each turn).",
+    "rules_text": "Development: Pay 2 Industry: Search your deck for up to 1 matching Unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)",
     "abilities": [
       {
         "kind": "activated",
@@ -24,15 +24,27 @@
         "cost": {
           "generic": 0,
           "pips": {
-            "industry": 1
+            "industry": 2
           }
         },
         "effects": [
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "search_deck",
+            "selector": "deck_unit",
+            "take": 1
           }
         ],
+        "selectors": {
+          "deck_unit": {
+            "controller": "self",
+            "zone": "deck",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "once_per_turn": true,
         "timing": "development"
       }
@@ -62,12 +74,19 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)",
+    "rules_text": "Development: Pay 1 Industry and exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)",
     "abilities": [
       {
         "kind": "activated",
         "name": "Tread the Wheel",
         "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "industry": 1
+            }
+          },
           {
             "type": "commit",
             "target": "friendly_unit"
@@ -972,25 +991,36 @@
       }
     },
     "stats": null,
-    "rules_text": "Create a 1/1 Citizen token. Deal 2 damage to target opposing unit.",
+    "rules_text": "Deal 2 damage to target opposing unit. Friendly units get +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
         "name": "Pressure Release",
         "effects": [
           {
-            "op": "create_token",
-            "count": 1,
-            "token": "citizen_token",
-            "controller": "controller"
-          },
-          {
             "op": "deal_damage",
             "selector": "target_unit",
             "amount": 2
+          },
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
           }
         ],
         "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
           "target_unit": {
             "controller": "opposing",
             "zone": "battlefield",
@@ -1025,11 +1055,11 @@
     "cost": {
       "generic": 0,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": null,
-    "rules_text": "Create two 1/1 Citizen tokens. Friendly units get +2/+1 until end of turn.",
+    "rules_text": "Create two 1/1 Citizen tokens. Friendly units get +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -1044,8 +1074,8 @@
           {
             "op": "modify_stats",
             "selector": "allies",
-            "power": 2,
-            "toughness": 1,
+            "power": 1,
+            "toughness": 0,
             "duration": "until_end_of_turn"
           }
         ],
@@ -1070,6 +1100,6 @@
       "gen01",
       "tier_3"
     ],
-    "mana_value": 2
+    "mana_value": 1
   }
 ]

@@ -13,32 +13,25 @@ keywords:
   n: 1
 abilities:
 - kind: activated
-  name: Seal the Accounts
+  name: Open the Docket
   timing: development
   cost:
   - type: commit
     target: self
-  selectors:
-    self_player:
-      controller: self
-      kinds:
-      - player
-      count: 1
   effects:
-  - op: add_counter
-    counter: ward
-    amount: 1
-    selector: self_player
-rules_text: 'Development: Exert this unit: You gain 1 Ward.'
-flavor: The columns must close, or someone pays the difference.
+  - op: look_top_select
+    count: 3
+    take: 1
+rules_text: 'Development: Exert this unit: Look at the top 3 cards of your deck, put up to 1 card into your hand, and put the rest on the bottom of your deck.'
 design:
-  intent: Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor administers 1 Ward instead of fighting.
+  intent: Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor opens the docket for private top-3 card selection.
   role:
   - attacker
-  - defense
+  - card_flow
   - administrative_exert
   assumptions:
-  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Reset alpha balance pass 2026-12-28; replaced the Exert-for-1-Ward ability (stall) with own-deck look_top_select so Government has a distinct, proactive card-selection engine instead of more Ward.
   - Exert is the launch commit cost verb; a ready non-summoning-sick unit may exert and a pinned unit may still exert.
-  - Printed card cost is derived by the deterministic cost model; the activated ability has an authored Exert cost.
+  - Unselected looked cards go to the bottom of the deck in order; looked cards stay private.
+  - Printed card cost is derived by the deterministic cost model.
   source_decision: reset-alpha-gov

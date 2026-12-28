@@ -13,20 +13,27 @@ abilities:
   cost:
   - type: spend_counter
     counter: command
-    amount: 2
+    amount: 1
+  selectors:
+    deck_unit:
+      controller: self
+      zone: deck
+      kinds:
+      - unit
   effects:
-  - op: draw_cards
-    count: 1
-rules_text: 'Development: Spend 2 Command: Draw a card. (once each turn)'
+  - op: look_top_select
+    selector: deck_unit
+    count: 3
+    take: 1
+rules_text: 'Development: Spend 1 Command: Look at the top 3 cards of your deck, put up to 1 matching Unit card into your hand, and put the rest on the bottom of your deck. (once each turn)'
 design:
-  intent: Tier-1 Military Infrastructure engine; converts 2 Command into a card each turn as a real banked-currency sink.
+  intent: Tier-1 Military Infrastructure and Command sink; spends 1 Command to look at the top 3 cards and take up to one Unit into hand, giving Military repeatable tactical card selection.
   role:
-  - engine
+  - infrastructure
   - card_flow
   - currency_sink
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
-  - 'Card draw is not free: it is bounded to once each turn and requires paying 2 Command as a spend_counter ability cost.'
-  - No capacity ramp or extra processing; only draws at most one card per turn.
+  - Reset alpha balance pass 2026-12-28; replaces the old 2-Command draw-1 with an own-deck look_top_select (private look, bottom the rest) that is a cheaper, better Command sink and Military's distinct card-flow engine.
+  - Looked cards stay private to the owner; unselected looked cards go to the bottom in order; auto-resolves when no Unit is in the top 3.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

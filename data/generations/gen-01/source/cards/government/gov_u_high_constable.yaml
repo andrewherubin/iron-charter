@@ -30,7 +30,7 @@ abilities:
   effects:
   - op: add_counter
     counter: ward
-    amount: 2
+    amount: 1
     selector: self_player
 - kind: activated
   name: Serve the Writ
@@ -49,19 +49,17 @@ abilities:
     counter: debt
     amount: 1
     selector: target_opponent
-rules_text: 'When this unit enters from your hand, you gain 2 Ward.
+rules_text: 'When this unit enters from your hand, you gain 1 Ward.
 
   Development: Exert this unit: Target opponent gains 1 Debt.'
-flavor: The watch swears first to the charter, then to the street.
 design:
-  intent: Tier 3 Government elite; enters with 2 Ward for defense and can exert to administer a Debt to the opponent instead of attacking.
+  intent: Tier 3 Government elite; enters with 1 Ward for defense and can exert to administer a Debt to the opponent instead of attacking.
   role:
   - elite
   - defense
   - administrative_exert
   assumptions:
-  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Reset alpha balance pass 2026-12-28; enter-from-hand Ward reduced from 2 to 1 to lower Government's defensive cushion.
   - The enter-from-hand trigger uses the launch unit_deployed self filter; tokens and non-hand entries do not trigger it.
-  - Self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.
   - Printed cost is derived by the deterministic cost model; the activated ability has an authored Exert cost.
   source_decision: reset-alpha-gov

@@ -18,8 +18,8 @@ abilities:
   effects:
   - op: modify_stats
     selector: allies
-    power: 0
-    toughness: 1
+    power: 1
+    toughness: 0
     duration: while_source_on_battlefield
 - kind: triggered
   name: Cite the Offender
@@ -39,26 +39,24 @@ abilities:
   effects:
   - op: add_counter
     counter: debt
-    amount: 1
+    amount: 2
     selector: opponent_player
   - op: add_counter
     counter: ward
-    amount: 2
+    amount: 1
     selector: self_player
-rules_text: 'Friendly units get +0/+1.
+rules_text: 'Friendly units get +1/+0.
 
-  Whenever an opponent attacks you, target opponent gains 1 Debt and you gain 2 Ward.'
-flavor: Its doors are heavy because its judgments are.
+  Whenever an opponent attacks you, target opponent gains 2 Debt and you gain 1 Ward.'
 design:
-  intent: Tier 3 Government Infrastructure; a defensive stat aura plus a Reprisal-style attack deterrent that taxes attackers and raises Ward.
+  intent: Tier 3 Government Infrastructure; a proactive +1/+0 stat aura plus a Reprisal-style attack deterrent that taxes attackers to the Debt cap and raises 1 Ward.
   role:
   - infrastructure
-  - defense
+  - offense
   - debt_source
   assumptions:
-  - Experimental reset alpha Government card; not part of the live legacy pool.
-  - Static +0/+1 aura applies continuously to friendly units while the Infrastructure remains on the battlefield, using the same static modify_stats path as Civic Ledger.
+  - Reset alpha balance pass 2026-12-28; changed the static aura from +0/+1 to +1/+0, cut the attack-trigger Ward from 2 to 1, and raised the attack Debt tax to 2 (Debt cap 2).
+  - Static +1/+0 aura applies continuously to friendly units while the Infrastructure remains on the battlefield.
   - Reprisal is plain card text (not a keyword); self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.
-  - Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-gov

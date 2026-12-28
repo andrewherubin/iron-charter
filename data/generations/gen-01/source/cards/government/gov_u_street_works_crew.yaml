@@ -10,15 +10,15 @@ stats:
   toughness: 2
 keywords:
 - id: mobilize
-  n: 1
-flavor: Rubble is cleared before the ink dries.
+  n: 2
 design:
   intent: Government public-works unit; carries the single Government Mobilize cross-exemplar so processing a Unit card turns paperwork into labor.
   role:
   - processing_payoff
   - low_curve_unit
   assumptions:
-  - Experimental reset alpha Government card; off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).
-  - Mobilize 1 triggers only when its controller processes a Unit card, giving +1/+0 until end of turn.
+  - Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 to make the cross-exemplar worth playing.
+  - Off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).
+  - Mobilize 2 triggers only when its controller processes a Unit card, giving +2/+0 until end of turn.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-gov

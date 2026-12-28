@@ -6,20 +6,20 @@ faction: government
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 2
   toughness: 2
 keywords:
 - id: muster
-  n: 2
+  n: 1
 - id: assess
   n: 1
 design:
-  intent: Government reset alpha core Unit; Muster 2 creates Citizen bodies and Assess 1 taxes the defending player on attack.
+  intent: Government reset alpha core Unit; Muster 1 creates a Citizen body and Assess 1 taxes the defending player on attack.
   role:
   - token_maker
   - attack_payoff
   assumptions:
-  - Retained from the RESET-30 Government vertical slice; stats, keyword pair, and derived cost are unchanged for the reset alpha pool.
+  - Reset alpha balance pass 2026-12-28; Muster reduced from 2 to 1 to reduce free token flood/stall while keeping the Assess tax clock; body raised to 2/2 for the 3-MV curve.
   - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Government, one of up to two per faction).
   - Printed cost is derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Government, one of up to two per faction)

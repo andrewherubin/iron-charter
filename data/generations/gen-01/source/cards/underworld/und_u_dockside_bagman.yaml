@@ -27,17 +27,21 @@ abilities:
       - player
       count: 1
   effects:
+  - op: mill_cards
+    count: 2
   - op: add_counter
     counter: leverage
     amount: 2
     selector: controller_player
-rules_text: When this unit enters from your hand, gain 2 Leverage.
+rules_text: When this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 2 Leverage.
 design:
-  intent: Non-attack Leverage source so Underworld can function from behind and fuel sinks without attacking first.
+  intent: Non-attack Leverage source and Underworld self-mill body so the faction can function from behind and fuel sinks without attacking first.
   role:
   - currency_source
+  - self_mill
   - body
   assumptions:
+  - Reset alpha balance pass 2026-12-28; added self-mill_cards(2) before the Leverage gain as Underworld's dig/graveyard identity.
   - Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.
   - Leverage cap 6; excess gain is logged as leverage_overflow.
   - Printed cost is derived by the deterministic cost model.

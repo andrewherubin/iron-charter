@@ -11,6 +11,10 @@ abilities:
   timing: development
   once_per_turn: true
   cost:
+  - type: resources
+    generic: 0
+    pips:
+      industry: 1
   - type: commit
     target: friendly_unit
   selectors:
@@ -25,14 +29,15 @@ abilities:
     counter: +1/+1
     amount: 1
     selector: target_unit
-rules_text: 'Development: Exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)'
+rules_text: 'Development: Pay 1 Industry and exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)'
 design:
-  intent: Tier-1 active Infrastructure engine that converts one unit's readiness into a permanent +1/+1 counter once each turn.
+  intent: Tier-1 active Infrastructure engine that converts 1 Industry plus one unit's readiness into a permanent +1/+1 counter once each turn.
   role:
   - infrastructure
   - counter_growth
   - engine
   assumptions:
-  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
-  - Cost is Exert of a ready, non-summoning-sick friendly unit; the effect target may be any friendly unit.
+  - Reset alpha balance pass 2026-12-28; added a 1 Industry resource cost so the repeatable counter engine competes with deployment instead of being free.
+  - Cost is Exert of a ready, non-summoning-sick friendly unit plus 1 Industry; the effect target may be any friendly unit.
+  - Printed costs are derived by the deterministic cost model.
   source_decision: reset-alpha-ind

@@ -24,10 +24,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers push Breakthrough, and Standard Bearers bank Command for Signal Relay, Fire Mission, and Field Discipline.'
+  intent: 'Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers force blocks with Breakthrough, and Standard Bearers bank Command and buff attacking formations for Signal Relay, Fire Mission, and Field Discipline.'
   role:
   - starter
   assumptions:
-  - Exactly 3 tier_1 Unit designs x8 (Checkpoint Guard, Ramshead Sapper, Standard Bearer), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission).
+  - 'Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Checkpoint Guard 2/2, Ramshead Sapper 2/1 must_be_blocked, Standard Bearer 2/1 attack anthem + Command 1), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission 3 damage / optional 1-Command +1/+1).'
   - Uses Intendant Harrow + Field Discipline; the paired Military Standard preset uses Marshal Vane + Officer Cadre.
   source_decision: reset-alpha-decks

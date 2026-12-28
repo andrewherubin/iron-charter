@@ -14,35 +14,35 @@ cards:
 - card: gov_u_census_clerk
   count: 3
 - card: gov_u_street_works_crew
-  count: 2
-- card: gov_u_circuit_reeve
-  count: 4
-- card: gov_u_ward_constable
   count: 3
+- card: gov_u_circuit_reeve
+  count: 3
+- card: gov_u_ward_constable
+  count: 2
 - card: gov_u_ledger_auditor
   count: 3
 - card: gov_u_grand_assessor
   count: 3
 - card: gov_u_high_constable
-  count: 2
+  count: 3
 - card: gov_i_assessment_bureau
   count: 4
 - card: gov_x_notice_of_assessment
   count: 2
 - card: gov_x_enforcement_order
-  count: 4
-- card: gov_i_high_tribunal
   count: 3
+- card: gov_i_high_tribunal
+  count: 4
 tags:
 - standard
 - government
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Government: the full 13-card pool with 27 Units, Master of Works processing tokens, Schedule of Fines Debt pressure, and a Ward/Reprisal backline.'
+  intent: 'Reset Standard preset for Government: the full 13-card pool with 27 Units, Master of Works processing tokens, Schedule of Fines Debt pressure, Assessment Auditor top-3 card selection, and a High Tribunal +1/+0 aura that pushes games toward a finish instead of stalling.'
   role:
   - standard_preset
   assumptions:
-  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 18 / tier_2 14 / tier_3 8 within 24/16/12 ceilings.
+  - 'Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 11 / tier_3 10 within 24/16/12 ceilings.'
   - Uses Master of Works + Schedule of Fines; the paired Government starter uses Magistrate Aldous + Civic Ledger.
   source_decision: reset-alpha-decks

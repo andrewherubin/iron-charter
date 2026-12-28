@@ -22,15 +22,15 @@
     },
     {
       "card": "gov_u_street_works_crew",
-      "count": 2
+      "count": 3
     },
     {
       "card": "gov_u_circuit_reeve",
-      "count": 4
+      "count": 3
     },
     {
       "card": "gov_u_ward_constable",
-      "count": 3
+      "count": 2
     },
     {
       "card": "gov_u_ledger_auditor",
@@ -42,7 +42,7 @@
     },
     {
       "card": "gov_u_high_constable",
-      "count": 2
+      "count": 3
     },
     {
       "card": "gov_i_assessment_bureau",
@@ -54,11 +54,11 @@
     },
     {
       "card": "gov_x_enforcement_order",
-      "count": 4
+      "count": 3
     },
     {
       "card": "gov_i_high_tribunal",
-      "count": 3
+      "count": 4
     }
   ],
   "tags": [

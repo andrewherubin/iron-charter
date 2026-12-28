@@ -11,13 +11,17 @@ stats:
 keywords:
 - id: breakthrough
   n: 1
+capability_flags:
+- must_be_blocked
 design:
-  intent: Low-tier Military reach unit; Breakthrough 1 lets a blocked attack leak one excess damage to the defending player.
+  intent: Low-tier Military reach vanguard; Breakthrough 1 spills excess damage while must_be_blocked forces opposing blockers to step in front of it if able.
   role:
   - attacker
   - reach
+  - vanguard
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; intrinsic must_be_blocked capability flag (existing closed vocabulary) makes the Sapper a formation vanguard.
   - Breakthrough only applies while blocked and is capped at 1 excess damage per combat for this attacker.
+  - must_be_blocked forces at least one legal blocker if the defending player has one; without a legal blocker the attack proceeds unblocked.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

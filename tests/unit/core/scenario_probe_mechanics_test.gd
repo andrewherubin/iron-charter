@@ -18,9 +18,12 @@ func test_scenario_probe_records_new_core_mechanics() -> void:
 		"create_token",
 		"deal_damage",
 		"destroy_permanent",
-		"draw_cards",
+		"grant_capability",
+		"look_top_select",
 		"lose_life",
+		"mill_cards",
 		"modify_stats",
+		"search_deck",
 	]:
 		assert_true(ops_defined.has(op), "probe should define reset op %s" % op)
 		assert_true(ops_exercised.has(op), "probe should exercise reset op %s" % op)
@@ -28,7 +31,6 @@ func test_scenario_probe_records_new_core_mechanics() -> void:
 	for key in [
 		"tokens_created",
 		"debt_added",
-		"draws",
 		"units_pinned",
 		"life_lost",
 		"damage_to_units",

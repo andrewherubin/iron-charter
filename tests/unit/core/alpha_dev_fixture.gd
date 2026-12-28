@@ -315,7 +315,7 @@ static func _drain_pending(engine: GameEngineScript, preferred: Dictionary = {})
 					matched = response.get("accepted", null) == bool(preferred.get("confirm", true))
 				elif kind == "pay_cost":
 					matched = response.get("pay", null) == bool(preferred.get("pay", true))
-				elif kind == "choose_cards":
+				elif kind == "choose_cards" or kind == "hidden_zone_search":
 					var ids: Array = response.get("instance_ids", [])
 					if desired_ids.is_empty():
 						matched = ids is Array and not (ids as Array).is_empty()
@@ -347,6 +347,18 @@ static func _drain_pending(engine: GameEngineScript, preferred: Dictionary = {})
 				log.append("trigger_resolved")
 				if not bool(result2.get("ok", false)):
 					log.append("trigger_error:" + str(result2.get("error", "")))
+					break
+			elif ptype == "operation_trigger":
+				var op_actions := _legal_actions_of(engine, "resolve_operation")
+				if op_actions.is_empty():
+					op_actions = _legal_actions_of(engine, "resolve_trigger")
+				if op_actions.is_empty():
+					log.append("no_resolve_operation")
+					break
+				var op_result := _submit_legal(engine, op_actions[0])
+				log.append("operation_resolved")
+				if not bool(op_result.get("ok", false)):
+					log.append("operation_error:" + str(op_result.get("error", "")))
 					break
 			elif ptype == "trigger_order":
 				var order_actions := _legal_actions_of(engine, "order_triggers")

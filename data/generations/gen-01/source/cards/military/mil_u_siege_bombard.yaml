@@ -6,11 +6,11 @@ faction: military
 type: unit
 tier: tier_3
 stats:
-  power: 3
-  toughness: 3
+  power: 4
+  toughness: 5
 keywords:
 - id: breakthrough
-  n: 3
+  n: 1
 abilities:
 - kind: activated
   name: Bombardment
@@ -33,14 +33,13 @@ abilities:
     selector: target_unit
 rules_text: 'Development: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)'
 design:
-  intent: Tier-3 elite siege unit; Breakthrough 3 is the elite capped reach cap, and 2 Command buys a repeatable 2-damage bombardment.
+  intent: Tier_3 Military elite artillery; a 4/5 Breakthrough 1 body carrying a repeatable 2-Command bombardment sink.
   role:
   - attacker
   - reach
   - currency_sink
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
-  - Breakthrough 3 uses the approved tier_3 elite_max cap; it only spills damage while blocked and still needs real power.
-  - Command is spent as a canonical spend_counter ability cost component (once each turn).
+  - Reset alpha balance pass 2026-12-28; rebuilt from 3/3 Breakthrough 3 MV5 to 4/5 Breakthrough 1 MV4 so the elite body actually justifies a tier_3 slot.
+  - Breakthrough 1 only spills damage while blocked and still needs real power; Command is spent via the canonical spend_counter cost (once each turn).
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

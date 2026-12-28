@@ -9,18 +9,30 @@ abilities:
 - kind: activated
   name: Press Gangs
   timing: development
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
   effects:
   - op: create_token
     token: conscript_token
     count: 2
     controller: controller
+  - op: add_counter
+    counter: command
+    amount: 1
+    selector: controller_player
+rules_text: 'Development: Create two 1/1 Conscript tokens. Gain 1 Command.'
 design:
-  intent: Military alpha one-shot Directive retained from the vertical slice; uses card-text Conscript creation to make two flagged Conscript tokens.
+  intent: Military one-shot Directive; uses card-text Conscript creation to make two flagged Conscript tokens and banks 1 Command for the sink suite.
   role:
   - token_maker
   - attack_pressure
+  - currency_source
   assumptions:
-  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; added Gain 1 Command so the Directive supports Officer Cadre and Command sinks instead of being purely board width.
   - Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

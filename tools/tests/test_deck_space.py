@@ -289,7 +289,7 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
             self.assertEqual(features["features"]["size"], 40)
             self.assertEqual(
                 features["features"]["tier_counts"],
-                {"tier_1": 19, "tier_2": 14, "tier_3": 7},
+                {"tier_1": 19, "tier_2": 12, "tier_3": 9},
             )
             self.assertTrue(features["validation"]["ok"])
 

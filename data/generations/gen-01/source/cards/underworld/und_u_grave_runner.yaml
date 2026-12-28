@@ -7,7 +7,7 @@ type: unit
 tier: tier_1
 stats:
   power: 2
-  toughness: 1
+  toughness: 2
 keywords:
 - id: extort
   n: 1
@@ -20,6 +20,7 @@ design:
   - currency_source
   - resilience
   assumptions:
+  - Reset alpha balance pass 2026-12-28; toughness raised from 1 to 2 so the fast-tempo starter unit survives a trade.
   - Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).
   - Printed costs are derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)

@@ -14,13 +14,13 @@ cards:
 - card: com_u_repossession_crew
   count: 3
 - card: com_u_bond_enforcer
-  count: 2
+  count: 3
 - card: com_u_collection_agent
   count: 4
 - card: com_u_consolidator
   count: 3
 - card: com_u_ledger_auditor
-  count: 3
+  count: 2
 - card: com_u_principal_receiver
   count: 2
 - card: com_u_arrears_adjudicator
@@ -28,9 +28,9 @@ cards:
 - card: com_i_counting_house
   count: 4
 - card: com_x_collection_notice
-  count: 2
+  count: 3
 - card: com_i_collection_office
-  count: 4
+  count: 3
 - card: com_x_receivership_order
   count: 3
 tags:
@@ -39,10 +39,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 2 Debt.'
+  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, Counting House counter growth on Debt, Bond Enforcer Leverage-to-power payoff, and Foreclosure payoffs at 2 Debt.'
   role:
   - standard_preset
   assumptions:
-  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.
+  - 'Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 21 / tier_2 12 / tier_3 7 within 24/16/12 ceilings.'
   - Uses Guildmaster Orla Vey + Vested Interests; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger.
   source_decision: reset-alpha-decks

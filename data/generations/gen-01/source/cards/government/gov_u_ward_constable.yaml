@@ -18,31 +18,20 @@ abilities:
       kinds:
       - player
       count: 1
-    self_player:
-      controller: self
-      kinds:
-      - player
-      count: 1
-      all: true
   effects:
   - op: add_counter
     counter: debt
     amount: 1
     selector: opponent_player
-  - op: add_counter
-    counter: ward
-    amount: 1
-    selector: self_player
-rules_text: Whenever an opponent attacks you, target opponent gains 1 Debt and you gain 1 Ward.
-flavor: Break a window in the ward and the whole street answers.
+rules_text: Whenever an opponent attacks you, target opponent gains 1 Debt.
 design:
-  intent: Tier 2 Government defender with Reprisal-style plain text; being attacked taxes the attacker with 1 Debt and raises 1 Ward.
+  intent: Tier 2 Government defender with Reprisal-style plain text; being attacked taxes the attacker with 1 Debt.
   role:
   - defense
   - debt_source
   assumptions:
-  - Experimental reset alpha Government card; Reprisal is plain card text, not a keyword, and Edicts are deferred by D-11.
-  - The attacked trigger resolves once per attacking player per attack declaration before blockers; Ward is player-level and expires at Start S6 of the warded player's next turn.
-  - Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent (rules text matches the target-opponent behavior).
+  - Reset alpha balance pass 2026-12-28; removed the attached Ward gain to cut Government's free defensive attrition; the Constable now only taxes attackers.
+  - Reprisal is plain card text, not a keyword, and Edicts are deferred by D-11.
+  - The attacked trigger resolves once per attacking player per attack declaration before blockers.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-gov

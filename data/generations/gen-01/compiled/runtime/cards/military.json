@@ -16,7 +16,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Spend 2 Command: Draw a card. (once each turn)",
+    "rules_text": "Development: Spend 1 Command: Look at the top 3 cards of your deck, put up to 1 matching Unit card into your hand, and put the rest on the bottom of your deck. (once each turn)",
     "abilities": [
       {
         "kind": "activated",
@@ -25,15 +25,28 @@
           {
             "type": "spend_counter",
             "counter": "command",
-            "amount": 2
+            "amount": 1
           }
         ],
         "effects": [
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "look_top_select",
+            "selector": "deck_unit",
+            "count": 3,
+            "take": 1
           }
         ],
+        "selectors": {
+          "deck_unit": {
+            "controller": "self",
+            "zone": "deck",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "once_per_turn": true,
         "timing": "development"
       }
@@ -63,7 +76,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Whenever you are attacked, friendly units get +2/+2 until end of turn. Draw a card.",
+    "rules_text": "Whenever you are attacked, friendly units get +2/+2 until end of turn. You may spend 1 Command to deal 2 damage to target opposing unit.",
     "abilities": [
       {
         "kind": "triggered",
@@ -78,8 +91,22 @@
             "duration": "until_end_of_turn"
           },
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "may",
+            "then": [
+              {
+                "op": "deal_damage",
+                "selector": "target_unit",
+                "amount": 2
+              }
+            ],
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "command",
+                "amount": 1
+              }
+            ],
+            "prompt": "Spend 1 Command to deal 2 damage to target opposing unit?"
           }
         ],
         "selectors": {
@@ -92,6 +119,15 @@
             "count": 1,
             "min": 1,
             "all": true
+          },
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
           }
         }
       }
@@ -122,7 +158,7 @@
     },
     "stats": {
       "power": 3,
-      "toughness": 2
+      "toughness": 3
     },
     "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nBreakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
     "abilities": [
@@ -207,13 +243,13 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "military": 2
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +2/+0 until end of turn.",
@@ -302,7 +338,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -322,7 +358,7 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 2
+      "toughness": 3
     },
     "rules_text": "Command 2 (When this unit enters from your hand, gain 2 Command.)\nWhen this unit enters from your hand, create a 1/1 Conscript token.",
     "abilities": [
@@ -420,7 +456,7 @@
       }
     },
     "stats": {
-      "power": 3,
+      "power": 4,
       "toughness": 4
     },
     "rules_text": "Vigil 2 (When this unit blocks, the blocked attacker gets -2 power until end of turn.)\nWhenever this unit blocks, gain 1 Command.",
@@ -536,6 +572,9 @@
       "toughness": 1
     },
     "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "capability_flags": [
+      "must_be_blocked"
+    ],
     "abilities": [
       {
         "kind": "static",
@@ -586,11 +625,11 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)",
+    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Mobilize 1",
+        "name": "Mobilize 2",
         "trigger": "unit_processed",
         "event_filter": {
           "op": "eq",
@@ -607,7 +646,7 @@
           {
             "op": "modify_stats",
             "selector": "self_unit",
-            "power": 1,
+            "power": 2,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }
@@ -636,7 +675,7 @@
       {
         "id": "mobilize",
         "params": {
-          "n": 1
+          "n": 2
         }
       }
     ],
@@ -654,24 +693,24 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "military": 3
       }
     },
     "stats": {
-      "power": 3,
-      "toughness": 3
+      "power": 4,
+      "toughness": 5
     },
-    "rules_text": "Breakthrough 3 (When this unit is blocked, up to 3 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)",
+    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)",
     "abilities": [
       {
         "kind": "static",
-        "name": "Breakthrough 3",
+        "name": "Breakthrough 1",
         "effects": [
           {
             "op": "breakthrough",
-            "amount": 3
+            "amount": 1
           }
         ],
         "keyword_id": "breakthrough"
@@ -718,12 +757,12 @@
       {
         "id": "breakthrough",
         "params": {
-          "n": 3
+          "n": 1
         }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 5
+    "mana_value": 4
   },
   {
     "schema_version": 2,
@@ -745,7 +784,7 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)",
+    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nWhenever this unit attacks, other attacking friendly units get +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "triggered",
@@ -781,6 +820,51 @@
           }
         },
         "keyword_id": "command"
+      },
+      {
+        "kind": "triggered",
+        "name": "Raise the Standard",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attackers",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attackers": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "is_attacking"
+              },
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
       }
     ],
     "tags": [
@@ -820,11 +904,11 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
+    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)\nWhenever you process a Unit card, gain 1 Command.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Mobilize 2",
+        "name": "Mobilize 1",
         "trigger": "unit_processed",
         "event_filter": {
           "op": "eq",
@@ -841,7 +925,7 @@
           {
             "op": "modify_stats",
             "selector": "self_unit",
-            "power": 2,
+            "power": 1,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }
@@ -858,6 +942,40 @@
           }
         },
         "keyword_id": "mobilize"
+      },
+      {
+        "kind": "triggered",
+        "name": "Draw Rations",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [
@@ -870,7 +988,7 @@
       {
         "id": "mobilize",
         "params": {
-          "n": 2
+          "n": 1
         }
       }
     ],
@@ -894,7 +1012,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Create 2 1/1 Conscript tokens.",
+    "rules_text": "Development: Create two 1/1 Conscript tokens. Gain 1 Command.",
     "abilities": [
       {
         "kind": "activated",
@@ -905,8 +1023,24 @@
             "count": 2,
             "token": "conscript_token",
             "controller": "controller"
+          },
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
           }
         ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "timing": "development"
       }
     ],
@@ -935,7 +1069,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 2 damage to target opposing unit. You may spend 2 Command to have friendly units get +1/+1 until end of turn.",
+    "rules_text": "Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -944,7 +1078,7 @@
           {
             "op": "deal_damage",
             "selector": "target_unit",
-            "amount": 2
+            "amount": 3
           },
           {
             "op": "may",
@@ -961,10 +1095,10 @@
               {
                 "type": "spend_counter",
                 "counter": "command",
-                "amount": 2
+                "amount": 1
               }
             ],
-            "prompt": "Spend 2 Command to have friendly units get +1/+1 until end of turn?"
+            "prompt": "Spend 1 Command to have friendly units get +1/+1 until end of turn?"
           }
         ],
         "selectors": {

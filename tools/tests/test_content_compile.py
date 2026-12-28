@@ -147,12 +147,16 @@ class RepositorySourceTests(unittest.TestCase):
         cards = {str(card["id"]): card for card in bundle.cards}
         self.assertEqual(
             cards["gov_u_tax_assessor"]["rules_text"],
-            "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\n"
+            "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)\n"
             "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
         )
         jig = cards["ind_i_assembly_jig"]
-        self.assertIn("Pay 1 Industry", jig["rules_text"])
-        self.assertEqual(jig["rules_text"], "Development: Pay 1 Industry: Draw a card (once each turn).")
+        self.assertIn("Pay 2 Industry", jig["rules_text"])
+        self.assertEqual(
+            jig["rules_text"],
+            "Development: Pay 2 Industry: Search your deck for up to 1 matching Unit card, reveal it, "
+            "put it into your hand, then shuffle your deck. (once each turn)",
+        )
         doctrine = next(d for d in bundle.doctrines if d["id"] == "gov_d_civic_ledger")
         self.assertEqual(
             doctrine["rules_text"],
@@ -216,8 +220,8 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertIn("ind_i_assembly_jig", design_index["entries"])
         summary = design_index["entries"]["ind_i_assembly_jig"]["ability_summary"]
         self.assertEqual(summary[0]["kind"], "activated")
-        self.assertEqual(summary[0]["effects"], ["draw_cards"])
-        self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 1}})
+        self.assertEqual(summary[0]["effects"], ["search_deck"])
+        self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 2}})
         # Sample compiled cards carry the presentation fields consumed by site generation.
         for card in bundle.cards:
             for key in ("id", "name", "type", "cost", "rules_text", "abilities"):

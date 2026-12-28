@@ -16,24 +16,39 @@ abilities:
       kinds:
       - unit
       all: true
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
   effects:
   - op: modify_stats
     selector: allies
     power: 2
     toughness: 2
     duration: until_end_of_turn
-  - op: draw_cards
-    count: 1
-rules_text: Whenever you are attacked, friendly units get +2/+2 until end of turn. Draw a card.
+  - op: may
+    cost:
+    - type: spend_counter
+      counter: command
+      amount: 1
+    prompt: Spend 1 Command to deal 2 damage to target opposing unit?
+    then:
+    - op: deal_damage
+      amount: 2
+      selector: target_unit
+rules_text: Whenever you are attacked, friendly units get +2/+2 until end of turn. You may spend 1 Command to deal 2 damage to target opposing unit.
 design:
-  intent: Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 until end of turn and replaces itself when you are attacked.
+  intent: Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 and offers a 1-Command strike against an opposing unit, restoring the fourth Military Command sink.
   role:
   - operation
   - defense
   - combat_modifier
+  - currency_sink
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
-  - 'One-shot trap: triggers once on attacked, resolves in the attack-trigger window before blockers, then moves to the graveyard.'
-  - Buff expires at End E2; draw is part of the one-shot trigger, not a repeating draw engine.
+  - Reset alpha balance pass 2026-12-28; replaced the generic draw rider with an optional spend_counter Command sink (D-04 4th Military sink, non-Leader/Doctrine) and added tactical damage.
+  - One-shot trap triggers on attacked in the attack-trigger window before blockers, then moves to the graveyard; decline/unaffordable Command leaves only the +2/+2 rally.
+  - Buff expires at End E2; targeting requires a legal opposing unit (normally the attacker).
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

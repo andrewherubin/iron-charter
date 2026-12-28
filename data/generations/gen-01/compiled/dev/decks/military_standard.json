@@ -18,15 +18,15 @@
     },
     {
       "card": "mil_u_standard_bearer",
-      "count": 3
+      "count": 4
     },
     {
       "card": "mil_u_ration_runner",
-      "count": 2
+      "count": 3
     },
     {
       "card": "mil_u_breach_column",
-      "count": 4
+      "count": 2
     },
     {
       "card": "mil_u_field_adjutant",
@@ -34,7 +34,7 @@
     },
     {
       "card": "mil_u_supply_sergeant",
-      "count": 2
+      "count": 3
     },
     {
       "card": "mil_u_rampart_captain",
@@ -42,7 +42,7 @@
     },
     {
       "card": "mil_u_siege_bombard",
-      "count": 3
+      "count": 2
     },
     {
       "card": "mil_i_signal_relay",

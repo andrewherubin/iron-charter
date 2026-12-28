@@ -17,6 +17,7 @@ func test_bounded_alpha_smoke_starter_pairing_and_determinism() -> void:
 				"starter_games_per_pairing": 1,
 				"max_pairings": 1,
 				"max_actions": 2500,
+				"format_overrides": {"starting_life": 20},
 				"verify_determinism": true,
 			}
 		)
@@ -25,6 +26,11 @@ func test_bounded_alpha_smoke_starter_pairing_and_determinism() -> void:
 	assert_eq(int((result.get("sample", {}) as Dictionary).get("games", 0)), 1, "one bounded starter game")
 	var harness: Dictionary = result.get("harness", {})
 	assert_eq(str(harness.get("dev_bundle", "")), "data/generations/gen-01/compiled/dev")
+	assert_eq(
+		int((harness.get("format_overrides", {}) as Dictionary).get("starting_life", -1)),
+		20,
+		"format override recorded"
+	)
 	assert_eq(str(harness.get("bot", "")), "heuristic")
 	assert_eq(int(harness.get("max_actions", 0)), 2500)
 	var outcomes: Dictionary = result.get("outcomes", {})
@@ -98,6 +104,55 @@ func test_bounded_alpha_smoke_standard_and_ffa_paths() -> void:
 			saw_standard = true
 	assert_true(saw_ffa, "FFA game record present")
 	assert_true(saw_standard, "standard preset game record present")
+	# FFA faction records must count non-winner seats as losses so win_rate is not inflated to 100%.
+	var ffa_rates: Dictionary = ffa_suite.get("faction_win_rates", {})
+	var ffa_games := 0
+	var ffa_wins := 0
+	var ffa_losses := 0
+	var ffa_win_rates_below_one := 0
+	for raw_faction in ffa_rates.keys():
+		var rec: Dictionary = ffa_rates[raw_faction]
+		ffa_games += int(rec.get("games", 0))
+		ffa_wins += int(rec.get("wins", 0))
+		ffa_losses += int(rec.get("losses", 0))
+		if float(rec.get("win_rate", 0.0)) < 1.0:
+			ffa_win_rates_below_one += 1
+	assert_eq(ffa_games, 3, "one three-player FFA records three faction seat-games")
+	assert_eq(ffa_wins, 1, "one FFA game has one winning seat")
+	assert_eq(ffa_losses, 2, "non-winning FFA seats are recorded as losses")
+	assert_greater(ffa_win_rates_below_one, 0, "FFA faction win rates reflect non-winner losses")
+
+
+func test_alpha_smoke_first_player_aggregation_uses_first_player_seat() -> void:
+	var games := [
+		{
+			"ok": true,
+			"format": "1v1",
+			"factions": ["commerce", "government"],
+			"pairing": "commerce_vs_government",
+			"winner_seat": 1,
+			"first_player_seat": 1,
+			"is_draw": false,
+			"turn_number": 10,
+			"actions": 20,
+		},
+		{
+			"ok": true,
+			"format": "1v1",
+			"factions": ["commerce", "government"],
+			"pairing": "commerce_vs_government",
+			"winner_seat": 0,
+			"first_player_seat": 1,
+			"is_draw": false,
+			"turn_number": 12,
+			"actions": 24,
+		},
+	]
+	var agg: Dictionary = AlphaSmokeScript._aggregate(games, "test")
+	var fp: Dictionary = agg.get("first_player", {})
+	assert_eq(int(fp.get("first_seat_wins", -1)), 1, "first-player wins follow first_player_seat, not seat 0")
+	assert_eq(int(fp.get("second_seat_wins", -1)), 1, "second-player wins are the non-first seat")
+	assert_eq(float(fp.get("first_player_win_rate", -1.0)), 0.5, "first-player rate is 1 of 2")
 
 
 func test_batch_runner_decision_seat_uses_owner_of_pending_decisions() -> void:

@@ -24,20 +24,19 @@ abilities:
     - type: spend_counter
       counter: leverage
       amount: 2
-    prompt: Spend 2 Leverage to make that opponent lose 1 additional life?
+    prompt: Spend 2 Leverage to make that opponent lose 2 additional life?
     then:
     - op: lose_life
-      amount: 1
+      amount: 2
       selector: target_opponent
-rules_text: Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 1 additional life.
+rules_text: Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 2 additional life.
 design:
-  intent: Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component.
+  intent: Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component worth 2 additional life.
   role:
-  - removal
   - reach
   - currency_sink
   assumptions:
-  - Retained intact from the RESET-30 vertical slice as the tier_2 non-Unit and a non-Leader/non-Doctrine Leverage sink.
-  - Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.
+  - Reset alpha balance pass 2026-12-28; optional Leverage payoff raised from 1 to 2 additional life so the tier_2 Directive is a credible finisher.
+  - Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 2 additional life loss); no if-gated remove_counter stand-in.
   - Life loss uses lose_life so Ward never absorbs it; targets one opposing player.
   source_decision: reset-alpha-und

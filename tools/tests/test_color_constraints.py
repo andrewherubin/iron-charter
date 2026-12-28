@@ -282,7 +282,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 24, 3: 20, 1: 12, 4: 8, 5: 1}),
+            Counter({2: 22, 3: 21, 1: 13, 4: 9}),
             "reset alpha printed card mana values match the derived cost model",
         )
         self.assertEqual(

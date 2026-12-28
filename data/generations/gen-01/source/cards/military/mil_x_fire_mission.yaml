@@ -24,30 +24,30 @@ abilities:
       all: true
   effects:
   - op: deal_damage
-    amount: 2
+    amount: 3
     selector: target_unit
   - op: may
     cost:
     - type: spend_counter
       counter: command
-      amount: 2
-    prompt: Spend 2 Command to have friendly units get +1/+1 until end of turn?
+      amount: 1
+    prompt: Spend 1 Command to have friendly units get +1/+1 until end of turn?
     then:
     - op: modify_stats
       selector: allies
       power: 1
       toughness: 1
       duration: until_end_of_turn
-rules_text: Deal 2 damage to target opposing unit. You may spend 2 Command to have friendly units get +1/+1 until end of turn.
+rules_text: Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.
 design:
-  intent: Tier-1 Military tactical Directive; low-tier interaction that deals 2 damage to an opposing unit and offers an optional 2-Command team push.
+  intent: Tier-1 Military tactical Directive; deals 3 damage to an opposing unit and offers an optional 1-Command team push, making Command flexible and easy to spend.
   role:
   - removal
   - reach
   - currency_sink
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; damage raised from 2 to 3 and optional Command cost cut from 2 to 1 to fix Military's interaction and Command-sink efficiency.
   - Optional Command spend uses an AST may effect cost with a real spend_counter component; damage only targets opposing units, never players.
-  - Optional team pump has no new target selection (all friendly units) so paying Command adds only the pay_cost decision.
+  - Optional team pump has no new target selection (all friendly units).
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil
