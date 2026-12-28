@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "name": "Standard Reset Coalition Pip Relax Pass",
+  "generation": "gen-01",
+  "format": "standard_reset",
+  "primary_faction": "industry",
+  "secondary_faction": "military",
+  "leader": "ind_leader_1",
+  "doctrine": "ind_doctrine_1",
+  "cards": [
+    {
+      "card": "syn_ind_u_t1_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t1_b",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t1_c",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t1_d",
+      "count": 2
+    },
+    {
+      "card": "syn_mil_u_t1_a",
+      "count": 4
+    },
+    {
+      "card": "syn_mil_u_t1_b",
+      "count": 4
+    },
+    {
+      "card": "syn_mil_u_t1_c",
+      "count": 2
+    },
+    {
+      "card": "syn_ind_x_t2_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_x_t2_b",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_i_t2_a",
+      "count": 4
+    },
+    {
+      "card": "syn_mil_i_t2_pip2",
+      "count": 1
+    },
+    {
+      "card": "syn_ind_i_t3_a",
+      "count": 3
+    }
+  ],
+  "tags": [
+    "fixture",
+    "reset"
+  ]
+}

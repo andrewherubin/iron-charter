@@ -300,7 +300,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:e4946635faa4092c0c956add24b3807c63a4a3dd1c81665bc3e036151a0bf4b5",
+  "source_hash": "sha256:085088484dd01d7d82386d3149e2dce34c3d7d5116c264b6023e12d352e0be9c",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -338,6 +338,22 @@
       "tier_1": 0.5,
       "tier_2": 0.3,
       "tier_3": 0.2
-    }
+    },
+    "tier_share_tolerance": 0.1,
+    "unit_share_min": 0.6,
+    "tier_unit_share_min": 0.5,
+    "tier_unit_floors": {
+      "tier_1": 3,
+      "tier_2": 2,
+      "tier_3": 2
+    },
+    "tier_non_unit_floors": {
+      "tier_1": 2,
+      "tier_2": 1,
+      "tier_3": 1
+    },
+    "non_unit_type_share_max": 0.25,
+    "keyword_cards_min": 2,
+    "cross_exemplars_min": 6
   }
 }

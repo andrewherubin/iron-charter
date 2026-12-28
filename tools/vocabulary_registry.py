@@ -639,6 +639,12 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
     cost_manager_path = src / "core" / "cost_manager.gd"
     cost_manager_text = _read(cost_manager_path) if cost_manager_path.is_file() else ""
     implemented_cost_components = _extract_const_array(cost_manager_text, "IMPLEMENTED_COMPONENT_IDS")
+    decision_manager_path = src / "core" / "decision_manager.gd"
+    ast_nodes_path = src / "core" / "ast_nodes.gd"
+    decision_manager_text = _read(decision_manager_path) if decision_manager_path.is_file() else ""
+    ast_nodes_text = _read(ast_nodes_path) if ast_nodes_path.is_file() else ""
+    implemented_decision_kinds = _extract_const_array(decision_manager_text, "IMPLEMENTED_DECISION_KINDS")
+    implemented_ast_nodes = _extract_const_array(ast_nodes_text, "IMPLEMENTED_AST_NODE_IDS")
 
     return {
         "implemented_cost_components": implemented_cost_components,
@@ -648,6 +654,8 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
         "implemented_filters": implemented_filters,
         "implemented_relations": implemented_relations,
         "implemented_operators": implemented_operators,
+        "implemented_decision_kinds": implemented_decision_kinds,
+        "implemented_ast_nodes": implemented_ast_nodes,
         "conditions": conditions,
         "decision_types": sorted(decision_types),
         "appended_events": sorted(appended),
@@ -789,7 +797,7 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
     summary_fields = sorted(
         set(
             re.findall(
-                r'"(ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components)_(?:defined|exercised)"',
+                r'"(ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components|decision_kinds|ast_nodes)_(?:defined|exercised)"',
                 vocab_text,
             )
         )
@@ -797,7 +805,7 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
     summary_keys = sorted(
         set(
             re.findall(
-                r'"((?:ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components)_(?:defined|exercised))"',
+                r'"((?:ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators|cost_components|decision_kinds|ast_nodes)_(?:defined|exercised))"',
                 vocab_text,
             )
         )

@@ -9,6 +9,7 @@ const FEATURE_VERSION: String = "deckspace.v1"
 const DEFAULT_ENUMERATE_LIMIT: int = 50000
 const CATEGORY_IDS: Array[String] = ["primary", "secondary", "dual"]
 const CATEGORY_OPTION_KEY: Dictionary = {"primary": "p", "secondary": "s", "dual": "d"}
+const ConstrainedScript = preload("res://src/sim/deck_counting_constrained.gd")
 
 
 static func _base_constraints_from_recipe(recipe: Dictionary) -> Dictionary:
@@ -118,6 +119,22 @@ static func _space_basic_error(
 	return ""
 
 
+static func _int_dict(value: Variant) -> Dictionary:
+	var out: Dictionary = {}
+	if value is Dictionary:
+		for key in (value as Dictionary).keys():
+			out[str(key)] = int((value as Dictionary)[key])
+	return out
+
+
+static func _has_constraint_fields(fmt_deck: Dictionary) -> bool:
+	for key in ["min_type_counts", "max_type_counts", "coalition"]:
+		var value = fmt_deck.get(key, null)
+		if value is Dictionary and not (value as Dictionary).is_empty():
+			return true
+	return false
+
+
 static func prepare_space(
 	content: Dictionary, format_def: Dictionary, primary: String, secondary: String = "", constraints: Dictionary = {}
 ) -> Dictionary:
@@ -130,6 +147,8 @@ static func prepare_space(
 	var content_obj: Dictionary = content
 	var fmt: Dictionary = format_def
 	var fmt_deck: Dictionary = fmt.get("deck", {}) if fmt.get("deck", {}) is Dictionary else {}
+	if _has_constraint_fields(fmt_deck):
+		return ConstrainedScript.prepare_space(content_obj, fmt, primary, secondary, constraints)
 	var format_id := str(fmt.get("id", ""))
 	var size := int(fmt_deck.get("size", 40))
 	var max_copies := int(fmt_deck.get("max_copies", 3))
@@ -562,6 +581,8 @@ static func enumerate_vectors(
 	for key in (space["final_states"] as Dictionary).keys():
 		entries.append({"key": int(key), "weight": int((space["final_states"] as Dictionary)[key])})
 	entries.sort_custom(func(a, b): return int(a["key"]) < int(b["key"]))
+	if str(space.get("state_mode", "")) == "constrained":
+		return ConstrainedScript.enumerate(space, limit)
 	for raw_entry in entries:
 		if out.size() >= capped:
 			break
@@ -731,7 +752,12 @@ static func _base_profile_key(
 		banned = banned_raw
 	var counts: Dictionary = {}
 	for tid2 in tier_order:
-		counts[tid2] = {"primary": 0, "secondary": 0, "dual": 0}
+		counts[tid2] = {
+			"primary": 0,
+			"secondary": 0,
+			"dual": 0,
+			"types": {"primary": {}, "secondary": {}, "dual": {}},
+		}
 	var cards_raw = content.get("cards", [])
 	if cards_raw is Array:
 		for raw_card in cards_raw:
@@ -749,6 +775,9 @@ static func _base_profile_key(
 			if category == "":
 				continue
 			counts[tier_id][category] = int(counts[tier_id][category]) + 1
+			var type_counts: Dictionary = counts[tier_id]["types"][category]
+			var card_type := str(card.get("type", ""))
+			type_counts[card_type] = int(type_counts.get(card_type, 0)) + 1
 	var payload := {
 		"size": int(fmt_deck.get("size", 40)),
 		"max_copies": int(fmt_deck.get("max_copies", 3)),
@@ -759,6 +788,9 @@ static func _base_profile_key(
 		"tier_limits": tier_limits,
 		"tier_max": tier_max,
 		"counts": counts,
+		"min_type_counts": _int_dict(fmt_deck.get("min_type_counts", {})),
+		"max_type_counts": _int_dict(fmt_deck.get("max_type_counts", {})),
+		"coalition": fmt_deck.get("coalition", {}),
 	}
 	return JSON.stringify(payload, "", true)
 

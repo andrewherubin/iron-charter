@@ -2,7 +2,7 @@
 
 **Status:** Implementation record for accepted reset scope (D-04 Command/Leverage counters, D-05 Exert rule; `CANONICAL_LEXICON.md` §1.5, §3.2.3–3.2.4, §3.3, §3.9).
 **Modules:** `src/core/cost_manager.gd` (public cost API), `src/core/cost_components.gd` / `src/core/cost_targets.gd` (internal normalization/selector/payment-plan helpers), `src/core/limits_ledger.gd`; integrated with `engine.gd`, `card_play_actions.gd`, `legal_actions.gd`, `trigger_system.gd`, `turn_flow.gd`, `content_runtime.gd`, `state/game_state.gd`.
-**Schema:** `data/schemas/schema-v2/common.schema.json` (`$defs/cost_component`, `$defs/cost`, `$defs/limits`, `$defs/selector_ref`).
+**Schema:** `data/schemas/schema-v2/common.schema.json` (`$defs/cost_component`, `$defs/cost`, `$defs/limits`, `$defs/selector_ref`). Registry version 0.6.0 marks all 8 cost components implemented; registry 0.5.0 (RESET-15) remains the decision/AST version.
 
 ## Cost components (closed launch list)
 
@@ -39,7 +39,7 @@
 
 `CostManager.pay_cost_offer(engine, seat, source_instance_id, ability, options)` returns plain-data `{ok, payable, payments, cost, error}` without mutating state or consuming limits; an unpayable optional trigger returns `payable=false` (auto-decline). `CostManager.pay_trigger_cost(...)` validates and pays atomically on acceptance.
 
-**Small wiring follow-up for RESET-15 merge/rebase (not duplicated here):** when the decision protocol's pending `pay_cost` decision is opened at trigger resolution, call `CostManager.pay_cost_offer` with the pending source/ability/selectors; auto-decline when `payable` is false; otherwise on the accepting answer call `CostManager.pay_trigger_cost` with the chosen payment; on success call `LimitsLedger.mark_used` (only paid triggers consume a limit) and resolve the dependent effects, on decline resolve nothing and consume nothing. No new decision type or `answer_decision` action was added by RESET-14.
+**Small wiring follow-up for RESET-15 merge/rebase (not duplicated here):** RESET-15's canonical decision protocol has since merged into `main`; its `pay_cost` kind currently snapshots/validates resource-only costs through `DecisionManager.normalize_resource_cost` / `payment_for_cost` / `cost_affordable`, and AST `may` nodes use that path. The wiring follow-up on the merged tree is: when a `pay_cost` decision is opened for a triggered/optional ability with a component cost, call `CostManager.pay_cost_offer` with the pending source/ability/selectors (keeping the plain-data offer in the decision); auto-decline when `payable` is false; on the accepting `answer_decision`, resolve the chosen payment with `CostManager.pay_trigger_cost` (instead of the resource-only `apply_payment` path) and on success call `LimitsLedger.mark_used` (only paid triggers consume a limit), then resolve the dependent effects; on decline resolve nothing and consume nothing. This was kept as a documented follow-up to avoid duplicating or rewriting RESET-15's decision protocol/AST in this cost/limits work package.
 
 ## Integration
 

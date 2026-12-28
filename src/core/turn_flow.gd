@@ -237,6 +237,8 @@ static func advance_to_next_turn(engine, events: Array) -> void:
 	# A new turn never inherits a pending decision or deferred combat from the
 	# previous active seat (e.g. that seat was eliminated during its attack).
 	engine.state.pending_decision = {}
+	engine.state.pending_decisions = []
+	engine.state.resolution_frames = []
 	engine.state.deferred_combat = {}
 	engine.state.step = GameStateScript.Step.NONE
 	if next_seat == -1:

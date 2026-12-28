@@ -23,8 +23,8 @@
     },
     {
       "id": "unit_heavy",
-      "description": "At least 18 unit cards.",
-      "constraints": {"type_min": {"unit": 18}},
+      "description": "At least 24 unit cards (UF-M4 reset unit floor).",
+      "constraints": {"type_min": {"unit": 24}},
       "max_attempts": 600
     },
     {

@@ -85,6 +85,13 @@ var next_action_id: int = 1
 var next_instance_id: int = 1
 var next_event_seq: int = 1
 var pending_decision: Dictionary = {}
+## Canonical RESET-15 decision protocol state (0 or 1 active decision).
+## Legacy matches keep these empty and serialize identically for golden parity.
+var pending_decisions: Array = []
+var resolution_frames: Array = []
+var next_decision_id: int = 1
+var answered_decision_ids: Array = []
+var decision_protocol: String = "legacy"
 var pending_triggers: Array = []
 var deferred_combat: Dictionary = {}
 var declined_trigger_ops: Array = []
@@ -98,6 +105,15 @@ var card_instances: Dictionary = {}
 var winner_seat: int = -1
 var is_draw: bool = false
 var game_over: bool = false
+
+
+func can_resolve_pending_triggers() -> bool:
+	return (
+		not game_over
+		and not pending_triggers.is_empty()
+		and pending_decision.is_empty()
+		and pending_decisions.is_empty()
+	)
 
 
 func get_player(seat: int) -> Dictionary:
@@ -186,6 +202,21 @@ func to_dict() -> Dictionary:
 		"is_draw": is_draw,
 		"game_over": game_over,
 	}
+	# Canonical decision protocol fields are additive and omitted while untouched
+	# so legacy matches keep the historical golden state hash byte-for-byte.
+	if (
+		next_decision_id != 1
+		or not pending_decisions.is_empty()
+		or not resolution_frames.is_empty()
+		or not answered_decision_ids.is_empty()
+		or decision_protocol != "legacy"
+	):
+		out["pending_decisions"] = _deep_copy_variant(pending_decisions)
+		out["resolution_frames"] = _deep_copy_variant(resolution_frames)
+		out["next_decision_id"] = next_decision_id
+		out["answered_decision_ids"] = _deep_copy_variant(answered_decision_ids)
+		if decision_protocol != "legacy":
+			out["decision_protocol"] = decision_protocol
 	# Include content_hash in state/hash only when the match was built from
 	# content (additive and omitted for legacy synthetic configs, preserving
 	# historical golden replay hash 9cc040... byte-for-byte).
@@ -214,6 +245,17 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.next_instance_id = int(data.get("next_instance_id", 1))
 	state.next_event_seq = int(data.get("next_event_seq", 1))
 	state.pending_decision = _deep_copy_variant(data.get("pending_decision", {}))
+	var raw_pending_decisions = data.get("pending_decisions", [])
+	state.pending_decisions = (_deep_copy_variant(raw_pending_decisions) if raw_pending_decisions is Array else [])
+	var raw_resolution_frames = data.get("resolution_frames", [])
+	state.resolution_frames = (_deep_copy_variant(raw_resolution_frames) if raw_resolution_frames is Array else [])
+	state.next_decision_id = int(data.get("next_decision_id", 1))
+	var raw_answered = data.get("answered_decision_ids", [])
+	state.answered_decision_ids = []
+	if raw_answered is Array:
+		for item in raw_answered:
+			state.answered_decision_ids.append(int(item))
+	state.decision_protocol = str(data.get("decision_protocol", "legacy"))
 	state.pending_triggers = _deep_copy_variant(data.get("pending_triggers", []))
 	state.deferred_combat = _deep_copy_variant(data.get("deferred_combat", {}))
 	state.declined_trigger_ops = _deep_copy_variant(data.get("declined_trigger_ops", []))

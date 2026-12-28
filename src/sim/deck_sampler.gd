@@ -7,6 +7,7 @@ extends RefCounted
 
 const DeckCommonScript = preload("res://src/sim/deck_common.gd")
 const DeckCountingScript = preload("res://src/sim/deck_counting.gd")
+const ConstrainedScript = preload("res://src/sim/deck_counting_constrained.gd")
 const DeckFeaturesScript = preload("res://src/sim/deck_features.gd")
 const RngScript = preload("res://src/core/rng.gd")
 const DEFAULT_MAX_ATTEMPTS: int = 2000
@@ -131,6 +132,8 @@ static func _sample_counts_from_space(space: Dictionary, rng) -> Dictionary:
 static func sample_counts_from_space(space: Dictionary, rng) -> Dictionary:
 	if not bool(space.get("ok", false)) or not bool(space.get("feasible", false)):
 		return {}
+	if str(space.get("state_mode", "")) == "constrained":
+		return ConstrainedScript.sample_counts(space, rng)
 	return _sample_counts_from_space(space, rng)
 
 
@@ -184,7 +187,7 @@ static func sample_prepared(space: Dictionary, content: Dictionary, rng, options
 	var attempts := 0
 	while attempts < max_attempts:
 		attempts += 1
-		var counts := _sample_counts_from_space(space, rng)
+		var counts := sample_counts_from_space(space, rng)
 		if counts.is_empty():
 			return {"ok": false, "error": "SAMPLE_FAILED", "attempts": attempts}
 		var cards_arr: Array = []

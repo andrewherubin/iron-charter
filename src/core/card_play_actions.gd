@@ -14,7 +14,7 @@ static func validate_hand_card_play(
 	var instance_id := int(payload.get("instance_id", -1))
 	if instance_id < 0:
 		return engine._err(engine.ERROR_CODES.MISSING_PAYLOAD)
-	if not engine._remove_peek(player, "hand", instance_id):
+	if not player.get("zones", {}).get("hand", []).has(instance_id):
 		return engine._err(engine.ERROR_CODES.CARD_NOT_IN_HAND)
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	if card.is_empty() or str(card.get("kind", "")) != kind:

@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:11cf049b466b245ceb72b1b168df9a26a1607df5c40a280da73110d3024670b1",
-  "content_fingerprint": "sha256:13880470d571084da1a54669800789e5c2ee1efa001bbbcb959efe6dfac330f6",
+  "content_hash": "sha256:1e2a9f16416766da9477dec9c322407e9b5ce566131a3e15312c0c864eb68912",
+  "content_fingerprint": "sha256:e6b70c539e59a81732f6f0befced85850bfa11d397ea86008e47d853b2fd0e1d",
   "counts": {
     "cards": 56,
     "leaders": 10,
@@ -28,7 +28,7 @@
     "tokens": 2,
     "tiers": 4,
     "factions": 5,
-    "formats": 2,
+    "formats": 4,
     "decks": 10,
     "cards_by_type": {
       "directive": 12,
@@ -72,7 +72,7 @@
     },
     "entries_by_status": {
       "accepted": 112,
-      "draft": 2
+      "draft": 4
     }
   },
   "active_pool": {
@@ -1458,6 +1458,18 @@
         "starting_life": 30
       },
       {
+        "id": "solo_starter_reset",
+        "name": "Solo Starter (Reset)",
+        "kind": "format",
+        "type": "format",
+        "factions": [],
+        "tier": null,
+        "status": "draft",
+        "file": "data/formats/solo_starter_reset.json",
+        "deck_size": 40,
+        "starting_life": 24
+      },
+      {
         "id": "standard",
         "name": "Standard",
         "kind": "format",
@@ -1468,6 +1480,18 @@
         "file": "data/formats/standard.json",
         "deck_size": 40,
         "starting_life": 30
+      },
+      {
+        "id": "standard_reset",
+        "name": "Standard (Reset)",
+        "kind": "format",
+        "type": "format",
+        "factions": [],
+        "tier": null,
+        "status": "draft",
+        "file": "data/formats/standard_reset.json",
+        "deck_size": 40,
+        "starting_life": 24
       }
     ],
     "decks": [

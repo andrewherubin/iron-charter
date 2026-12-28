@@ -63,6 +63,11 @@ static func phase_name(phase: int) -> String:
 static func prompt_text(engine) -> String:
 	if engine == null:
 		return ""
+	var raw_decisions = engine.state.pending_decisions
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return pending_prompt(raw_first)
 	var pending: Dictionary = engine.state.pending_decision
 	if not pending.is_empty():
 		return pending_prompt(pending)
@@ -75,6 +80,11 @@ static func prompt_text(engine) -> String:
 
 
 static func pending_prompt(pending: Dictionary) -> String:
+	if not pending.has("type") and pending.has("kind"):
+		var prompt_text_value := str(pending.get("prompt", ""))
+		if prompt_text_value != "":
+			return "Prompt: %s" % prompt_text_value
+		return "Prompt: %s" % str(pending.get("kind", "decision")).replace("_", " ")
 	var t := str(pending.get("type", ""))
 	var step := str(pending.get("step", ""))
 	var key := "%s:%s" % [t, step]
@@ -109,6 +119,7 @@ static func action_category(t: String) -> String:
 		"decline_operation": "operation",
 		"resolve_trigger": "trigger",
 		"order_triggers": "trigger",
+		"answer_decision": "other",
 		"end_phase": "end",
 		"concede": "end",
 	}

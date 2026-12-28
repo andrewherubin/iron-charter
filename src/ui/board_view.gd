@@ -190,6 +190,24 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 		return lines
 	var ptype := str(pending.get("type", ""))
 	var cards := card_lookup(view)
+	if ptype == "" and pending.has("kind"):
+		var decision_seat := int(pending.get("seat", -1))
+		var decision_kind := str(pending.get("kind", "decision")).replace("_", " ")
+		if decision_seat == human_seat:
+			lines.append("Decision: %s" % decision_kind.capitalize())
+			var prompt_value := str(pending.get("prompt", ""))
+			if prompt_value != "":
+				lines.append(prompt_value)
+			var raw_options = pending.get("options", [])
+			if raw_options is Array:
+				for raw_option in raw_options as Array:
+					if raw_option is Dictionary:
+						var option_label := str((raw_option as Dictionary).get("label", ""))
+						if option_label != "":
+							lines.append("• %s" % option_label)
+		else:
+			lines.append("Opponent decision: %s" % decision_kind.capitalize())
+		return lines
 	if ptype == "combat":
 		_combat_lines(pending, cards, lines)
 	elif ptype == "operation_trigger":
@@ -512,8 +530,11 @@ static func _mk_card_button(ui, card: Dictionary) -> Button:
 
 
 static func _render_pending(box: VBoxContainer, pending: Dictionary, view: Dictionary, human_seat: int) -> void:
+	var header_title := str(pending.get("type", ""))
+	if header_title == "":
+		header_title = str(pending.get("kind", "decision"))
 	var header := _mk_label(
-		"Pending: %s / %s" % [str(pending.get("type", "")), str(pending.get("step", ""))], Color(0.95, 0.6, 0.45, 1), 15
+		"Pending: %s / %s" % [header_title, str(pending.get("step", ""))], Color(0.95, 0.6, 0.45, 1), 15
 	)
 	box.add_child(header)
 	var lines := pending_lines(pending, view, human_seat)

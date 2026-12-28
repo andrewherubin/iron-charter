@@ -120,6 +120,167 @@ static func each_move_from_processing(view: Dictionary, seat: int, effect: Dicti
 	return score
 
 
+static func decision_prefers_low(decision: Dictionary) -> bool:
+	var result := false
+	if str(decision.get("kind", "")) == "choose_cards":
+		var objective := str(decision.get("objective", ""))
+		var context := _as_dict(decision.get("context", {}))
+		if objective == "":
+			objective = str(context.get("objective", ""))
+		result = objective in ["discard", "worst", "lowest"]
+	return result
+
+
+static func choose_decision_action(view: Dictionary, seat: int, candidates: Array, decision: Dictionary) -> Dictionary:
+	var decision_id := int(decision.get("decision_id", 0))
+	var prefer_low := decision_prefers_low(decision)
+	var best: Dictionary = {}
+	var best_score := 0
+	var best_key := ""
+	for raw in candidates:
+		if not (raw is Dictionary):
+			continue
+		var action: Dictionary = raw
+		if str(action.get("type", "")) != "answer_decision":
+			continue
+		var payload := _as_dict(action.get("payload", {}))
+		if int(payload.get("decision_id", -1)) != decision_id:
+			continue
+		var response := _as_dict(payload.get("response", {}))
+		var score := decision_response_score(view, seat, decision, response)
+		var key := JSON.stringify(action)
+		var better := best.is_empty()
+		if not better and prefer_low:
+			better = score < best_score or (score == best_score and key < best_key)
+		elif not better:
+			better = score > best_score or (score == best_score and key < best_key)
+		if better:
+			best = action
+			best_score = score
+			best_key = key
+	if best.is_empty() and not candidates.is_empty() and candidates[0] is Dictionary:
+		best = candidates[0]
+	return best
+
+
+static func decision_option_value(view: Dictionary, seat: int, option: Dictionary, decision: Dictionary) -> int:
+	var value := 0
+	if option.has("target") and option.get("target", null) is Dictionary:
+		value = _target_score(view, seat, option.get("target", {}), decision)
+	elif option.has("instance_id"):
+		var iid := int(option.get("instance_id", -1))
+		var card := _find_card_anywhere(view, iid)
+		if not card.is_empty():
+			value = _decision_card_value(card)
+		else:
+			value = _kind_fallback_value(str(option.get("kind", "")))
+	return value
+
+
+static func _kind_fallback_value(kind: String) -> int:
+	var value := 4
+	match kind:
+		"unit":
+			value = 8
+		"infrastructure":
+			value = 7
+		"leader":
+			value = 12
+		"directive", "operation":
+			value = 5
+	return value
+
+
+static func _decision_card_value(card: Dictionary) -> int:
+	var value := maxi(0, int(card.get("power", 0))) * 3 + maxi(0, int(card.get("toughness", 0))) * 2
+	var kind := str(card.get("kind", ""))
+	if kind == "leader":
+		value += 6
+	elif kind == "infrastructure":
+		value = maxi(value, 7)
+	elif kind in ["directive", "operation"]:
+		value += 4
+	return maxi(value, 2)
+
+
+static func _target_score(view: Dictionary, seat: int, target: Dictionary, decision: Dictionary) -> int:
+	var score := 0
+	var objective := str(decision.get("objective", ""))
+	if objective == "":
+		objective = str(_as_dict(decision.get("context", {})).get("objective", ""))
+	if target.has("seat"):
+		var target_seat := int(target.get("seat", -1))
+		var is_enemy := _is_opponent(view, seat, target_seat)
+		if objective in ["friendly", "ally", "self"]:
+			score = 1000 if target_seat == seat else (200 if not is_enemy else -500)
+		else:
+			var player := _player_for_seat(view, target_seat)
+			var life := maxi(0, int(player.get("life", 0)))
+			score = (100 - mini(90, life)) if is_enemy else -80
+	elif target.has("instance_id"):
+		var card := _find_card_anywhere(view, int(target.get("instance_id", -1)))
+		if not card.is_empty():
+			var owner := int(card.get("controller_seat", card.get("owner_seat", -1)))
+			var card_value := _decision_card_value(card)
+			var enemy := _is_opponent(view, seat, owner)
+			if objective in ["friendly", "ally", "buff", "self"]:
+				score = card_value if not enemy else -card_value
+			else:
+				score = (50 + card_value) if enemy else -(30 + card_value)
+	return score
+
+
+static func decision_response_score(view: Dictionary, seat: int, decision: Dictionary, response: Dictionary) -> int:
+	var kind := str(decision.get("kind", ""))
+	var options := _as_array(decision.get("options", []))
+	var score := 0
+	if kind == "choose_cards":
+		var ids := _as_array(response.get("instance_ids", []))
+		for iid in ids:
+			var option := _find_option_by_instance(options, int(iid))
+			if option.is_empty():
+				option = {"instance_id": int(iid)}
+			score += decision_option_value(view, seat, option, decision)
+	elif kind == "choose_mode":
+		var option_id := str(response.get("option_id", ""))
+		var matched_index := -1
+		for i in range(options.size()):
+			if options[i] is Dictionary and str((options[i] as Dictionary).get("option_id", "")) == option_id:
+				matched_index = i
+				break
+		if matched_index >= 0:
+			score = options.size() - matched_index
+		else:
+			score = -int(response.get("mode", 0))
+	elif kind == "choose_targets":
+		for raw_target in _as_array(response.get("targets", [])):
+			if raw_target is Dictionary:
+				score += _target_score(view, seat, raw_target, decision)
+	elif kind == "confirm":
+		score = 20 if bool(response.get("accepted", false)) else 0
+	elif kind == "pay_cost":
+		score = 20 if bool(response.get("pay", false)) else 0
+	elif kind == "order_items":
+		var order := _as_array(response.get("order", []))
+		for i in range(order.size()):
+			if order[i] is int or order[i] is float:
+				if int(order[i]) == i:
+					score += 10
+			elif i < options.size() and options[i] is Dictionary:
+				if str((options[i] as Dictionary).get("option_id", "")) == str(order[i]):
+					score += 10
+	return score
+
+
+static func _find_option_by_instance(options: Array, instance_id: int) -> Dictionary:
+	var found: Dictionary = {}
+	for raw in options:
+		if raw is Dictionary and int((raw as Dictionary).get("instance_id", -1)) == instance_id:
+			found = raw
+			break
+	return found
+
+
 static func _processing_card_destination_score(
 	view: Dictionary, seat: int, card: Dictionary, destination: String
 ) -> int:

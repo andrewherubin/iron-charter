@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Legacy Starter 16U Under Reset",
+  "generation": "gen-01",
+  "format": "solo_starter_reset",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_leader_1",
+  "doctrine": "ind_doctrine_1",
+  "cards": [
+    {
+      "card": "ind_card_01",
+      "count": 8
+    },
+    {
+      "card": "ind_card_02",
+      "count": 8
+    },
+    {
+      "card": "ind_card_03",
+      "count": 8
+    },
+    {
+      "card": "ind_card_04",
+      "count": 8
+    },
+    {
+      "card": "ind_card_05",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter",
+    "industry",
+    "gen01",
+    "alpha"
+  ]
+}
