@@ -47,6 +47,20 @@ static func normalize_keyword_refs(raw: Variant) -> Array:
 	return out
 
 
+static func apply_card_combat_fields(card: Dictionary, config: Dictionary) -> void:
+	## Copy normalized keyword refs and raw combat-extension config onto a card instance.
+	var normalized_keywords := normalize_keyword_refs(config.get("keywords", []))
+	if not normalized_keywords.is_empty():
+		card["keywords"] = normalized_keywords
+	for combat_key in ["combat_keywords", "combat", "breakthrough", "vigil"]:
+		if config.has(combat_key):
+			var raw_combat = config.get(combat_key)
+			if raw_combat is Dictionary or raw_combat is Array:
+				card[combat_key] = raw_combat.duplicate(true)
+			elif raw_combat is int or raw_combat is float:
+				card[combat_key] = int(raw_combat)
+
+
 static func _amount_from_mapping(values: Dictionary) -> int:
 	var raw_params = values.get("params", null)
 	if raw_params is Dictionary:

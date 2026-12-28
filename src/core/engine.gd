@@ -683,16 +683,7 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 	var raw_flags = resolved_config.get("capability_flags", null)
 	if raw_flags is Array and not (raw_flags as Array).is_empty():
 		card["capability_flags"] = (raw_flags as Array).duplicate()
-	var normalized_keywords := CombatModifiers.normalize_keyword_refs(resolved_config.get("keywords", []))
-	if not normalized_keywords.is_empty():
-		card["keywords"] = normalized_keywords
-	for combat_key in ["combat_keywords", "combat", "breakthrough", "vigil"]:
-		if resolved_config.has(combat_key):
-			var raw_combat = resolved_config.get(combat_key)
-			if raw_combat is Dictionary or raw_combat is Array:
-				card[combat_key] = raw_combat.duplicate(true)
-			elif raw_combat is int or raw_combat is float:
-				card[combat_key] = int(raw_combat)
+	CombatModifiers.apply_card_combat_fields(card, resolved_config)
 	state.card_instances[str(instance_id)] = card
 	return instance_id
 
