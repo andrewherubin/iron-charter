@@ -76,7 +76,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, the defending player gains N Debt.",
     "origin": "government",
-    "cost_points_per_amount": 0.495,
+    "cost_points_per_amount": 0.4455,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -253,7 +253,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn.",
     "origin": "commerce",
-    "cost_points_per_amount": 0.33,
+    "cost_points_per_amount": 0.297,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -377,7 +377,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, gain N Leverage.",
     "origin": "underworld",
-    "cost_points_per_amount": 0.44,
+    "cost_points_per_amount": 0.396,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -494,7 +494,7 @@
     "generation": "gen-01",
     "description": "Whenever you process a Unit card, this unit gets +N/+0 until end of turn.",
     "origin": "military",
-    "cost_points_per_amount": 0.33,
+    "cost_points_per_amount": 0.264,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -691,7 +691,7 @@
     "generation": "gen-01",
     "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
     "origin": "military",
-    "cost_points_per_amount": 0.4538,
+    "cost_points_per_amount": 0.3857,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -751,7 +751,7 @@
     "generation": "gen-01",
     "description": "Whenever this unit attacks, you may pin target opposing unit with power N or less.",
     "origin": "government",
-    "cost_points_per_amount": 1.7,
+    "cost_points_per_amount": 1.53,
     "params": {
       "n": {
         "type": "bounded_int",

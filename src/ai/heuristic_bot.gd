@@ -8,6 +8,7 @@ extends RefCounted
 
 const GameStateScript = preload("res://src/core/state/game_state.gd")
 const SacrificeScoring = preload("res://src/ai/heuristic_sacrifice.gd")
+const CombatScoring = preload("res://src/ai/heuristic_combat.gd")
 
 const TARGET_OPS := [
 	"deal_damage",
@@ -20,6 +21,9 @@ const TARGET_OPS := [
 	"add_debt",
 	"pin_unit",
 	"move_from_processing",
+	"add_counter",
+	"remove_counter",
+	"add_status",
 ]
 const DEV_ACTION_TYPES := [
 	"process_card",
@@ -80,7 +84,7 @@ static func _choose_non_concede(view: Dictionary, seat: int, candidates: Array) 
 			var resolve_action := _first_of_type(candidates, "resolve_combat")
 			chosen = resolve_action if not resolve_action.is_empty() else _fallback_action(candidates)
 		elif step == "blocks":
-			chosen = _choose_blocks(view, seat, candidates, pending)
+			chosen = CombatScoring._choose_blocks(view, seat, candidates, pending)
 		else:
 			chosen = _fallback_action(candidates)
 	elif _has_type(candidates, "start_match"):
@@ -303,35 +307,115 @@ static func _effect_needs_target(effect: Dictionary) -> bool:
 	return ExileScores.effect_needs_target(effect, TARGET_OPS)
 
 
-static func _score_effects_on_targets(view: Dictionary, seat: int, effects: Array, targets: Array) -> int:
+static func _score_effects_on_targets(
+	view: Dictionary, seat: int, effects: Array, targets: Array, source_card: Dictionary = {}
+) -> int:
 	var total := 0
 	for i in range(effects.size()):
 		if not (effects[i] is Dictionary):
 			continue
 		var effect: Dictionary = effects[i]
 		var target: Dictionary = {}
-		if _effect_needs_target(effect):
-			if i >= targets.size() or not (targets[i] is Dictionary) or (targets[i] as Dictionary).is_empty():
+		if _effect_needs_target(effect) and not _effect_uses_runtime_target(effect):
+			if i < targets.size() and targets[i] is Dictionary and not (targets[i] as Dictionary).is_empty():
+				target = targets[i]
+			elif not targets.is_empty():
 				return -LETHAL_BONUS
+		elif _effect_needs_target(effect) and i < targets.size() and targets[i] is Dictionary:
 			target = targets[i]
-		total += _score_effect(view, seat, effect, target)
+		total += _score_effect(view, seat, effect, target, source_card)
 	return total
 
 
-static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, target: Dictionary) -> int:
+static func _effect_uses_runtime_target(effect: Dictionary) -> bool:
+	return (
+		AstNodes.is_ast_node(effect)
+		or str(effect.get("target_from", "")) != ""
+		or str(effect.get("op", "")) == "move_counter"
+	)
+
+
+static func _score_ast_node(view: Dictionary, seat: int, node: Dictionary, source_card: Dictionary) -> int:
+	var node_id := AstNodes.node_id(node)
+	var result := 0
+	if node_id == "if":
+		var value_then := _score_effects_on_targets(view, seat, _as_array(node.get("then", [])), [], source_card)
+		var value_else := _score_effects_on_targets(view, seat, _as_array(node.get("else", [])), [], source_card)
+		var cond = node.get("condition", null)
+		result = (value_then if bool(cond) else value_else) if cond is bool else maxi(value_then, value_else)
+	elif node_id == "may":
+		var then_list := _as_array(node.get("then", node.get("effects", [])))
+		var benefit := _score_effects_on_targets(view, seat, then_list, [], source_card)
+		var penalty := LaunchDecisions.may_cost_penalty(view, seat, node.get("cost", null), source_card)
+		result = maxi(0, benefit - penalty)
+	elif node_id == "choose_one":
+		for raw_mode in _as_array(node.get("modes", [])):
+			var mode_effects: Array = []
+			if raw_mode is Dictionary:
+				mode_effects = _as_array((raw_mode as Dictionary).get("effects", []))
+			elif raw_mode is Array:
+				mode_effects = raw_mode
+			result = maxi(result, _score_effects_on_targets(view, seat, mode_effects, [], source_card))
+	elif node_id == "for_each":
+		var count := _ast_selector_count(view, seat, node.get("selector", null))
+		var body := _as_array(node.get("body", node.get("effects", [])))
+		result = _score_effects_on_targets(view, seat, body, [], source_card) * maxi(0, count)
+	return result
+
+
+static func _ast_selector_count(view: Dictionary, seat: int, raw_selector: Variant) -> int:
+	var selector: Dictionary = {}
+	if raw_selector is String:
+		return 4 if str(raw_selector) in ["allies", "friendly", "opposing"] else 2
+	if raw_selector is Dictionary:
+		selector = raw_selector
+	if selector.is_empty():
+		return 2
+	var controller := str(selector.get("controller", "friendly"))
+	var kinds := _as_array(selector.get("kinds", []))
+	var count := 0
+	for raw_player in _as_array(view.get("players", [])):
+		var other := _as_dict(raw_player)
+		var other_seat := int(other.get("seat", -1))
+		var friendly := other_seat == seat or not _is_opponent(view, seat, other_seat)
+		if controller in ["opposing", "target_opponent"] and friendly:
+			continue
+		if controller == "friendly" and not friendly:
+			continue
+		if controller == "self" and other_seat != seat:
+			continue
+		for raw_card in _zone_cards(view, other, "battlefield"):
+			var card := _as_dict(raw_card)
+			var kind := str(card.get("kind", ""))
+			if kinds.is_empty() or kinds.has(kind) or (kinds.has("permanent") and kind in ["unit", "infrastructure"]):
+				count += 1
+	return count
+
+
+static func _score_effect(
+	view: Dictionary, seat: int, effect: Dictionary, target: Dictionary, source_card: Dictionary = {}
+) -> int:
 	var op := str(effect.get("op", ""))
+	if AstNodes.is_ast_node(effect):
+		return _score_ast_node(view, seat, effect, source_card)
 	if ExileScores.is_op(op):
 		return ExileScores.score_effect(view, seat, effect, target)
-	if bool(effect.get("each", false)) and op in TARGET_OPS:
+	if (
+		bool(effect.get("each", false))
+		and (
+			op in TARGET_OPS
+			or op in ["lose_life", "gain_life", "add_counter", "remove_counter", "add_status", "deal_damage"]
+		)
+	):
 		return _score_each_effect(view, seat, effect)
 	var score := 0
 	match op:
 		"draw_cards":
 			score = _score_draw(view, effect)
 		"gain_life":
-			score = _score_gain_life(view, seat, effect)
+			score = LaunchEffects.score_gain_life(view, seat, effect, target)
 		"lose_life":
-			score = -(maxi(0, int(effect.get("amount", 0))) * 8)
+			score = LaunchEffects.score_lose_life(view, seat, effect, target)
 		"gain_resource_capacity":
 			var cap_value := 12 if str(effect.get("faction", "")) == "generic" else 15
 			score = maxi(0, int(effect.get("amount", 1))) * cap_value
@@ -344,7 +428,12 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 		"discard_random":
 			score = _score_discard_random(view, seat, target)
 		"deal_damage":
-			score = _score_damage_unit(view, seat, effect, target)
+			if target.has("seat"):
+				score = LaunchEffects.score_damage_player(
+					view, seat, maxi(0, int(effect.get("amount", 0))), int(target.get("seat", -1))
+				)
+			else:
+				score = _score_damage_unit(view, seat, effect, target)
 		"destroy_permanent", "sacrifice":
 			score = SacrificeScoring.score_destroy_or_sacrifice(view, seat, op, target)
 		"return_to_hand":
@@ -352,7 +441,7 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 		"modify_stats":
 			score = _score_modify_stats(view, seat, effect, target)
 		"create_token":
-			score = _score_create_token(effect)
+			score = LaunchMechanics.token_creation_score(view, seat, effect)
 		"gain_shield":
 			score = MechanicsScoring.gain_shield(view, seat, effect)
 		"add_debt":
@@ -367,6 +456,14 @@ static func _score_effect(view: Dictionary, seat: int, effect: Dictionary, targe
 			score = MechanicsScoring.reclaim_processed(view, seat, effect)
 		"move_from_processing":
 			score = MechanicsScoring.move_from_processing(view, seat, effect, target)
+		"add_counter":
+			score = LaunchEffects.score_add_counter(view, seat, effect, target, source_card)
+		"remove_counter":
+			score = LaunchEffects.score_remove_counter(view, seat, effect, target, source_card)
+		"move_counter":
+			score = LaunchEffects.score_move_counter(view, seat, effect, target, source_card)
+		"add_status":
+			score = LaunchEffects.score_add_status(view, seat, effect, target)
 	return score
 
 
@@ -387,10 +484,7 @@ static func _score_damage_player(view: Dictionary, seat: int, effect: Dictionary
 	var target_seat := int(target.get("seat", -1))
 	if amount <= 0 or target_seat < 0:
 		return 0
-	if _is_opponent(view, seat, target_seat):
-		var target_life := _player_life(view, target_seat)
-		return amount * 8 + maxi(0, 30 - target_life) + (6000 if target_life <= amount else 0)
-	return -LETHAL_BONUS if target_seat == seat and _player_life(view, seat) <= amount else -amount * 8
+	return LaunchEffects.score_damage_player(view, seat, amount, target_seat)
 
 
 static func _score_discard_random(view: Dictionary, seat: int, target: Dictionary) -> int:
@@ -434,8 +528,8 @@ static func _score_modify_stats(view: Dictionary, seat: int, effect: Dictionary,
 	return magnitude if (delta < 0 if enemy else delta > 0) else -magnitude
 
 
-static func _score_create_token(effect: Dictionary) -> int:
-	return maxi(0, int(effect.get("count", 1))) * TOKEN_WEIGHT
+static func _score_create_token(view: Dictionary, seat: int, effect: Dictionary) -> int:
+	return LaunchMechanics.token_creation_score(view, seat, effect)
 
 
 static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) -> int:
@@ -444,6 +538,8 @@ static func _score_each_effect(view: Dictionary, seat: int, effect: Dictionary) 
 	var scope := str(target_spec.get("scope", "any_unit"))
 	var amount := maxi(0, int(effect.get("amount", 0)))
 	var score := 0
+	if op in ["add_counter", "remove_counter", "add_status", "lose_life", "gain_life"]:
+		return LaunchEffects.score_each_effect(view, seat, effect)
 	if op == "modify_stats":
 		score = _score_each_stats(view, seat, effect, scope)
 	elif op == "add_debt":
@@ -530,9 +626,9 @@ static func _score_each_player_damage(view: Dictionary, seat: int, scope: String
 		if int((raw as Dictionary).get("status", 0)) != 0:
 			continue
 		if other == seat and scope == "any_player":
-			score -= amount * 8
+			score += LaunchEffects.score_damage_player(view, seat, amount, other)
 		elif _is_opponent(view, seat, other) and hitting_opponents:
-			score += amount * 8 + (3000 if int((raw as Dictionary).get("life", 0)) <= amount else 0)
+			score += LaunchEffects.score_damage_player(view, seat, amount, other)
 	return score
 
 
@@ -566,7 +662,7 @@ static func _score_development_action(view: Dictionary, seat: int, action: Dicti
 	if action_type == "process_card":
 		score = _score_process_action(view, seat, action)
 	elif action_type == "deploy_unit":
-		score = _score_deploy_unit(view, action)
+		score = _score_deploy_unit(view, seat, action)
 	elif action_type == "deploy_leader":
 		score = _score_deploy_leader(view, action)
 	elif action_type == "deploy_infrastructure":
@@ -584,7 +680,7 @@ static func _score_development_action(view: Dictionary, seat: int, action: Dicti
 	return score
 
 
-static func _score_process_action(view: Dictionary, _seat: int, action: Dictionary) -> int:
+static func _score_process_action(view: Dictionary, seat: int, action: Dictionary) -> int:
 	var payload := _payload(action)
 	var instance_id := int(payload.get("instance_id", -1))
 	var faction := str(payload.get("resource_faction", ""))
@@ -598,7 +694,7 @@ static func _score_process_action(view: Dictionary, _seat: int, action: Dictiona
 	var score := 36 + mini(hand.size(), 6) * 3 - keep_value
 	if hand.size() <= 1:
 		score = -5 if _zone_count(view, you, "deck") <= 0 else 6
-	return score + _process_faction_bonus(view, hand, instance_id, faction)
+	return score + _process_faction_bonus(view, hand, instance_id, faction) + LaunchMechanics.process_bonus(view, seat)
 
 
 static func _process_faction_bonus(view: Dictionary, hand: Array, excluded_id: int, faction: String) -> int:
@@ -617,9 +713,11 @@ static func _process_faction_bonus(view: Dictionary, hand: Array, excluded_id: i
 	return bonus + (3 + mini(demand, 2) if demand > 0 else 0)
 
 
-static func _score_deploy_unit(view: Dictionary, action: Dictionary) -> int:
+static func _score_deploy_unit(view: Dictionary, seat: int, action: Dictionary) -> int:
 	var card := _find_card_anywhere(view, int(_payload(action).get("instance_id", -1)))
-	return 20 + _card_value(card) * 4 if not card.is_empty() else -10
+	if card.is_empty():
+		return -10
+	return 20 + _card_value(card) * 4 + LaunchMechanics.card_keyword_value(view, seat, card, true)
 
 
 static func _score_deploy_leader(view: Dictionary, _action: Dictionary) -> int:
@@ -652,11 +750,17 @@ static func _score_deploy_infrastructure(view: Dictionary, seat: int, action: Di
 						"recover_unit",
 						"reclaim_processed",
 						"move_from_processing",
+						"add_counter",
+						"remove_counter",
+						"add_status",
+						"lose_life",
+						"move_counter",
 					]
 				)
 				or ExileScores.is_op(op)
+				or AstNodes.is_ast_node(effect)
 			):
-				var is_targeted := _effect_needs_target(effect)
+				var is_targeted := _effect_needs_target(effect) and not _effect_uses_runtime_target(effect)
 				var effect_score := (
 					_score_targeted_effect_potential(effect) if is_targeted else _score_effect(view, seat, effect, {})
 				)
@@ -671,8 +775,13 @@ static func _score_play_directive(view: Dictionary, seat: int, action: Dictionar
 		return -10
 	var effects := _as_array(card.get("effects", []))
 	var targets := _as_array(payload.get("targets", []))
-	var effect_score := _score_effects_on_targets(view, seat, effects, targets)
-	return effect_score - 10 if effect_score <= 0 else 10 + effect_score * 2
+	var effect_score := _score_effects_on_targets(view, seat, effects, targets, card)
+	if effect_score <= 0:
+		return effect_score - 10
+	var cost_penalty := LaunchDecisions.cost_raw_penalty(
+		view, seat, card.get("cost_components", card.get("cost", {})), payload.get("payment", {}), card, {}
+	)
+	return 10 + effect_score * 2 - cost_penalty
 
 
 static func _score_set_operation(view: Dictionary, seat: int, action: Dictionary) -> int:
@@ -691,10 +800,10 @@ static func _score_operation_potential(view: Dictionary, seat: int, card: Dictio
 	for raw in _as_array(card.get("effects", [])):
 		if raw is Dictionary:
 			var effect: Dictionary = raw
-			if _effect_needs_target(effect):
+			if _effect_needs_target(effect) and not _effect_uses_runtime_target(effect):
 				total += _score_targeted_effect_potential(effect)
 			else:
-				total += _score_effect(view, seat, effect, {})
+				total += _score_effect(view, seat, effect, {}, card)
 	return total
 
 
@@ -710,8 +819,21 @@ static func _score_targeted_effect_potential(effect: Dictionary) -> int:
 		score = 12 if scope in ["friendly_unit", "self"] else 22
 	elif op == "add_debt":
 		score = -8 if scope in ["self", "teammate"] else 14
-	elif op == "pin_unit":
+	elif op in ["add_counter", "remove_counter"]:
+		var counter_id := str(effect.get("counter", ""))
+		var own_bad := ["friendly_unit", "friendly_leader", "self", "friendly_permanent"]
+		if counter_id in ["command", "leverage"]:
+			score = 18 if scope in ["self", "friendly_unit"] else 12
+		elif counter_id in ["debt", "ward"]:
+			score = 16 if scope not in ["self", "friendly"] else 12
+		elif op == "add_counter":
+			score = 18 if scope in own_bad or scope == "" else 10
+		else:
+			score = 16 if scope in ["opposing_unit", "any_unit", "any_permanent"] else -8
+	elif op in ["add_status", "pin_unit"]:
 		score = -8 if scope in ["friendly_unit", "friendly_leader", "self"] else 22
+	elif op in ["lose_life", "damage_player"]:
+		score = 16 if scope in ["any_opponent", "each_opponent", "defending_player", "specific_opponent"] else -8
 	elif op == "sacrifice":
 		var bad_scopes := ["friendly_unit", "friendly_leader", "self", "friendly_permanent", "friendly_infrastructure"]
 		score = -8 if scope in bad_scopes else 22
@@ -736,7 +858,7 @@ static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictio
 	var targets := _as_array(payload.get("targets", []))
 	var effect_score := 0
 	if not effects.is_empty():
-		effect_score = _score_effects_on_targets(view, seat, effects, targets)
+		effect_score = _score_effects_on_targets(view, seat, effects, targets, {})
 		if effect_score <= 0:
 			return effect_score - 10
 	return 5 + effect_score * 2 - _payment_total(_as_dict(payload.get("payment", {}))) * 2
@@ -754,14 +876,29 @@ static func _score_activate_ability(view: Dictionary, seat: int, action: Diction
 	var free_activation := (
 		maxi(0, int(ability_cost.get("generic", 0))) + _payment_total(_as_dict(ability_cost.get("pips", {})))
 	)
-	if ability.is_empty() or (not bool(ability.get("once_per_turn", false)) and free_activation <= 0):
+	var component_cost := _as_array(ability.get("cost_components", []))
+	var has_component_cost := (
+		not component_cost.is_empty()
+		and not (component_cost.size() == 1 and str(_as_dict(component_cost[0]).get("type", "")) == "resources")
+	)
+	if (
+		ability.is_empty()
+		or (
+			not bool(ability.get("once_per_turn", false))
+			and int(_as_dict(ability.get("limits", {})).get("per_game", 0)) <= 0
+			and free_activation <= 0
+			and not has_component_cost
+		)
+	):
 		return -10
 	var effects := _as_array(ability.get("effects", []))
 	var targets := _as_array(payload.get("targets", []))
-	var effect_score := _score_effects_on_targets(view, seat, effects, targets)
+	var effect_score := _score_effects_on_targets(view, seat, effects, targets, card)
 	if effect_score <= 0:
 		return effect_score - 10
-	return 5 + effect_score * 2 - _payment_total(_as_dict(payload.get("payment", {}))) * 2
+	var penalty := _payment_total(_as_dict(payload.get("payment", {}))) * 2
+	penalty += LaunchDecisions.ability_cost_penalty(view, seat, card, ability, payload.get("payment", {}))
+	return 5 + effect_score * 2 - penalty
 
 
 static func _payment_total(payment: Dictionary) -> int:
@@ -789,210 +926,9 @@ static func _choose_combat_declaration(view: Dictionary, seat: int, candidates: 
 		if action_type == "end_phase":
 			score = 0
 		elif action_type == "declare_attackers":
-			score = _score_declare_attackers(view, seat, action)
+			score = CombatScoring._score_declare_attackers(view, seat, action)
 		elif action_type == "activate_ability":
 			score = _score_activate_ability(view, seat, action)
 		if action_type == "end_phase" or score > 0 or (forced_attack_required and action_type == "declare_attackers"):
 			scored.append({"action": action, "score": score})
 	return _best_scored_action(scored) if not scored.is_empty() else _fallback_action(candidates)
-
-
-static func _score_declare_attackers(view: Dictionary, seat: int, action: Dictionary) -> int:
-	var attackers := _as_array(_payload(action).get("attackers", []))
-	if attackers.is_empty():
-		return -1000
-	var own_map := _own_battlefield_map(view)
-	var groups: Dictionary = {}
-	for raw in attackers:
-		if raw is Dictionary:
-			var target_seat := int((raw as Dictionary).get("target_seat", -1))
-			if not groups.has(target_seat):
-				groups[target_seat] = []
-			(groups[target_seat] as Array).append(raw)
-	var total := 0
-	var target_seats: Array = groups.keys()
-	target_seats.sort()
-	for raw_seat in target_seats:
-		var target_seat := int(raw_seat)
-		if _is_opponent(view, seat, target_seat):
-			total += _score_attack_group(view, own_map, groups[target_seat], _player_for_seat(view, target_seat))
-	return total
-
-
-static func _score_attack_group(
-	view: Dictionary, own_map: Dictionary, group_raw: Variant, target_player: Dictionary
-) -> int:
-	var target_life := maxi(0, int(target_player.get("life", 0)))
-	var blockers := _blocker_pool(view, target_player)
-	var ordered := _sort_attackers(_as_array(group_raw), own_map)
-	var used: Dictionary = {}
-	var total := 0
-	var dealt_damage := 0
-	for raw in ordered:
-		var entry: Dictionary = raw
-		var attacker := _as_dict(own_map.get(int(entry.get("instance_id", -1)), {}))
-		var power := maxi(0, int(attacker.get("power", 0)))
-		var remaining := _remaining_toughness(attacker)
-		if attacker.is_empty() or remaining <= 0:
-			continue
-		var no_block_score := power * 10
-		var lethal_threat := dealt_damage + power >= target_life and power > 0
-		var best_index := -1
-		var best_outcome := MIN_SCORE
-		var best_through := 0
-		for i in range(blockers.size()):
-			var blocker: Dictionary = blockers[i]
-			if used.has(int(blocker.get("instance_id", -1))):
-				continue
-			var preview := MechanicsScoring.blocked_attack_preview(attacker, [blocker])
-			var through := int(preview.get("player_damage", 0))
-			var outcome := (
-				MechanicsScoring.attack_block_outcome(
-					attacker, remaining, blocker, int(preview.get("effective_power", power))
-				)
-				+ through * 10
-			)
-			if best_index < 0 or outcome < best_outcome:
-				best_outcome = outcome
-				best_index = i
-				best_through = through
-		if best_index >= 0 and (lethal_threat or best_outcome < no_block_score):
-			used[int((blockers[best_index] as Dictionary).get("instance_id", -1))] = true
-			total += best_outcome
-			dealt_damage += best_through
-		else:
-			total += no_block_score
-			dealt_damage += power
-	total += LETHAL_BONUS if dealt_damage >= target_life and target_life > 0 else 0
-	total += (maxi(0, 30 - target_life) * dealt_damage) / 20 if dealt_damage > 0 else 0
-	return total
-
-
-static func _sort_attackers(group: Array, own_map: Dictionary) -> Array:
-	var ordered: Array = []
-	for raw in group:
-		if raw is Dictionary:
-			ordered.append(raw)
-	ordered.sort_custom(
-		func(a: Variant, b: Variant) -> bool:
-			var a_id := int(_as_dict(a).get("instance_id", -1))
-			var b_id := int(_as_dict(b).get("instance_id", -1))
-			var a_power := maxi(0, int(_as_dict(own_map.get(a_id, {})).get("power", 0)))
-			var b_power := maxi(0, int(_as_dict(own_map.get(b_id, {})).get("power", 0)))
-			return a_power < b_power if a_power != b_power else a_id > b_id
-	)
-	return ordered
-
-
-static func _blocker_pool(view: Dictionary, target_player: Dictionary) -> Array:
-	var result: Array = []
-	for raw in _zone_cards(view, target_player, "battlefield"):
-		var card := _as_dict(raw)
-		var kind := str(card.get("kind", ""))
-		if kind not in ["unit", "leader"] or not bool(card.get("ready", false)) or bool(card.get("committed", false)):
-			continue
-		if bool(card.get("pinned", false)):
-			continue
-		var raw_flags = card.get("capability_flags", [])
-		if raw_flags is Array and (raw_flags as Array).has("cannot_block"):
-			continue
-		if _remaining_toughness(card) > 0:
-			result.append(card)
-	return result
-
-
-# --- Combat pending decisions (blocking / resolving) ---
-
-
-static func _choose_blocks(view: Dictionary, seat: int, candidates: Array, pending: Dictionary) -> Dictionary:
-	var defenders := _as_array(pending.get("pending_defenders", []))
-	var current_defender := int(defenders[0]) if not defenders.is_empty() else int(pending.get("attacker_seat", -1))
-	var skip_action := _first_of_type(candidates, "skip_blocks")
-	if seat != current_defender or not _has_type(candidates, "assign_blockers"):
-		return skip_action if not skip_action.is_empty() else _fallback_action(candidates)
-	var declarations := _as_array(pending.get("declarations", []))
-	var skip_utility := _block_utility(view, seat, [], declarations)
-	var best_assignment: Dictionary = {}
-	var best_utility := MIN_SCORE
-	var best_key := ""
-	for raw in candidates:
-		var action: Dictionary = raw
-		if str(action.get("type", "")) != "assign_blockers":
-			continue
-		var assignments := _as_array(_payload(action).get("assignments", []))
-		var utility := _block_utility(view, seat, assignments, declarations)
-		var key := JSON.stringify(action)
-		if best_assignment.is_empty() or utility > best_utility or (utility == best_utility and key < best_key):
-			best_assignment = action
-			best_utility = utility
-			best_key = key
-	if not skip_action.is_empty() and (best_assignment.is_empty() or skip_utility >= best_utility):
-		return skip_action
-	return best_assignment if not best_assignment.is_empty() else _fallback_action(candidates)
-
-
-static func _block_utility(view: Dictionary, seat: int, assignments: Array, declarations: Array) -> int:
-	var own_map := _own_battlefield_map(view)
-	var attacker_map: Dictionary = {}
-	for raw_player in _as_array(view.get("players", [])):
-		for raw_card in _zone_cards(view, _as_dict(raw_player), "battlefield"):
-			if raw_card is Dictionary and (raw_card as Dictionary).has("instance_id"):
-				attacker_map[int((raw_card as Dictionary).get("instance_id", -1))] = raw_card
-	var assigned_map: Dictionary = {}
-	for raw_assignment in assignments:
-		var assignment := _as_dict(raw_assignment)
-		var attacker_id := int(assignment.get("attacker_instance_id", -1))
-		if not assigned_map.has(attacker_id):
-			assigned_map[attacker_id] = []
-		(assigned_map[attacker_id] as Array).append(int(assignment.get("blocker_instance_id", -1)))
-	var utility := 0
-	var unblocked_damage := 0
-	for raw_decl in declarations:
-		var declaration := _as_dict(raw_decl)
-		if int(declaration.get("target_seat", -1)) != seat:
-			continue
-		var attacker_id2 := int(declaration.get("instance_id", -1))
-		var attacker := _as_dict(attacker_map.get(attacker_id2, {}))
-		if attacker.is_empty():
-			continue
-		var attacker_power := maxi(0, int(attacker.get("power", 0)))
-		var blocker_ids := _as_array(assigned_map.get(attacker_id2, []))
-		if blocker_ids.is_empty():
-			unblocked_damage += attacker_power
-		else:
-			var blocker_cards: Array = []
-			for raw_bid in blocker_ids:
-				if own_map.has(int(raw_bid)):
-					blocker_cards.append(own_map[int(raw_bid)])
-			var preview := MechanicsScoring.blocked_attack_preview(attacker, blocker_cards)
-			unblocked_damage += int(preview.get("player_damage", 0))
-			var effective_power := maxi(0, int(preview.get("effective_power", attacker_power)))
-			utility += _resolve_block_utility(attacker, effective_power, blocker_ids, own_map)
-	var life := _player_life(view, seat)
-	var lethal := LETHAL_BONUS if unblocked_damage > 0 and unblocked_damage >= life else 0
-	utility -= unblocked_damage * LIFE_WEIGHT + lethal
-	return utility
-
-
-static func _resolve_block_utility(
-	attacker: Dictionary, attacker_power: int, blocker_ids: Array, own_map: Dictionary
-) -> int:
-	var attacker_remaining := maxi(0, _remaining_toughness(attacker))
-	var remaining_damage := attacker_power
-	var total_blocker_power := 0
-	var utility := 0
-	for i in range(blocker_ids.size()):
-		var blocker := _as_dict(own_map.get(int(blocker_ids[i]), {}))
-		if blocker.is_empty():
-			continue
-		var blocker_power := maxi(0, int(blocker.get("power", 0)))
-		total_blocker_power += blocker_power
-		var lethal_needed := maxi(0, _remaining_toughness(blocker))
-		var assigned := remaining_damage if i == blocker_ids.size() - 1 else mini(remaining_damage, lethal_needed)
-		remaining_damage = maxi(0, remaining_damage - assigned)
-		utility -= (_card_value(blocker) * DEATH_WEIGHT if assigned >= lethal_needed else assigned * DAMAGE_WEIGHT)
-	if total_blocker_power >= attacker_remaining and attacker_remaining > 0:
-		utility += _card_value(attacker) * KILL_WEIGHT
-	else:
-		utility += mini(total_blocker_power, attacker_remaining) * DAMAGE_WEIGHT
-	return utility

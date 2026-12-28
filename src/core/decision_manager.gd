@@ -135,6 +135,8 @@ static func _build_decision(kind: String, seat: int, spec: Dictionary) -> Dictio
 	if kind == "pay_cost":
 		var raw_cost = spec.get("cost", {})
 		decision["cost"] = (raw_cost as Dictionary).duplicate(true) if raw_cost is Dictionary else {}
+		if spec.get("payment_options", null) is Array:
+			decision["payment_options"] = (spec.get("payment_options", []) as Array).duplicate(true)
 	if spec.has("objective"):
 		decision["objective"] = str(spec.get("objective", ""))
 	return decision
@@ -159,7 +161,13 @@ static func legal_responses_for_state(state: GameState, decision: Dictionary) ->
 	if kind == "confirm":
 		responses = [{"accepted": true}, {"accepted": false}]
 	elif kind == "pay_cost":
-		if cost_affordable(state, seat, decision.get("cost", {})):
+		if decision.get("payment_options", null) is Array:
+			for raw_payment in decision.get("payment_options", []):
+				if raw_payment is Dictionary:
+					responses.append({"pay": true, "payment": (raw_payment as Dictionary).duplicate(true)})
+				else:
+					responses.append({"pay": true, "payment": raw_payment})
+		elif cost_affordable(state, seat, decision.get("cost", {})):
 			responses.append({"pay": true})
 		responses.append({"pay": false})
 	else:
@@ -306,10 +314,22 @@ static func validate_response(state: GameState, decision: Dictionary, response: 
 				result = {"ok": true}
 		elif kind == "pay_cost":
 			if response_dict.get("pay", null) is bool:
-				if (
-					not bool(response_dict.get("pay", false))
-					or cost_affordable(state, int(decision.get("seat", -1)), decision.get("cost", {}))
-				):
+				if not bool(response_dict.get("pay", false)):
+					result = {"ok": true}
+				elif decision.get("payment_options", null) is Array:
+					var options: Array = decision.get("payment_options", [])
+					if not options.is_empty():
+						if not response_dict.has("payment"):
+							result = {"ok": true}
+						else:
+							for raw_option in options:
+								if (
+									JSON.stringify(GameState.canonicalize(raw_option))
+									== JSON.stringify(GameState.canonicalize(response_dict.get("payment")))
+								):
+									result = {"ok": true}
+									break
+				elif cost_affordable(state, int(decision.get("seat", -1)), decision.get("cost", {})):
 					result = {"ok": true}
 		elif kind == "choose_mode":
 			result = _validate_choose_mode(decision, response_dict)

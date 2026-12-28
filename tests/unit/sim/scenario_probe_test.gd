@@ -108,6 +108,95 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 	)
 
 
+func test_scenario_probe_covers_compiled_dev_content_and_launch_coverage_manifest() -> void:
+	var result: Dictionary = ScenarioProbeScript.run_all({})
+	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
+	var dev_cards: Dictionary = result.get("dev_cards", {})
+	var dev_leaders: Dictionary = result.get("dev_leaders", {})
+	var dev_doctrines: Dictionary = result.get("dev_doctrines", {})
+	var dev_abilities: Dictionary = result.get("dev_abilities", {})
+	var expected_cards: Array = _compiled_dev_ids("res://data/generations/gen-01/compiled/dev/cards")
+	var expected_leaders: Array = _compiled_dev_ids("res://data/generations/gen-01/compiled/dev/leaders.json")
+	var expected_doctrines: Array = _compiled_dev_ids("res://data/generations/gen-01/compiled/dev/doctrines.json")
+	for card_id in expected_cards:
+		assert_true(dev_cards.has(card_id), "compiled dev card %s should be probed" % str(card_id))
+		var probe: Dictionary = dev_cards.get(card_id, {})
+		assert_true(bool(probe.get("ok", false)), "dev card %s scenario should pass" % str(card_id))
+		assert_true(bool(probe.get("measured", false)), "dev card %s should produce signal" % str(card_id))
+	for leader_id in expected_leaders:
+		assert_true(dev_leaders.has(leader_id), "compiled dev leader %s should be probed" % str(leader_id))
+		assert_true(bool((dev_leaders.get(leader_id, {}) as Dictionary).get("ok", false)))
+	for doctrine_id in expected_doctrines:
+		assert_true(dev_doctrines.has(doctrine_id), "compiled dev doctrine %s should be probed" % str(doctrine_id))
+		assert_true(bool((dev_doctrines.get(doctrine_id, {}) as Dictionary).get("ok", false)))
+	var dev_measured := 0
+	for ability_id in dev_abilities.keys():
+		if bool((dev_abilities[ability_id] as Dictionary).get("measured", false)):
+			dev_measured += 1
+	assert_eq(dev_measured, dev_abilities.size(), "every compiled dev ability should be measured")
+	var mechanics: Dictionary = result.get("mechanics", {})
+	var coverage: Dictionary = mechanics.get("launch_coverage", {})
+	assert_true(
+		bool(coverage.get("all_covered", false)),
+		"launch coverage manifest should be complete: %s" % str(coverage.get("missing", []))
+	)
+	assert_eq((coverage.get("missing", []) as Array).size(), 0, "launch coverage has no gaps")
+	assert_eq((coverage.get("launch_ops", []) as Array).size(), 16, "all 16 launch ops in manifest")
+	for raw_op in coverage.get("launch_ops", []):
+		assert_true(bool((raw_op as Dictionary).get("covered", false)), "launch op covered: %s" % str(raw_op))
+	for raw_event in coverage.get("launch_events", []):
+		assert_true(bool((raw_event as Dictionary).get("covered", false)), "launch event covered: %s" % str(raw_event))
+	assert_eq((coverage.get("launch_keywords", []) as Array).size(), 13, "all 13 launch keywords in manifest")
+	for raw_keyword in coverage.get("launch_keywords", []):
+		var keyword_entry: Dictionary = raw_keyword
+		assert_true(
+			bool(keyword_entry.get("template_covered", false)), "keyword template covered: %s" % str(keyword_entry)
+		)
+		assert_true(
+			bool(keyword_entry.get("runtime_covered", false)), "keyword runtime covered: %s" % str(keyword_entry)
+		)
+	var dev_summary: Dictionary = coverage.get("dev_content", {})
+	assert_true(
+		bool(dev_summary.get("all_covered", false)), "compiled dev source coverage complete: %s" % str(dev_summary)
+	)
+	var launch_probes: Dictionary = result.get("launch_mechanic_probes", {})
+	assert_true(
+		bool(launch_probes.get("ok", false)),
+		"launch mechanic probes should pass: %s" % str(launch_probes.get("errors", []))
+	)
+	assert_eq((launch_probes.get("keywords_exercised", []) as Array).size(), 13)
+	for op_id in LaunchMechanicProbes.LAUNCH_OP_IDS:
+		assert_true((launch_probes.get("ops_exercised", []) as Array).has(op_id), "launch op %s exercised" % str(op_id))
+
+
+func _compiled_dev_ids(path: String) -> Array:
+	var ids: Array = []
+	if path.ends_with(".json"):
+		ids.append_array(_ids_from_json_file(path))
+		return ids
+	var dir := DirAccess.open(path)
+	if dir == null:
+		return ids
+	for file_name in dir.get_files():
+		if str(file_name).ends_with(".json"):
+			ids.append_array(_ids_from_json_file(path.path_join(str(file_name))))
+	return ids
+
+
+func _ids_from_json_file(path: String) -> Array:
+	var ids: Array = []
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return ids
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	if parsed is Array:
+		for raw in parsed:
+			if raw is Dictionary and str((raw as Dictionary).get("id", "")) != "":
+				ids.append(str((raw as Dictionary).get("id", "")))
+	return ids
+
+
 func test_decision_probes_cover_every_decision_kind_and_ast_node() -> void:
 	var result: Dictionary = ScenarioProbeScript.run_decision_probes()
 	assert_true(result.get("ok", false), "decision probes should pass: %s" % str(result.get("errors", [])))

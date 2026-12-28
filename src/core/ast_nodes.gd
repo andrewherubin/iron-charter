@@ -105,7 +105,7 @@ static func _validate_may_shape(node: Dictionary, depth: int) -> Dictionary:
 	var result := {"ok": false, "error": "INVALID_EFFECT"}
 	var may_then = node.get("then", node.get("effects", null))
 	var cost = node.get("cost", null)
-	if may_then is Array and (cost == null or cost is Dictionary):
+	if may_then is Array and (cost == null or cost is Dictionary or cost is Array):
 		result = validate_effects_shape(may_then, depth + 1)
 	return result
 
@@ -282,6 +282,26 @@ static func _process_if(engine, frame: Dictionary, node: Dictionary, _events: Ar
 	return {"ok": true}
 
 
+static func _uses_cost_manager(cost: Variant) -> bool:
+	if cost is Array:
+		return true
+	return cost is Dictionary and CostManager.has_non_resource_components(cost)
+
+
+static func _may_pay_context(frame: Dictionary, ctx: Dictionary) -> Dictionary:
+	var source = frame.get("source", {})
+	var source_id := int(ctx.get("source_instance_id", -1))
+	if source_id < 0 and source is Dictionary:
+		source_id = int((source as Dictionary).get("instance_id", -1))
+	var context := {
+		"source_instance_id": source_id,
+		"reason": "optional_cost",
+	}
+	if ctx.get("ability_selectors", null) is Dictionary:
+		context["ability_selectors"] = (ctx.get("ability_selectors", {}) as Dictionary).duplicate(true)
+	return context
+
+
 static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Array) -> Dictionary:
 	var ctx: Dictionary = frame.get("context", {}) if frame.get("context", {}) is Dictionary else {}
 	var seat := int(frame.get("seat", -1))
@@ -290,22 +310,35 @@ static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Ar
 		return {"ok": false, "error": "INVALID_EFFECT"}
 	var then_effects: Array = raw_then
 	var has_cost := node.has("cost") and node.get("cost", null) != null
-	var cost: Dictionary = node.get("cost", {}) if has_cost and node.get("cost", {}) is Dictionary else {}
+	var raw_cost = node.get("cost", null)
+	var uses_components := has_cost and _uses_cost_manager(raw_cost)
+	var cost_dict: Dictionary = raw_cost if has_cost and raw_cost is Dictionary and not uses_components else {}
 	var decision_kind := "pay_cost" if has_cost else "confirm"
 	var body_legal := AstNodesSupport._block_has_legal(engine, seat, then_effects, frame.get("source", {}), ctx)
 	var affordable := true
+	var payment_options: Array = []
+	var pay_context: Dictionary = {}
 	if has_cost:
-		affordable = DecisionManager.cost_affordable(engine.state, seat, cost)
+		if uses_components:
+			pay_context = _may_pay_context(frame, ctx)
+			payment_options = CostManager.enumerate_payments(engine, seat, raw_cost, pay_context)
+			affordable = not payment_options.is_empty()
+		else:
+			affordable = DecisionManager.cost_affordable(engine.state, seat, cost_dict)
 	if not body_legal or (has_cost and not affordable):
 		AstNodesSupport._log_auto(engine, events, decision_kind, seat, true, false)
 		frame["index"] = int(frame.get("index", 0)) + 1
 		return {"ok": true}
+	var stored_cost: Variant = raw_cost.duplicate(true) if (raw_cost is Array or raw_cost is Dictionary) else {}
 	var awaiting := {
 		"kind": "may_pay" if has_cost else "may_confirm",
 		"decision_id": 0,
-		"cost": cost.duplicate(true),
+		"cost": stored_cost,
 		"then": then_effects.duplicate(true),
 	}
+	if uses_components:
+		awaiting["payment_options"] = payment_options.duplicate(true)
+		awaiting["pay_context"] = pay_context.duplicate(true)
 	var prompt := str(node.get("prompt", "Pay the cost?" if has_cost else "Use this optional effect?"))
 	var options: Array = []
 	if has_cost:
@@ -318,15 +351,24 @@ static func _process_may(engine, frame: Dictionary, node: Dictionary, events: Ar
 			{"option_id": "yes", "label": "Yes"},
 			{"option_id": "no", "label": "No"},
 		]
+	var decision_context := {
+		"objective": str(node.get("purpose", "")),
+		"source_instance_id": int(pay_context.get("source_instance_id", ctx.get("source_instance_id", -1))),
+	}
 	var spec := {
 		"prompt": prompt,
 		"options": options,
 		"min": 1,
 		"max": 1,
 		"optional": true,
-		"cost": cost.duplicate(true),
-		"context": {"objective": str(node.get("purpose", ""))},
+		"cost": stored_cost,
+		"context": decision_context,
 	}
+	var raw_source = frame.get("source", {})
+	if raw_source is Dictionary and not (raw_source as Dictionary).is_empty():
+		spec["source"] = (raw_source as Dictionary).duplicate(true)
+	if uses_components:
+		spec["payment_options"] = payment_options.duplicate(true)
 	var result := DecisionManager.request(engine, decision_kind, seat, spec, events)
 	if str(result.get("status", "")) == "pending":
 		var pending_decision: Dictionary = result.get("decision", {})
@@ -398,7 +440,11 @@ static func _process_choose_one(engine, frame: Dictionary, node: Dictionary, eve
 		"min": 1,
 		"max": 1,
 		"optional": false,
-		"context": {"objective": str(node.get("purpose", ""))},
+		"context":
+		{
+			"objective": str(node.get("purpose", "")),
+			"source_instance_id": int(ctx.get("source_instance_id", -1)),
+		},
 	}
 	var result := DecisionManager.request(engine, "choose_mode", seat, spec, events)
 	if str(result.get("status", "")) == "pending":
@@ -577,7 +623,11 @@ static func _process_choose(engine, frame: Dictionary, node: Dictionary, events:
 		"max": max_count,
 		"optional": optional,
 		"objective": str(node.get("purpose", "")),
-		"context": {"objective": str(node.get("purpose", ""))},
+		"context":
+		{
+			"objective": str(node.get("purpose", "")),
+			"source_instance_id": int(ctx.get("source_instance_id", -1)),
+		},
 	}
 	var result := DecisionManager.request(engine, decision_kind, seat, spec, events)
 	if str(result.get("status", "")) == "pending":
@@ -677,6 +727,10 @@ static func _open_target_decision(
 		frame["index"] = index + 1
 	else:
 		var awaiting := {"kind": "choose_targets_for_effect", "decision_id": 0}
+		var raw_target_spec = effect.get("target", {})
+		var effect_scope := (
+			str((raw_target_spec as Dictionary).get("scope", "")) if raw_target_spec is Dictionary else ""
+		)
 		var spec := {
 			"prompt": str(effect.get("prompt", "Choose a target")),
 			"options": options,
@@ -684,7 +738,14 @@ static func _open_target_decision(
 			"max": 1,
 			"optional": bool(target_spec.get("optional", false)),
 			"source": frame.get("source", {}),
-			"context": {"source_instance_id": int(ctx.get("source_instance_id", -1))},
+			"context":
+			{
+				"source_instance_id": int(ctx.get("source_instance_id", -1)),
+				"effect_op": str(effect.get("op", "")),
+				"counter": str(effect.get("counter", "")),
+				"status": str(effect.get("status", effect.get("status_id", ""))),
+				"target_scope": effect_scope,
+			},
 		}
 		var decision_result := DecisionManager.request(engine, "choose_targets", seat, spec, events)
 		var status := str(decision_result.get("status", ""))
@@ -801,16 +862,43 @@ static func _complete_decision(
 				paid = bool(response.get("pay", false))
 			frame["index"] = index + 1
 			if paid:
-				var pay_plan := DecisionManager.payment_for_cost(
-					state, int(frame.get("seat", -1)), awaiting.get("cost", {})
-				)
-				if not bool(pay_plan.get("ok", false)):
-					return {"ok": false, "error": "INSUFFICIENT_RESOURCES"}
-				engine._apply_payment(state.get_player(int(frame.get("seat", -1))), pay_plan.get("payment", {}))
+				var seat := int(frame.get("seat", -1))
+				if awaiting.get("payment_options", null) is Array:
+					var pay_result := _pay_component_may_cost(engine, seat, awaiting, response, events)
+					if not bool(pay_result.get("ok", false)):
+						return {"ok": false, "error": str(pay_result.get("error", "CANNOT_PAY_COST"))}
+				else:
+					var pay_plan := DecisionManager.payment_for_cost(state, seat, awaiting.get("cost", {}))
+					if not bool(pay_plan.get("ok", false)):
+						return {"ok": false, "error": "INSUFFICIENT_RESOURCES"}
+					engine._apply_payment(state.get_player(seat), pay_plan.get("payment", {}))
 				var then_effects2 = awaiting.get("then", [])
 				if then_effects2 is Array and not (then_effects2 as Array).is_empty():
 					_push_child(state, frame, then_effects2, ctx)
 	return {"ok": true}
+
+
+static func _pay_component_may_cost(
+	engine, seat: int, awaiting: Dictionary, response: Dictionary, events: Array
+) -> Dictionary:
+	var options: Array = awaiting.get("payment_options", [])
+	if options.is_empty():
+		return {"ok": false, "error": "CANNOT_PAY_COST"}
+	var payment: Variant = options[0]
+	if response.has("payment"):
+		var matched := false
+		for raw_option in options:
+			if (
+				JSON.stringify(GameState.canonicalize(raw_option))
+				== JSON.stringify(GameState.canonicalize(response.get("payment")))
+			):
+				payment = raw_option
+				matched = true
+				break
+		if not matched:
+			return {"ok": false, "error": "INVALID_DECISION_RESPONSE"}
+	var context: Dictionary = awaiting.get("pay_context", {}) if awaiting.get("pay_context", {}) is Dictionary else {}
+	return CostManager.pay(engine, seat, awaiting.get("cost", []), payment, events, context)
 
 
 static func _apply_choose_binding(

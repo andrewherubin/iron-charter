@@ -6,6 +6,25 @@ extends RefCounted
 ## The legacy adapter keeps the live 56-card v1 files working during the migration;
 ## both paths compile to the same runtime dictionary shape used by GameEngine.
 
+const _COST_SELECTOR_ALIASES: Array[String] = [
+	"self",
+	"source",
+	"friendly_unit",
+	"friendly_leader",
+	"friendly_permanent",
+	"friendly_infrastructure",
+	"opposing_unit",
+	"opposing_infrastructure",
+	"any_unit",
+	"any_permanent",
+	"own_hand",
+	"own_graveyard",
+	"own_graveyard_card",
+	"opposing_graveyard_card",
+	"own_processed",
+	"opposing_processed",
+]
+
 
 static func _is_v2(def: Dictionary) -> bool:
 	return int(def.get("schema_version", 1)) >= 2
@@ -461,7 +480,14 @@ static func _selector_filters_to_restrictions(raw_filters: Variant) -> Array:
 		if item is String:
 			out.append(str(item))
 		elif item is Dictionary:
-			out.append(str((item as Dictionary).get("id", "")))
+			var filter: Dictionary = item
+			var filter_id := str(filter.get("id", ""))
+			if filter_id == "":
+				continue
+			if filter.size() <= 1:
+				out.append(filter_id)
+			else:
+				out.append(filter.duplicate(true))
 	return out
 
 
@@ -617,6 +643,47 @@ static func _v2_ast_effect_to_legacy(effect: Dictionary, selectors: Dictionary) 
 	return out
 
 
+static func _cost_uses_named_selector(cost: Variant) -> bool:
+	var components: Array = []
+	if cost is Array:
+		components = cost
+	elif cost is Dictionary and ((cost as Dictionary).has("type") or (cost as Dictionary).has("component")):
+		components = [cost]
+	for raw_comp in components:
+		if not (raw_comp is Dictionary):
+			continue
+		var comp: Dictionary = raw_comp
+		for key in ["target", "selector"]:
+			var ref = comp.get(key, null)
+			if ref is String and str(ref) != "" and not _COST_SELECTOR_ALIASES.has(str(ref)):
+				return true
+	return false
+
+
+static func _effects_use_named_cost_selector(effects: Variant) -> bool:
+	if not (effects is Array):
+		return false
+	for raw_effect in effects as Array:
+		if not (raw_effect is Dictionary):
+			continue
+		var effect: Dictionary = raw_effect
+		if _cost_uses_named_selector(effect.get("cost", null)):
+			return true
+		for key in ["then", "else", "body", "effects"]:
+			if _effects_use_named_cost_selector(effect.get(key, [])):
+				return true
+		var raw_modes = effect.get("modes", null)
+		if raw_modes is Array:
+			for raw_mode in raw_modes as Array:
+				if raw_mode is Array:
+					if _effects_use_named_cost_selector(raw_mode):
+						return true
+				elif raw_mode is Dictionary:
+					if _effects_use_named_cost_selector((raw_mode as Dictionary).get("effects", [])):
+						return true
+	return false
+
+
 static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
 	var selectors: Dictionary = {}
 	if ab.get("selectors", null) is Dictionary:
@@ -647,10 +714,17 @@ static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
 		out["event_filter"] = (ab.get("event_filter", {}) as Dictionary).duplicate(true)
 	if bool(ab.get("resolve_after_leave", false)):
 		out["resolve_after_leave"] = true
+	if (
+		not selectors.is_empty()
+		and (
+			ab.has("keyword_id")
+			or _cost_uses_named_selector(ab.get("cost", null))
+			or _effects_use_named_cost_selector(ab.get("effects", []))
+		)
+	):
+		out["selectors"] = selectors.duplicate(true)
 	if ab.has("keyword_id"):
 		out["keyword_id"] = str(ab.get("keyword_id", ""))
-		if not selectors.is_empty():
-			out["selectors"] = selectors.duplicate(true)
 	if ab.get("limits", null) is Dictionary and not (ab.get("limits", {}) as Dictionary).is_empty():
 		out["limits"] = (ab.get("limits", {}) as Dictionary).duplicate(true)
 	var raw_source_zone = ab.get("source_zone", null)
@@ -697,8 +771,16 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 		mapped["resolve_after_leave"] = true
 	if ab.has("keyword_id"):
 		mapped["keyword_id"] = str(ab.get("keyword_id", ""))
-		if ab.get("selectors", null) is Dictionary:
-			mapped["selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
+	if (
+		ab.get("selectors", null) is Dictionary
+		and not (ab.get("selectors", {}) as Dictionary).is_empty()
+		and (
+			ab.has("keyword_id")
+			or _cost_uses_named_selector(ab.get("cost", null))
+			or _effects_use_named_cost_selector(ab.get("effects", []))
+		)
+	):
+		mapped["selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
 	if not cost_components.is_empty():
 		mapped["cost_components"] = cost_components
 	# Default battlefield source abilities omit the key so existing runtime state
