@@ -457,7 +457,7 @@ static func _render_player(
 		if counter_text != "No counters":
 			var counters_label := _mk_label("Counters: %s" % counter_text, Color(0.95, 0.82, 0.55, 1), 12)
 			counters_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			counters_label.tooltip_text = str(UiCounterBadges.debt_projection(p).get("tooltip", ""))
+			counters_label.tooltip_text = UiCounterBadges.counters_tooltip(p, view)
 			box.add_child(counters_label)
 		var elimination := UiCounterBadges.elimination_summary(p, view)
 		if bool(elimination.get("eliminated", false)):

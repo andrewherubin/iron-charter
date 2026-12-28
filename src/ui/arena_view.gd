@@ -412,6 +412,12 @@ func _update_resources_section(nodes: Dictionary, player: Dictionary, prefix: St
 	var section := _section_for(nodes, "resources")
 	var box: BoxContainer = section["content"]
 	_clear(box)
+	if section.get("panel", null) is Control:
+		(section["panel"] as Control).tooltip_text = (
+			"Resources — per-turn faction capacity and mana (refreshes at this player's turn start; "
+			+ "unspent mana does not carry over). Command and Leverage are banked on the player's banner "
+			+ "in the BANKED slots, not here."
+		)
 	var can_process := is_human and _has_legal_action_type("process_card")
 	var raw_turn = player.get("turn", {})
 	var has_processed := raw_turn is Dictionary and bool((raw_turn as Dictionary).get("has_processed", false))

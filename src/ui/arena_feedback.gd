@@ -6,6 +6,7 @@ extends RefCounted
 const UiMotion = preload("res://src/ui/ui_motion.gd")
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiTokensScript = preload("res://src/ui/ui_tokens.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 
 
 static func capture_previous(arena) -> void:
@@ -82,6 +83,8 @@ static func _execute(arena, spec: Dictionary) -> void:
 			_play_shield(arena, spec)
 		"debt":
 			_play_debt(arena, spec)
+		"counter_change":
+			_play_counter_change(arena, spec)
 		"doctrine":
 			var doctrine_widget = arena._doctrine_widgets.get(int(spec.get("seat", -1)), null)
 			if doctrine_widget is Control:
@@ -466,6 +469,42 @@ static func _play_debt(arena, spec: Dictionary) -> void:
 	UiMotion.flash(anchor, Color(1, 0.82, 0.46, 1), 0.32)
 	if amount > 0:
 		_float(arena, anchor.get_global_rect().get_center(), "+%d DEBT" % amount, UiTheme.AMBER_BRIGHT, 14, 24.0, 0.9)
+
+
+static func _play_counter_change(arena, spec: Dictionary) -> void:
+	var seat := int(spec.get("seat", -1))
+	var counter_id := str(spec.get("counter_id", ""))
+	var amount := int(spec.get("amount", 0))
+	var side := _side_for_seat(arena, seat)
+	var bar = side.get("bar", null)
+	if bar is Control:
+		UiMotion.pulse(bar as Control, 0.02, 0.26)
+	var anchor: Control = null
+	var counter_labels = side.get("counter_labels", {})
+	if counter_labels is Dictionary:
+		var raw_label = (counter_labels as Dictionary).get(counter_id, null)
+		if raw_label is Control and (raw_label as Control).visible:
+			anchor = raw_label as Control
+	if anchor == null:
+		var counter_slots = side.get("counter_slots", {})
+		if counter_slots is Dictionary:
+			var raw_slot = (counter_slots as Dictionary).get(counter_id, null)
+			if raw_slot is Control and (raw_slot as Control).visible:
+				anchor = raw_slot as Control
+	if anchor == null and bar is Control:
+		anchor = bar as Control
+	if anchor == null:
+		return
+	var info := UiCounterBadges.counter_info(counter_id)
+	var raw_color = info.get("color", UiTheme.AMBER_BRIGHT)
+	var color: Color = raw_color if raw_color is Color else UiTheme.AMBER_BRIGHT
+	UiMotion.pulse(anchor, 0.1, 0.3)
+	UiMotion.flash(anchor, color.lightened(0.25), 0.32)
+	if amount != 0:
+		var text := str(spec.get("text", ""))
+		if text == "":
+			text = "%+d %s" % [amount, str(info.get("name", counter_id)).to_upper()]
+		_float(arena, anchor.get_global_rect().get_center(), text, color, 14, 24.0, 0.9)
 
 
 static func _play_life(arena, spec: Dictionary) -> void:
