@@ -77,7 +77,7 @@ python tools/build_manifest.py --check
 python tools/legacy_v2_compiler.py --write
 python tools/legacy_v2_compiler.py --check
 
-# Closed-vocabulary registry summary and drift audit (RESET-04/06/13/17A/16)
+# Closed-vocabulary registry summary and drift audit (RESET-04/06/13/17A/16/17B)
 python tools/vocabulary_registry.py
 python tools/tests/test_vocabulary_drift.py
 
@@ -87,12 +87,14 @@ python -m unittest discover -s tools/tests -v
 # Focused RESET-19 suites (compiler determinism/status/staleness, lint rules, scaffolder)
 python -m unittest tools.tests.test_content_compile tools.tests.test_content_lint tools.tests.test_card_new -v
 
-# Focused reset-suite examples (Python: registry drift, keyword templates, compiler/lint/format validation, events)
-python -m unittest tools.tests.test_vocabulary_drift tools.tests.test_keyword_templates tools.tests.test_content_compile tools.tests.test_content_lint tools.tests.test_validate_content tools.tests.test_event_aliases -v
+# Focused reset-suite examples (Python: registry drift, keyword templates, compiler/lint/format validation, events, RESET-17B token/counter schema/registry)
+python -m unittest tools.tests.test_vocabulary_drift tools.tests.test_keyword_templates tools.tests.test_content_compile tools.tests.test_content_lint tools.tests.test_validate_content tools.tests.test_event_aliases tools.tests.test_reset17b_tokens_counters -v
 
-# Focused reset-suite examples (Godot runner filters: hooks/start pipeline, costs/limits, decisions/AST,
-# keyword templates, reset deck validation/deck-space, canonical events, ZoneMover/derived state)
+# Focused reset-suite examples (Godot runner filters: hooks/start pipeline, tokens/flags/counters, combat extension,
+# costs/limits, decisions/AST, keyword templates, reset deck validation/deck-space, canonical events, ZoneMover/derived state)
 godot --headless --path . --script res://tests/run_tests.gd -- --filter player_hooks
+godot --headless --path . --script res://tests/run_tests.gd -- --filter reset17b
+godot --headless --path . --script res://tests/run_tests.gd -- --filter combat_extension
 godot --headless --path . --script res://tests/run_tests.gd -- --filter cost_manager
 godot --headless --path . --script res://tests/run_tests.gd -- --filter decision_protocol
 godot --headless --path . --script res://tests/run_tests.gd -- --filter keyword_templates
@@ -127,7 +129,7 @@ python tools/ci.py
 
 RESET-19 YAML source tools keep reset content isolated from the live 56-card legacy pool: compiled output is committed under `data/generations/gen-01/compiled/` (`runtime/` accepted-only, `dev/` all non-archived, `manifest.json`, `design-index.json`) and checked with `content_compile.py --check`; see `docs/CARD_SYSTEM.md` §9.
 
-**Gen-1 reset validation and format test docs (RESET-23 draft):** reset rules are drafted in `docs/design-reset/GAME_RULES_RESET_DELTA.md`; the reset rule-to-test map is the "Gen-1 reset delta traceability" section of `docs/rules-traceability.md` (legacy v0.1 table remains live until cutover). Vocabulary/template/contract sources: `docs/design-reset/CANONICAL_LEXICON.md`, `docs/design-reset/vocabulary-registry.md` (`data/content/effect-vocabulary.json` + `tools/tests/test_vocabulary_drift.py`), `docs/CARD_SYSTEM.md` §8–§10, `docs/design-reset/RESET-14-costs-limits.md`, `docs/design-reset/RESET-16-keyword-templates.md`, `docs/design-reset/RESET-17A-player-hooks.md`, `docs/design-reset/decision-protocol.md`. Reset formats and deck-rule fixtures: `data/formats/standard_reset.json`, `data/formats/solo_starter_reset.json`, `tests/unit/core/deck_validation_test.gd`, `tests/unit/sim/deck_space_reset_test.gd`, `tests/fixtures/decks/reset_fixtures.json` (`UNIT_MAJORITY_MIN`, `TYPE_COUNT_MIN`/`TYPE_COUNT_MAX`, `TIER_COPY_LIMIT`, `CARD_TIER_NOT_ALLOWED`, `COALITION_SECONDARY_UNITS_MIN`, `COALITION_SECONDARY_PIP`) and the validator/lint reset tests in `tools/tests/test_validate_content.py` and `tools/tests/test_content_lint.py`. Legacy `standard`/`solo_starter` formats and decks remain live and valid until RESET-50 cutover; reset runtime hooks for RESET-17B (tokens/flags/`+1/+1` counters/`move_counter`) and RESET-17C (Breakthrough/Vigil block-trigger window) are marked pending merge in traceability until those branches land. `tools/ci.py` / `quality-gate` is the authoritative full gate; run the suites above for current pass/fail counts rather than relying on stale numbers in docs.
+**Gen-1 reset validation and format test docs (RESET-23, synced after RESET-17B/17C merges):** reset rules are drafted in `docs/design-reset/GAME_RULES_RESET_DELTA.md`; the reset rule-to-test map is the "Gen-1 reset delta traceability" section of `docs/rules-traceability.md` (legacy v0.1 table remains live until cutover). Vocabulary/template/contract sources: `docs/design-reset/CANONICAL_LEXICON.md`, `docs/design-reset/vocabulary-registry.md` (`data/content/effect-vocabulary.json` + `tools/tests/test_vocabulary_drift.py`), `docs/CARD_SYSTEM.md` §8–§10, `docs/design-reset/RESET-14-costs-limits.md`, `docs/design-reset/RESET-16-keyword-templates.md`, `docs/design-reset/RESET-17A-player-hooks.md`, `docs/design-reset/RESET-17B-tokens-counters.md`, `docs/design-reset/RESET-17C-combat-extension.md`, `docs/design-reset/decision-protocol.md`. Reset hook/combat tests: `tests/unit/core/player_hooks_test.gd` (RESET-17A), `tests/unit/core/reset17b_tokens_counters_test.gd` + `tests/unit/architecture/reset17b_boundary_test.gd` + `tools/tests/test_reset17b_tokens_counters.py` (RESET-17B tokens/flags/`+1/+1`/`move_counter`/`ResetHookProbes`), `tests/unit/core/combat_extension_test.gd` + `tests/unit/ui/combat_extension_ui_test.gd` + `tests/unit/ai/combat_extension_ai_test.gd` + `tests/unit/sim/combat_extension_probe_test.gd` (RESET-17C Breakthrough/Vigil block-trigger window/`CombatExtensionProbes`). Reset formats and deck-rule fixtures: `data/formats/standard_reset.json`, `data/formats/solo_starter_reset.json`, `tests/unit/core/deck_validation_test.gd`, `tests/unit/sim/deck_space_reset_test.gd`, `tests/fixtures/decks/reset_fixtures.json` (`UNIT_MAJORITY_MIN`, `TYPE_COUNT_MIN`/`TYPE_COUNT_MAX`, `TIER_COPY_LIMIT`, `CARD_TIER_NOT_ALLOWED`, `COALITION_SECONDARY_UNITS_MIN`, `COALITION_SECONDARY_PIP`) and the validator/lint reset tests in `tools/tests/test_validate_content.py` and `tools/tests/test_content_lint.py`. Legacy `standard`/`solo_starter` formats and decks remain live and valid until RESET-50 cutover; all launch engine hooks (tokens/flags/`+1/+1`/`move_counter`, Breakthrough/Vigil block-trigger window, Debt/Ward/Command/Leverage, Exert/cost components) are merged and tested on `main` `bbf9590` (remaining Phase 1 follow-ups: RESET-18 AI/probes, RESET-22 UI presentation, RESET-30+ slice/alpha content, RESET-50 cutover). `tools/ci.py` / `quality-gate` is the authoritative full gate; run the suites above for current pass/fail counts rather than relying on stale numbers in docs.
 
 ### 3.2 Available (M2/M3 simulation bridge)
 
@@ -352,13 +354,13 @@ Current checks in `quality-gate` (see `tools/ci.py` for the authoritative ordere
 - YAML source compilation check (`python tools/content_compile.py --check`: deterministic output current, stale/edited output, text drift);
 - YAML source content lint (`python tools/content_lint.py`, including reset complexity/pool-shape/banned-vocabulary rules);
 - compiled schema v2 legacy content check (`python tools/legacy_v2_compiler.py --check`), generation manifest check (`python tools/build_manifest.py --check`), card/keyword cost check (`python tools/card_cost.py --check`), and site card-list check (`python tools/build_site_cards.py --check`);
-- Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint suites);
+- Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema suites);
 - headless Godot import (`--import`);
 - `gdformat --check src tests tools` and `gdlint src tests tools`;
-- headless Godot test suite (`res://tests/run_tests.gd`: unit and runner CLI integration tests, including reset hooks/costs/decisions/keywords/decks/events/ZoneMover and pass/fail/exit-code/filter behavior);
+- headless Godot test suite (`res://tests/run_tests.gd`: unit and runner CLI integration tests, including reset hooks/costs/decisions/keywords/decks/events/ZoneMover, RESET-17B token/flag/counter ops, RESET-17C combat extension, and pass/fail/exit-code/filter behavior);
 - headless smoke check (`tools/ci_smoke.gd`: no autoloads, RNG reference vectors, boot scene instantiation).
 
-Reset validation/format suites and traceability are documented in §3.1 ("Gen-1 reset validation and format test docs") and `docs/rules-traceability.md` ("Gen-1 reset delta traceability"). RESET-17B/17C runtime/tests are pending merge at the RESET-23 draft; legacy v0.1 remains live until RESET-50 cutover.
+Reset validation/format suites and traceability are documented in §3.1 ("Gen-1 reset validation and format test docs") and `docs/rules-traceability.md` ("Gen-1 reset delta traceability"). All launch engine hooks (RESET-17A player counters/Start pipeline, RESET-17B tokens/flags/`+1/+1`/`move_counter`, RESET-17C Breakthrough/Vigil block-trigger window, RESET-14 costs/Exert) are merged and tested on `main` `bbf9590`; remaining Phase 1 follow-ups are RESET-18 AI/probes, RESET-22 UI presentation, RESET-30+ slice/alpha content, and RESET-50 cutover. Legacy v0.1 remains live until RESET-50 cutover.
 
 CI check context name: `quality-gate`. Keep this check green on `main` after every direct push and on every pull request.
 

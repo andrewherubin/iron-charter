@@ -5,6 +5,7 @@ extends RefCounted
 const UiTheme = preload("res://src/ui/theme.gd")
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCopy = preload("res://src/ui/ui_copy.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiEmblem = preload("res://src/ui/emblem.gd")
 const UiDropZone = preload("res://src/ui/drop_zone.gd")
@@ -91,6 +92,11 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 	var life_label := UiTheme.label("30", 20, UiTheme.TEXT)
 	life_label.custom_minimum_size = Vector2(34, 0)
 	life_box.add_child(life_label)
+	var reset_counters := HBoxContainer.new()
+	reset_counters.add_theme_constant_override("separation", 5)
+	reset_counters.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	reset_counters.visible = false
+	row.add_child(reset_counters)
 	var shield_label := UiTheme.label("", 11, UiTheme.TEAL)
 	shield_label.custom_minimum_size = Vector2(52, 0)
 	shield_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -123,10 +129,67 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 		"role": role_label,
 		"name": name_label,
 		"life": life_label,
+		"reset_counters": reset_counters,
+		"counter_labels": {},
 		"shield": shield_label,
 		"debt": debt_label,
 		"status": status_label,
 	}
+
+
+static func update_player_badges(nodes: Dictionary, player: Dictionary, view: Dictionary, ui_scale: float) -> void:
+	var is_reset := str(view.get("rules_mode", "")) == "reset"
+	if nodes.has("reset_counters") and nodes["reset_counters"] is Control:
+		var reset_box := nodes["reset_counters"] as Control
+		_clear_children(reset_box)
+		reset_box.visible = is_reset
+	var counter_labels := {}
+	if is_reset:
+		if nodes.has("shield"):
+			(nodes["shield"] as Label).text = ""
+			(nodes["shield"] as Control).visible = false
+		if nodes.has("debt"):
+			(nodes["debt"] as Label).text = ""
+			(nodes["debt"] as Control).visible = false
+		var box: Control = nodes["reset_counters"] as Control
+		for raw_badge in UiCounterBadges.display_badges(player, view):
+			var badge: Dictionary = raw_badge
+			var badge_node := UiCounterBadges.badge_label(badge, maxi(8, int(round(9.5 * ui_scale))))
+			badge_node.name = "Counter_%s" % str(badge.get("id", "badge"))
+			box.add_child(badge_node)
+			if str(badge.get("kind", "")) == "counter":
+				counter_labels[str(badge.get("id", ""))] = badge_node
+	else:
+		if nodes.has("shield"):
+			var shield := int(player.get("shield", 0))
+			(nodes["shield"] as Label).text = "SHD %d" % shield if shield > 0 else ""
+			(nodes["shield"] as Label).visible = shield > 0
+			counter_labels["shield"] = nodes["shield"]
+		if nodes.has("debt"):
+			var debt := int(player.get("debt", 0))
+			(nodes["debt"] as Label).text = "DEBT %d" % debt if debt > 0 else ""
+			(nodes["debt"] as Label).visible = debt > 0
+			counter_labels["debt"] = nodes["debt"]
+	nodes["counter_labels"] = counter_labels
+
+
+static func reset_side_badges(side: Dictionary) -> void:
+	if side.get("reset_counters", null) is Control:
+		_clear_children(side["reset_counters"])
+		(side["reset_counters"] as Control).visible = false
+	side["counter_labels"] = {}
+	if side.get("shield", null) is Control:
+		(side["shield"] as Label).text = ""
+		(side["shield"] as Control).visible = false
+	if side.get("debt", null) is Control:
+		(side["debt"] as Label).text = ""
+		(side["debt"] as Control).visible = false
+
+
+static func _clear_children(node: Node) -> void:
+	for child in node.get_children():
+		node.remove_child(child)
+		child.queue_free()
 
 
 static func build_side_area(arena, prefix: String) -> PanelContainer:
@@ -377,6 +440,13 @@ static func build_center_bar(arena) -> PanelContainer:
 	turn_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	row.add_child(turn_label)
 	arena._turn_label = turn_label
+	var initiative_label := UiTheme.label("", 9, UiTheme.TEAL)
+	initiative_label.visible = false
+	initiative_label.clip_text = true
+	initiative_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	initiative_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	row.add_child(initiative_label)
+	arena._initiative_label = initiative_label
 	var steps_row := HBoxContainer.new()
 	steps_row.add_theme_constant_override("separation", 3)
 	steps_row.size_flags_vertical = Control.SIZE_SHRINK_CENTER

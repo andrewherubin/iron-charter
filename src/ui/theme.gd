@@ -56,6 +56,14 @@ static func apply(root: Control) -> void:
 	root.theme = make_theme()
 
 
+## Readability helper: choose a light or dark foreground for an arbitrary background.
+static func readable_text_on(background: Color) -> Color:
+	var luminance := 0.2126 * background.r + 0.7152 * background.g + 0.0722 * background.b
+	if luminance > 0.55:
+		return INK
+	return Color(0.96, 0.96, 0.94, 1)
+
+
 static func label(text: String, size: int = 14, color: Color = TEXT) -> Label:
 	var label_node := Label.new()
 	label_node.text = text

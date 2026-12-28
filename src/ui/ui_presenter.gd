@@ -39,6 +39,12 @@ static func phase_step_states(phase: int) -> Array[Dictionary]:
 	return out
 
 
+static func phase_hint(phase: int) -> String:
+	if phase == 4:
+		return "Drag a ready unit onto the opponent's LIFE bar to attack, or onto attackers to block"
+	return "Drag cards to sections, or click a card to act or inspect"
+
+
 static func category_title(category: String) -> String:
 	var titles := {
 		"combat": "Combat",
@@ -174,6 +180,97 @@ static func friendly_cost(cost) -> String:
 			if count > 0:
 				parts.append("%d %s" % [count, str(key).capitalize()])
 	return " + ".join(parts)
+
+
+## Component-aware cost lines for pay_cost modals and action details.
+## Supports resource costs, component arrays, and launch cost components
+## (commit/Exert, sacrifice, discard, exile, lose_life, spend_counter, remove_counter).
+static func friendly_cost_components(cost: Variant) -> Array[String]:
+	var out: Array[String] = []
+	_append_cost_component(out, cost)
+	return out
+
+
+static func decision_kind_label(kind: String) -> String:
+	var labels := {
+		"choose_cards": "Choose Cards",
+		"choose_mode": "Choose Mode",
+		"choose_targets": "Choose Targets",
+		"confirm": "Confirm",
+		"pay_cost": "Pay Cost",
+		"order_items": "Order Items",
+	}
+	return str(labels.get(kind, kind.replace("_", " ").capitalize() if kind != "" else "Decision"))
+
+
+static func _append_cost_component(out: Array[String], component: Variant) -> void:
+	if component == null:
+		return
+	if component is Array:
+		for raw_part in component as Array:
+			_append_cost_component(out, raw_part)
+		return
+	if not (component is Dictionary):
+		var text := str(component).strip_edges()
+		if text != "":
+			out.append(text)
+		return
+	var cost: Dictionary = component
+	if cost.has("resources"):
+		_append_cost_component(out, cost.get("resources", {}))
+	if cost.has("generic") or cost.has("pips"):
+		var resources_text := friendly_cost(cost)
+		if resources_text != "":
+			out.append(resources_text)
+		return
+	var component_id := str(cost.get("type", cost.get("id", "")))
+	match component_id:
+		"resources":
+			_append_cost_component(out, cost.get("resources", cost.get("cost", {})))
+		"commit", "exert":
+			out.append(_exert_component_text(cost))
+		"sacrifice":
+			out.append(_sacrifice_component_text(cost))
+		"discard":
+			var discard_n := maxi(1, int(cost.get("amount", cost.get("count", 1))))
+			out.append("Discard %d card%s" % [discard_n, "" if discard_n == 1 else "s"])
+		"exile":
+			var exile_n := maxi(1, int(cost.get("amount", cost.get("count", 1))))
+			out.append("Exile %d card%s" % [exile_n, "" if exile_n == 1 else "s"])
+		"lose_life":
+			var life_n := maxi(1, int(cost.get("amount", 1)))
+			out.append("Lose %d life" % life_n)
+		"spend_counter":
+			var spend_id := str(cost.get("counter", cost.get("counter_id", "")))
+			var spend_n := maxi(1, int(cost.get("amount", 1)))
+			out.append("Spend %d %s" % [spend_n, spend_id.capitalize()])
+		"remove_counter":
+			var remove_id := str(cost.get("counter", cost.get("counter_id", "+1/+1")))
+			var remove_n := maxi(1, int(cost.get("amount", 1)))
+			out.append("Remove %d %s counter%s" % [remove_n, remove_id, "" if remove_n == 1 else "s"])
+		_:
+			if component_id != "":
+				out.append(component_id.capitalize())
+
+
+static func _exert_component_text(cost: Dictionary) -> String:
+	var target_raw = cost.get("target", cost.get("selector", ""))
+	var target := str(target_raw) if target_raw is String else ""
+	if target in ["self_unit", "self", "this_unit", "source_unit"]:
+		return "Exert this unit"
+	if target in ["friendly_unit", "other_unit"]:
+		return "Exert a ready friendly unit"
+	return "Exert a ready, non-sick friendly unit"
+
+
+static func _sacrifice_component_text(cost: Dictionary) -> String:
+	var target_raw = cost.get("target", cost.get("selector", ""))
+	var target := str(target_raw) if target_raw is String else ""
+	if target in ["other_unit", "another_unit", "other_friendly_unit"]:
+		return "Sacrifice another friendly unit"
+	if target in ["self_unit", "self", "this_unit"]:
+		return "Sacrifice this unit"
+	return "Sacrifice a friendly unit"
 
 
 static func payment_summary(payment) -> String:

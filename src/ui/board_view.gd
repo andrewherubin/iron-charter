@@ -5,6 +5,10 @@ extends RefCounted
 const UiPresenter = preload("res://src/ui/ui_presenter.gd")
 const UiCopy = preload("res://src/ui/ui_copy.gd")
 const UiActionView = preload("res://src/ui/action_view.gd")
+const UiCounterBadges = preload("res://src/ui/counter_badges.gd")
+const UiTheme = preload("res://src/ui/theme.gd")
+const UiKeywordReminder = preload("res://src/ui/keyword_reminder.gd")
+const UiCardPresentation = preload("res://src/ui/card_presentation.gd")
 
 const VISIBLE_CARD_ZONES: Array[String] = [
 	"battlefield",
@@ -50,7 +54,7 @@ static func card_lookup(view: Dictionary) -> Dictionary:
 	return out
 
 
-static func resource_summary(player: Dictionary) -> String:
+static func resource_summary(player: Dictionary, reset_mode: bool = false) -> String:
 	var res_raw = player.get("resources", {})
 	var resources: Dictionary = res_raw if res_raw is Dictionary else {}
 	var parts: Array[String] = []
@@ -63,11 +67,20 @@ static func resource_summary(player: Dictionary) -> String:
 		if cap > 0 or avail > 0:
 			parts.append("%s %d/%d" % [fid.substr(0, 3).to_upper(), avail, cap])
 	var shield := int(player.get("shield", 0))
-	if shield > 0:
+	if shield > 0 and not reset_mode:
 		parts.append("Shield %d" % shield)
-	var debt := int(player.get("debt", 0))
+	var debt := UiCounterBadges.counter_value(player, "debt")
 	if debt > 0:
 		parts.append("Debt %d" % debt)
+	var ward := UiCounterBadges.counter_value(player, "ward")
+	if ward > 0:
+		parts.append("Ward %d" % ward)
+	var command := UiCounterBadges.counter_value(player, "command")
+	if command > 0:
+		parts.append("Command %d" % command)
+	var leverage := UiCounterBadges.counter_value(player, "leverage")
+	if leverage > 0:
+		parts.append("Leverage %d" % leverage)
 	var turn_raw = player.get("turn", {})
 	var turn: Dictionary = turn_raw if turn_raw is Dictionary else {}
 	var flags: Array[String] = []
@@ -75,6 +88,8 @@ static func resource_summary(player: Dictionary) -> String:
 		flags.append("processed")
 	if bool(turn.get("doctrine_activated", false)):
 		flags.append("doctrine used")
+	if bool(turn.get("initiative_bonus", false)) or int(turn.get("initiative_bonus", 0)) > 0:
+		flags.append("initiative +1")
 	var summary := ", ".join(parts) if not parts.is_empty() else "(none)"
 	if not flags.is_empty():
 		summary += " [" + ", ".join(flags) + "]"
@@ -89,12 +104,17 @@ static func card_status_markers(card: Dictionary) -> String:
 		markers.append("committed")
 	if bool(card.get("summoning_sick", false)):
 		markers.append("SS")
-	if bool(card.get("pinned", false)):
+	if UiCardPresentation._is_pinned(card):
 		markers.append("pinned")
 	if bool(card.get("exile_on_death", false)):
 		markers.append("exile on death")
 	if bool(card.get("is_token", false)):
 		markers.append("token")
+	for raw_counter in UiCardPresentation.card_counters(card):
+		var counter: Dictionary = raw_counter
+		markers.append("%sx%d" % [str(counter.get("id", "")), int(counter.get("amount", 0))])
+	for raw_flag in UiCardPresentation._capability_flags(card):
+		markers.append(str(raw_flag))
 	var dmg := int(card.get("damage", 0))
 	if dmg > 0:
 		markers.append("dmg:%d" % dmg)
@@ -169,6 +189,22 @@ static func _friendly_trigger(trigger: String) -> String:
 		"processing_left": "a card leaves the Processing Zone",
 		"unit_sacrificed": "a unit is sacrificed",
 		"permanent_sacrificed": "a permanent is sacrificed",
+		"unit_attacks": "this unit attacks",
+		"unit_blocks": "this unit blocks",
+		"unit_blocked": "this unit becomes blocked",
+		"unit_processed": "a Unit card is processed",
+		"unit_committed": "a unit becomes committed",
+		"unit_ready": "a unit becomes ready",
+		"permanent_entered_battlefield": "a permanent enters the battlefield",
+		"token_created": "a token is created",
+		"counter_added": "a counter is added",
+		"counter_removed": "a counter is removed",
+		"counter_moved": "a counter is moved",
+		"status_added": "a status is added",
+		"status_removed": "a status is removed",
+		"debt_added": "Debt is gained",
+		"ward_absorbed": "Ward absorbs damage",
+		"ward_expired": "Ward expires",
 	}
 	return str(labels.get(trigger, trigger.replace("_", " ")))
 
@@ -192,21 +228,32 @@ static func pending_lines(pending: Dictionary, view: Dictionary, human_seat: int
 	var cards := card_lookup(view)
 	if ptype == "" and pending.has("kind"):
 		var decision_seat := int(pending.get("seat", -1))
-		var decision_kind := str(pending.get("kind", "decision")).replace("_", " ")
+		var decision_kind := str(pending.get("kind", "decision"))
+		var decision_label := UiPresenter.decision_kind_label(decision_kind)
 		if decision_seat == human_seat:
-			lines.append("Decision: %s" % decision_kind.capitalize())
+			lines.append("Decision: %s" % decision_label)
 			var prompt_value := str(pending.get("prompt", ""))
 			if prompt_value != "":
 				lines.append(prompt_value)
+			var cost_lines := UiPresenter.friendly_cost_components(pending.get("cost", {}))
+			if not cost_lines.is_empty():
+				lines.append("Cost: " + " + ".join(cost_lines))
 			var raw_options = pending.get("options", [])
 			if raw_options is Array:
 				for raw_option in raw_options as Array:
 					if raw_option is Dictionary:
-						var option_label := str((raw_option as Dictionary).get("label", ""))
+						var option_dict: Dictionary = raw_option
+						var option_label := str(option_dict.get("label", ""))
+						if option_label == "":
+							option_label = str(option_dict.get("name", option_dict.get("option_id", "")))
 						if option_label != "":
 							lines.append("• %s" % option_label)
+			if bool(pending.get("optional", false)):
+				lines.append("Optional: you may decline this choice.")
 		else:
-			lines.append("Opponent decision: %s" % decision_kind.capitalize())
+			# Non-owner projection is only {decision_id, kind, seat}: stay neutral.
+			lines.append("Opponent decision: %s" % decision_label)
+			lines.append("Waiting for opponent (decision pending).")
 		return lines
 	if ptype == "combat":
 		_combat_lines(pending, cards, lines)
@@ -363,7 +410,7 @@ static func render_board(ui, view: Dictionary, human_seat: int, content: Diction
 		var p := _find_player(view, seat)
 		if p.is_empty():
 			continue
-		_render_player(ui, box, p, cards, content, human_seat)
+		_render_player(ui, box, p, cards, content, human_seat, view)
 	var pending_raw = view.get("pending_decision", {})
 	if pending_raw is Dictionary and not (pending_raw as Dictionary).is_empty():
 		_render_pending(box, pending_raw, view, human_seat)
@@ -382,7 +429,7 @@ static func _find_player(view: Dictionary, seat: int) -> Dictionary:
 
 
 static func _render_player(
-	ui, box: VBoxContainer, p: Dictionary, cards: Dictionary, content: Dictionary, human_seat: int
+	ui, box: VBoxContainer, p: Dictionary, cards: Dictionary, content: Dictionary, human_seat: int, view: Dictionary
 ) -> void:
 	var seat := int(p.get("seat", -1))
 	var zones_raw = p.get("zones", {})
@@ -390,6 +437,7 @@ static func _render_player(
 	var faction := str(p.get("primary_faction", ""))
 	var fac_col := UiPresenter.faction_color(faction)
 	var hdr_col := fac_col.lightened(0.25) if seat == human_seat else fac_col.lightened(0.05)
+	var is_reset := str(view.get("rules_mode", "")) == "reset"
 	var status_txt := " [ELIMINATED]" if int(p.get("status", 0)) != 0 else ""
 	var hdr := _mk_label(
 		"P%d %s (%s)  Life:%d%s" % [seat, str(p.get("name", "")), faction, int(p.get("life", 0)), status_txt],
@@ -397,11 +445,23 @@ static func _render_player(
 		16
 	)
 	box.add_child(hdr)
+	if is_reset:
+		var counter_text := UiCounterBadges.player_summary(p, view)
+		if counter_text != "No counters":
+			var counters_label := _mk_label("Counters: %s" % counter_text, Color(0.95, 0.82, 0.55, 1), 12)
+			counters_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			counters_label.tooltip_text = str(UiCounterBadges.debt_projection(p).get("tooltip", ""))
+			box.add_child(counters_label)
+		var elimination := UiCounterBadges.elimination_summary(p, view)
+		if bool(elimination.get("eliminated", false)):
+			var cleanup_label := _mk_label(str(elimination.get("text", "ELIMINATED")), UiTheme.RED, 12)
+			cleanup_label.tooltip_text = str(elimination.get("tooltip", ""))
+			box.add_child(cleanup_label)
 	var stats := _mk_label(
 		(
 			"Res: %s | Deck %d | Graveyard %d | Exile %d | Ops %d | Processing %d | Hand %d"
 			% [
-				resource_summary(p),
+				resource_summary(p, is_reset),
 				_zone_count(zones, "deck"),
 				_zone_count(zones, "graveyard"),
 				_zone_count(zones, "exile"),
@@ -607,9 +667,30 @@ static func _card_detail(card: Dictionary, content: Dictionary) -> String:
 	var status := _card_status_line(card)
 	if status != "":
 		lines.append("Status: %s" % status)
-	var rules := str(def.get("rules_text", "")).strip_edges()
-	if rules == "":
-		rules = str(card.get("rules_text", "")).strip_edges()
+	var profile := UiCardPresentation.token_profile(card, content)
+	if not profile.is_empty():
+		lines.append("Token profile: %s — %s" % [str(profile.get("name", "")), str(profile.get("short_rule", ""))])
+		var flag_labels: Array = profile.get("flag_labels", [])
+		if not flag_labels.is_empty():
+			lines.append("Flags: %s" % ", ".join(flag_labels))
+	var counter_texts: Array[String] = []
+	for raw_counter in UiCardPresentation.card_counters(card):
+		var counter: Dictionary = raw_counter
+		counter_texts.append(str(counter.get("text", "")))
+	if not counter_texts.is_empty():
+		lines.append("Counters: %s" % ", ".join(counter_texts))
+	var reminder_lines: Array[String] = []
+	for raw_line in UiKeywordReminder.reminder_lines(def, content):
+		if not reminder_lines.has(str(raw_line)):
+			reminder_lines.append(str(raw_line))
+	for raw_line2 in UiKeywordReminder.reminder_lines(card, content):
+		if not reminder_lines.has(str(raw_line2)):
+			reminder_lines.append(str(raw_line2))
+	if not reminder_lines.is_empty():
+		lines.append("Keywords:")
+		for raw_reminder in reminder_lines:
+			lines.append("  • " + raw_reminder)
+	var rules := UiCardPresentation.rules_text(card, def, content)
 	if rules != "":
 		lines.append(rules)
 	var flavor := str(def.get("flavor_text", "")).strip_edges()
@@ -699,8 +780,26 @@ static func _card_status_line(card: Dictionary) -> String:
 		parts.append("Ready")
 	if bool(card.get("summoning_sick", false)):
 		parts.append("Summoning sick")
-	if bool(card.get("pinned", false)):
-		parts.append("Pinned (cannot attack or block until next turn)")
+	if UiCardPresentation._is_pinned(card):
+		parts.append(
+			"Pinned (cannot attack or block; can still be targeted and use abilities; clears at your next Start)"
+		)
+	var counter_texts: Array[String] = []
+	for raw_counter in UiCardPresentation.card_counters(card):
+		counter_texts.append(str((raw_counter as Dictionary).get("text", "")))
+	if not counter_texts.is_empty():
+		parts.append("Counters: %s" % ", ".join(counter_texts))
+	var flag_labels: Array[String] = []
+	for raw_flag in UiCardPresentation._capability_flags(card):
+		var flag := str(raw_flag)
+		if flag == "cannot_block":
+			flag_labels.append("Cannot block")
+		elif flag == "must_attack":
+			flag_labels.append("Must attack if able")
+		else:
+			flag_labels.append(flag.replace("_", " ").capitalize())
+	if not flag_labels.is_empty():
+		parts.append("Flags: %s" % ", ".join(flag_labels))
 	return ", ".join(parts)
 
 
