@@ -4,32 +4,49 @@ set: core
 status: accepted
 faction: commerce
 abilities:
-- kind: activated
+- kind: triggered
   name: Compound the Interest
-  timing: development
+  trigger: unit_attacks
   once_per_turn: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: attacker_seat
+      right:
+        op: ref
+        path: player.self.seat
+    - op: gte
+      left:
+        op: ref
+        path: player.defending_player.debt
+      right: 2
   selectors:
-    target_opponent:
-      controller: opposing
+    defending_player:
+      controller: defending_player
       kinds:
       - player
       count: 1
+      all: true
   effects:
-  - op: draw_cards
-    count: 1
   - op: add_counter
     counter: debt
     amount: 1
-    selector: target_opponent
-rules_text: 'Development: Pay 2 Commerce: Draw a card. Target opponent gains 1 Debt. (once each turn)'
+    selector: defending_player
+  - op: lose_life
+    amount: 1
+    selector: defending_player
+rules_text: The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player gains 1 Debt and loses 1 life.
 flavor: Interest compounds quietly while the debtor sleeps.
 design:
-  intent: Commerce Doctrine carried from the vertical slice; card flow attached to recurring Debt pressure rather than free repeatable draw.
+  intent: Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player gain 1 Debt and lose 1 life.
   role:
   - doctrine
-  - card_flow
-  - debt_source
+  - offense
+  - debt_payoff
   assumptions:
-  - Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Doctrines.
-  - Bounded once-per-turn draw at resource cost; no life gain and no Shield vocabulary.
-  source_decision: reset-alpha-com
+  - Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.
+  - Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; Debt gain respects cap/overflow and lose_life bypasses Ward.
+  source_decision: reset-doctrine-v2-com

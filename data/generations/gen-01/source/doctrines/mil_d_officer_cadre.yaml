@@ -4,57 +4,39 @@ set: core
 status: accepted
 faction: military
 abilities:
-- kind: static
-  name: Disciplined Ranks
-  selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
-      kinds:
-      - unit
-      all: true
-  effects:
-  - op: modify_stats
-    selector: allies
-    power: 0
-    toughness: 1
-    duration: while_source_on_battlefield
-- kind: activated
-  name: Signal the Advance
-  timing: development
+- kind: triggered
+  name: Muster the Cadre
+  trigger: counter_added
   once_per_turn: true
-  cost:
-  - type: resources
-    generic: 0
-    pips:
-      military: 2
-  - type: spend_counter
-    counter: command
-    amount: 2
-  selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
-      kinds:
-      - unit
-      all: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: subject
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: counter_id
+      right: command
   effects:
-  - op: modify_stats
-    selector: allies
-    power: 1
-    toughness: 0
-    duration: until_end_of_turn
-rules_text: 'Friendly units get +0/+1.
-
-  Development: Pay 2 Military and spend 2 Command: Friendly units get +1/+0 until end of turn. (once each turn)'
+  - op: create_token
+    token: conscript_token
+    count: 1
+    controller: controller
+rules_text: The first time each turn you gain Command, create a 1/1 Conscript token.
+flavor: Every officer carries a list of names ready to be called.
 design:
-  intent: Defensive Military Doctrine; persistent +0/+1 discipline aura plus a costed once-per-turn Command-fueled team +1/+0 push.
+  intent: Military passive Doctrine; the first Command gain each turn creates one 1/1 Conscript token.
   role:
   - doctrine
-  - defense
-  - currency_sink
+  - token_maker
+  - command_payoff
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
-  - Static aura is a persistent friendly-unit modify_stats effect; the activated ability spends Command as a canonical spend_counter ability cost and expires at End E2.
-  - Distinct from Field Discipline (which turns Command into Conscripts); no recurring free tokens, draw, or life drain.
-  source_decision: reset-alpha-mil
+  - Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.
+  - Only the doctrine owner gaining Command triggers; once per global turn and capped by Command overflow rules.
+  source_decision: reset-doctrine-v2-mil

@@ -319,10 +319,7 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 	}
 
 
-static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Dictionary:
-	var doctrine_id := str(doctrine_def.get("id", ""))
-	var faction := str(doctrine_def.get("faction", "industry"))
-	var runtime := ContentRuntimeScript.doctrine_def_to_runtime(doctrine_def)
+static func _new_doctrine_probe_engine(doctrine_id: String, faction: String, runtime: Dictionary, content: Dictionary):
 	var placeholder := _filler_definition(faction)
 	var engine = _new_probe_engine(
 		ContentRuntimeScript.card_def_to_runtime(placeholder),
@@ -330,124 +327,15 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 		{"doctrine_id": doctrine_id, "doctrine_config": runtime, "primary_faction": faction},
 		false
 	)
-	var player: Dictionary = engine.state.get_player(PLAYER_SEAT)
-	var start_bonus := {
-		"life": int(player.get("life", 0)) - GameEngineScript.STARTING_LIFE,
-		"capacity": int(player.get("resources", {}).get(faction, {}).get("capacity", 0)) - 1,
-		"shield": int(player.get("shield", 0)),
-		"hand": int(player.get("zones", {}).get("hand", []).size()) - 5,
-		"units": ScenarioMetricsScript.units_count(engine, player),
-	}
 	_bump_resources(engine)
 	if _runtime_uses_scope(runtime, "friendly_leader"):
 		_deploy_probe_leader(engine)
 	_setup_targets(engine)
-	var before := ScenarioMetricsScript.snapshot(engine)
-	var baseline_events: int = engine.event_log.size()
-	var abilities: Array = []
-	var ability_errors: Array = []
-	var v2_abilities = doctrine_def.get("abilities", [])
-	if v2_abilities is Array and not (v2_abilities as Array).is_empty():
-		for idx in range((v2_abilities as Array).size()):
-			if not (v2_abilities[idx] is Dictionary):
-				continue
-			var raw_ab: Dictionary = v2_abilities[idx]
-			var kind_ab := str(raw_ab.get("kind", ""))
-			var measured_ab := false
-			var error_ab := ""
-			if kind_ab == "static":
-				measured_ab = true
-			elif kind_ab == "activated":
-				_seed_probe_cost_counters(engine, raw_ab.get("cost", null))
-				var action_ab := ProbeHelpers._find_legal(
-					engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
-				)
-				if action_ab.is_empty():
-					error_ab = "NO_LEGAL_ACTIVATE_DOCTRINE"
-				else:
-					var submitted_ab := ProbeHelpers._submit(engine, action_ab)
-					if bool(submitted_ab.get("ok", false)):
-						ProbeHelpers._drain_probe_pending(engine)
-						measured_ab = true
-					else:
-						error_ab = "ACTIVATE_REJECTED:%s" % str(submitted_ab.get("error", ""))
-			else:
-				error_ab = "UNSUPPORTED_DOCTRINE_ABILITY_KIND"
-			(
-				abilities
-				. append(
-					{
-						"id": ProbeHelpers._ability_key(doctrine_id, idx),
-						"source_id": doctrine_id,
-						"source_kind": "doctrine",
-						"ability_index": idx,
-						"kind": kind_ab,
-						"trigger": str(raw_ab.get("trigger", "")) if raw_ab.get("trigger", null) != null else "",
-						"timing": str(raw_ab.get("timing", "development")),
-						"effects": ScenarioProbeVocab.ability_effect_ops(raw_ab),
-						"measured": measured_ab,
-						"error": error_ab,
-					}
-				)
-			)
-			if not measured_ab:
-				ability_errors.append(error_ab)
-	else:
-		var activated = doctrine_def.get("activated_ability", {})
-		if activated is Dictionary and not (activated as Dictionary).is_empty():
-			var ab: Dictionary = activated
-			_seed_probe_cost_counters(engine, ab.get("cost", null))
-			var action := ProbeHelpers._find_legal(
-				engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
-			)
-			var measured := false
-			var error := ""
-			if action.is_empty():
-				error = "NO_LEGAL_ACTIVATE_DOCTRINE"
-			else:
-				var submitted := ProbeHelpers._submit(engine, action)
-				if bool(submitted.get("ok", false)):
-					measured = true
-				else:
-					error = "ACTIVATE_REJECTED:%s" % str(submitted.get("error", ""))
-			(
-				abilities
-				. append(
-					{
-						"id": ProbeHelpers._ability_key(doctrine_id, 0),
-						"source_id": doctrine_id,
-						"source_kind": "doctrine",
-						"ability_index": 0,
-						"kind": "activated",
-						"trigger": "",
-						"timing": str(ab.get("timing", "development")),
-						"effects": ScenarioProbeVocab.ability_effect_ops(ab),
-						"measured": measured,
-						"error": error,
-					}
-				)
-			)
-			if not measured:
-				ability_errors.append(error)
-	var after := ScenarioMetricsScript.snapshot(engine)
-	var summary := ProbeHelpers._summarize_events(ProbeHelpers._events_since(engine, baseline_events), engine)
-	var deltas := ScenarioMetricsScript.delta(before, after)
-	return {
-		"ok": ability_errors.is_empty(),
-		"error": "" if ability_errors.is_empty() else str(ability_errors[0]),
-		"source_id": doctrine_id,
-		"source_kind": "doctrine",
-		"measured": ScenarioMetricsScript.has_probe_signal(deltas, summary.get("counters", {})),
-		"name": str(doctrine_def.get("name", doctrine_id)),
-		"faction": faction,
-		"start_bonus": start_bonus,
-		"action": "activate_doctrine",
-		"abilities": abilities,
-		"state_deltas": deltas,
-		"counters": summary.get("counters", {}),
-		"ability_events": summary.get("ability_stats_by_seat", {}),
-		"trigger_events": summary.get("trigger_counts_by_seat", {}),
-	}
+	return engine
+
+
+static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Dictionary:
+	return load("res://src/sim/scenario_probe_doctrine.gd").probe_doctrine(doctrine_def, content)
 
 
 static func _exercise_ability(

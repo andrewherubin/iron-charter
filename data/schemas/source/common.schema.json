@@ -923,7 +923,7 @@
           "$ref": "#/$defs/trigger_event"
         },
         "condition": {
-          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution.",
+          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution; static abilities may also carry a condition evaluated on DerivedState recompute.",
           "oneOf": [
             {
               "type": "string",

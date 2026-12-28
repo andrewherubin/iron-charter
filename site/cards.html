@@ -1479,155 +1479,137 @@ Development: Spend 2 Leverage: Create a 1/1 Citizen token. (once each turn)</p>
 
       <section data-section="doctrines">
         <h2>Doctrines <span class="count" data-count-for="doctrine">10</span></h2>
-        <p class="lead">Doctrines are selected before the match and provide a persistent effect plus a once-per-turn Development ability.</p>
+        <p class="lead">Doctrines are selected before the match and provide a persistent strategic posture through passive abilities; an activated ability is optional and bounded when present.</p>
         <div class="card-grid">
-          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_d_compound_ledger compound ledger development: pay 2 commerce: draw a card. target opponent gains 1 debt. (once each turn) interest compounds quietly while the debtor sleeps. commerce  doctrine commerce">
+          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_d_compound_ledger compound ledger the first time each turn a friendly unit attacks a player who has 2 or more debt, that player gains 1 debt and loses 1 life. interest compounds quietly while the debtor sleeps. commerce  doctrine commerce">
             <div class="card-head">
               <h3>Compound Ledger</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Commerce</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">com_d_compound_ledger</span>
             </div>
-            <p class="rules">Development: Pay 2 Commerce: Draw a card. Target opponent gains 1 Debt. (once each turn)</p>
+            <p class="rules">The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player gains 1 Debt and loses 1 life.</p>
             <p class="flavor">Interest compounds quietly while the debtor sleeps.</p>
           </article>
-          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_d_creditors_docket creditors&#x27; docket friendly units get +0/+1.
-development: pay 2 commerce: target opponent gains 1 debt. friendly units get +1/+0 until end of turn. (once each turn) when the docket is called, even the patient creditors stand a little straighter. commerce  doctrine commerce">
+          <article class="card-item f-commerce" data-kind="doctrine" data-faction="commerce" data-type="doctrine" data-search="com_d_creditors_docket creditors&#x27; docket the first time each turn another player pays debt, create a 1/1 citizen token. when the docket is called, the patient creditors collect. commerce  doctrine commerce">
             <div class="card-head">
               <h3>Creditors&#x27; Docket</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Commerce</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">com_d_creditors_docket</span>
             </div>
-            <p class="rules">Friendly units get +0/+1.
-Development: Pay 2 Commerce: Target opponent gains 1 Debt. Friendly units get +1/+0 until end of turn. (once each turn)</p>
-            <p class="flavor">When the docket is called, even the patient creditors stand a little straighter.</p>
+            <p class="rules">The first time each turn another player pays Debt, create a 1/1 Citizen token.</p>
+            <p class="flavor">When the docket is called, the patient creditors collect.</p>
           </article>
-          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_d_civic_ledger civic ledger friendly units get +0/+1.
-development: pay 1 government: create a 1/1 citizen token. (once each turn)  government  doctrine government">
+          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_d_civic_ledger civic ledger the first time each turn another player attacks you, gain 1 ward and that player gains 1 debt. the ledger remembers who knocked at the civic door. government  doctrine government">
             <div class="card-head">
               <h3>Civic Ledger</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Government</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">gov_d_civic_ledger</span>
             </div>
-            <p class="rules">Friendly units get +0/+1.
-Development: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn another player attacks you, gain 1 Ward and that player gains 1 Debt.</p>
+            <p class="flavor">The ledger remembers who knocked at the civic door.</p>
           </article>
-          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_d_schedule_of_fines schedule of fines friendly units get +1/+0.
-development: pay 2 government: target opponent gains 1 debt. you gain 1 ward. (once each turn) every offense has a column, and every column has a number. government  doctrine government">
+          <article class="card-item f-government" data-kind="doctrine" data-faction="government" data-type="doctrine" data-search="gov_d_schedule_of_fines schedule of fines the first time each turn you give another player debt, that player loses 1 life. every offense has a column, and every column has a number. government  doctrine government">
             <div class="card-head">
               <h3>Schedule of Fines</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Government</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">gov_d_schedule_of_fines</span>
             </div>
-            <p class="rules">Friendly units get +1/+0.
-Development: Pay 2 Government: Target opponent gains 1 Debt. You gain 1 Ward. (once each turn)</p>
+            <p class="rules">The first time each turn you give another player Debt, that player loses 1 life.</p>
             <p class="flavor">Every offense has a column, and every column has a number.</p>
           </article>
-          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_d_artificer_guilds artificer guilds friendly units get +0/+1.
-development: pay 2 industry: put a +1/+1 counter on target friendly unit. create a 1/1 citizen token. (once each turn)  industry  doctrine industry">
+          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_d_artificer_guilds artificer guilds the first time each turn you exert a friendly unit, put a +1/+1 counter on it. the first time each turn you put one or more +1/+1 counters on a friendly unit, put an additional +1/+1 counter on that unit. every guild mark is a promise to do the work twice. industry  doctrine industry">
             <div class="card-head">
               <h3>Artificer Guilds</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Industry</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">ind_d_artificer_guilds</span>
             </div>
-            <p class="rules">Friendly units get +0/+1.
-Development: Pay 2 Industry: Put a +1/+1 counter on target friendly unit. Create a 1/1 Citizen token. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn you exert a friendly unit, put a +1/+1 counter on it. The first time each turn you put one or more +1/+1 counters on a friendly unit, put an additional +1/+1 counter on that unit.</p>
+            <p class="flavor">Every guild mark is a promise to do the work twice.</p>
           </article>
-          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_d_output_quota output quota friendly units get +1/+0.
-development: pay 1 industry: create a 1/1 citizen token. (once each turn)  industry  doctrine industry">
+          <article class="card-item f-industry" data-kind="doctrine" data-faction="industry" data-type="doctrine" data-search="ind_d_output_quota output quota the first time each turn you create one or more token units, create an additional 1/1 citizen token. the quota is the floor, never the ceiling. industry  doctrine industry">
             <div class="card-head">
               <h3>Output Quota</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Industry</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">ind_d_output_quota</span>
             </div>
-            <p class="rules">Friendly units get +1/+0.
-Development: Pay 1 Industry: Create a 1/1 Citizen token. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn you create one or more token Units, create an additional 1/1 Citizen token.</p>
+            <p class="flavor">The quota is the floor, never the ceiling.</p>
           </article>
-          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_d_field_discipline field discipline friendly units get +1/+0.
-development: pay 2 military and spend 2 command: create 2 1/1 conscript tokens. (once each turn)  military  doctrine military">
+          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_d_field_discipline field discipline the first time each turn a friendly unit blocks, gain 1 command and that unit gets +1/+1 until end of turn. discipline is the order that holds when the line buckles. military  doctrine military">
             <div class="card-head">
               <h3>Field Discipline</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Military</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">mil_d_field_discipline</span>
             </div>
-            <p class="rules">Friendly units get +1/+0.
-Development: Pay 2 Military and spend 2 Command: Create 2 1/1 Conscript tokens. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.</p>
+            <p class="flavor">Discipline is the order that holds when the line buckles.</p>
           </article>
-          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_d_officer_cadre officer cadre friendly units get +0/+1.
-development: pay 2 military and spend 2 command: friendly units get +1/+0 until end of turn. (once each turn)  military  doctrine military">
+          <article class="card-item f-military" data-kind="doctrine" data-faction="military" data-type="doctrine" data-search="mil_d_officer_cadre officer cadre the first time each turn you gain command, create a 1/1 conscript token. every officer carries a list of names ready to be called. military  doctrine military">
             <div class="card-head">
               <h3>Officer Cadre</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Military</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">mil_d_officer_cadre</span>
             </div>
-            <p class="rules">Friendly units get +0/+1.
-Development: Pay 2 Military and spend 2 Command: Friendly units get +1/+0 until end of turn. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn you gain Command, create a 1/1 Conscript token.</p>
+            <p class="flavor">Every officer carries a list of names ready to be called.</p>
           </article>
-          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_d_long_ledger the long ledger friendly units get +0/+1.
-
-development: pay 1 underworld and spend 2 leverage: target opponent loses 2 life. (once each turn)  underworld  doctrine underworld">
+          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_d_long_ledger the long ledger the first time each turn you spend leverage, each opponent loses 1 life. every favor is entered twice: once in ink, once in blood. underworld  doctrine underworld">
             <div class="card-head">
               <h3>The Long Ledger</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Underworld</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">und_d_long_ledger</span>
             </div>
-            <p class="rules">Friendly units get +0/+1.
-
-Development: Pay 1 Underworld and spend 2 Leverage: Target opponent loses 2 life. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn you spend Leverage, each opponent loses 1 life.</p>
+            <p class="flavor">Every favor is entered twice: once in ink, once in blood.</p>
           </article>
-          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_d_street_network street network development: pay 2 underworld and spend 2 leverage: create 2 1/1 citizen tokens. (once each turn)  underworld  doctrine underworld">
+          <article class="card-item f-underworld" data-kind="doctrine" data-faction="underworld" data-type="doctrine" data-search="und_d_street_network street network the first time each turn you gain leverage, gain 1 additional leverage. the first time each turn a friendly non-token unit is destroyed, create a 1/1 citizen token. the street keeps its own accounts. underworld  doctrine underworld">
             <div class="card-head">
               <h3>Street Network</h3>
               <span class="cost-pill"><strong>Doctrine</strong></span>
             </div>
             <div class="meta-row">
               <span class="faction-tag">Underworld</span>
-              <span class="type-tag">Persistent + activated</span>
+              <span class="type-tag">Passive</span>
               <span class="id-tag">und_d_street_network</span>
             </div>
-            <p class="rules">Development: Pay 2 Underworld and spend 2 Leverage: Create 2 1/1 Citizen tokens. (once each turn)</p>
-            <p class="flavor"></p>
+            <p class="rules">The first time each turn you gain Leverage, gain 1 additional Leverage. The first time each turn a friendly non-token Unit is destroyed, create a 1/1 Citizen token.</p>
+            <p class="flavor">The street keeps its own accounts.</p>
           </article>
         </div>
       </section>

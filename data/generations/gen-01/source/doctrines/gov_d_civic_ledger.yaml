@@ -4,40 +4,58 @@ set: core
 status: accepted
 faction: government
 abilities:
-- kind: static
-  name: Ledger Discipline
+- kind: triggered
+  name: Civic Defense
+  trigger: attacked
+  once_per_turn: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: defending_seat
+      right:
+        op: ref
+        path: player.self.seat
+    - op: neq
+      left:
+        op: event_field
+        field: attacker_seat
+      right:
+        op: ref
+        path: player.self.seat
   selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
+    self_player:
+      controller: self
       kinds:
-      - unit
+      - player
+      count: 1
+      all: true
+    attacker_player:
+      controller: attacking_player
+      kinds:
+      - player
+      count: 1
       all: true
   effects:
-  - op: modify_stats
-    selector: allies
-    power: 0
-    toughness: 1
-    duration: while_source_on_battlefield
-- kind: activated
-  name: Call the Clerks
-  timing: development
-  once_per_turn: true
-  effects:
-  - op: create_token
-    token: citizen_token
-    count: 1
-    controller: controller
-rules_text: 'Friendly units get +0/+1.
-
-  Development: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)'
+  - op: add_counter
+    counter: ward
+    amount: 1
+    selector: self_player
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: attacker_player
+rules_text: The first time each turn another player attacks you, gain 1 Ward and that player gains 1 Debt.
+flavor: The ledger remembers who knocked at the civic door.
 design:
-  intent: Government reset alpha Doctrine; defensive aura plus a once-per-turn Citizen body (Muster-style mechanic as plain text).
+  intent: Government passive Doctrine; the first attack against you each turn raises 1 Ward and puts 1 Debt on that attacker.
   role:
   - doctrine
   - defense
-  - token_maker
+  - debt_source
   assumptions:
-  - Retained from the RESET-30 Government vertical slice; static aura, activation, and derived cost are unchanged for the reset alpha pool.
-  - Token creation is capped at one per turn and costs resources; no free token loop or capacity ramp.
-  source_decision: reset-alpha-gov
+  - Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.
+  - Triggers once per global turn on the first attacked event targeting the owner from another player; Ward is player-level and Debt targets that attacking player.
+  source_decision: reset-doctrine-v2-gov

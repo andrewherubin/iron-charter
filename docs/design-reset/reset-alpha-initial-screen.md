@@ -2,6 +2,8 @@
 
 **Status:** **Initial screen observations only (2026-12-28; RESET-45/47 prep).** This is a small-sample, single-heuristic-bot screen over the experimental compiled dev pool and compiled dev preset decks. It is **NOT certification, a balance gate, or a tuned baseline**; thresholds from `ROADMAP.md` §2.5 are cited only as screening context. No production formats/decks/content were changed; legacy 56-card content/formats/decks/site/golden replay remain untouched.
 
+> **Historical content note (Doctrine v2, 2026-12-28):** this screen was recorded before the designer-approved passive-first Doctrine revision. The live pool now has 10 passive-only triggered Doctrines and 112 compiled abilities (was 118); Doctrine activation findings below describe that earlier snapshot and were not re-run for this report. See [`reset-alpha-pool.md`](reset-alpha-pool.md) for current Doctrine rules text.
+
 **Content / provenance:** `ContentDB.load_dev_content("gen-01")` + compiled dev decks (`data/generations/gen-01/compiled/dev/decks/*.json`); 65 cards / 10 Leaders / 10 Doctrines / 13 keyword templates / 2 tokens / 10 decks / 118 compiled abilities. Dev-load content hash `f8d45ca3caa7e1a9294993b5c35e974e78f306bc1fdf808df9c78c5bb96f76af`; compiled manifest `content_hash sha256:b6c8f8ab927712eddc7d91a2993402e143cec5016f3eff36a98fec49aeb130c9`, `content_fingerprint sha256:68b47050a87ad9adb867dee5e6d50fa64fb0ee70f4ff53cbb877b899d0d061b2`, `source_hash sha256:6ce93957c59d60cb59b51eeddf82975cea540b61ca2b0fdaf6ed8f99b836adc1`, `rules_version 0.2-reset`. Pool/deck details: [`reset-alpha-pool.md`](reset-alpha-pool.md).
 
 ---

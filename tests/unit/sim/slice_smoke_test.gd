@@ -53,13 +53,15 @@ func test_bounded_slice_smoke_harness_and_drills() -> void:
 	var industry: Dictionary = (drills.get("drills", []) as Array)[0]
 	var military: Dictionary = (drills.get("drills", []) as Array)[1]
 	assert_true(bool(industry.get("ok", false)), "industry exert/refit drill goal met")
-	assert_true(bool(military.get("ok", false)), "military command/field-discipline drill goal met")
+	assert_true(bool(military.get("ok", false)), "military block-trigger/field-discipline drill goal met")
 	var ind_obs: Dictionary = industry.get("observed", {})
 	var mil_obs: Dictionary = military.get("observed", {})
 	assert_greater(int(ind_obs.get("unit_committed_exert", 0)), 0, "drill exercised Exert")
 	assert_greater(int(ind_obs.get("counter_moved", 0)), 0, "drill exercised Refit counter move")
-	assert_greater(int(mil_obs.get("doctrine_activated_field_discipline", 0)), 0, "drill activated Field Discipline")
-	assert_greater(int(mil_obs.get("command_spent_cost", 0)), 0, "drill spent Command as a cost")
+	assert_greater(
+		int(mil_obs.get("doctrine_triggered_field_discipline", 0)), 0, "drill triggered Field Discipline on block"
+	)
+	assert_greater(int(mil_obs.get("command_gained_counter", 0)), 0, "drill gained Command from Field Discipline")
 	var telemetry: Dictionary = result.get("telemetry_summary", {})
 	assert_eq(int(telemetry.get("games", 0)), 1, "telemetry aggregated for smoke game")
 	assert_greater(float(telemetry.get("actions_per_player_turn", 0.0)), 0.0, "actions/player-turn telemetry")

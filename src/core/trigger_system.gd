@@ -23,9 +23,25 @@ static func queue_events(engine, entries: Array) -> void:
 	if entries.is_empty() or engine.state.game_over:
 		return
 	var seats: Array = []
+	var doctrine_contexts: Dictionary = {}
+	var doctrine_triggers: Array = []
 	for entry in entries:
-		if entry is Dictionary:
-			seats.append(int(entry.get("seat", -1)))
+		if not (entry is Dictionary):
+			continue
+		var entry_seat := int(entry.get("seat", -1))
+		if entry_seat >= 0 and not seats.has(entry_seat):
+			seats.append(entry_seat)
+		var entry_trigger := EventContext.canonical_event_name(str(entry.get("trigger", "")))
+		if entry_trigger != "" and not doctrine_contexts.has(entry_trigger):
+			doctrine_contexts[entry_trigger] = (
+				entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
+			)
+			doctrine_triggers.append(entry_trigger)
+	var living: Array = engine.state.get_living_seats_in_turn_order()
+	for raw_living in living:
+		var living_seat := int(raw_living)
+		if not seats.has(living_seat):
+			seats.append(living_seat)
 	for seat in apnap_order(engine, seats):
 		for entry in entries:
 			if not (entry is Dictionary) or int(entry.get("seat", -1)) != seat:
@@ -33,6 +49,19 @@ static func queue_events(engine, entries: Array) -> void:
 			var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
 			var canonical_trigger := EventContext.canonical_event_name(str(entry.get("trigger", "")))
 			_collect_triggers_for_seat(engine, canonical_trigger, seat, context)
+		# Persistent player-attached sources (Doctrines, future passive sources)
+		# are evaluated once per alive seat in APNAP order on every triggerable
+		# canonical event, independent of whether card/operation sources requested
+		# trigger collection for that seat.
+		if living.has(seat):
+			for raw_trigger in doctrine_triggers:
+				var trigger_text := str(raw_trigger)
+				var trigger_context: Dictionary = (
+					doctrine_contexts.get(trigger_text, {})
+					if doctrine_contexts.get(trigger_text, {}) is Dictionary
+					else {}
+				)
+				_collect_doctrine_triggers(engine, seat, trigger_text, trigger_context)
 
 
 static func sort_pending_by_apnap(engine) -> void:
@@ -244,6 +273,122 @@ static func _collect_snapshot_ability_triggers(
 		if ab.get("selectors", null) is Dictionary and not (ab.get("selectors", {}) as Dictionary).is_empty():
 			entry["ability_selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
 		engine.state.pending_triggers.append(entry)
+
+
+static func doctrine_source_instance_id(seat: int) -> int:
+	return -2 - seat
+
+
+static func _doctrine_config_for_seat(engine, seat: int) -> Dictionary:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return {}
+	var raw_doctrine = player.get("doctrine", {})
+	if not (raw_doctrine is Dictionary):
+		return {}
+	var raw_config = (raw_doctrine as Dictionary).get("config", {})
+	return raw_config if raw_config is Dictionary else {}
+
+
+static func doctrine_source_for_seat(engine, seat: int) -> Dictionary:
+	var player: Dictionary = engine.state.get_player(seat)
+	var config := _doctrine_config_for_seat(engine, seat)
+	var raw_doctrine = player.get("doctrine", {}) if not player.is_empty() else {}
+	var doc_id := ""
+	if raw_doctrine is Dictionary:
+		doc_id = str((raw_doctrine as Dictionary).get("id", ""))
+	if doc_id == "":
+		doc_id = str(config.get("id", ""))
+	var faction := str(config.get("faction", ""))
+	if faction == "" and not player.is_empty():
+		faction = str(player.get("primary_faction", ""))
+	var factions: Array = [] if faction == "" else [faction]
+	var raw_abilities = config.get("abilities", [])
+	return {
+		"instance_id": doctrine_source_instance_id(seat),
+		"card_id": doc_id,
+		"name": str(config.get("name", doc_id)),
+		"kind": "doctrine",
+		"factions": factions,
+		"controller_seat": seat,
+		"owner_seat": seat,
+		"zone": "doctrine",
+		"power": 0,
+		"toughness": 0,
+		"abilities": (raw_abilities as Array).duplicate(true) if raw_abilities is Array else [],
+	}
+
+
+static func _doctrine_limit_ability(ability: Dictionary) -> Dictionary:
+	var effective: Dictionary = ability.duplicate(true)
+	var raw_limits = effective.get("limits", null)
+	var has_explicit := raw_limits is Dictionary and not (raw_limits as Dictionary).is_empty()
+	if not has_explicit and bool(effective.get("once_per_turn", false)):
+		# Doctrine triggered once-per-turn uses the shared limits ledger rather
+		# than per-card `abilities_used` markers (there is no card instance).
+		effective["limits"] = {"per_turn": 1}
+	return effective
+
+
+static func _collect_doctrine_triggers(engine, seat: int, trigger_name: String, context: Dictionary) -> void:
+	if engine.state.game_over or trigger_name == "" or not engine.state.is_player_alive(seat):
+		return
+	var config := _doctrine_config_for_seat(engine, seat)
+	if config.is_empty():
+		return
+	var raw_abilities = config.get("abilities", [])
+	if not (raw_abilities is Array) or (raw_abilities as Array).is_empty():
+		return
+	var source := doctrine_source_for_seat(engine, seat)
+	var iid := int(source.get("instance_id", doctrine_source_instance_id(seat)))
+	for idx in range((raw_abilities as Array).size()):
+		var raw_ab = (raw_abilities as Array)[idx]
+		if not (raw_ab is Dictionary) or str((raw_ab as Dictionary).get("kind", "")) != "triggered":
+			continue
+		var ab: Dictionary = raw_ab
+		if EventContext.canonical_event_name(str(ab.get("trigger", ""))) != trigger_name:
+			continue
+		var ctx: Dictionary = context.duplicate(true)
+		if not ctx.has("source"):
+			ctx["source"] = source
+		if not ctx.has("source_instance_id"):
+			ctx["source_instance_id"] = iid
+		if not _ability_trigger_passes(engine, ab, trigger_name, ctx, iid, seat):
+			continue
+		# Doctrine/persistent-source limits are marked at trigger collection time
+		# so nested events emitted while resolving (tokens, counters, destruction)
+		# cannot recursively queue the same limited trigger.
+		var limit_ability := _doctrine_limit_ability(ab)
+		if LimitsLedger.has_limits(limit_ability):
+			if not LimitsLedger.is_available(engine, seat, source, idx, limit_ability):
+				continue
+			if not LimitsLedger.mark_used(engine, seat, source, idx, limit_ability):
+				continue
+		var entry_context: Dictionary = ctx.duplicate(true)
+		var ability_selectors = ab.get("selectors", {})
+		if ability_selectors is Dictionary and not (ability_selectors as Dictionary).is_empty():
+			entry_context["ability_selectors"] = (ability_selectors as Dictionary).duplicate(true)
+			if not entry_context.has("selectors"):
+				entry_context["selectors"] = (ability_selectors as Dictionary).duplicate(true)
+		var entry := {
+			"seat": seat,
+			"source_kind": "doctrine",
+			"source_instance_id": iid,
+			"ability_index": idx,
+			"trigger": trigger_name,
+			"effects": _copy_effects(ab.get("effects", [])),
+			"context": entry_context,
+		}
+		if ability_selectors is Dictionary and not (ability_selectors as Dictionary).is_empty():
+			entry["ability_selectors"] = (ability_selectors as Dictionary).duplicate(true)
+		engine.state.pending_triggers.append(entry)
+
+
+static func _entry_source_card(engine, entry: Dictionary) -> Dictionary:
+	if str(entry.get("source_kind", "")) == "doctrine":
+		return doctrine_source_for_seat(engine, int(entry.get("seat", -1)))
+	var iid := int(entry.get("source_instance_id", -1))
+	return engine.state.card_instances.get(str(iid), {})
 
 
 static func _ability_source_zone(ability: Dictionary) -> String:
@@ -510,6 +655,14 @@ static func _source_is_valid(engine, entry: Dictionary, source_card: Dictionary)
 	var seat := int(entry.get("seat", -1))
 	var source_kind := str(entry.get("source_kind", ""))
 	var iid := int(entry.get("source_instance_id", -1))
+	if source_kind == "doctrine":
+		# Virtual player-attached source: active while its owner is alive and has
+		# a configured Doctrine (elimination clears the config).
+		return (
+			engine.state.is_player_alive(seat)
+			and not _doctrine_config_for_seat(engine, seat).is_empty()
+			and not source_card.is_empty()
+		)
 	var valid: bool = not source_card.is_empty() and engine.state.is_player_alive(seat)
 	if valid:
 		if source_kind == "operation":
@@ -597,6 +750,8 @@ static func _set_pending(engine, entry: Dictionary, effects: Array, context: Dic
 			"effects": effects.duplicate(true),
 			"context": context.duplicate(true),
 		}
+		if source_kind == "doctrine":
+			decision["source_kind"] = "doctrine"
 		var source_zone := str(entry.get("source_zone", "battlefield"))
 		if source_zone != "battlefield":
 			decision["source_zone"] = source_zone
@@ -621,7 +776,7 @@ static func _process_entry(engine, entry: Dictionary, events: Array) -> void:
 	var iid := int(entry.get("source_instance_id", -1))
 	var effects: Array = entry.get("effects", [])
 	var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
-	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var source_card: Dictionary = _entry_source_card(engine, entry)
 	if not _source_is_valid(engine, entry, source_card):
 		return
 	if str(entry.get("source_kind", "")) == "operation":
@@ -638,6 +793,29 @@ static func _process_entry(engine, entry: Dictionary, events: Array) -> void:
 		resolve_entry(engine, entry, [], events)
 
 
+static func _source_valid_for_resolution(engine, entry: Dictionary, source_card: Dictionary) -> bool:
+	var seat := int(entry.get("seat", -1))
+	var source_kind := str(entry.get("source_kind", ""))
+	var iid := int(entry.get("source_instance_id", -1))
+	if source_kind == "doctrine":
+		return _source_is_valid(engine, entry, source_card)
+	if source_card.is_empty() or not engine.state.is_player_alive(seat):
+		return false
+	var source_zone := str(entry.get("source_zone", "battlefield"))
+	if source_kind == "operation":
+		return str(source_card.get("zone", "")) == "operation_zone"
+	if source_kind != "ability":
+		return false
+	var valid := false
+	if source_zone == "battlefield":
+		valid = (
+			str(source_card.get("zone", "")) == "battlefield" and int(source_card.get("controller_seat", -1)) == seat
+		)
+	elif source_zone == "graveyard":
+		valid = _source_in_graveyard(engine, seat, iid, source_card)
+	return valid
+
+
 static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Array) -> bool:
 	var seat := int(entry.get("seat", -1))
 	var source_kind := str(entry.get("source_kind", ""))
@@ -645,22 +823,10 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 	var trigger := str(entry.get("trigger", ""))
 	var effects: Array = entry.get("effects", [])
 	var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
-	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
-	if source_card.is_empty() or not engine.state.is_player_alive(seat):
+	var source_card: Dictionary = _entry_source_card(engine, entry)
+	if not _source_valid_for_resolution(engine, entry, source_card):
 		return false
 	var source_zone := str(entry.get("source_zone", "battlefield"))
-	if source_kind == "operation":
-		if str(source_card.get("zone", "")) != "operation_zone":
-			return false
-	elif source_kind == "ability":
-		if source_zone == "battlefield":
-			if str(source_card.get("zone", "")) != "battlefield" or int(source_card.get("controller_seat", -1)) != seat:
-				return false
-		elif source_zone == "graveyard":
-			if not _source_in_graveyard(engine, seat, iid, source_card):
-				return false
-		else:
-			return false
 	if not effects.is_empty():
 		var effect_context: Dictionary = context.duplicate(true)
 		var raw_ability_selectors = entry.get("ability_selectors", null)
@@ -713,6 +879,9 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 			"ability_index": int(entry.get("ability_index", -1)),
 			"trigger": trigger,
 		}
+		if source_kind == "doctrine":
+			resolved_payload["source_kind"] = "doctrine"
+			resolved_payload["doctrine_id"] = str(source_card.get("card_id", ""))
 		if source_zone != "battlefield":
 			resolved_payload["source_zone"] = source_zone
 		engine._append_event(events, "ability_trigger_resolved", seat, resolved_payload)

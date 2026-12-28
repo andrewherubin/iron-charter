@@ -156,33 +156,34 @@ class RepositorySourceTests(unittest.TestCase):
         doctrine = next(d for d in bundle.doctrines if d["id"] == "gov_d_civic_ledger")
         self.assertEqual(
             doctrine["rules_text"],
-            "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)",
+            "The first time each turn another player attacks you, gain 1 Ward and that player gains 1 Debt.",
         )
-        # Slice Command/Leverage sinks use canonical component costs, not if-gated remove_counter stand-ins.
+        # Revised Model B alpha Doctrines are passive-only triggered abilities.
+        for compiled_doctrine in bundle.doctrines:
+            abilities = compiled_doctrine.get("abilities", [])
+            self.assertTrue(
+                any(a.get("kind") in ("static", "triggered") for a in abilities),
+                compiled_doctrine["id"],
+            )
+            self.assertFalse(
+                any(a.get("kind") == "activated" for a in abilities),
+                compiled_doctrine["id"],
+            )
         field_discipline = next(d for d in bundle.doctrines if d["id"] == "mil_d_field_discipline")
-        field_activated = next(a for a in field_discipline["abilities"] if a["kind"] == "activated")
+        field_triggered = next(a for a in field_discipline["abilities"] if a["kind"] == "triggered")
+        self.assertEqual(field_triggered["trigger"], "unit_blocks")
+        self.assertEqual(field_triggered["name"], "Hold the Line")
         self.assertEqual(
-            field_activated["cost"],
-            [
-                {"type": "resources", "generic": 0, "pips": {"military": 2}},
-                {"type": "spend_counter", "counter": "command", "amount": 2},
-            ],
+            field_discipline["rules_text"],
+            "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.",
         )
-        self.assertEqual(field_activated["effects"][0]["op"], "create_token")
-        self.assertEqual(field_activated["effects"][0]["count"], 2)
-        self.assertIn("Pay 2 Military and spend 2 Command", field_discipline["rules_text"])
         street_network = next(d for d in bundle.doctrines if d["id"] == "und_d_street_network")
-        street_activated = next(a for a in street_network["abilities"] if a["kind"] == "activated")
         self.assertEqual(
-            street_activated["cost"],
-            [
-                {"type": "resources", "generic": 0, "pips": {"underworld": 2}},
-                {"type": "spend_counter", "counter": "leverage", "amount": 2},
-            ],
+            [a["trigger"] for a in street_network["abilities"]],
+            ["counter_added", "unit_destroyed"],
         )
-        self.assertEqual(street_activated["effects"][0]["op"], "create_token")
-        self.assertEqual(street_activated["effects"][0]["count"], 2)
-        self.assertIn("Pay 2 Underworld and spend 2 Leverage", street_network["rules_text"])
+        self.assertEqual(street_network["abilities"][0]["once_per_turn"], True)
+        self.assertEqual(street_network["abilities"][1]["once_per_turn"], True)
         call_in_favors = cards["und_x_call_in_favors"]
         may_effect = next(e for e in call_in_favors["abilities"][0]["effects"] if e["op"] == "may")
         self.assertEqual(

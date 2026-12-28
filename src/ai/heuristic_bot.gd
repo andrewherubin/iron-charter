@@ -860,7 +860,10 @@ static func _score_activate_doctrine(view: Dictionary, seat: int, action: Dictio
 	if _zone_count(view, _you(view), "deck") <= 0:
 		return -20
 	var payload := _payload(action)
-	var effects := _as_array(_as_dict(_you(view).get("doctrine", {})).get("effects", []))
+	var doctrine := _as_dict(_you(view).get("doctrine", {}))
+	if not bool(doctrine.get("has_activated_ability", true)):
+		return -100
+	var effects := _as_array(doctrine.get("effects", []))
 	var targets := _as_array(payload.get("targets", []))
 	var effect_score := 0
 	if not effects.is_empty():

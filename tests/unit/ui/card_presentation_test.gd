@@ -166,6 +166,27 @@ func test_status_badges_cover_ready_committed_sick_damage_combat() -> void:
 	assert_eq(str(doctrine_ready[0].get("text", "")), "READY")
 	var doctrine_used := UiCardPresentation.status_badges({"kind": "doctrine"}, {"used": true})
 	assert_eq(str(doctrine_used[0].get("text", "")), "USED")
+	var passive_doctrine := {
+		"kind": "doctrine",
+		"abilities": [{"kind": "triggered", "name": "Passive Ping", "trigger": "turn_started"}],
+	}
+	var passive_badges := UiCardPresentation.status_badges(passive_doctrine)
+	assert_eq(passive_badges.size(), 1)
+	assert_eq(str(passive_badges[0].get("text", "")), "PASSIVE")
+	assert_eq(str(passive_badges[0].get("kind", "")), "passive")
+	var active_doctrine := {
+		"kind": "doctrine",
+		"abilities":
+		[
+			{"kind": "triggered", "name": "Passive Ping", "trigger": "turn_started"},
+			{"kind": "activated", "name": "Active", "timing": "development"},
+		],
+	}
+	assert_eq(str(UiCardPresentation.status_badges(active_doctrine)[0].get("text", "")), "READY")
+	assert_eq(
+		str(UiCardPresentation.status_badges(active_doctrine, {"used": true})[0].get("text", "")),
+		"USED",
+	)
 
 
 func test_doctrine_card_and_summary_line() -> void:
@@ -178,6 +199,16 @@ func test_doctrine_card_and_summary_line() -> void:
 	assert_eq(synthetic.get("factions", []), ["industry"])
 	assert_eq(str(synthetic.get("rules_text", "")), "Draw a card.")
 	assert_eq(str(synthetic.get("zone", "")), "doctrine")
+	var passive_def := {
+		"id": "gov_d_test",
+		"name": "Test Policy",
+		"faction": "government",
+		"rules_text": "Passive.",
+		"abilities": [{"kind": "triggered", "name": "Ping", "trigger": "turn_started"}],
+	}
+	var passive_card := UiCardPresentation.doctrine_card(passive_def)
+	assert_eq(bool(passive_card.get("has_activated_ability", true)), false)
+	assert_eq((passive_card.get("abilities", []) as Array).size(), 1)
 	var explicit := UiCardPresentation.doctrine_card({}, "military")
 	assert_eq(explicit.get("factions", []), ["military"])
 	assert_eq(str(UiCardPresentation.summary_line({"kind": "directive"})), "DIRECTIVE")

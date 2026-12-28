@@ -924,8 +924,15 @@ func test_player_view_exposes_own_doctrine_effects_only() -> void:
 	var own_doctrine: Dictionary = (
 		own_player.get("doctrine", {}) if own_player.get("doctrine", {}) is Dictionary else {}
 	)
+	assert_eq(bool(own_doctrine.get("has_activated_ability", true)), false)
 	assert_true(
-		(own_doctrine.get("effects", []) as Array).size() > 0, "own view should include doctrine effects for AI scoring"
+		(own_doctrine.get("abilities", []) as Array).size() > 0,
+		"own view includes structured passive Doctrine abilities",
+	)
+	assert_eq(
+		(own_doctrine.get("effects", []) as Array).size(),
+		0,
+		"passive-only Doctrine has no flattened activated effects",
 	)
 	var other_doctrine: Dictionary = {}
 	for raw_player in view.get("players", []):
@@ -938,4 +945,32 @@ func test_player_view_exposes_own_doctrine_effects_only() -> void:
 		str(other_doctrine.get("id", "")) == "mil_d_field_discipline",
 		"opponent doctrine id stays visible",
 	)
-	assert_false(other_doctrine.has("effects"), "opponent doctrine internals are not projected")
+	assert_true((other_doctrine.get("abilities", []) as Array).size() > 0, "Doctrine abilities are public")
+	assert_false(other_doctrine.has("effects"), "opponent doctrine activated internals are not projected")
+	# When a Doctrine does have an activated ability, its flattened effects are
+	# projected only to the owning seat for AI scoring.
+	var active_config := {
+		"id": "synthetic_active",
+		"name": "Synthetic Active",
+		"faction": "industry",
+		"effects": [{"op": "gain_life", "amount": 1}],
+		"abilities":
+		[
+			{"kind": "triggered", "name": "Passive", "trigger": "turn_started", "effects": []},
+			{
+				"kind": "activated",
+				"name": "Active",
+				"timing": "development",
+				"once_per_turn": true,
+				"effects": [{"op": "gain_life", "amount": 1}],
+			},
+		],
+		"has_activated_ability": true,
+	}
+	engine.state.get_player(0)["doctrine"] = {"id": "synthetic_active", "config": active_config}
+	var activated_view: Dictionary = engine.get_player_view(0)
+	var activated_own: Dictionary = activated_view["you"]["doctrine"] as Dictionary
+	assert_eq(bool(activated_own.get("has_activated_ability", false)), true)
+	assert_true((activated_own.get("effects", []) as Array).size() > 0, "owner sees activated effects")
+	var activated_other: Dictionary = activated_view["players"][1]["doctrine"] as Dictionary
+	assert_false(activated_other.has("effects"), "opponent still does not see activated effects")
