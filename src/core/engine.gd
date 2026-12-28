@@ -476,6 +476,10 @@ func _validate_end_phase(actor: int) -> Dictionary:
 
 func _apply_end_phase(actor: int, events: Array) -> void:
 	var from_phase := state.phase
+	if state.phase == GameState.Phase.END:
+		EventEmitters.emit_phase_ended(self, events, actor, "end", state.turn_number)
+		_advance_to_next_turn(events)
+		return
 	match state.phase:
 		GameState.Phase.START:
 			state.phase = GameState.Phase.DRAW
@@ -485,11 +489,13 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 			state.phase = GameState.Phase.COMBAT
 		GameState.Phase.COMBAT:
 			state.phase = GameState.Phase.END
-		GameState.Phase.END:
-			_advance_to_next_turn(events)
-			return
 		_:
 			pass
+	if state.phase != from_phase:
+		var from_phase_name := EventContext.phase_name(int(from_phase))
+		var to_phase_name := EventContext.phase_name(int(state.phase))
+		EventEmitters.emit_phase_ended(self, events, actor, from_phase_name, state.turn_number)
+		EventEmitters.emit_phase_started(self, events, actor, to_phase_name, state.turn_number)
 	state.step = GameState.Step.NONE
 	state.priority_seat = state.active_seat
 	_append_event(
@@ -507,7 +513,7 @@ func _apply_end_phase(actor: int, events: Array) -> void:
 	if state.phase == GameState.Phase.DRAW:
 		_begin_draw_phase(state.active_seat, events)
 	if state.phase == GameState.Phase.END:
-		_trigger_event("turn_ended", [state.active_seat], {}, events)
+		EventEmitters.emit_turn_ended(self, events, state.active_seat, state.turn_number, true)
 		_clear_end_of_turn_damage()
 
 
@@ -541,18 +547,19 @@ func _check_victory(events: Array) -> void:
 	TurnFlowScript.check_victory(self, events)
 
 
-func _append_event(events: Array, event_type: String, actor: int, payload: Dictionary) -> void:
+func _append_event(events: Array, event_type: String, actor: int, payload: Dictionary) -> Dictionary:
 	var event := {
 		"seq": state.next_event_seq,
 		"type": event_type,
 		"actor": actor,
 		"turn_number": state.turn_number,
 		"phase": state.phase,
-		"payload": GameState.canonicalize(payload),
+		"payload": EventContext.canonicalize_event_value(payload),
 	}
 	state.next_event_seq += 1
 	events.append(event)
 	event_log.append(event)
+	return event
 
 
 func _err(code: String) -> Dictionary:
@@ -733,21 +740,14 @@ func _apply_process_card(actor: int, action: Dictionary, events: Array) -> void:
 		"actor_seat": actor,
 		"reason": "process",
 		"processed_faction": chosen,
+		"emit_capacity_event": true,
 	}
 	var move_result := ZoneMover.move_card(self, instance_id, "processing_zone", process_options)
 	if not bool(move_result.get("ok", false)):
 		card["processed_faction"] = chosen
 	LimitsLedger.mark_shared_used(self, actor, LimitsLedger.SHARED_PROCESSING)
-	_append_event(
-		events,
-		"card_processed",
-		actor,
-		{
-			"instance_id": instance_id,
-			"card_id": str(card.get("card_id", "")),
-			"resource_faction": chosen,
-		}
-	)
+	var processed_card_id := str(card.get("card_id", ""))
+	EventEmitters.emit_unit_processed(self, events, actor, instance_id, processed_card_id, chosen)
 
 
 func _begin_start_phase(seat: int, events: Array) -> void:
@@ -877,22 +877,9 @@ func _apply_deploy_unit(actor: int, action: Dictionary, events: Array) -> void:
 		return
 	var deploy_options := {"events": events, "actor_seat": actor, "reason": "deploy_from_hand"}
 	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
-	_append_event(
-		events,
-		"unit_deployed",
-		actor,
-		{
-			"instance_id": instance_id,
-			"card_id": str(card.get("card_id", "")),
-			"payment": GameState.canonicalize(payment),
-		}
-	)
-	_trigger_event(
-		"unit_deployed",
-		[actor],
-		{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
-		events
-	)
+	var card_id := str(card.get("card_id", ""))
+	EventEmitters.emit_unit_deployed(self, events, actor, instance_id, card_id, payment)
+	_resolve_pending_triggers(events)
 
 
 func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
@@ -939,23 +926,10 @@ func _apply_deploy_leader(actor: int, action: Dictionary, events: Array) -> void
 		return
 	var deploy_options := {"events": events, "actor_seat": actor, "reason": "leader_deploy"}
 	ZoneMover.move_card(self, instance_id, "battlefield", deploy_options)
-	_append_event(
-		events,
-		"leader_deployed",
-		actor,
-		{
-			"instance_id": instance_id,
-			"card_id": str(card.get("card_id", "")),
-			"payment": GameState.canonicalize(payment),
-			"tax_generic": int(leader.get("tax_generic", 0)),
-		}
-	)
-	_trigger_event(
-		"leader_deployed",
-		[actor],
-		{"instance_id": instance_id, "card_id": str(card.get("card_id", "")), "deployed_seat": actor},
-		events
-	)
+	var card_id := str(card.get("card_id", ""))
+	var tax_generic := int(leader.get("tax_generic", 0))
+	EventEmitters.emit_leader_deployed(self, events, actor, instance_id, card_id, payment, tax_generic)
+	_resolve_pending_triggers(events)
 
 
 func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
@@ -976,7 +950,7 @@ func _validate_play_directive(actor: int, action: Dictionary) -> Dictionary:
 func serialize() -> Dictionary:
 	return {
 		"state": state.to_dict(),
-		"event_log": GameState.canonicalize(event_log),
+		"event_log": EventContext.canonicalize_event_value(event_log),
 		"seen_action_ids": GameState.canonicalize(seen_action_ids),
 		"token_defs": GameState.canonicalize(token_defs),
 		"content_hash": state.content_hash,

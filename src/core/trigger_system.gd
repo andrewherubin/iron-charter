@@ -6,6 +6,7 @@ extends RefCounted
 
 
 static func trigger_event(engine, trigger_name: String, seats: Array, context: Dictionary, events: Array) -> void:
+	var canonical_trigger := EventContext.canonical_event_name(trigger_name)
 	var entries: Array = []
 	var seen: Dictionary = {}
 	for raw_seat in seats:
@@ -13,7 +14,7 @@ static func trigger_event(engine, trigger_name: String, seats: Array, context: D
 		if seen.has(seat) or not engine.state.is_player_alive(seat):
 			continue
 		seen[seat] = true
-		entries.append({"trigger": trigger_name, "seat": seat, "context": context})
+		entries.append({"trigger": canonical_trigger, "seat": seat, "context": context})
 	queue_events(engine, entries)
 	resolve_pending(engine, events)
 
@@ -30,7 +31,8 @@ static func queue_events(engine, entries: Array) -> void:
 			if not (entry is Dictionary) or int(entry.get("seat", -1)) != seat:
 				continue
 			var context: Dictionary = entry.get("context", {}) if entry.get("context", {}) is Dictionary else {}
-			_collect_triggers_for_seat(engine, str(entry.get("trigger", "")), seat, context)
+			var canonical_trigger := EventContext.canonical_event_name(str(entry.get("trigger", "")))
+			_collect_triggers_for_seat(engine, canonical_trigger, seat, context)
 
 
 static func apnap_order(engine, seats: Array) -> Array:
@@ -62,7 +64,9 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 	for raw_id in op_ids:
 		var iid := int(raw_id)
 		var card: Dictionary = engine.state.card_instances.get(str(iid), {})
-		if card.is_empty() or str(card.get("trigger", "")) != trigger_name:
+		if card.is_empty():
+			continue
+		if EventContext.canonical_event_name(str(card.get("trigger", ""))) != trigger_name:
 			continue
 		if not _condition_passes(card.get("condition", null), trigger_name, ctx, iid, engine, seat):
 			continue
@@ -101,6 +105,14 @@ static func _collect_triggers_for_seat(engine, trigger_name: String, seat: int, 
 		# normal play this is also the card's owner (GAME_RULES 4.4).
 		if int(src_g.get("owner_seat", -1)) != seat:
 			continue
+		var snapshot = ctx.get("snapshot", null)
+		if (
+			snapshot is Dictionary
+			and trigger_name in ["unit_destroyed", "permanent_destroyed", "leader_destroyed"]
+			and int((snapshot as Dictionary).get("instance_id", -2)) == iid3
+		):
+			_collect_snapshot_ability_triggers(engine, seat, snapshot, src_g, trigger_name, ctx, iid3)
+			continue
 		_collect_ability_triggers(engine, seat, src_g, trigger_name, ctx, "graveyard")
 
 
@@ -117,7 +129,7 @@ static func _collect_ability_triggers(
 			continue
 		if _ability_source_zone(ab) != source_zone:
 			continue
-		if str(ab.get("trigger", "")) != trigger_name:
+		if EventContext.canonical_event_name(str(ab.get("trigger", ""))) != trigger_name:
 			continue
 		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, iid, engine, seat):
 			continue
@@ -136,6 +148,42 @@ static func _collect_ability_triggers(
 		}
 		if source_zone != "battlefield":
 			entry["source_zone"] = source_zone
+		engine.state.pending_triggers.append(entry)
+
+
+static func _collect_snapshot_ability_triggers(
+	engine,
+	seat: int,
+	snapshot: Dictionary,
+	_source: Dictionary,
+	trigger_name: String,
+	ctx: Dictionary,
+	source_instance_id: int
+) -> void:
+	var abilities = snapshot.get("abilities", [])
+	if not (abilities is Array):
+		return
+	for idx in range((abilities as Array).size()):
+		var ab = (abilities as Array)[idx]
+		if not (ab is Dictionary) or str(ab.get("kind", "")) != "triggered":
+			continue
+		if _ability_source_zone(ab) not in ["battlefield", "graveyard"]:
+			continue
+		if EventContext.canonical_event_name(str(ab.get("trigger", ""))) != trigger_name:
+			continue
+		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, source_instance_id, engine, seat):
+			continue
+		var entry := {
+			"seat": seat,
+			"source_kind": "ability",
+			"source_instance_id": source_instance_id,
+			"ability_index": idx,
+			"trigger": trigger_name,
+			"effects": _copy_effects(ab.get("effects", [])),
+			"context": ctx.duplicate(true),
+			"source_zone": "graveyard",
+			"snapshot_source": true,
+		}
 		engine.state.pending_triggers.append(entry)
 
 
@@ -505,6 +553,10 @@ static func _process_entry(engine, entry: Dictionary, events: Array) -> void:
 	var source_card: Dictionary = engine.state.card_instances.get(str(iid), {})
 	if not _source_is_valid(engine, entry, source_card):
 		return
+	if str(entry.get("source_kind", "")) == "operation":
+		EventEmittersState.emit_operation_triggered(
+			engine, events, seat, iid, str(source_card.get("card_id", "")), str(entry.get("trigger", ""))
+		)
 	if EffectExecutor.effects_need_target(effects):
 		var options := EffectExecutor.target_options_for_effects(engine, seat, effects, source_card, context)
 		if options.is_empty():
@@ -573,14 +625,8 @@ static func resolve_entry(engine, entry: Dictionary, targets: Array, events: Arr
 			source_card["face_up"] = true
 			source_card["ready"] = false
 			source_card["committed"] = false
-			(
-				engine
-				. _append_event(
-					events,
-					"operation_resolved",
-					seat,
-					{"instance_id": iid, "card_id": str(source_card.get("card_id", "")), "trigger": trigger},
-				)
+			EventEmittersState.emit_operation_resolved(
+				engine, events, seat, iid, str(source_card.get("card_id", "")), trigger
 			)
 			Checkpoint.notify_card_entered_graveyard(engine, seat, iid, "operation_zone", "operation_resolved", events)
 	else:

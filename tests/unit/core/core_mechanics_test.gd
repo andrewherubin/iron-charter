@@ -262,8 +262,8 @@ func test_create_token_effect_and_helper_apply_definition_stats() -> void:
 	var hand_before: int = engine.state.get_player(0)["zones"]["hand"].size()
 	var result := _play_directive(engine, 0, "dir_create_tokens")
 	var events: Array = result.get("events", [])
-	var created_events := _events_of_type(events, "tokens_created")
-	assert_eq(created_events.size(), 1, "create_token should emit one tokens_created event")
+	var created_events := _events_of_type(events, "token_created")
+	assert_eq(created_events.size(), 1, "create_token batch should emit one token_created event")
 	var payload: Dictionary = (created_events[0] as Dictionary).get("payload", {})
 	assert_eq(str(payload.get("token", "")), "test_worker_token")
 	assert_eq(int(payload.get("count", 0)), 2)
@@ -461,7 +461,7 @@ func test_player_effect_damage_absorbs_shield_before_life_and_emits_events() -> 
 	assert_eq(int(absorbed_payload.get("target_seat", -1)), 0)
 	assert_eq(int(absorbed_payload.get("amount", 0)), 2)
 	assert_eq(int(absorbed_payload.get("shield_after", -1)), 1)
-	var damage_event := _event_of_type(first_events, "effect_damage_to_player")
+	var damage_event := _event_of_type(first_events, "damage_dealt")
 	var damage_payload: Dictionary = damage_event.get("payload", {})
 	assert_eq(int(damage_payload.get("target_seat", -1)), 0)
 	assert_eq(int(damage_payload.get("amount", 0)), 2)
@@ -470,7 +470,7 @@ func test_player_effect_damage_absorbs_shield_before_life_and_emits_events() -> 
 	assert_eq(int(damage_payload.get("shield_absorbed", -1)), 2)
 	assert_eq(int(damage_payload.get("damage_dealt", -1)), 0)
 	var absorbed_index := _event_index(first_events, "shield_absorbed")
-	var damage_index := _event_index(first_events, "effect_damage_to_player")
+	var damage_index := _event_index(first_events, "damage_dealt")
 	assert_true(absorbed_index >= 0 and absorbed_index < damage_index, "shield_absorbed precedes damage event")
 	var second := _play_directive(engine, 1, "dir_burn", [{"seat": 0}])
 	assert_eq(int(p1["life"]), 29, "unabsorbed damage hits life")
@@ -480,7 +480,7 @@ func test_player_effect_damage_absorbs_shield_before_life_and_emits_events() -> 
 	var second_absorbed_payload: Dictionary = second_absorbed.get("payload", {})
 	assert_eq(int(second_absorbed_payload.get("amount", 0)), 1)
 	assert_eq(int(second_absorbed_payload.get("shield_after", -1)), 0)
-	var second_damage := _event_of_type(second_events, "effect_damage_to_player")
+	var second_damage := _event_of_type(second_events, "damage_dealt")
 	var second_damage_payload: Dictionary = second_damage.get("payload", {})
 	assert_eq(int(second_damage_payload.get("amount", 0)), 2)
 	assert_eq(int(second_damage_payload.get("life_before", -1)), 30)
@@ -509,7 +509,7 @@ func test_combat_damage_to_player_absorbs_shield_and_emits_events() -> void:
 	assert_eq(int(absorbed_payload.get("target_seat", -1)), 1)
 	assert_eq(int(absorbed_payload.get("amount", 0)), 2)
 	assert_eq(int(absorbed_payload.get("shield_after", -1)), 0)
-	var combat_event := _event_of_type(events, "combat_damage_to_player")
+	var combat_event := _event_of_type(events, "damage_dealt")
 	var combat_payload: Dictionary = combat_event.get("payload", {})
 	assert_eq(int(combat_payload.get("attacker_instance_id", -1)), attacker_id)
 	assert_eq(int(combat_payload.get("target_seat", -1)), 1)
@@ -519,7 +519,7 @@ func test_combat_damage_to_player_absorbs_shield_and_emits_events() -> void:
 	assert_eq(int(combat_payload.get("life_before", -1)), 30)
 	assert_eq(int(combat_payload.get("life_after", -1)), 29)
 	var absorbed_index := _event_index(events, "shield_absorbed")
-	var combat_index := _event_index(events, "combat_damage_to_player")
+	var combat_index := _event_index(events, "damage_dealt")
 	assert_true(absorbed_index >= 0 and absorbed_index < combat_index, "shield_absorbed precedes combat event")
 
 
@@ -542,8 +542,9 @@ func test_shield_does_not_absorb_damage_dealt_to_units() -> void:
 	assert_true(p2["zones"]["battlefield"].has(unit_id), "unit survives nonlethal damage")
 	var events: Array = play.get("events", [])
 	assert_true(_event_of_type(events, "shield_absorbed").is_empty(), "no shield event for unit damage")
-	assert_true(_event_of_type(events, "effect_damage_to_player").is_empty())
-	assert_eq(_events_of_type(events, "effect_damage_to_unit").size(), 1)
+	var damage_events := _events_of_type(events, "damage_dealt")
+	assert_eq(damage_events.size(), 1)
+	assert_eq(str(damage_events[0].get("payload", {}).get("context", {}).get("target_kind", "")), "card")
 
 
 func test_add_debt_targets_opponent_and_rejects_invalid_targets() -> void:
@@ -710,10 +711,12 @@ func test_pin_unit_marks_opponent_unit_and_rejects_friendly_target() -> void:
 	var enemy_card: Dictionary = engine.state.card_instances[str(enemy_unit)]
 	assert_false(bool(own_card.get("pinned", false)), "own unit not pinned")
 	assert_true(bool(enemy_card.get("pinned", false)), "opponent unit pinned")
-	var pinned_event := _event_of_type(play.get("events", []), "unit_pinned")
+	var pinned_event := _event_of_type(play.get("events", []), "status_added")
 	var payload: Dictionary = pinned_event.get("payload", {})
+	assert_eq(str(payload.get("status_id", "")), "pinned")
 	assert_eq(int(payload.get("target_instance_id", -1)), enemy_unit)
 	assert_eq(str(payload.get("card_id", "")), "enemy_unit")
+	assert_true(_events_of_type(play.get("events", []), "unit_pinned").is_empty(), "legacy alias absent")
 
 
 func test_pinned_unit_cannot_attack_and_is_excluded_from_legal_attackers() -> void:

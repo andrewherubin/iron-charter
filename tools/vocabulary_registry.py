@@ -216,6 +216,45 @@ def resolve_alias(registry: dict[str, Any], table: str, alias: str) -> str | Non
     return alias_map(registry, table).get(alias)
 
 
+# Ambiguous legacy event aliases resolved by affected subject kind (CANONICAL_LEXICON 5.2).
+KIND_EVENT_ALIASES: dict[str, dict[str, str]] = {
+    "dies": {"unit": "unit_destroyed", "leader": "leader_destroyed", "permanent": "permanent_destroyed"},
+    "destroyed": {"unit": "unit_destroyed", "leader": "leader_destroyed", "permanent": "permanent_destroyed"},
+    "scrap": {
+        "unit": "unit_sacrificed",
+        "leader": "leader_sacrificed",
+        "permanent": "permanent_sacrificed",
+    },
+}
+
+# Legacy engine event names that resolve to canonical launch events (compiler only).
+LEGACY_ENGINE_EVENT_ALIASES: dict[str, str] = {
+    "combat_damage_to_player": "damage_dealt",
+    "combat_damage_to_unit": "damage_dealt",
+    "effect_damage_to_player": "damage_dealt",
+    "effect_damage_to_unit": "damage_dealt",
+    "card_discarded_random": "card_discarded",
+    "unit_pinned": "status_added",
+}
+
+
+def canonical_event_name(registry: dict[str, Any], name: str, subject_kind: str = "") -> str:
+    """Resolve a canonical event id or compiler alias to the canonical launch event id.
+
+    ``subject_kind`` (unit/leader/permanent) disambiguates ``dies``/``destroyed``/``scrap``.
+    Unknown names are returned unchanged so callers can report them as errors.
+    """
+    aliases = alias_map(registry, "events")
+    if name in aliases:
+        return aliases[name]
+    if name in KIND_EVENT_ALIASES:
+        by_kind = KIND_EVENT_ALIASES[name]
+        return by_kind.get(subject_kind or "permanent", name)
+    if name in LEGACY_ENGINE_EVENT_ALIASES:
+        return LEGACY_ENGINE_EVENT_ALIASES[name]
+    return name
+
+
 def status_counts(registry: dict[str, Any]) -> dict[str, Any]:
     """Deterministic count summary overall, per status, and per table."""
     totals = {status: 0 for status in STATUS_VALUES}
@@ -602,6 +641,7 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
 
     appended: set[str] = set()
     triggered: set[str] = set()
+    canonical_emitted: set[str] = set()
     decision_types: set[str] = set()
     duration_aliases: set[str] = set()
     for path in sorted(src.rglob("*.gd")):
@@ -610,6 +650,13 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
             appended.add(match.group(1))
         for match in re.finditer(r"event_type\s*:=\s*([^\n]+)", text):
             appended.update(re.findall(r'"((?:unit|permanent|leader)_(?:destroyed|sacrificed))"', match.group(1)))
+        # Canonical EventContext emitters (RESET-13): EventContext.emit(engine|self, events, "type", ...)
+        # and in-class emit(engine|self, events, "type", ...).
+        for match in re.finditer(
+            r'(?:EventContext\s*\.\s*)?emit\(\s*(?:engine|self)\s*,\s*events\s*,\s*"([a-z0-9_]+)"',
+            text,
+        ):
+            canonical_emitted.add(match.group(1))
         for match in re.finditer(r'_trigger_event\(\s*"([a-z0-9_]+)"', text):
             triggered.add(match.group(1))
         for match in re.finditer(r'"trigger"\s*:\s*"([a-z0-9_]+)"', text):
@@ -660,7 +707,8 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
         "decision_types": sorted(decision_types),
         "appended_events": sorted(appended),
         "triggered_events": sorted(triggered),
-        "emitted_events": sorted(appended | triggered),
+        "canonical_emitted_events": sorted(canonical_emitted),
+        "emitted_events": sorted(appended | triggered | canonical_emitted),
         "duration_aliases": sorted(duration_aliases),
     }
 
@@ -832,6 +880,7 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
         "scanned_effect_fields": scanned_effects_fields,
         "trigger_probe_events": sorted(set(probe_triggers)),
         "probe_special_events": special_events,
+        "event_probe_ids": _extract_const_array(vocab_text, "EVENT_PROBE_IDS"),
     }
 
 

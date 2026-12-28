@@ -404,7 +404,11 @@ func test_motion_plan_covers_new_mechanics_events() -> void:
 			"payload": {"faction": "industry", "amount": 1, "instance_id": 25},
 		},
 		{"type": "token_removed", "actor": 0, "payload": {"target_instance_id": 26}},
-		{"type": "unit_pinned", "actor": 0, "payload": {"target_instance_id": 27}},
+		{
+			"type": "status_added",
+			"actor": 0,
+			"payload": {"status_id": "pinned", "target_instance_id": 27, "reason": "pin"},
+		},
 		{"type": "shield_gained", "actor": 0, "payload": {"amount": 2, "shield": 3}},
 		{"type": "debt_added", "actor": 0, "payload": {"target_seat": 1, "amount": 1, "debt": 2}},
 		{

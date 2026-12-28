@@ -67,7 +67,9 @@ func test_start_match_is_validated_and_mutates_state() -> void:
 	assert_eq(engine.state.active_seat, 0)
 	assert_eq(engine.event_log[0]["type"], "action_accepted")
 	assert_eq(engine.event_log[1]["type"], "match_started")
-	assert_eq(engine.event_log[2]["type"], "start_phase_began")
+	assert_eq(engine.event_log[2]["type"], "phase_started")
+	assert_eq(engine.event_log[3]["type"], "turn_started")
+	assert_eq(engine.event_log[4]["type"], "start_phase_began")
 
 
 func test_invalid_action_is_rejected_without_mutating_state() -> void:
@@ -196,7 +198,9 @@ func test_concede_ends_two_player_game() -> void:
 	assert_eq(engine.state.winner_seat, 0)
 	assert_false(engine.state.is_draw)
 	var last = engine.event_log[engine.event_log.size() - 1]
-	assert_eq(last["type"], "game_won")
+	assert_eq(last["type"], "game_ended")
+	var won = engine.event_log[engine.event_log.size() - 2]
+	assert_eq(won["type"], "game_won")
 
 
 func test_zone_uniqueness_invariant_holds_after_basic_actions() -> void:

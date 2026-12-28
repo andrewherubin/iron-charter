@@ -124,6 +124,18 @@ PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
 # Trigger-requiring/effect rules shared with validate_content.
 TARGET_REQUIRING_OPS = validate_content.TARGET_REQUIRING_OPS
 
+_EVENT_REGISTRY: dict[str, Any] | None = None
+
+
+def _canonical_event_name(name: str, subject_kind: str = "") -> str:
+    """Map compiler-only legacy event aliases to canonical launch events (LEX 5.2)."""
+    global _EVENT_REGISTRY
+    import vocabulary_registry as vr
+
+    if _EVENT_REGISTRY is None:
+        _EVENT_REGISTRY = vr.load_registry()
+    return vr.canonical_event_name(_EVENT_REGISTRY, name, subject_kind)
+
 
 class SourceYamlError(ValueError):
     """Raised when a YAML source file cannot be loaded strictly."""
@@ -882,13 +894,14 @@ def _normalize_ability(
     *,
     allow_placeholders: bool,
     keyword_param_names: set[str] | None = None,
+    subject_kind: str = "",
 ) -> dict[str, Any] | None:
     kind = str(raw.get("kind", ""))
     out: dict[str, Any] = {"kind": kind}
     if "name" in raw:
         out["name"] = str(raw["name"])
     if kind == "triggered":
-        out["trigger"] = str(raw["trigger"])
+        out["trigger"] = _canonical_event_name(str(raw["trigger"]), subject_kind)
     if "condition" in raw:
         out["condition"] = str(raw["condition"])
     source_zone = raw.get("source_zone")
@@ -1468,7 +1481,7 @@ def _compile_token(
     ok = True
     for raw_ability in raw.get("abilities", []) or []:
         ability = _normalize_ability(
-            raw_ability, bundle, rel_path, token_id, allow_placeholders=False
+            raw_ability, bundle, rel_path, token_id, allow_placeholders=False, subject_kind="unit"
         )
         if ability is None:
             ok = False
@@ -1647,7 +1660,12 @@ def _compile_cards_and_abilities(
             ok = True
             for raw_ability in raw.get("abilities", []) or []:
                 ability = _normalize_ability(
-                    raw_ability, bundle, rel_path, definition_id, allow_placeholders=False
+                    raw_ability,
+                    bundle,
+                    rel_path,
+                    definition_id,
+                    allow_placeholders=False,
+                    subject_kind=card_type,
                 )
                 if ability is None:
                     ok = False
@@ -1731,7 +1749,12 @@ def _compile_cards_and_abilities(
             ok = True
             for raw_ability in raw.get("abilities", []) or []:
                 ability = _normalize_ability(
-                    raw_ability, bundle, rel_path, definition_id, allow_placeholders=False
+                    raw_ability,
+                    bundle,
+                    rel_path,
+                    definition_id,
+                    allow_placeholders=False,
+                    subject_kind="leader",
                 )
                 if ability is None:
                     ok = False

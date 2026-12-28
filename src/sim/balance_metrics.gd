@@ -141,33 +141,24 @@ static func summarize(engine) -> Dictionary:
 				var unit_via := str(payload.get("via", ""))
 				if unit_via == "":
 					TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "units_deployed")
-					TelemetryTrackerScript._seat_map_inc(seat_telemetry, actor, "cards_played_by_type", "unit")
 				var deployed_iid := TelemetryTrackerScript._payload_instance_id(payload, "instance_id")
 				if deployed_iid != "":
 					TelemetryTrackerScript._board_add_tracked(board, actor, deployed_iid)
 					TelemetryTrackerScript._update_board_peak(board, board_peak)
 			"infrastructure_deployed":
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "played")
-				if str(payload.get("via", "")) == "":
-					TelemetryTrackerScript._seat_map_inc(
-						seat_telemetry, actor, "cards_played_by_type", "infrastructure"
-					)
 			"directive_played":
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "played")
-				TelemetryTrackerScript._seat_map_inc(seat_telemetry, actor, "cards_played_by_type", "directive")
 			"operation_set":
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "played")
-				TelemetryTrackerScript._seat_map_inc(seat_telemetry, actor, "cards_played_by_type", "operation")
 			"leader_deployed":
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "played")
-				if str(payload.get("via", "")) == "":
-					TelemetryTrackerScript._seat_map_inc(seat_telemetry, actor, "cards_played_by_type", "leader")
 			"card_played":
 				var played_type := str(payload.get("card_type", payload.get("kind", "")))
 				if played_type == "":
 					played_type = "unknown"
 				TelemetryTrackerScript._seat_map_inc(seat_telemetry, actor, "cards_played_by_type", played_type)
-			"card_processed":
+			"unit_processed":
 				_count(counters, counters_by_seat, actor, "processed")
 				_card_add(card_stats_by_seat, actor, str(payload.get("card_id", "")), "processed")
 				TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "processed_count")
@@ -305,22 +296,26 @@ static func summarize(engine) -> Dictionary:
 				var assignments = payload.get("assignments", [])
 				if assignments is Array:
 					_count(counters, counters_by_seat, actor, "blockers_assigned", (assignments as Array).size())
-			"combat_damage_to_player":
-				var combat_damage := int(payload.get("damage", 0))
-				_count(counters, counters_by_seat, actor, "damage_to_players", combat_damage)
-				TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "combat_damage_to_player", combat_damage)
-			"effect_damage_to_player":
-				var effect_damage := int(payload.get("amount", 0))
-				_count(counters, counters_by_seat, actor, "damage_to_players", effect_damage)
-				TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "effect_damage_to_player", effect_damage)
-			"combat_damage_to_unit", "effect_damage_to_unit":
-				_count(
-					counters,
-					counters_by_seat,
-					actor,
-					"damage_to_units",
-					int(payload.get("damage", payload.get("amount", 0)))
-				)
+			"damage_dealt":
+				var damage_amount := int(payload.get("amount", payload.get("damage", 0)))
+				var damage_kind := str(payload.get("kind", "effect"))
+				var target_kind := str(payload.get("target_kind", ""))
+				if target_kind == "":
+					target_kind = (
+						"player" if payload.has("target_seat") and not payload.has("target_instance_id") else "card"
+					)
+				if target_kind == "player":
+					_count(counters, counters_by_seat, actor, "damage_to_players", damage_amount)
+					if damage_kind == "combat":
+						TelemetryTrackerScript._seat_inc(
+							seat_telemetry, actor, "combat_damage_to_player", damage_amount
+						)
+					else:
+						TelemetryTrackerScript._seat_inc(
+							seat_telemetry, actor, "effect_damage_to_player", damage_amount
+						)
+				else:
+					_count(counters, counters_by_seat, actor, "damage_to_units", damage_amount)
 			"life_gained":
 				_count(counters, counters_by_seat, actor, "life_gained", int(payload.get("amount", 0)))
 			"life_lost":
@@ -334,7 +329,7 @@ static func summarize(engine) -> Dictionary:
 				TelemetryTrackerScript._seat_map_inc(
 					seat_telemetry, lost_seat, "life_lost_by_cause", lost_cause, lost_amount
 				)
-			"tokens_created":
+			"token_created":
 				var token_count := int(payload.get("count", 0))
 				_count(counters, counters_by_seat, actor, "tokens_created", token_count)
 				TelemetryTrackerScript._seat_inc(seat_telemetry, actor, "tokens_created", token_count)
@@ -354,8 +349,9 @@ static func summarize(engine) -> Dictionary:
 			"debt_collected":
 				_count(counters, counters_by_seat, actor, "debt_paid", int(payload.get("paid", 0)))
 				_count(counters, counters_by_seat, actor, "debt_forgiven", int(payload.get("unpaid", 0)))
-			"unit_pinned":
-				_count(counters, counters_by_seat, actor, "units_pinned")
+			"status_added":
+				if str(payload.get("status_id", "")) == "pinned":
+					_count(counters, counters_by_seat, actor, "units_pinned")
 			"card_recovered":
 				_count(counters, counters_by_seat, actor, "cards_recovered")
 			"card_entered_graveyard":
@@ -367,7 +363,7 @@ static func summarize(engine) -> Dictionary:
 					_count(counters, counters_by_seat, actor, "generic_capacity_gained", gained)
 			"resource_capacity_lost":
 				_count(counters, counters_by_seat, actor, "capacity_lost", int(payload.get("amount", 0)))
-			"card_discarded_random":
+			"card_discarded":
 				var discard_seat := int(payload.get("seat", actor))
 				_card_add(card_stats_by_seat, discard_seat, str(payload.get("card_id", "")), "discarded")
 			"operation_resolved":

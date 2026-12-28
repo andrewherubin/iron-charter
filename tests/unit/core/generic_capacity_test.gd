@@ -561,7 +561,7 @@ func test_debt_excludes_generic_and_processing_adds_colored_capacity_only() -> v
 	assert_eq(int(_resource(p1, "generic").get("available", 0)), 0)
 	var processed_event: Dictionary = {}
 	for raw in proc_result.get("events", []):
-		if raw is Dictionary and str((raw as Dictionary).get("type", "")) == "card_processed":
+		if raw is Dictionary and str((raw as Dictionary).get("type", "")) == "unit_processed":
 			processed_event = raw
 	assert_eq(str((processed_event.get("payload", {}) as Dictionary).get("resource_faction", "")), "industry")
 

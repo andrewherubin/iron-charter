@@ -385,7 +385,7 @@ func test_sacrifice_own_unit_goes_to_graveyard_and_emits_only_sacrifice_events()
 	assert_eq(int(payload.get("instance_id", -1)), victim)
 	assert_eq(str(payload.get("card_id", "")), "own_unit")
 	assert_eq(str(payload.get("kind", "")), "unit")
-	assert_eq(str(payload.get("source", "")), "sacrifice")
+	assert_eq(str(payload.get("context", {}).get("source_kind", "")), "sacrifice")
 	assert_false(bool(payload.get("token", true)), "non-token sacrifice event marks token false")
 	assert_eq(int(payload.get("controller_seat", -1)), 0)
 	assert_eq(int(payload.get("owner_seat", -1)), 0)
@@ -586,7 +586,7 @@ func test_sacrifice_friendly_infrastructure_scope_and_invalid_targets() -> void:
 	assert_eq(_events_of_type(events, "unit_sacrificed").size(), 0)
 	var payload: Dictionary = (perm_events[0] as Dictionary).get("payload", {})
 	assert_eq(str(payload.get("kind", "")), "infrastructure")
-	assert_eq(str(payload.get("source", "")), "sacrifice")
+	assert_eq(str(payload.get("context", {}).get("source_kind", "")), "sacrifice")
 
 
 func test_forced_opponent_sacrifice_uses_opponent_graveyard_and_triggers() -> void:

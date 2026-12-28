@@ -39,8 +39,11 @@ func test_team_wins_when_all_opponents_eliminated() -> void:
 	# Team win has no single winner_seat.
 	assert_eq(e.state.winner_seat, -1)
 	var last: Dictionary = e.event_log[e.event_log.size() - 1]
-	assert_eq(str(last.get("type", "")), "game_won")
-	assert_eq(str(last.get("payload", {}).get("winner_team", "")), "red")
+	assert_eq(str(last.get("type", "")), "game_ended")
+	var won: Dictionary = e.event_log[e.event_log.size() - 2]
+	assert_eq(str(won.get("type", "")), "game_won")
+	assert_eq(str(won.get("payload", {}).get("winner_team", "")), "red")
+	assert_eq(str(last.get("payload", {}).get("reason", "")), "last_team_standing")
 
 
 func test_no_living_players_results_in_draw() -> void:
