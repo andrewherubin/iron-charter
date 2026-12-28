@@ -1,0 +1,24 @@
+id: lab_gov_u_warden
+name: Lab Warden
+set: lab
+status: experimental
+faction: government
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 2
+keywords:
+- id: warrant
+  n: 1
+design:
+  intent: Lab smoke Unit with Warrant 1; attacks may pin an opposing unit with power 1 or less.
+  role:
+  - attacker
+  - pin_control
+  mechanics:
+  - lab_pin_control
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: mechanic-lab-wp01

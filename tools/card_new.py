@@ -253,7 +253,7 @@ def build_definition(
             "set": set_id,
             "status": status,
             "faction": faction,
-            "abilities": [_template_ability("activated")],
+            "abilities": [_template_ability("triggered")],
             "design": design,
         }
     if kind == "keyword":

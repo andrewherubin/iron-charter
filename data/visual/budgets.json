@@ -1,0 +1,499 @@
+{
+  "schema_version": 1,
+  "version": "phase0-2026-12-28-review-adjusted",
+  "classification": "Accepted review adjustment to 00-VISUAL_ROADMAP.md section 3.8",
+  "source": "docs/visual-spikes/DECISIONS.md (2026-12-28); docs/visual-spikes/00-VISUAL_ROADMAP.md sections 3.2, 3.6, 3.8",
+  "byte_units": "1 KB = 1,000 bytes; 1 MB = 1,000,000 bytes; 1 MiB = 1,048,576 bytes. VRAM values are MiB.",
+  "budget_classes": {
+    "tracked_repo_alpha": {
+      "cap_bytes": 70000000,
+      "label": "70 MB",
+      "enforcement": "hard"
+    },
+    "tracked_repo_launch": {
+      "cap_bytes": 90000000,
+      "label": "90 MB",
+      "enforcement": "launch-target"
+    },
+    "site_alpha": {
+      "cap_bytes": 12000000,
+      "label": "12 MB",
+      "enforcement": "hard"
+    },
+    "site_launch": {
+      "cap_bytes": 14000000,
+      "label": "14 MB",
+      "enforcement": "launch-target"
+    },
+    "card_runtime_art": {
+      "cap_bytes": 24000000,
+      "label": "24 MB",
+      "enforcement": "hard",
+      "notes": "85 illustrations plus token arts and shared card back runtime derivatives."
+    },
+    "web_art": {
+      "cap_bytes": 9000000,
+      "label": "9 MB",
+      "enforcement": "hard"
+    },
+    "shell_env_fonts": {
+      "cap_bytes": 8000000,
+      "label": "8 MB",
+      "enforcement": "hard",
+      "notes": "Environment, faction kits, UI, frames, icons, emblems and fonts."
+    },
+    "fonts": {
+      "cap_bytes": 800000,
+      "label": "0.8 MB",
+      "enforcement": "hard",
+      "notes": "8 static OFL weights; current WOFF2 bundle is 501,044 bytes plus 17,503 bytes of LF-normalized OFL texts."
+    },
+    "site_fonts": {
+      "cap_bytes": 150000,
+      "label": "0.15 MB",
+      "enforcement": "hard"
+    },
+    "icons_emblems": {
+      "cap_bytes": 200000,
+      "label": "0.2 MB",
+      "enforcement": "hard"
+    },
+    "env_kits": {
+      "cap_bytes": 4500000,
+      "label": "4.5 MB",
+      "enforcement": "hard"
+    },
+    "standees_pilot": {
+      "cap_bytes": 1000000,
+      "label": "1 MB",
+      "enforcement": "hard",
+      "notes": "Applies while at most 13 standee GLBs are present (the 13-GLB pilot)."
+    },
+    "standees_full": {
+      "cap_bytes": 4000000,
+      "label": "4 MB",
+      "enforcement": "hard",
+      "notes": "Applies once more than 13 standee GLBs are present (57 designs via archetypes)."
+    },
+    "vfx": {
+      "cap_bytes": 1600000,
+      "label": "1.6 MB",
+      "enforcement": "hard"
+    },
+    "audio": {
+      "cap_bytes": 2000000,
+      "label": "2 MB",
+      "enforcement": "hard"
+    },
+    "single_file": {
+      "cap_bytes": 1000000,
+      "label": "1 MB",
+      "enforcement": "hard"
+    },
+    "font_file": {
+      "cap_bytes": 120000,
+      "label": "120 KB",
+      "enforcement": "hard"
+    }
+  },
+  "standee_file_caps_bytes": {
+    "token": 10000,
+    "line": 30000,
+    "leader": 60000
+  },
+  "vram_budgets_mib": {
+    "ui_steady": 64,
+    "with_standees": 96,
+    "hard": 128,
+    "env_kits": 10,
+    "small_lru": 21,
+    "large_lru": 14,
+    "chrome_back": 6,
+    "fonts_fx": 8
+  },
+  "performance_targets": {
+    "frame_rate_fps": 60,
+    "resolution": "1080p integrated GPU; p95 <= 16.7 ms, p99 <= 33 ms",
+    "frame_time_p95_ms": 16.7,
+    "frame_time_p99_ms": 33.0,
+    "standee_stage_gpu_ms_max": 2.0,
+    "standee_stage_cpu_ms_max": 1.0,
+    "standee_stage_gpu_ms_max_at_32": 4.0,
+    "standee_added_draw_calls_max": 80,
+    "standee_tris_worst_max": 60000,
+    "standee_tris_typical_max": 20000,
+    "standee_unique_materials_max": 20,
+    "boot_to_setup_dev_s_max": 2.5,
+    "boot_to_setup_low_end_s_max": 5.0,
+    "setup_to_arena_dev_s_max": 1.0,
+    "setup_to_arena_low_end_s_max": 2.0,
+    "hover_zoom_ms_max": 16,
+    "first_load_hitch_ms_max": 50,
+    "cold_import_s_max": 20,
+    "lint_time_s_max": 5.0,
+    "ci_quality_gate_min_max": 15
+  },
+  "kinds": {
+    "card_art": {
+      "budget_class": "card_runtime_art",
+      "content_kind": "card",
+      "requires_content_id": true,
+      "alt_text_required": true,
+      "illustration": true,
+      "generative_ai_allowed": true,
+      "derivative_rules": {
+        "runtime_small": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 55000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "runtime_zoom": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 1024,
+          "height": 896,
+          "avg_cap_bytes": 180000,
+          "hard_cap_bytes": 260000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "web_thumb": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 320,
+          "height": 280,
+          "avg_cap_bytes": 25000,
+          "hard_cap_bytes": 30000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        },
+        "web_dialog": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 65000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        }
+      }
+    },
+    "leader_art": {
+      "budget_class": "card_runtime_art",
+      "content_kind": "leader",
+      "requires_content_id": true,
+      "alt_text_required": true,
+      "illustration": true,
+      "generative_ai_allowed": true,
+      "derivative_rules": {
+        "runtime_small": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 55000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "runtime_zoom": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 1024,
+          "height": 896,
+          "avg_cap_bytes": 180000,
+          "hard_cap_bytes": 260000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "web_thumb": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 320,
+          "height": 280,
+          "avg_cap_bytes": 25000,
+          "hard_cap_bytes": 30000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        },
+        "web_dialog": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 65000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        }
+      }
+    },
+    "doctrine_art": {
+      "budget_class": "card_runtime_art",
+      "content_kind": "doctrine",
+      "requires_content_id": true,
+      "alt_text_required": true,
+      "illustration": true,
+      "generative_ai_allowed": true,
+      "derivative_rules": {
+        "runtime_small": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 55000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "runtime_zoom": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/art/"],
+          "formats": ["webp"],
+          "width": 1024,
+          "height": 896,
+          "avg_cap_bytes": 180000,
+          "hard_cap_bytes": 260000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "web_thumb": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 320,
+          "height": 280,
+          "avg_cap_bytes": 25000,
+          "hard_cap_bytes": 30000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        },
+        "web_dialog": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 65000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        }
+      }
+    },
+    "token_art": {
+      "budget_class": "card_runtime_art",
+      "content_kind": "token",
+      "requires_content_id": true,
+      "alt_text_required": true,
+      "illustration": true,
+      "generative_ai_allowed": true,
+      "derivative_rules": {
+        "runtime_small": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/tokens/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 55000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "card_runtime_art",
+          "required_for": ["approved", "published"]
+        },
+        "runtime_zoom": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/tokens/"],
+          "formats": ["webp"],
+          "width": 1024,
+          "height": 896,
+          "avg_cap_bytes": 180000,
+          "hard_cap_bytes": 260000,
+          "budget_class": "card_runtime_art",
+          "required_for": []
+        },
+        "web_thumb": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 320,
+          "height": 280,
+          "avg_cap_bytes": 25000,
+          "hard_cap_bytes": 30000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        },
+        "web_dialog": {
+          "allowed_prefixes": ["site/assets/card_art/"],
+          "formats": ["webp"],
+          "width": 512,
+          "height": 448,
+          "avg_cap_bytes": 65000,
+          "hard_cap_bytes": 90000,
+          "budget_class": "web_art",
+          "required_for": ["published"]
+        }
+      }
+    },
+    "emblem": {
+      "budget_class": "shell_env_fonts",
+      "requires_content_id": false,
+      "alt_text_required": true,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "runtime": {
+          "allowed_prefixes": ["res://assets/ui/emblems/"],
+          "formats": ["svg", "png", "webp"],
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "icon": {
+      "budget_class": "shell_env_fonts",
+      "requires_content_id": false,
+      "alt_text_required": true,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "runtime": {
+          "allowed_prefixes": ["res://assets/ui/icons/"],
+          "formats": ["svg", "png", "webp"],
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "font": {
+      "budget_class": "shell_env_fonts",
+      "requires_content_id": false,
+      "alt_text_required": false,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "font": {
+          "allowed_prefixes": ["res://assets/fonts/"],
+          "formats": ["woff2", "ttf", "otf"],
+          "hard_cap_bytes": 120000,
+          "budget_class": "shell_env_fonts",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "ui": {
+      "budget_class": "shell_env_fonts",
+      "requires_content_id": false,
+      "alt_text_required": true,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "runtime": {
+          "allowed_prefixes": ["res://assets/ui/"],
+          "formats": ["svg", "png", "webp"],
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": ["approved", "published"]
+        },
+        "back_small": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/backs/"],
+          "formats": ["webp", "png"],
+          "width": 256,
+          "height": 358,
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": []
+        },
+        "back_large": {
+          "allowed_prefixes": ["res://assets/card_art/gen-01/backs/"],
+          "formats": ["webp", "png"],
+          "width": 512,
+          "height": 717,
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": []
+        }
+      }
+    },
+    "env": {
+      "budget_class": "shell_env_fonts",
+      "requires_content_id": false,
+      "alt_text_required": true,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "runtime": {
+          "allowed_prefixes": ["res://assets/ui/env/"],
+          "formats": ["png", "webp"],
+          "hard_cap_bytes": 1000000,
+          "budget_class": "shell_env_fonts",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "standee": {
+      "budget_class": "standees",
+      "requires_content_id": false,
+      "alt_text_required": true,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "model": {
+          "allowed_prefixes": ["res://assets/models/standees/"],
+          "formats": ["glb"],
+          "hard_cap_bytes": 60000,
+          "budget_class": "standees",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "vfx": {
+      "budget_class": "vfx",
+      "requires_content_id": false,
+      "alt_text_required": false,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "vfx_sheet": {
+          "allowed_prefixes": ["res://assets/vfx/"],
+          "formats": ["webp", "png"],
+          "hard_cap_bytes": 200000,
+          "budget_class": "vfx",
+          "required_for": ["approved", "published"]
+        }
+      }
+    },
+    "audio": {
+      "budget_class": "audio",
+      "requires_content_id": false,
+      "alt_text_required": false,
+      "illustration": false,
+      "generative_ai_allowed": false,
+      "derivative_rules": {
+        "audio_clip": {
+          "allowed_prefixes": ["res://assets/audio/"],
+          "formats": ["ogg", "wav"],
+          "hard_cap_bytes": 80000,
+          "budget_class": "audio",
+          "required_for": ["approved", "published"]
+        }
+      }
+    }
+  },
+  "sub_budget_classes": {
+    "fonts": {
+      "budget_class": "fonts",
+      "kinds": ["font"],
+      "notes": "Bytes under assets/fonts/ (font files plus OFL texts)."
+    },
+    "icons_emblems": {
+      "budget_class": "icons_emblems",
+      "kinds": ["emblem", "icon"]
+    },
+    "env_kits": {
+      "budget_class": "env_kits",
+      "kinds": ["env"]
+    }
+  }
+}

@@ -12,9 +12,14 @@ export/
 *.zip
 
 # Generated reports, coverage, and local simulation output
-reports/
+reports/*
+!reports/.gdignore
 coverage/
 *.log
+
+# Local visual masters/candidates (never committed; see docs/visual-spikes/VISUAL_PIPELINE.md)
+art-source/*
+!art-source/.gdignore
 
 # Python
 __pycache__/

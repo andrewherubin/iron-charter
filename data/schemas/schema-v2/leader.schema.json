@@ -67,6 +67,16 @@
       },
       "maxItems": 4
     },
+    "capability_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked"]
+      },
+      "maxItems": 4,
+      "uniqueItems": true,
+      "description": "Optional intrinsic combat capability flags for the Leader (a unit in combat); closed vocabulary."
+    },
     "mana_value": {
       "type": "integer",
       "minimum": 0,

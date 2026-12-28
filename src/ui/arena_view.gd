@@ -388,6 +388,7 @@ func _update_doctrine_section(
 	var raw_turn = player.get("turn", {})
 	if raw_turn is Dictionary:
 		used = bool((raw_turn as Dictionary).get("doctrine_activated", false))
+	var passive := not doctrine_def.is_empty() and not bool(fake_card.get("has_activated_ability", true))
 	var widget := UiCardWidget.new()
 	var payload: Dictionary = {}
 	if is_human and _interactive and not doctrine_def.is_empty() and _playable_doctrines.has(seat):
@@ -403,7 +404,7 @@ func _update_doctrine_section(
 				"selected": _selected_doctrine_seat == seat,
 				"playable": _playable_doctrines.has(seat),
 				"clickable": not doctrine_def.is_empty(),
-				"badge_context": {"used": used},
+				"badge_context": {"used": used, "passive": passive},
 				"drag_payload": payload,
 				"drop_enabled": true,
 				"drop_validator": Callable(self, "_validate_card_drop"),
@@ -417,7 +418,10 @@ func _update_doctrine_section(
 	widget.hover_changed.connect(_on_widget_hover.bind(fake_card, doctrine_def, false))
 	widget.dropped_on.connect(_on_card_dropped)
 	_doctrine_widgets[seat] = widget
-	section["hint"].text = "used" if used else ("drag to activate" if is_human else "ready")
+	var hint_text := "passive"
+	if not passive:
+		hint_text = "used" if used else ("drag to activate" if is_human else "ready")
+	section["hint"].text = hint_text
 	section["content"].add_child(widget)
 
 

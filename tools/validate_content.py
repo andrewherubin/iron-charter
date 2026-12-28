@@ -12,6 +12,7 @@ Exit codes: 0 = valid, 1 = validation errors, 2 = command-line error.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
 import sys
@@ -127,6 +128,30 @@ def format_path(parts: Iterable[Any]) -> str:
     return out
 
 
+_SCHEMA_VALIDATOR_CACHE: dict[str, dict[str, Any]] = {}
+
+
+def _schema_cache_key(schema_dir: Path, schema_v2_dir: Path) -> str:
+    """Content-only key so temp copies of identical schema trees share validators."""
+    digest = hashlib.sha256()
+    for label, directory in (("v1", schema_dir), ("v2", schema_v2_dir)):
+        digest.update(label.encode("utf-8"))
+        digest.update(b"\0")
+        if not directory.is_dir():
+            digest.update(b"<missing>\0")
+            continue
+        files = sorted(
+            (p for p in directory.rglob("*.json") if p.is_file()),
+            key=lambda p: p.relative_to(directory).as_posix(),
+        )
+        for path in files:
+            digest.update(path.relative_to(directory).as_posix().encode("utf-8"))
+            digest.update(b"\0")
+            digest.update(path.read_bytes())
+            digest.update(b"\0")
+    return digest.hexdigest()
+
+
 class ContentValidator:
     """Schema and semantic validator for Iron Charter content."""
 
@@ -140,7 +165,23 @@ class ContentValidator:
         self.schemas_v2: dict[str, dict[str, Any]] = {}
         self._validators_v2: dict[str, Draft202012Validator] = {}
         self._generation_content: dict[str, dict[str, Any]] = {}
+        cache_key = _schema_cache_key(self.schema_dir, self.schema_v2_dir)
+        cached = _SCHEMA_VALIDATOR_CACHE.get(cache_key)
+        if cached is not None:
+            self.schema_errors = list(cached["schema_errors"])
+            self.schemas = dict(cached["schemas"])
+            self._validators = dict(cached["validators"])
+            self.schemas_v2 = dict(cached["schemas_v2"])
+            self._validators_v2 = dict(cached["validators_v2"])
+            return
         self._load_schemas()
+        _SCHEMA_VALIDATOR_CACHE[cache_key] = {
+            "schema_errors": list(self.schema_errors),
+            "schemas": dict(self.schemas),
+            "validators": dict(self._validators),
+            "schemas_v2": dict(self.schemas_v2),
+            "validators_v2": dict(self._validators_v2),
+        }
 
     # ------------------------------------------------------------------ schemas
     def _load_schemas(self) -> None:
@@ -1391,7 +1432,11 @@ class ContentValidator:
                 continue
             stats["compiled_v2_bundles"] += 1
             target_label = self._rel(target)
-            self._validate_v2_semantics(target_label, bundle_definitions, errors)
+            # Legacy v2 compiler bundles (archived fixtures) predate Model B's
+            # passive-first Doctrine contract; keep them schema-valid only.
+            self._validate_v2_semantics(
+                target_label, bundle_definitions, errors, enforce_doctrine_model_b=False
+            )
             actual_counts = {
                 "cards": len(loaded["cards"]),
                 "leaders": len(loaded["leaders"]),
@@ -1431,6 +1476,8 @@ class ContentValidator:
         label: str,
         definitions: dict[str, list[dict[str, Any]]],
         errors: list[str],
+        *,
+        enforce_doctrine_model_b: bool = True,
     ) -> None:
         keyword_defs = {str(kw.get("id", "")): kw for kw in definitions.get("keywords", [])}
         seen_ids: dict[str, str] = {}
@@ -1474,6 +1521,10 @@ class ContentValidator:
                 for ability in definition.get("abilities", []) or []:
                     self._validate_v2_ability(
                         f"{label}/{definition_id}", ability, {}, allow_placeholder=False, errors=errors
+                    )
+                if key == "doctrines" and enforce_doctrine_model_b:
+                    self._validate_v2_doctrine(
+                        f"{label}/{definition_id}", definition, errors
                     )
                 for ref in definition.get("keywords", []) or []:
                     if not isinstance(ref, dict):
@@ -1520,6 +1571,87 @@ class ContentValidator:
                                 f"{label}/{definition_id}: keyword '{keyword_id}' missing param '{param_name}'"
                             )
 
+    def _validate_v2_doctrine(
+        self, where: str, doctrine: dict[str, Any], errors: list[str]
+    ) -> None:
+        abilities = doctrine.get("abilities", [])
+        if not isinstance(abilities, list):
+            abilities = []
+        kinds = [
+            str(ability.get("kind", ""))
+            for ability in abilities
+            if isinstance(ability, dict)
+        ]
+        if not any(kind in ("static", "triggered") for kind in kinds):
+            errors.append(
+                f"{where}: DOCTRINE_NEEDS_PASSIVE: Doctrine must have at least one passive (static or triggered) ability"
+            )
+        activated = [
+            ability
+            for ability in abilities
+            if isinstance(ability, dict) and str(ability.get("kind", "")) == "activated"
+        ]
+        if len(activated) > 1:
+            errors.append(
+                f"{where}: DOCTRINE_ACTIVATED_LIMIT: Doctrine may have at most one activated ability"
+            )
+        for ability in activated:
+            bounded = bool(ability.get("once_per_turn", False))
+            limits = ability.get("limits", {})
+            if isinstance(limits, dict):
+                for limit_key in ("per_turn", "per_game"):
+                    value = limits.get(limit_key)
+                    if isinstance(value, int) and not isinstance(value, bool) and value > 0:
+                        bounded = True
+            if not bounded:
+                errors.append(
+                    f"{where}: DOCTRINE_ACTIVATED_LIMIT: activated Doctrine ability must be bounded by once_per_turn or explicit limits"
+                )
+        for ability in abilities:
+            if not isinstance(ability, dict) or str(ability.get("kind", "")) != "static":
+                continue
+            selectors = ability.get("selectors", {})
+            selectors = selectors if isinstance(selectors, dict) else {}
+            effects = ability.get("effects", [])
+            if not isinstance(effects, list) or not effects:
+                errors.append(
+                    f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine ability requires modify_stats effects"
+                )
+                continue
+            for effect in effects:
+                if not isinstance(effect, dict):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine effect must be an object"
+                    )
+                    continue
+                if (
+                    str(effect.get("op", "")) != "modify_stats"
+                    or str(effect.get("duration", "until_end_of_turn"))
+                    != "while_source_on_battlefield"
+                ):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine abilities must use modify_stats with duration while_source_on_battlefield"
+                    )
+                    continue
+                selector_ref = effect.get("selector")
+                selector = (
+                    selectors.get(str(selector_ref))
+                    if isinstance(selector_ref, str)
+                    else None
+                )
+                if not isinstance(selector, dict):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine modify_stats must reference a named selector slot"
+                    )
+                    continue
+                kinds_list = [str(kind) for kind in selector.get("kinds", []) or []]
+                if str(selector.get("controller", "")) != "friendly" or not any(
+                    kind in ("unit", "leader") for kind in kinds_list
+                ):
+                    errors.append(
+                        f"{where}: DOCTRINE_STATIC_SHAPE: static Doctrine selector must target friendly units or leaders"
+                    )
+
     def _validate_v2_ability(
         self,
         where: str,
@@ -1561,8 +1693,10 @@ class ContentValidator:
             elif isinstance(selector_name, dict):
                 # Inline selector object (choose/for_each).
                 pass
-            elif op in TARGET_REQUIRING_OPS:
-                errors.append(f"{where}: target-requiring effect '{op}' must reference a named selector")
+            elif op in TARGET_REQUIRING_OPS and not str(effect.get("target_from", "")):
+                errors.append(
+                    f"{where}: target-requiring effect '{op}' must reference a named selector (or target_from)"
+                )
             if op == "move_counter":
                 for pair_field in ("source", "destination"):
                     pair_ref = effect.get(pair_field)

@@ -8,7 +8,9 @@ const ContentDBScript = preload("res://src/content/content_db.gd")
 const MatchSetupScript = preload("res://src/content/match_setup.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const RngScript = preload("res://src/core/rng.gd")
+const GameStateScript = preload("res://src/core/state/game_state.gd")
 const HEURISTIC_PATH := "res://src/ai/heuristic_bot.gd"
+const PHASE_NAMES: Array[String] = ["setup", "start", "draw", "development", "combat", "end", "game_over"]
 
 
 static func run_match(
@@ -19,12 +21,15 @@ static func run_match(
 		return prepared
 	var engine = prepared["engine"]
 	var picker = RngScript.new(seed ^ 0x6A09E667)
+	var bot_options: Dictionary = options.get("bot_options", {}) if options.get("bot_options", {}) is Dictionary else {}
 	var loop := _run_loop(
 		engine,
 		picker,
 		str(options.get("bot", "random")),
 		int(options.get("max_actions", 800)),
-		bool(options.get("check_invariants", true))
+		bool(options.get("check_invariants", true)),
+		bot_options,
+		bool(options.get("option_telemetry", false))
 	)
 	if not loop.get("ok", false):
 		var failure: Dictionary = loop.duplicate(true)
@@ -54,9 +59,13 @@ static func run_match(
 		"deck_out": bool(end_info.get("deck_out", false)),
 		"deck_out_seats": end_info.get("deck_out_seats", []),
 	}
+	if loop.has("option_telemetry"):
+		result["option_telemetry"] = loop["option_telemetry"]
 	if bool(options.get("telemetry", false)):
 		result["telemetry"] = BalanceMetricsScript.summarize(engine)
 		result["roles"] = BalanceMetricsScript.player_roles(engine)
+	if bool(options.get("include_event_log", false)):
+		result["events"] = engine.event_log.duplicate(true)
 	return result
 
 
@@ -200,14 +209,26 @@ static func _prepare_match(
 	return {"ok": true, "engine": engine, "config": config}
 
 
-static func _run_loop(engine, picker, bot_name: String, max_actions: int, check_invariants: bool) -> Dictionary:
+static func _run_loop(
+	engine,
+	picker,
+	bot_name: String,
+	max_actions: int,
+	check_invariants: bool,
+	bot_options: Dictionary = {},
+	option_telemetry_enabled: bool = false
+) -> Dictionary:
 	var actions_taken := 1
+	var option_stats: Dictionary = _new_option_stats() if option_telemetry_enabled else {}
+	var dev_turns: Dictionary = {}
 	while not engine.state.game_over and actions_taken < max_actions:
 		var legal: Array = LegalActionsScript.list_legal_actions(engine)
 		if legal.is_empty():
 			return {"ok": false, "error": "NO_LEGAL_ACTIONS", "actions": actions_taken}
 		var seat := _decision_seat(engine)
-		var chosen := _choose_action(engine, seat, legal, picker, bot_name)
+		if option_telemetry_enabled:
+			_record_decision_options(option_stats, dev_turns, engine, seat, legal)
+		var chosen := _choose_action(engine, seat, legal, picker, bot_name, bot_options)
 		if chosen.is_empty():
 			return {
 				"ok": false,
@@ -230,7 +251,104 @@ static func _run_loop(engine, picker, bot_name: String, max_actions: int, check_
 		actions_taken += 1
 		if check_invariants and not _invariants_hold(engine):
 			return {"ok": false, "error": "INVARIANT_VIOLATION", "actions": actions_taken, "action": action}
-	return {"ok": true, "actions": actions_taken}
+	var output := {"ok": true, "actions": actions_taken}
+	if option_telemetry_enabled:
+		output["option_telemetry"] = _finalize_option_stats(option_stats, dev_turns)
+	return output
+
+
+static func _new_option_stats() -> Dictionary:
+	return {
+		"decision_points": 0,
+		"legal_actions_total": 0,
+		"legal_actions_max": 0,
+		"legal_actions_histogram": {},
+		"by_phase": {},
+	}
+
+
+static func _option_hist_add(hist: Dictionary, value: int, amount: int = 1) -> void:
+	var key := str(value)
+	hist[key] = int(hist.get(key, 0)) + amount
+
+
+static func _record_decision_options(stats: Dictionary, dev_turns: Dictionary, engine, seat: int, legal: Array) -> void:
+	var legal_count := 0
+	var action_types: Array = []
+	for raw in legal:
+		if not (raw is Dictionary):
+			continue
+		var action: Dictionary = raw
+		if int(action.get("actor", -1)) != seat:
+			continue
+		var action_type := str(action.get("type", ""))
+		if action_type == "concede" or action_type == "":
+			continue
+		legal_count += 1
+		if not action_types.has(action_type):
+			action_types.append(action_type)
+	stats["decision_points"] = int(stats.get("decision_points", 0)) + 1
+	stats["legal_actions_total"] = int(stats.get("legal_actions_total", 0)) + legal_count
+	if legal_count > int(stats.get("legal_actions_max", 0)):
+		stats["legal_actions_max"] = legal_count
+	_option_hist_add(stats["legal_actions_histogram"], legal_count)
+	var phase := int(engine.state.phase)
+	var phase_key := PHASE_NAMES[phase] if phase >= 0 and phase < PHASE_NAMES.size() else str(phase)
+	var by_phase: Dictionary = stats["by_phase"]
+	if not by_phase.has(phase_key):
+		by_phase[phase_key] = {"points": 0, "total": 0, "max": 0}
+	var phase_entry: Dictionary = by_phase[phase_key]
+	phase_entry["points"] = int(phase_entry.get("points", 0)) + 1
+	phase_entry["total"] = int(phase_entry.get("total", 0)) + legal_count
+	if legal_count > int(phase_entry.get("max", 0)):
+		phase_entry["max"] = legal_count
+	if (
+		phase == GameStateScript.Phase.DEVELOPMENT
+		and seat == int(engine.state.active_seat)
+		and int(engine.state.pending_decisions.size()) == 0
+	):
+		var development_types: Array = []
+		for action_type2 in action_types:
+			if action_type2 != "end_phase":
+				development_types.append(action_type2)
+		var turn_key := "%d:%d" % [int(engine.state.turn_number), seat]
+		if not dev_turns.has(turn_key):
+			dev_turns[turn_key] = {"distinct_types": 0, "options": 0, "action_types": []}
+		var turn_entry: Dictionary = dev_turns[turn_key]
+		if development_types.size() > int(turn_entry.get("distinct_types", 0)):
+			turn_entry["distinct_types"] = development_types.size()
+			turn_entry["action_types"] = development_types.duplicate()
+		if legal_count > int(turn_entry.get("options", 0)):
+			turn_entry["options"] = legal_count
+
+
+static func _finalize_option_stats(stats: Dictionary, dev_turns: Dictionary) -> Dictionary:
+	var dev_total := dev_turns.size()
+	var dev_ge2 := 0
+	var dev_options_total := 0
+	var dev_options_max := 0
+	var dev_options_histogram: Dictionary = {}
+	var dev_types_histogram: Dictionary = {}
+	var turn_keys: Array = dev_turns.keys()
+	turn_keys.sort()
+	for raw_key in turn_keys:
+		var entry: Dictionary = dev_turns[raw_key]
+		var distinct_types := int(entry.get("distinct_types", 0))
+		var options := int(entry.get("options", 0))
+		if distinct_types >= 2:
+			dev_ge2 += 1
+		dev_options_total += options
+		if options > dev_options_max:
+			dev_options_max = options
+		_option_hist_add(dev_options_histogram, options)
+		_option_hist_add(dev_types_histogram, distinct_types)
+	stats["development_turns"] = dev_total
+	stats["development_turns_ge2_distinct"] = dev_ge2
+	stats["development_options_total"] = dev_options_total
+	stats["development_options_max"] = dev_options_max
+	stats["development_options_histogram"] = dev_options_histogram
+	stats["development_distinct_types_histogram"] = dev_types_histogram
+	return stats
 
 
 static func run_batch(start_seed: int, games: int, seat_entries: Array, options: Dictionary = {}) -> Dictionary:
@@ -348,7 +466,9 @@ static func _decision_seat(engine) -> int:
 	return int(st.active_seat)
 
 
-static func _choose_action(engine, seat: int, legal: Array, picker, bot_name: String) -> Dictionary:
+static func _choose_action(
+	engine, seat: int, legal: Array, picker, bot_name: String, bot_options: Dictionary = {}
+) -> Dictionary:
 	var filtered: Array = []
 	for action in legal:
 		if not (action is Dictionary):
@@ -364,7 +484,7 @@ static func _choose_action(engine, seat: int, legal: Array, picker, bot_name: St
 	if bot_name == "heuristic" and ResourceLoader.exists(HEURISTIC_PATH):
 		var bot_script = load(HEURISTIC_PATH)
 		if bot_script != null and bot_script.has_method("choose_action"):
-			var pick = bot_script.choose_action(engine.get_player_view(seat), filtered, seat)
+			var pick = bot_script.choose_action(engine.get_player_view(seat), filtered, seat, bot_options)
 			if pick is Dictionary and not (pick as Dictionary).is_empty():
 				return pick
 	var idx := 0

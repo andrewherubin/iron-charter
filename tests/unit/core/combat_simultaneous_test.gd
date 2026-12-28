@@ -581,3 +581,153 @@ func test_pending_defender_concession_removes_them_and_finalizes_when_last() -> 
 	)
 	assert_eq(str(engine_b.state.pending_decision.get("step", "")), "resolve")
 	assert_eq((engine_b.state.pending_decision.get("blockers", []) as Array).size(), 1)
+
+
+func test_simultaneous_must_be_blocked_coverage_hidden_until_all_submissions() -> void:
+	var engine := _started(3)
+	_advance(engine, GameStateScript.Phase.COMBAT)
+	_inject_unit_with_id(engine, 0, 900, 2, 2, "industry")
+	_inject_unit_with_id(engine, 0, 901, 2, 2, "industry")
+	_inject_unit_with_id(engine, 0, 902, 2, 2, "industry")
+	_inject_unit_with_id(engine, 1, 911, 1, 3, "military")
+	_inject_unit_with_id(engine, 2, 912, 1, 3, "commerce")
+	engine.state.card_instances["900"]["capability_flags"] = ["must_be_blocked"]
+	engine.state.card_instances["901"]["capability_flags"] = ["must_be_blocked"]
+	_require_ok(
+		(
+			engine
+			. submit_action(
+				{
+					"action_id": int(engine.state.next_action_id),
+					"actor": 0,
+					"type": "declare_attackers",
+					"payload":
+					{
+						"attackers":
+						[
+							{"instance_id": 900, "target_seat": 1},
+							{"instance_id": 901, "target_seat": 2},
+							{"instance_id": 902, "target_seat": 1},
+						]
+					},
+				}
+			)
+		),
+		"multi-defender capability attack declaration",
+	)
+	assert_eq(str(engine.state.pending_decision.get("pending_defenders", [])), "[1, 2]")
+	var hash_before_rejects := engine.state.state_hash()
+	var p2_skip := engine.submit_action(
+		{"action_id": int(engine.state.next_action_id), "actor": 1, "type": "skip_blocks", "payload": {}}
+	)
+	assert_false(p2_skip.get("ok", true), "P2 cannot skip while its must_be_blocked attacker is coverable")
+	assert_eq(str(p2_skip.get("error", "")), "MUST_BE_BLOCKED_REQUIRED")
+	var attacker_skip := engine.submit_action(
+		{"action_id": int(engine.state.next_action_id), "actor": 0, "type": "skip_blocks", "payload": {}}
+	)
+	assert_false(attacker_skip.get("ok", true), "attacker-side skip-all is not part of simultaneous declarations")
+	assert_eq(str(attacker_skip.get("error", "")), "NOT_DEFENDING_PLAYER")
+	assert_eq(engine.state.state_hash(), hash_before_rejects, "rejected skips do not mutate state")
+	# Legal actions omit skip for both required defenders and only offer covering blocks.
+	var skip_actors: Array = []
+	var p2_actions: Array = []
+	var p3_actions: Array = []
+	for raw_action in LegalActionsScript.list_legal_actions(engine):
+		if not (raw_action is Dictionary):
+			continue
+		var action: Dictionary = raw_action
+		if str(action.get("type", "")) == "skip_blocks":
+			skip_actors.append(int(action.get("actor", -1)))
+		elif str(action.get("type", "")) == "assign_blockers":
+			if int(action.get("actor", -1)) == 1:
+				p2_actions.append(action)
+			elif int(action.get("actor", -1)) == 2:
+				p3_actions.append(action)
+	assert_true(skip_actors.is_empty(), "no defender may skip while its own must_be_blocked attacker is coverable")
+	assert_false(p2_actions.is_empty(), "P2 receives legal covering block assignments")
+	assert_false(p3_actions.is_empty(), "P3 receives legal covering block assignments")
+	for raw_p2 in p2_actions:
+		var p2_assign: Array = ((raw_p2 as Dictionary).get("payload", {}) as Dictionary).get("assignments", [])
+		var covers_900 := false
+		for raw_a in p2_assign:
+			if raw_a is Dictionary and int((raw_a as Dictionary).get("attacker_instance_id", -1)) == 900:
+				covers_900 = true
+		assert_true(covers_900, "every P2 legal assignment covers required attacker 900")
+	for raw_p3 in p3_actions:
+		var p3_assign: Array = ((raw_p3 as Dictionary).get("payload", {}) as Dictionary).get("assignments", [])
+		var covers_901 := false
+		for raw_b in p3_assign:
+			if raw_b is Dictionary and int((raw_b as Dictionary).get("attacker_instance_id", -1)) == 901:
+				covers_901 = true
+		assert_true(covers_901, "every P3 legal assignment covers required attacker 901")
+	# Assigning only to the non-required attacker leaves the required attacker uncovered.
+	var uncovered := (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 911, "attacker_instance_id": 902}]},
+			}
+		)
+	)
+	assert_false(uncovered.get("ok", true), "P2 must cover required attacker 900")
+	assert_eq(str(uncovered.get("error", "")), "MUST_BE_BLOCKED_REQUIRED")
+	assert_eq(engine.state.state_hash(), hash_before_rejects, "uncovered submission leaves state unchanged")
+	# P2's valid covering submission stays hidden from every other seat, including P3.
+	var p2_valid := (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 1,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 911, "attacker_instance_id": 900}]},
+			}
+		)
+	)
+	_require_ok(p2_valid, "P2 covering block submission")
+	assert_eq(str(engine.state.pending_decision.get("pending_defenders", [])), "[2]")
+	var p2_view: Dictionary = engine.get_player_view(1)
+	var p3_view: Dictionary = engine.get_player_view(2)
+	var p1_view: Dictionary = engine.get_player_view(0)
+	assert_true((p2_view["pending_decision"]["block_submissions"] as Dictionary).has("1"))
+	assert_true(
+		(p3_view["pending_decision"]["block_submissions"] as Dictionary).is_empty(), "P3 cannot see P2's hidden block"
+	)
+	assert_true(
+		(p1_view["pending_decision"]["block_submissions"] as Dictionary).is_empty(), "P1 cannot see P2's hidden block"
+	)
+	assert_false(bool(engine.state.card_instances["911"].get("committed", false)), "P2 blocker commits only at reveal")
+	var p3_skip := engine.submit_action(
+		{"action_id": int(engine.state.next_action_id), "actor": 2, "type": "skip_blocks", "payload": {}}
+	)
+	assert_false(p3_skip.get("ok", true), "P3 cannot skip while its must_be_blocked attacker is coverable")
+	assert_eq(str(p3_skip.get("error", "")), "MUST_BE_BLOCKED_REQUIRED")
+	var p3_valid := (
+		engine
+		. submit_action(
+			{
+				"action_id": int(engine.state.next_action_id),
+				"actor": 2,
+				"type": "assign_blockers",
+				"payload": {"assignments": [{"blocker_instance_id": 912, "attacker_instance_id": 901}]},
+			}
+		)
+	)
+	_require_ok(p3_valid, "P3 covering block submission")
+	var pending: Dictionary = engine.state.pending_decision
+	assert_eq(str(pending.get("step", "")), "resolve")
+	assert_eq((pending.get("blockers", []) as Array).size(), 2)
+	assert_true(bool(engine.state.card_instances["911"].get("committed", false)))
+	assert_true(bool(engine.state.card_instances["912"].get("committed", false)))
+	var reveal_events: Array = p3_valid.get("events", [])
+	var assigned := _events_of(reveal_events, "blockers_assigned")
+	assert_eq(assigned.size(), 2, "both defenders revealed together")
+	assert_eq(int((assigned[0] as Dictionary).get("actor", -1)), 1, "APNAP reveal P2 first")
+	assert_eq(int((assigned[1] as Dictionary).get("actor", -1)), 2, "APNAP reveal P3 second")
+	for seat in range(3):
+		var view: Dictionary = engine.get_player_view(seat)
+		assert_true((view["pending_decision"]["block_submissions"] as Dictionary).is_empty())
+	assert_eq(_events_of(reveal_events, "unit_blocks").size(), 2)

@@ -167,7 +167,14 @@ func test_faction_pool_shape_keywords_tokens_and_no_legacy_content() -> void:
 		assert_eq(str(leader_rt.get("kind", "")), "leader")
 	for raw_doctrine in content.get("doctrines", []):
 		var doc_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(raw_doctrine)
-		assert_true(not (doc_rt.get("effects", []) as Array).is_empty())
+		var doc_abilities: Array = doc_rt.get("abilities", [])
+		assert_true(not doc_abilities.is_empty(), "%s has structured abilities" % str(raw_doctrine.get("id", "")))
+		assert_false(bool(doc_rt.get("has_activated_ability", true)), "live Doctrine is passive-only")
+		var passive_abilities := 0
+		for raw_ab in doc_abilities:
+			if raw_ab is Dictionary and str((raw_ab as Dictionary).get("kind", "")) in ["static", "triggered"]:
+				passive_abilities += 1
+		assert_greater(passive_abilities, 0, "live Doctrine has passive ability")
 	assert_eq(ContentRuntimeScript.token_defs_to_runtime(content.get("tokens", [])).size(), 2)
 
 

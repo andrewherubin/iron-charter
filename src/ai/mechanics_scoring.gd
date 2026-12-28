@@ -112,7 +112,7 @@ static func action_deals_lethal(
 		if blocker_cards_by_seat.has(target_seat):
 			blockers = _as_array(blocker_cards_by_seat[target_seat])
 		var cards_for_attacker: Array = []
-		if not blockers.is_empty():
+		if not blockers.is_empty() and not CapabilityRules.cannot_be_blocked(attacker):
 			cards_for_attacker = blockers.duplicate(true)
 		else:
 			cards_for_attacker = []
@@ -239,7 +239,9 @@ static func decision_prefers_low(decision: Dictionary) -> bool:
 	return LaunchDecisions.decision_prefers_low(decision)
 
 
-static func choose_decision_action(view: Dictionary, seat: int, candidates: Array, decision: Dictionary) -> Dictionary:
+static func choose_decision_action(
+	view: Dictionary, seat: int, candidates: Array, decision: Dictionary, options: Dictionary = {}
+) -> Dictionary:
 	var decision_id := int(decision.get("decision_id", 0))
 	var prefer_low := decision_prefers_low(decision)
 	var best: Dictionary = {}
@@ -255,7 +257,7 @@ static func choose_decision_action(view: Dictionary, seat: int, candidates: Arra
 		if int(payload.get("decision_id", -1)) != decision_id:
 			continue
 		var response := _as_dict(payload.get("response", {}))
-		var score := LaunchDecisions.decision_response_score(view, seat, decision, response)
+		var score := LaunchDecisions.decision_response_score(view, seat, decision, response, options)
 		var key := JSON.stringify(action)
 		var better := best.is_empty()
 		if not better and prefer_low:

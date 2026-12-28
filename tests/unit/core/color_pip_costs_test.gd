@@ -214,12 +214,18 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 		_normalize_cost(leaders_by_id["gov_l_magistrate_aldous"]["cost"]), {"generic": 0, "pips": {"government": 2}}
 	)
 	var civic = doctrines_by_id["gov_d_civic_ledger"]
-	var civic_activated := {}
-	for raw_ability in civic.get("abilities", []):
-		if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
-			civic_activated = raw_ability
-			break
-	assert_eq(_normalize_cost(civic_activated["cost"]), {"generic": 0, "pips": {"government": 1}})
+	var civic_abilities: Array = civic.get("abilities", [])
+	assert_true(not civic_abilities.is_empty(), "live Doctrine has structured abilities")
+	for raw_civic_ability in civic_abilities:
+		assert_ne(
+			str((raw_civic_ability as Dictionary).get("kind", "")),
+			"activated",
+			"live passive-first Doctrine has no activated ability",
+		)
+	var civic_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(civic)
+	assert_eq(bool(civic_rt.get("has_activated_ability", true)), false)
+	assert_eq(civic_rt.get("effects", []), [])
+	assert_eq(civic_rt.get("cost", {}), {"generic": 0, "pips": {}})
 	var expected_pips_by_mv := {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
 	for card_id in cards_by_id.keys():
 		var card_def: Dictionary = cards_by_id[card_id]
@@ -242,4 +248,5 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 			leader_cost = _normalize_cost((raw_ability as Dictionary).get("cost", {}))
 	assert_eq(leader_cost, {"generic": 0, "pips": {"government": 1}})
 	var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrines_by_id["gov_d_civic_ledger"])
-	assert_eq(_normalize_cost(doctrine_rt.get("cost", {})), {"generic": 0, "pips": {"government": 1}})
+	assert_false(bool(doctrine_rt.get("has_activated_ability", true)))
+	assert_eq(doctrine_rt.get("effects", []), [])

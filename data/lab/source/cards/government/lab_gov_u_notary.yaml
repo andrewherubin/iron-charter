@@ -1,0 +1,23 @@
+id: lab_gov_u_notary
+name: Lab Notary
+set: lab
+status: experimental
+faction: government
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: muster
+  n: 1
+design:
+  intent: Lab smoke Unit with Muster 1; enters from hand and creates one Citizen token.
+  role:
+  - token_maker
+  mechanics:
+  - lab_token_creation
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: mechanic-lab-wp01

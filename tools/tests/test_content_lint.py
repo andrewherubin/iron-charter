@@ -7,6 +7,7 @@ Run from the repository root:
 from __future__ import annotations
 
 import contextlib
+import copy
 import io
 import sys
 import tempfile
@@ -23,12 +24,13 @@ if str(TESTS_DIR) not in sys.path:
 
 import content_compile  # noqa: E402
 import content_lint  # noqa: E402
-from test_content_compile import (  # noqa: E402
-    copy_minimal_repo,
+from content_fixtures import (  # noqa: E402
+    copy_tiny_content_repo,
     sample_unit,
     write_source_text,
     write_source_yaml,
 )
+from repo_snapshot import repo_bundle  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -168,10 +170,11 @@ class LintFixtures(unittest.TestCase):
     def setUp(self) -> None:
         self._temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self._temp_dir.name)
-        copy_minimal_repo(self.root)
+        copy_tiny_content_repo(self.root)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()
+
     def add_keyword(self, keyword_id: str = "muster_two", name: str = "Muster Two") -> None:
         write_source_yaml(
             self.root,
@@ -200,8 +203,9 @@ class LintFixtures(unittest.TestCase):
 
 class ContentLintRepositoryTests(unittest.TestCase):
     def test_repository_source_is_lint_clean_and_deterministic(self) -> None:
-        first = content_lint.lint_source(REPO_ROOT)
-        second = content_lint.lint_source(REPO_ROOT)
+        bundle = repo_bundle()
+        first = content_lint.lint_source(REPO_ROOT, bundle=bundle)
+        second = content_lint.lint_source(REPO_ROOT, bundle=bundle)
         self.assertEqual([], [issue.render() for issue in first])
         self.assertEqual(first, second)
         stdout = io.StringIO()
@@ -210,6 +214,18 @@ class ContentLintRepositoryTests(unittest.TestCase):
         self.assertIn("0 issue(s)", stdout.getvalue())
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(content_lint.main(["--root", str(REPO_ROOT), "--all-statuses"]), 0)
+
+    def test_lint_source_reuses_supplied_bundle_without_recompiling(self) -> None:
+        from unittest import mock
+
+        bundle = repo_bundle()
+        with mock.patch.object(
+            content_compile,
+            "load_source_bundle",
+            side_effect=AssertionError("cached bundle should be reused"),
+        ):
+            issues = content_lint.lint_source(REPO_ROOT, bundle=bundle)
+        self.assertEqual(issues, [])
 
     def test_lint_issue_rendering_and_shared_linter_entry_point(self) -> None:
         issue = content_lint.LintIssue("CODE", "path.yaml", "message", "id")
@@ -1198,7 +1214,7 @@ class ContentLintRuleTests(LintFixtures):
         self.assertIn("cross_exemplar_keywords", report)
 
     def test_repository_source_auto_checks_complete_pool_and_cli_flag_works(self) -> None:
-        linter = content_lint.ContentLinter(REPO_ROOT)
+        linter = content_lint.ContentLinter(REPO_ROOT, bundle=repo_bundle())
         issues = linter.run()
         self.assertEqual([], [issue.render() for issue in issues])
         self.assertTrue(linter.pool_shape_report.get("checked"))
@@ -1239,6 +1255,75 @@ class ContentLintRuleTests(LintFixtures):
         with contextlib.redirect_stderr(stderr):
             self.assertEqual(content_lint.main(["--root", str(self.root)]), 1)
         self.assertIn("Content lint failed", stderr.getvalue())
+
+    def test_doctrine_model_b_shape_checks(self) -> None:
+        doctrine_path = REPO_ROOT / "data" / "generations" / "gen-01" / "source" / "doctrines" / "gov_d_civic_ledger.yaml"
+        base = content_compile.load_yaml_file(doctrine_path)
+        triggered = base["abilities"][0]
+        activated = {
+            "kind": "activated",
+            "name": "Test Activation",
+            "timing": "development",
+            "once_per_turn": True,
+            "cost": {"generic": 0, "pips": {"government": 1}},
+            "effects": [{"op": "draw_cards", "count": 1}],
+        }
+
+        def lint_with(abilities: list[dict[str, Any]]) -> set[str]:
+            variant = dict(base)
+            variant["abilities"] = abilities
+            write_source_yaml(
+                self.root,
+                "doctrines/gov_d_civic_ledger.yaml",
+                variant,
+            )
+            return codes(
+                content_lint.lint_source(self.root, card_id="gov_d_civic_ledger")
+            )
+
+        passive_only = lint_with([triggered])
+        self.assertFalse(any(code.startswith("DOCTRINE_") for code in passive_only), passive_only)
+        optional_activated = lint_with([triggered, activated])
+        self.assertFalse(
+            any(code.startswith("DOCTRINE_") for code in optional_activated),
+            optional_activated,
+        )
+        self.assertIn("DOCTRINE_NEEDS_PASSIVE", lint_with([activated]))
+        unbounded = dict(activated)
+        unbounded.pop("once_per_turn")
+        self.assertIn("DOCTRINE_ACTIVATED_LIMIT", lint_with([triggered, unbounded]))
+        self.assertIn(
+            "DOCTRINE_ACTIVATED_LIMIT",
+            lint_with(
+                [copy.deepcopy(triggered), copy.deepcopy(activated), copy.deepcopy(activated)]
+            ),
+        )
+        bad_static = {
+            "kind": "static",
+            "name": "Bad Static",
+            "effects": [{"op": "draw_cards", "count": 1}],
+        }
+        self.assertIn("DOCTRINE_STATIC_SHAPE", lint_with([triggered, bad_static]))
+        bad_kind = {
+            "kind": "replacement",
+            "name": "Unsupported Kind",
+            "effects": [{"op": "draw_cards", "count": 1}],
+        }
+        self.assertIn("DOCTRINE_ABILITY_KIND", lint_with([triggered, bad_kind]))
+        legacy_only = dict(base)
+        legacy_only.pop("abilities")
+        legacy_only["persistent_effect"] = {
+            "description": "Friendly units get +0/+1.",
+            "effects": [triggered["effects"][0]],
+        }
+        legacy_only["activated_ability"] = activated
+        write_source_yaml(
+            self.root,
+            "doctrines/gov_d_civic_ledger.yaml",
+            legacy_only,
+        )
+        legacy_codes = codes(content_lint.lint_source(self.root, card_id="gov_d_civic_ledger"))
+        self.assertNotIn("DOCTRINE_NEEDS_PASSIVE", legacy_codes)
 
 
 if __name__ == "__main__":

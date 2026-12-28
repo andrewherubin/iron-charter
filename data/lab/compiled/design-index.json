@@ -1,0 +1,1017 @@
+{
+  "schema_version": 1,
+  "generation": "lab-01",
+  "entries": {
+    "assess": {
+      "id": "assess",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/assess.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Assess template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "attack_payoff"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "breakthrough": {
+      "id": "breakthrough",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/breakthrough.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Breakthrough template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "combat_capability"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough {n}",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
+    "citizen_token": {
+      "id": "citizen_token",
+      "kind": "token",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/tokens/citizen_token.yaml",
+      "design": {
+        "intent": "Neutral 1/1 vanilla Unit token profile used by lab fixtures.",
+        "role": [
+          "token_profile"
+        ],
+        "assumptions": [
+          "Shared launch token profile copied into the isolated lab bundle for lab simulations."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": []
+    },
+    "conscript_token": {
+      "id": "conscript_token",
+      "kind": "token",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/tokens/conscript_token.yaml",
+      "design": {
+        "intent": "Neutral 1/1 flagged Unit token profile used by lab fixtures.",
+        "role": [
+          "token_profile"
+        ],
+        "assumptions": [
+          "Shared launch token profile copied into the isolated lab bundle for lab simulations."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": []
+    },
+    "lab_gov_d_ledger": {
+      "id": "lab_gov_d_ledger",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/doctrines/lab_gov_d_ledger.yaml",
+      "design": {
+        "intent": "Lab Government smoke fixture Doctrine; static +0/+1 aura plus once-per-turn Citizen token activation.",
+        "role": [
+          "doctrine",
+          "defense"
+        ],
+        "mechanics": [
+          "lab_token_engine"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Lab Ledger Discipline",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Lab Call the Clerks",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "lab_gov_i_ledger_office": {
+      "id": "lab_gov_i_ledger_office",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/government/lab_gov_i_ledger_office.yaml",
+      "design": {
+        "intent": "Lab smoke Infrastructure; once-per-turn activation gives the target opponent 1 Debt.",
+        "role": [
+          "infrastructure",
+          "debt_source"
+        ],
+        "mechanics": [
+          "lab_debt_tax"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Activation cost and rules text are derived by the deterministic compiler/cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Lab Assess the Books",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "lab_gov_l_justiciar": {
+      "id": "lab_gov_l_justiciar",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/leaders/lab_gov_l_justiciar.yaml",
+      "design": {
+        "intent": "Lab Government smoke fixture Leader; attack Debt tax plus once-per-turn Ward (same shape as live Magistrate Aldous).",
+        "role": [
+          "leader",
+          "attack_payoff"
+        ],
+        "mechanics": [
+          "lab_debt_tax"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Lab Levy",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Lab Ward",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [
+            "ward_target"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "lab_gov_skirmish": {
+      "id": "lab_gov_skirmish",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/decks/lab_gov_skirmish.yaml",
+      "design": {
+        "intent": "Deterministic 20-card lab smoke deck for Government prototypes (12 Units + 8 non-Unit, all tier_1).",
+        "role": [
+          "lab_deck"
+        ],
+        "assumptions": [
+          "Legal under the isolated lab_skirmish format only; not a live deck or format."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": []
+    },
+    "lab_gov_u_assessor": {
+      "id": "lab_gov_u_assessor",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/government/lab_gov_u_assessor.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Assess 1; attacks apply 1 Debt to the defending player.",
+        "role": [
+          "attack_payoff"
+        ],
+        "mechanics": [
+          "lab_debt_tax"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "assess",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "lab_gov_u_notary": {
+      "id": "lab_gov_u_notary",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/government/lab_gov_u_notary.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Muster 1; enters from hand and creates one Citizen token.",
+        "role": [
+          "token_maker"
+        ],
+        "mechanics": [
+          "lab_token_creation"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "muster",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Muster 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "lab_gov_u_warden": {
+      "id": "lab_gov_u_warden",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/government/lab_gov_u_warden.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Warrant 1; attacks may pin an opposing unit with power 1 or less.",
+        "role": [
+          "attacker",
+          "pin_control"
+        ],
+        "mechanics": [
+          "lab_pin_control"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "warrant",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Warrant 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "lab_gov_x_seizure_order": {
+      "id": "lab_gov_x_seizure_order",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/government/lab_gov_x_seizure_order.yaml",
+      "design": {
+        "intent": "Lab smoke Directive; pins an opposing unit and creates one Citizen token.",
+        "role": [
+          "directive",
+          "removal",
+          "token_maker"
+        ],
+        "mechanics": [
+          "lab_pin_control"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost and rules text are derived by the deterministic compiler/cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Lab Seizure Order",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_status",
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "lab_mil_d_cadre": {
+      "id": "lab_mil_d_cadre",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/doctrines/lab_mil_d_cadre.yaml",
+      "design": {
+        "intent": "Lab Military smoke fixture Doctrine; static +1/+0 aura plus once-per-turn Conscript token activation.",
+        "role": [
+          "doctrine",
+          "offense",
+          "token_maker"
+        ],
+        "mechanics": [
+          "lab_token_engine"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Lab Drilled Ranks",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Lab Call Conscripts",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "military": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "lab_mil_i_armory": {
+      "id": "lab_mil_i_armory",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/military/lab_mil_i_armory.yaml",
+      "design": {
+        "intent": "Lab smoke Infrastructure; once-per-turn activation gives a friendly unit +1/+1 until end of turn.",
+        "role": [
+          "infrastructure",
+          "support"
+        ],
+        "mechanics": [
+          "lab_pump"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Activation cost and rules text are derived by the deterministic compiler/cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Lab Issue Kit",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "military": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "lab_mil_l_captain": {
+      "id": "lab_mil_l_captain",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/leaders/lab_mil_l_captain.yaml",
+      "design": {
+        "intent": "Lab Military smoke fixture Leader; block debuff plus processing payoff (same shape as live Marshal Vane).",
+        "role": [
+          "leader",
+          "defender"
+        ],
+        "mechanics": [
+          "lab_block_tax"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Lab Hold the Line",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Lab Field Logistics",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "lab_mil_skirmish": {
+      "id": "lab_mil_skirmish",
+      "kind": "deck",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/decks/lab_mil_skirmish.yaml",
+      "design": {
+        "intent": "Deterministic 20-card lab smoke deck for Military prototypes (12 Units + 8 non-Unit, all tier_1).",
+        "role": [
+          "lab_deck"
+        ],
+        "assumptions": [
+          "Legal under the isolated lab_skirmish format only; not a live deck or format."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": []
+    },
+    "lab_mil_u_runner": {
+      "id": "lab_mil_u_runner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/military/lab_mil_u_runner.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Mobilize 1; processing a Unit card grants +1/+0 until end of turn.",
+        "role": [
+          "attacker",
+          "processing_payoff"
+        ],
+        "mechanics": [
+          "lab_mobilize"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "mobilize",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize 1",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "lab_mil_u_sentry": {
+      "id": "lab_mil_u_sentry",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/military/lab_mil_u_sentry.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Vigil 1; blocking applies -1 power to the blocked attacker.",
+        "role": [
+          "defender"
+        ],
+        "mechanics": [
+          "lab_blocks"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "vigil",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Vigil 1",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "lab_mil_u_skirmisher": {
+      "id": "lab_mil_u_skirmisher",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/military/lab_mil_u_skirmisher.yaml",
+      "design": {
+        "intent": "Lab smoke Unit with Breakthrough 1; blocked excess damage up to 1 reaches the defending player.",
+        "role": [
+          "attacker"
+        ],
+        "mechanics": [
+          "lab_breakthrough"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "breakthrough",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough 1",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
+    "lab_mil_x_strike": {
+      "id": "lab_mil_x_strike",
+      "kind": "card",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/cards/military/lab_mil_x_strike.yaml",
+      "design": {
+        "intent": "Lab smoke Directive; deals 2 damage to a target opposing unit.",
+        "role": [
+          "directive",
+          "removal"
+        ],
+        "mechanics": [
+          "lab_removal"
+        ],
+        "assumptions": [
+          "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
+          "Printed cost and rules text are derived by the deterministic compiler/cost model."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Lab Strike",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "deal_damage"
+          ]
+        }
+      ]
+    },
+    "mobilize": {
+      "id": "mobilize",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/mobilize.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Mobilize template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize {n}",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "muster": {
+      "id": "muster",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/muster.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Muster template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Muster {n}",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "vigil": {
+      "id": "vigil",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/vigil.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Vigil template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "combat_modifier"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Vigil {n}",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "warrant": {
+      "id": "warrant",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/warrant.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Warrant template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "removal"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Warrant {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    }
+  },
+  "archived": {}
+}

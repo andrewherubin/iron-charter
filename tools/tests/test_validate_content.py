@@ -443,6 +443,85 @@ class ContentValidatorRejectionTests(unittest.TestCase):
             existing.unlink()
         (cards_dir / "industry.json").write_text(json.dumps(cards), encoding="utf-8")
 
+    def test_v2_doctrine_model_b_semantics(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        triggered = {
+            "kind": "triggered",
+            "name": "Probe Passive",
+            "trigger": "turn_started",
+            "once_per_turn": True,
+            "effects": [{"op": "gain_life", "amount": 1}],
+        }
+        activated = {
+            "kind": "activated",
+            "name": "Probe Active",
+            "timing": "development",
+            "once_per_turn": True,
+            "cost": {"generic": 0, "pips": {"government": 1}},
+            "effects": [{"op": "draw_cards", "count": 1}],
+        }
+        static_valid = {
+            "kind": "static",
+            "name": "Probe Aura",
+            "effects": [
+                {
+                    "op": "modify_stats",
+                    "selector": "allies",
+                    "power": 1,
+                    "toughness": 1,
+                    "duration": "while_source_on_battlefield",
+                }
+            ],
+            "selectors": {
+                "allies": {
+                    "controller": "friendly",
+                    "kinds": ["unit"],
+                    "zone": "battlefield",
+                    "count": 1,
+                    "all": True,
+                }
+            },
+        }
+
+        def errors_for(abilities: list[dict[str, object]]) -> list[str]:
+            errors: list[str] = []
+            validator._validate_v2_doctrine(
+                "fixture/doc", {"id": "fixture_doc", "abilities": abilities}, errors
+            )
+            return errors
+
+        self.assertEqual(errors_for([triggered]), [])
+        self.assertEqual(errors_for([triggered, activated]), [])
+        self.assertEqual(errors_for([static_valid]), [])
+        self.assertTrue(
+            any("DOCTRINE_NEEDS_PASSIVE" in error for error in errors_for([activated]))
+        )
+        unbounded = dict(activated)
+        unbounded.pop("once_per_turn")
+        self.assertTrue(
+            any(
+                "DOCTRINE_ACTIVATED_LIMIT" in error
+                for error in errors_for([triggered, unbounded])
+            )
+        )
+        self.assertTrue(
+            any(
+                "DOCTRINE_ACTIVATED_LIMIT" in error
+                for error in errors_for([triggered, activated, activated])
+            )
+        )
+        bad_static = {
+            "kind": "static",
+            "name": "Bad Aura",
+            "effects": [{"op": "draw_cards", "count": 1}],
+        }
+        self.assertTrue(
+            any(
+                "DOCTRINE_STATIC_SHAPE" in error
+                for error in errors_for([triggered, bad_static])
+            )
+        )
+
     def test_unknown_token_reference_is_rejected(self) -> None:
         temp_dir, root = self._make_temp_root()
         try:

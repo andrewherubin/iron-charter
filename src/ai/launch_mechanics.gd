@@ -430,8 +430,7 @@ static func exert_opportunity_cost(view: Dictionary, seat: int, instance_id: int
 		attack_value = power * 5 + breakthrough * 4
 		if CombatModifiers.breakthrough_amount(card) > 0 and breakthrough <= 0:
 			attack_value += 4
-		var flags := _as_array(card.get("capability_flags", []))
-		if not flags.has("cannot_block"):
+		if CapabilityRules.can_block(card):
 			block_value = int(toughness * 1.5)
 		if not _as_array(card.get("abilities", [])).is_empty():
 			ability_bonus += 2
@@ -497,9 +496,8 @@ static func token_creation_score(view: Dictionary, seat: int, effect: Dictionary
 					var pinned := (
 						bool(card.get("pinned", false)) or bool(_as_dict(card.get("statuses", {})).get("pinned", false))
 					)
-					var flags := _as_array(card.get("capability_flags", []))
 					if bool(card.get("ready", false)) and not bool(card.get("committed", false)):
-						if not pinned and not flags.has("cannot_block"):
+						if not pinned and CapabilityRules.can_block(card):
 							blockers += 1
 			if blockers > 0:
 				per_token = maxi(4, per_token - 3)

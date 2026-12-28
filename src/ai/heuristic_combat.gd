@@ -139,7 +139,12 @@ static func _score_attack_group(
 		if attacker.is_empty() or remaining <= 0:
 			continue
 		var no_block_score := power * 10
+		if CapabilityRules.cannot_be_blocked(attacker) or blockers.is_empty():
+			total += no_block_score
+			dealt_damage += power
+			continue
 		var lethal_threat := dealt_damage + power >= effective_pool and power > 0
+		var forced_block := CapabilityRules.must_be_blocked(attacker)
 		var best_index := -1
 		var best_outcome := MIN_SCORE
 		var best_through := 0
@@ -159,7 +164,7 @@ static func _score_attack_group(
 				best_outcome = outcome
 				best_index = i
 				best_through = through
-		if best_index >= 0 and (lethal_threat or best_outcome < no_block_score):
+		if best_index >= 0 and (forced_block or lethal_threat or best_outcome < no_block_score):
 			used[int((blockers[best_index] as Dictionary).get("instance_id", -1))] = true
 			total += best_outcome
 			dealt_damage += best_through
@@ -196,10 +201,7 @@ static func _blocker_pool(view: Dictionary, target_player: Dictionary) -> Array:
 			continue
 		if bool(card.get("pinned", false)) or bool(_as_dict(card.get("statuses", {})).get("pinned", false)):
 			continue
-		var raw_flags = card.get("capability_flags", [])
-		if raw_flags is Array and (raw_flags as Array).has("cannot_block"):
-			continue
-		if raw_flags is Dictionary and bool((raw_flags as Dictionary).get("cannot_block", false)):
+		if not CapabilityRules.can_block(card):
 			continue
 		if _remaining_toughness(card) > 0:
 			result.append(card)
@@ -209,7 +211,9 @@ static func _blocker_pool(view: Dictionary, target_player: Dictionary) -> Array:
 # --- Combat pending decisions (blocking / resolving) ---
 
 
-static func _choose_blocks(view: Dictionary, seat: int, candidates: Array, pending: Dictionary) -> Dictionary:
+static func _choose_blocks(
+	view: Dictionary, seat: int, candidates: Array, pending: Dictionary, bot_options: Dictionary = {}
+) -> Dictionary:
 	var defenders := _as_array(pending.get("pending_defenders", []))
 	var pending_submission := false
 	for raw_defender in defenders:
@@ -219,6 +223,9 @@ static func _choose_blocks(view: Dictionary, seat: int, candidates: Array, pendi
 	var skip_action := _first_of_type(candidates, "skip_blocks")
 	if not pending_submission or not _has_type(candidates, "assign_blockers"):
 		return skip_action if not skip_action.is_empty() else _fallback_action(candidates)
+	var block_policy := str(bot_options.get("block_policy", "default"))
+	if block_policy == "never_block" and not skip_action.is_empty():
+		return skip_action
 	var declarations := _as_array(pending.get("declarations", []))
 	var skip_utility := _block_utility(view, seat, [], declarations)
 	var best_assignment: Dictionary = {}
@@ -235,6 +242,8 @@ static func _choose_blocks(view: Dictionary, seat: int, candidates: Array, pendi
 			best_assignment = action
 			best_utility = utility
 			best_key = key
+	if block_policy == "always_block" and not best_assignment.is_empty():
+		return best_assignment
 	if not skip_action.is_empty() and (best_assignment.is_empty() or skip_utility >= best_utility):
 		return skip_action
 	return best_assignment if not best_assignment.is_empty() else _fallback_action(candidates)
@@ -256,6 +265,7 @@ static func _block_utility(view: Dictionary, seat: int, assignments: Array, decl
 		(assigned_map[attacker_id] as Array).append(int(assignment.get("blocker_instance_id", -1)))
 	var utility := 0
 	var unblocked_damage := 0
+	var defender_has_blocker := not _blocker_pool(view, _player_for_seat(view, seat)).is_empty()
 	for raw_decl in declarations:
 		var declaration := _as_dict(raw_decl)
 		if int(declaration.get("target_seat", -1)) != seat:
@@ -266,8 +276,12 @@ static func _block_utility(view: Dictionary, seat: int, assignments: Array, decl
 			continue
 		var attacker_power := maxi(0, int(attacker.get("power", 0)))
 		var blocker_ids := _as_array(assigned_map.get(attacker_id2, []))
-		if blocker_ids.is_empty():
+		if CapabilityRules.cannot_be_blocked(attacker):
 			unblocked_damage += attacker_power
+		elif blocker_ids.is_empty():
+			unblocked_damage += attacker_power
+			if CapabilityRules.must_be_blocked(attacker) and defender_has_blocker:
+				utility -= LETHAL_BONUS
 		else:
 			var blocker_cards: Array = []
 			for raw_bid in blocker_ids:

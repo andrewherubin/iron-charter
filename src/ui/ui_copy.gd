@@ -129,6 +129,10 @@ static func help_sections() -> Array[Dictionary]:
 				),
 				"Drop any card or Doctrine on DROP TO PLAY to let the game pick the first legal action.",
 				(
+					"Doctrines are persistent policies: passive abilities resolve automatically; only a Doctrine "
+					+ "with an activated ability can be activated during your Development Phase."
+				),
+				(
 					"Only Unit cards can be processed into resources: drop a Unit on Resources, "
 					+ "or on a colored resource chip to choose its faction."
 				),

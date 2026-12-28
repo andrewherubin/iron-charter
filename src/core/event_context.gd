@@ -398,8 +398,30 @@ static func emit(engine, events: Array, raw_type: String, fields: Dictionary = {
 	return event
 
 
+static func _any_doctrine_trigger(engine) -> bool:
+	for raw_seat in range(engine.state.players.size()):
+		var seat := int(raw_seat)
+		if not engine.state.is_player_alive(seat):
+			continue
+		var player: Dictionary = engine.state.get_player(seat)
+		var raw_doctrine = player.get("doctrine", {})
+		if not (raw_doctrine is Dictionary):
+			continue
+		var raw_config = (raw_doctrine as Dictionary).get("config", {})
+		if not (raw_config is Dictionary):
+			continue
+		var raw_abilities = (raw_config as Dictionary).get("abilities", [])
+		if not (raw_abilities is Array):
+			continue
+		for raw_ability in raw_abilities as Array:
+			if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "triggered":
+				return true
+	return false
+
+
 static func _queue_triggers(engine, event_type: String, payload: Dictionary, fields: Dictionary) -> void:
 	var entries: Array = []
+	var has_event_trigger := false
 	var existing = fields.get("trigger_entries", null)
 	if existing is Array:
 		for raw_entry in existing:
@@ -407,6 +429,8 @@ static func _queue_triggers(engine, event_type: String, payload: Dictionary, fie
 				continue
 			var entry: Dictionary = raw_entry
 			var entry_trigger := canonical_event_name(str(entry.get("trigger", event_type)))
+			if entry_trigger == event_type:
+				has_event_trigger = true
 			var entry_context: Dictionary = {}
 			if entry.get("context", null) is Dictionary:
 				entry_context = (entry.get("context", {}) as Dictionary).duplicate(true)
@@ -415,6 +439,7 @@ static func _queue_triggers(engine, event_type: String, payload: Dictionary, fie
 			entries.append({"trigger": entry_trigger, "seat": int(entry.get("seat", -1)), "context": entry_context})
 	var seats = fields.get("trigger_seats", null)
 	if seats is Array and not (seats as Array).is_empty():
+		has_event_trigger = true
 		var base_context: Dictionary = {}
 		if fields.get("trigger_context", null) is Dictionary:
 			base_context = (fields.get("trigger_context", {}) as Dictionary).duplicate(true)
@@ -422,6 +447,17 @@ static func _queue_triggers(engine, event_type: String, payload: Dictionary, fie
 			base_context["event"] = payload.duplicate(true)
 		for raw_seat in seats:
 			entries.append({"trigger": event_type, "seat": int(raw_seat), "context": base_context.duplicate(true)})
+	# Persistent player-attached sources (Doctrines) are scanned in
+	# TriggerSystem.queue_events for every alive seat; a seatless carrier ensures
+	# the canonical event name/context reach that pass even when no card source
+	# requested collection for this event (and never triggers card sources).
+	if not has_event_trigger and _any_doctrine_trigger(engine):
+		var carrier_context: Dictionary = {}
+		if fields.get("trigger_context", null) is Dictionary:
+			carrier_context = (fields.get("trigger_context", {}) as Dictionary).duplicate(true)
+		if not carrier_context.has("event"):
+			carrier_context["event"] = payload.duplicate(true)
+		entries.append({"trigger": event_type, "seat": -1, "context": carrier_context})
 	if entries.is_empty():
 		return
 	engine._queue_trigger_events(entries)

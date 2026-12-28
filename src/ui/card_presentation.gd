@@ -74,6 +74,8 @@ const TOKEN_PROFILES := {
 const FLAG_LABELS := {
 	"cannot_block": "Cannot block",
 	"must_attack": "Must attack",
+	"cannot_be_blocked": "Cannot be blocked",
+	"must_be_blocked": "Must be blocked",
 }
 
 
@@ -309,10 +311,38 @@ static func card_palette(card: Dictionary, def: Dictionary = {}) -> Dictionary:
 	}
 
 
+static func _doctrine_has_activated_ability(source: Dictionary) -> bool:
+	if source.is_empty():
+		return false
+	var raw_abilities = source.get("abilities", null)
+	if raw_abilities is Array and not (raw_abilities as Array).is_empty():
+		for raw_ability in raw_abilities as Array:
+			if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
+				return true
+		return false
+	if source.has("has_activated_ability"):
+		return bool(source.get("has_activated_ability", false))
+	var raw_activated = source.get("activated_ability", null)
+	if raw_activated is Dictionary and not (raw_activated as Dictionary).is_empty():
+		return true
+	# Legacy/synthetic Doctrine definitions without structured abilities retain
+	# the historical activated default.
+	return source.has("activated_ability") or source.has("effects") or not source.has("kind")
+
+
 static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[Dictionary]:
 	var badges: Array[Dictionary] = []
 	var kind := str(card.get("kind", ""))
 	if kind == "doctrine":
+		var passive := bool(context.get("passive", false))
+		if not context.has("passive"):
+			if card.has("has_activated_ability"):
+				passive = not bool(card.get("has_activated_ability", true))
+			elif card.get("abilities", null) is Array and not (card.get("abilities", []) as Array).is_empty():
+				passive = not _doctrine_has_activated_ability(card)
+		if passive:
+			badges.append({"text": "PASSIVE", "color": Color(0.42, 0.82, 0.72, 1), "kind": "passive"})
+			return badges
 		var used := bool(context.get("used", card.get("activated", false)))
 		if used:
 			badges.append({"text": "USED", "color": UiTheme.TEXT_MUTED, "kind": "used"})
@@ -356,32 +386,22 @@ static func status_badges(card: Dictionary, context: Dictionary = {}) -> Array[D
 		badges.append({"text": "TOKEN", "color": Color(0.72, 0.76, 0.82, 1), "kind": "token"})
 	for raw_flag in _capability_flags(card):
 		var flag := str(raw_flag)
-		if flag == "cannot_block":
-			(
-				badges
-				. append(
-					{
-						"text": "CANNOT BLOCK",
-						"color": Color(1.0, 0.55, 0.42, 1),
-						"kind": "cannot_block",
-						"tooltip": "Cannot block. This unit cannot be declared as a blocker.",
-					}
-				)
+		var flag_def := CapabilityRules.definition(flag)
+		var label := str(flag_def.get("badge", flag.replace("_", " ").to_upper()))
+		var tooltip := str(flag_def.get("tooltip", ""))
+		var raw_color = flag_def.get("color", null)
+		var badge_color: Color = UiTheme.AMBER
+		if raw_color is Array and (raw_color as Array).size() >= 3:
+			badge_color = Color(
+				float((raw_color as Array)[0]),
+				float((raw_color as Array)[1]),
+				float((raw_color as Array)[2]),
+				float((raw_color as Array)[3]) if (raw_color as Array).size() > 3 else 1.0
 			)
-		elif flag == "must_attack":
-			(
-				badges
-				. append(
-					{
-						"text": "MUST ATTACK",
-						"color": Color(1.0, 0.72, 0.36, 1),
-						"kind": "must_attack",
-						"tooltip": "Must attack if able in each of its controller's Combat Phases.",
-					}
-				)
-			)
-		else:
-			badges.append({"text": flag.replace("_", " ").to_upper(), "color": UiTheme.AMBER, "kind": flag})
+		var badge := {"text": label, "color": badge_color, "kind": flag}
+		if tooltip != "":
+			badge["tooltip"] = tooltip
+		badges.append(badge)
 	for raw_counter in card_counters(card):
 		var counter: Dictionary = raw_counter
 		(
@@ -480,14 +500,9 @@ static func token_profile(card: Dictionary, content: Dictionary = {}) -> Diction
 			if flag == "":
 				continue
 			flags.append(flag)
-			flag_labels.append(str(FLAG_LABELS.get(flag, flag.replace("_", " ").capitalize())))
-			flag_badges.append(
-				(
-					"CANNOT BLOCK"
-					if flag == "cannot_block"
-					else ("MUST ATTACK" if flag == "must_attack" else flag.to_upper())
-				)
-			)
+			var flag_def := CapabilityRules.definition(flag)
+			flag_labels.append(str(FLAG_LABELS.get(flag, flag_def.get("label", flag.replace("_", " ").capitalize()))))
+			flag_badges.append(str(flag_def.get("badge", flag.replace("_", " ").to_upper())))
 	var rules := str(def.get("rules_text", card.get("rules_text", static_profile.get("rules_text", "")))).strip_edges()
 	if rules == "" and static_profile.has("rules_text"):
 		rules = str(static_profile.get("rules_text", ""))
@@ -495,10 +510,10 @@ static func token_profile(card: Dictionary, content: Dictionary = {}) -> Diction
 	if short_rule == "":
 		short_rule = rules if rules != "" else "Token permanent (ceases to exist when it leaves the battlefield)."
 	var tooltip := "%s token — %s" % [name, short_rule]
-	if flags.has("cannot_block"):
-		tooltip += " Cannot block."
-	if flags.has("must_attack"):
-		tooltip += " Must attack if able."
+	for flag in flags:
+		var flag_def := CapabilityRules.definition(flag)
+		if not flag_def.is_empty():
+			tooltip += " " + str(flag_def.get("tooltip", ""))
 	if not launch:
 		tooltip = "%s token. %s" % [name, short_rule]
 	return {
@@ -573,18 +588,7 @@ static func _is_pinned(card: Dictionary) -> bool:
 
 
 static func _capability_flags(card: Dictionary) -> Array:
-	var out: Array = []
-	var raw_flags = card.get("capability_flags", null)
-	if raw_flags is Array:
-		for raw_flag in raw_flags as Array:
-			var flag := str(raw_flag)
-			if flag != "" and not out.has(flag):
-				out.append(flag)
-	elif raw_flags is Dictionary:
-		for key in (raw_flags as Dictionary).keys():
-			if bool((raw_flags as Dictionary)[key]):
-				out.append(str(key))
-	return out
+	return CapabilityRules.flags(card)
 
 
 static func _keyword_reminder_lines(card: Dictionary, def: Dictionary, content: Dictionary) -> Array[String]:
@@ -619,6 +623,8 @@ static func doctrine_card(def: Dictionary, faction: String = "") -> Dictionary:
 		"kind": "doctrine",
 		"factions": factions,
 		"rules_text": str(def.get("rules_text", "")),
+		"abilities": (def.get("abilities", []) as Array).duplicate(true) if def.get("abilities", []) is Array else [],
+		"has_activated_ability": _doctrine_has_activated_ability(def),
 		"face_up": true,
 		"zone": "doctrine",
 	}

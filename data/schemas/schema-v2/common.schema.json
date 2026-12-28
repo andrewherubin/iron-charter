@@ -18,8 +18,8 @@
     },
     "generation_id": {
       "type": "string",
-      "pattern": "^gen-[0-9]{2}$",
-      "description": "Generation identifier such as gen-01."
+      "pattern": "^(?:gen|lab)-[0-9]{2}$",
+      "description": "Generation identifier such as gen-01 (live/release) or lab-01 (mechanic lab lane)."
     },
     "faction_id": {
       "type": "string",
@@ -980,6 +980,93 @@
               }
             }
           }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "if"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "condition",
+              "then"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "may"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "then"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "choose_one"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "modes"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "for_each"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "selector",
+              "body"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "choose"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "selector"
+            ]
+          }
         }
       ],
       "description": "Schema v2 atomic effect. Targets are referenced by selector slot name; target/each/targets are forbidden."
@@ -1017,7 +1104,7 @@
           ]
         },
         "condition": {
-          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution.",
+          "description": "Legacy condition id or RESET-11/15 expression evaluated at trigger/effect resolution; static abilities may also carry a condition evaluated on DerivedState recompute.",
           "oneOf": [
             {
               "type": "string",

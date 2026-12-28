@@ -5,12 +5,20 @@ extends RefCounted
 ## base -> card counters -> temporary modifiers -> static abilities -> doctrine auras.
 ## Legacy scalar player counters (debt/shield) remain compatibility aliases.
 
+const DerivedStaticAura = preload("res://src/core/derived_state_doctrine.gd")
 const COUNTER_PLUS_ONE_PLUS_ONE := "+1/+1"
 const STATUS_PINNED := "pinned"
 const CAPABILITY_CANNOT_BLOCK := "cannot_block"
 const CAPABILITY_MUST_ATTACK := "must_attack"
+const CAPABILITY_CANNOT_BE_BLOCKED := "cannot_be_blocked"
+const CAPABILITY_MUST_BE_BLOCKED := "must_be_blocked"
 
-const CAPABILITY_FLAGS: Array[String] = ["cannot_block", "must_attack"]
+const CAPABILITY_FLAGS: Array[String] = [
+	"cannot_be_blocked",
+	"cannot_block",
+	"must_attack",
+	"must_be_blocked",
+]
 const LEGACY_PLAYER_COUNTER_ALIASES: Array[String] = ["shield", "debt"]
 const MAX_GRANTED_ABILITIES := 4
 const MAX_GRANT_LAYERS := 1
@@ -413,6 +421,9 @@ static func add_player_counter(
 			int(result["overflow"]),
 			int(options.get("source_instance_id", -1))
 		)
+		# Conditional static effects may depend on public player counters.
+		if engine != null:
+			recompute(engine)
 	return result
 
 
@@ -454,6 +465,9 @@ static func remove_player_counter(
 			0,
 			int(options.get("source_instance_id", -1))
 		)
+		# Conditional static effects may depend on public player counters.
+		if engine != null:
+			recompute(engine)
 	return result
 
 
@@ -669,14 +683,7 @@ static func _clear_pin(engine, card: Dictionary, events: Array, options: Diction
 
 
 static func _has_capability(card: Dictionary, flag: String) -> bool:
-	if card.is_empty() or flag == "":
-		return false
-	var raw = card.get("capability_flags", null)
-	if raw is Array:
-		return (raw as Array).has(flag)
-	if raw is Dictionary:
-		return bool((raw as Dictionary).get(flag, false))
-	return false
+	return CapabilityRules.has_flag(card, flag)
 
 
 static func _is_combat_capable(card: Dictionary, actor: int = -1) -> bool:
@@ -696,20 +703,25 @@ static func can_attack(card: Dictionary, actor: int = -1) -> bool:
 
 
 static func can_block(card: Dictionary, actor: int = -1) -> bool:
-	return _is_combat_capable(card, actor) and not _has_capability(card, CAPABILITY_CANNOT_BLOCK)
+	return _is_combat_capable(card, actor) and CapabilityRules.can_block(card)
 
 
 static func capabilities(card: Dictionary, actor: int = -1) -> Dictionary:
 	return {
 		"can_attack": can_attack(card, actor),
 		"can_block": can_block(card, actor),
-		"must_attack": _has_capability(card, CAPABILITY_MUST_ATTACK),
-		"cannot_block": _has_capability(card, CAPABILITY_CANNOT_BLOCK),
+		"can_be_blocked": CapabilityRules.can_be_blocked(card),
+		"must_attack": CapabilityRules.must_attack(card),
+		"cannot_block": CapabilityRules.action_denied(card, "block"),
+		"cannot_be_blocked": CapabilityRules.action_denied(card, "be_blocked"),
+		"must_be_blocked": _has_capability(card, CAPABILITY_MUST_BE_BLOCKED),
+		"must_be_blocked_effective": CapabilityRules.must_be_blocked(card),
+		"flags": CapabilityRules.flags(card),
 	}
 
 
 static func _must_attack_now(card: Dictionary, actor: int = -1) -> bool:
-	return _has_capability(card, CAPABILITY_MUST_ATTACK) and can_attack(card, actor)
+	return CapabilityRules.must_attack(card) and can_attack(card, actor)
 
 
 # ---------------------------------------------------------------------------
@@ -770,7 +782,8 @@ static func recompute(engine) -> void:
 		power_by_id[tid] = int(power_by_id[tid]) + int((eff as Dictionary).get("power", 0))
 		toughness_by_id[tid] = int(toughness_by_id[tid]) + int((eff as Dictionary).get("toughness", 0))
 	# Layer 3: static abilities of cards currently on the battlefield (including
-	# bounded granted static abilities, capped at one grant layer).
+	# bounded granted static abilities, capped at one grant layer). Static
+	# abilities may carry a closed expression/condition evaluated on recompute.
 	for player in state.players:
 		for raw_iid in player.get("zones", {}).get("battlefield", []):
 			var src: Dictionary = state.card_instances.get(str(int(raw_iid)), {})
@@ -780,8 +793,15 @@ static func recompute(engine) -> void:
 			for ab in abilities:
 				if not (ab is Dictionary) or str((ab as Dictionary).get("kind", "")) != "static":
 					continue
+				var controller := int(src.get("controller_seat", -1))
+				if not DerivedStaticAura.condition_passes(state, controller, src, ab.get("condition", null)):
+					continue
 				for eff in (ab as Dictionary).get("effects", []):
 					if not (eff is Dictionary) or str((eff as Dictionary).get("op", "")) != "modify_stats":
+						continue
+					if not DerivedStaticAura.condition_passes(
+						state, controller, src, (eff as Dictionary).get("condition", null)
+					):
 						continue
 					var target_spec: Dictionary = (
 						(eff as Dictionary).get("target", {})
@@ -790,7 +810,6 @@ static func recompute(engine) -> void:
 					)
 					var scope := str(target_spec.get("scope", "self"))
 					var restrictions: Array = target_spec.get("restrictions", [])
-					var controller := int(src.get("controller_seat", -1))
 					for tid in ids:
 						var target: Dictionary = state.card_instances[str(tid)]
 						if str(target.get("zone", "")) != "battlefield":
@@ -799,41 +818,8 @@ static func recompute(engine) -> void:
 							continue
 						power_by_id[tid] = int(power_by_id[tid]) + int((eff as Dictionary).get("power", 0))
 						toughness_by_id[tid] = int(toughness_by_id[tid]) + int((eff as Dictionary).get("toughness", 0))
-	# Layer 4: persistent Doctrine stat auras.
-	for raw_seat in range(state.players.size()):
-		var seat := int(raw_seat)
-		var player: Dictionary = state.players[seat]
-		if player.is_empty() or not state.is_player_alive(seat):
-			continue
-		var raw_doctrine = player.get("doctrine", {})
-		if not (raw_doctrine is Dictionary):
-			continue
-		var raw_config = (raw_doctrine as Dictionary).get("config", {})
-		if not (raw_config is Dictionary):
-			continue
-		var raw_persistent = (raw_config as Dictionary).get("persistent_effects", [])
-		if raw_persistent is Dictionary:
-			raw_persistent = (raw_persistent as Dictionary).get("effects", [])
-		if not (raw_persistent is Array):
-			continue
-		var source := {"instance_id": -2 - seat, "controller_seat": seat}
-		for raw_eff in raw_persistent:
-			if not (raw_eff is Dictionary) or str((raw_eff as Dictionary).get("op", "")) != "modify_stats":
-				continue
-			var eff: Dictionary = raw_eff
-			var target_spec: Dictionary = eff.get("target", {}) if eff.get("target", {}) is Dictionary else {}
-			var scope := str(target_spec.get("scope", "friendly_unit"))
-			if scope not in ["friendly_unit", "friendly_leader"]:
-				continue
-			var restrictions: Array = target_spec.get("restrictions", [])
-			for tid in ids:
-				var target: Dictionary = state.card_instances[str(tid)]
-				if str(target.get("zone", "")) != "battlefield":
-					continue
-				if not scope_matches_static(state, seat, source, target, scope, restrictions):
-					continue
-				power_by_id[tid] = int(power_by_id[tid]) + int(eff.get("power", 0))
-				toughness_by_id[tid] = int(toughness_by_id[tid]) + int(eff.get("toughness", 0))
+	# Layer 4: persistent Doctrine stat auras (static abilities may be conditional).
+	DerivedStaticAura.apply_doctrine_auras(state, ids, power_by_id, toughness_by_id)
 	for iid in ids:
 		var card: Dictionary = state.card_instances[str(iid)]
 		card["power"] = int(power_by_id[iid])
@@ -843,9 +829,7 @@ static func recompute(engine) -> void:
 static func scope_matches_static(
 	state, controller: int, source: Dictionary, target: Dictionary, scope: String, restrictions: Array = []
 ) -> bool:
-	var selector := SelectorResolver.selector_from_legacy_scope(scope, restrictions, {})
-	var context := {"source_instance_id": int(source.get("instance_id", -2))}
-	return SelectorResolver.matches_card_selector(state, controller, target, selector, context)
+	return DerivedStaticAura.scope_matches_static(state, controller, source, target, scope, restrictions)
 
 
 # ---------------------------------------------------------------------------

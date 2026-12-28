@@ -261,6 +261,8 @@ static func combat_preview(
 		preview["blocker_ids"] = blocker_ids.duplicate()
 		preview["base_power"] = int(attacker_card.get("base_power", int(attacker_card.get("power", 0))))
 		preview["power_modified"] = int(preview.get("attacker_power", 0)) != int(preview["base_power"])
+		preview["attacker_cannot_be_blocked"] = CapabilityRules.cannot_be_blocked(attacker_card)
+		preview["attacker_must_be_blocked"] = CapabilityRules.must_be_blocked(attacker_card)
 		preview["blocker_vigil"] = blocker_vigil
 		preview["blocker_vigil_events"] = blocker_vigil_events
 		var target_seat := int(preview.get("target_seat", -1))
@@ -294,9 +296,17 @@ static func _combat_preview_lines(
 		var attacker_name := str(preview.get("attacker_name", _card_name(cards, attacker_id)))
 		var target_seat := int(preview.get("target_seat", -1))
 		var power_suffix := _preview_power_suffix(preview)
+		var flag_suffix := _preview_flag_suffix(preview)
 		if not bool(preview.get("blocked", false)):
 			var line_unblocked := (
-				"%s %d power%s → P%d" % [attacker_name, int(preview.get("player_damage", 0)), power_suffix, target_seat]
+				"%s %d power%s%s → P%d"
+				% [
+					attacker_name,
+					int(preview.get("player_damage", 0)),
+					power_suffix,
+					flag_suffix,
+					target_seat,
+				]
 			)
 			lines.append(line_unblocked + _preview_ward_suffix(preview, target_seat))
 			continue
@@ -317,7 +327,14 @@ static func _combat_preview_lines(
 				)
 			)
 		var line := (
-			"%s %d power%s: %s" % [attacker_name, int(preview.get("attacker_power", 0)), power_suffix, ", ".join(parts)]
+			"%s %d power%s%s: %s"
+			% [
+				attacker_name,
+				int(preview.get("attacker_power", 0)),
+				power_suffix,
+				flag_suffix,
+				", ".join(parts),
+			]
 		)
 		var player_damage := int(preview.get("player_damage", 0))
 		if int(preview.get("breakthrough", 0)) > 0 and player_damage > 0:
@@ -335,6 +352,33 @@ static func _combat_preview_lines(
 			line += " · Vigil -%d when blocking" % int(preview.get("blocker_vigil", 0))
 		lines.append(line)
 	return lines
+
+
+static func _required_block_names(pending: Dictionary, cards: Dictionary, defender: int) -> Array[String]:
+	var names: Array[String] = []
+	var raw_declarations = pending.get("declarations", [])
+	if not (raw_declarations is Array):
+		return names
+	for raw_decl in raw_declarations as Array:
+		if not (raw_decl is Dictionary):
+			continue
+		var decl: Dictionary = raw_decl
+		if int(decl.get("target_seat", -1)) != defender:
+			continue
+		var attacker_id := int(decl.get("instance_id", -1))
+		var attacker_card: Dictionary = cards.get(str(attacker_id), {})
+		if CapabilityRules.must_be_blocked(attacker_card):
+			names.append(_card_name(cards, attacker_id))
+	return names
+
+
+static func _preview_flag_suffix(preview: Dictionary) -> String:
+	var suffix := ""
+	if bool(preview.get("attacker_cannot_be_blocked", false)):
+		suffix += " (cannot be blocked)"
+	elif bool(preview.get("attacker_must_be_blocked", false)):
+		suffix += " (must be blocked if able)"
+	return suffix
 
 
 static func _preview_power_suffix(preview: Dictionary) -> String:
@@ -436,13 +480,19 @@ static func combat_status(
 		return result
 	var attacker_seat := int(pending.get("attacker_seat", -1))
 	if step == "blocks":
-		var defenders = pending.get("pending_defenders", [])
 		var defender_seats: Array[int] = []
+		var defenders = pending.get("pending_defenders", [])
 		if defenders is Array:
 			for raw_defender in defenders as Array:
 				_seat_list_append(defender_seats, int(raw_defender))
 		if defender_seats.has(human_seat):
-			if block_selection.is_empty():
+			var required_names := _required_block_names(pending, cards, human_seat)
+			if not required_names.is_empty():
+				result = {
+					"text": "Must block %s if able - stage blockers, then Confirm Blocks" % ", ".join(required_names),
+					"active": true,
+				}
+			elif block_selection.is_empty():
 				result = {
 					"text":
 					(

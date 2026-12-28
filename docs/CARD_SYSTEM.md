@@ -20,7 +20,7 @@ Each faction has 9 Unit designs and 4 non-Unit designs across at least two non-U
 | Government | Law made real: attack Debt, administration, Ward, Exert control | Muster, Assess, Warrant | Magistrate Aldous, Master of Works / Civic Ledger, Schedule of Fines |
 | Underworld | Favors and leverage: Extort, Fallback, Leverage sinks | Extort, Fallback | Broker Vex, Dockboss Sable / Street Network, The Long Ledger |
 
-Pool totals from `data/generations/gen-01/manifest.json`: 65 cards = 5 × 13; types: 45 Unit, 9 Infrastructure, 9 Directive, 2 Operation; tiers: `tier_1` 30, `tier_2` 20, `tier_3` 15 (plus 10 Leaders on `leader` tier). Public counters are `debt` (cap 3), `ward` (uncapped, expires at Start S6), `command` (cap 5), `leverage` (cap 6); the only card counter is `+1/+1`; the only named status is `pinned`. Tokens are `citizen_token` (1/1 vanilla) and `conscript_token` (1/1 with `cannot_block` + `must_attack`). See `GAME_RULES.md` §4 and §10 for rules.
+Pool totals from `data/generations/gen-01/manifest.json`: 65 cards = 5 × 13; types: 45 Unit, 9 Infrastructure, 9 Directive, 2 Operation; tiers: `tier_1` 30, `tier_2` 20, `tier_3` 15 (plus 10 Leaders on `leader` tier). Public counters are `debt` (cap 3), `ward` (uncapped, expires at Start S6), `command` (cap 5), `leverage` (cap 6); the only card counter is `+1/+1`; the only named status is `pinned`. Tokens are `citizen_token` (1/1 vanilla) and `conscript_token` (1/1 with `cannot_block` + `must_attack`); the closed capability-flag vocabulary additionally supports `cannot_be_blocked` and `must_be_blocked` on Units/Leaders/tokens (§4.1). See `GAME_RULES.md` §4 and §10 for rules.
 
 ## 2. Live formats and deck construction
 
@@ -66,6 +66,8 @@ data/decks/<faction>_starter.json, <faction>_standard.json
 
 Source entries are `status: accepted`; generation/set status is `active`; live manifest active pool is 65 cards / 10 Leaders / 10 Doctrines / 13 keywords / 2 tokens. The compiler is the single source of truth for derived costs, keyword expansion, rules-text cost/keyword phrases, and deck legality; never hand-edit compiled JSON or printed costs.
 
+An opt-in **mechanic lab lane** lives separately under `data/lab/` (generation `lab-01`; lab-only formats/decks; lab lint profile; CLI `tools/mechanic_lab.py`). It never loads on live content boot and never alters live `gen-01` source, bundles, hashes, or tests. See [`docs/design-reset/mechanic-lab.md`](design-reset/mechanic-lab.md) for the prototype workflow and scorecard/telemetry reference.
+
 ## 4. Schema v2 content model and runtime adapter
 
 Live definitions use **schema v2** (`data/schemas/schema-v2/`) with one uniform `abilities: [AbilitySpec]` array for cards, Leaders, Doctrines, keywords, and tokens:
@@ -73,10 +75,16 @@ Live definitions use **schema v2** (`data/schemas/schema-v2/`) with one uniform 
 - `AbilitySpec.kind` is `static`, `triggered`, or `activated`; `replacement` is reserved and rejected on live content.
 - Effects reference **named selector slots** (`selectors: {slot: {controller, zone, kinds, filters, count, min, optional, all, chooser}}`); positional `target`/`targets`/`each` are rejected on v2.
 - Keywords use typed bounded params (`params: {"n": {type: bounded_int, min, max, default}}`; `params.n: N` refs; no legacy `amount`). Keyword references compile into literal `AbilitySpec` abilities at compile time; v2 runtime consumes the literal abilities. Legacy v1/legacy-v2 expansion is fixture-only.
-- Doctrines use uniform abilities (no flattened `persistent_effect`/`activated_ability` in v2).
+- Doctrines use uniform abilities (no flattened `persistent_effect`/`activated_ability` in v2) under the passive-first flexible contract: **at least one passive ability** (`static` or `triggered`) and **optional at most one bounded `activated` ability**. Static and triggered passives on any persistent source are evaluated generically (conditional static auras via the shared expression evaluator; triggered abilities through the persistent-source event scan with queue-time limit marking). All 10 live alpha Doctrines are passive-only triggered policies with no blanket stat auras.
 - `content_hash` is the deterministic SHA-256 over canonical content definitions plus `schema_version`/`rules_version` (`ContentRuntime.content_hash`). `MatchSetup` places the loaded `content_hash` into match config; `GameState` stores it and includes it in serialize/replay metadata. The live manifest records file `content_hash` and normalized gameplay `content_fingerprint`.
 
 `ContentDB.load_content("gen-01")` loads the live schema-v2 files directly (`schema_version: 2`, `rules_version: "0.2-reset"`), including live decks/formats and manifest metadata. `ContentDB.load_dev_content` loads the dev bundle; `ContentDB.load_compiled_v2` remains only for archive fixture compatibility and points at the retired legacy compiled path, so no live consumer calls it.
+
+### 4.1 Capability flags, modal AST hooks, and non-resource costs (engine expansion 2026-12-28)
+
+**Capability flags are a closed, registry-driven primitive, not card-specific logic.** Any Unit card, Leader, or token profile may declare source YAML `capability_flags` (schema-v2 `capability_flags`, sorted on compile). The closed launch vocabulary is `cannot_block`, `must_attack`, `cannot_be_blocked`, `must_be_blocked`; validation is driven by `data/content/effect-vocabulary.json` (`capability_flags`, registry 0.11.0) in schemas, compiler, and `content_lint.py` (lint rejects unknown flags and flags on non-Unit cards; Leaders and tokens may use them). `src/core/capability_rules.gd` (`CapabilityRules`) is the single runtime evaluation layer: each flag definition declares label/badge/tooltip and declarative action modifiers (`deny` or `require` on actions such as `block`, `attack`, `be_blocked`), and deny takes precedence over require. Combat validation, legal actions, AI scoring, and UI badges/preview query `CapabilityRules`/`DerivedState`; future flags (protection, damage restrictions, ability grants) extend there and in the registry/schemas rather than branching across modules. Runtime `granted_capability_flags` is the seam for a future grant/aura effect; static/aura grants are not authored in the live alpha pool. The live 65-card pool is unchanged (only Conscript token uses `cannot_block` + `must_attack`); new flags unlock cards such as evasive raiders, vanguard/taunt guards, anti-stall pressure, and forced-block payoffs using existing direct combat math. Full semantics are in `GAME_RULES.md` §4.4/§6.3.
+
+**Modal/optional/conditional AST + cost authoring is general.** The five launch AST nodes (`if`/`else`, `may` with optional cost, `choose_one` with up to 2 conditional modes, `for_each` deterministic iteration, `choose`) and all eight cost components (`resources`, `commit`/Exert, `sacrifice`, `discard`, `exile`, `lose_life`, `spend_counter`, `remove_counter`) compose on any ordinary card type and any ability kind. Source YAML/schema-v2 validation enforces closed node fields; the compiler validates AST shapes (`INVALID_AST_NODE`), allows `target_from` (`for_each_item`/`chosen`/event bindings) to satisfy target-requiring ops inside AST bodies, and deterministically renders `choose_one`/`for_each`/`if` in generated rules text (hand-authored `rules_text` remains allowed). Optional trigger costs (`may` + component array) resolve through `CostManager.may_cost_offer`/`pay_trigger_cost` and the canonical `pay_cost` decision; all component types execute on Unit/Directive/Operation/Infrastructure abilities with decline/no-mutation behavior. Selector filters `can_block` and `can_attack` (registry 0.11.0) enable board-state conditions such as "if the defending player has no blockers" and "if you control no other units" (with `count` + `other`) without new card-specific code. Examples/tests live in `tests/unit/core/decision_dense_runtime_test.gd` and `tools/tests/test_combat_and_decision_expansion.py`; the extension guide is `docs/design-reset/combat-capability-flags-and-decisions.md`.
 
 ## 5. Keyword templates
 
@@ -88,7 +96,7 @@ The implemented keyword list is `assemble`, `assess`, `breakthrough`, `buyout`, 
 
 `tools/card_cost.py` derives printed costs and `mana_value` from `data/sim/card-cost-model.json` (stat weights, effect/trigger/scope/duration weights, template-derived keyword weights, color-efficiency and colored-pip schedule). `--check` runs in `quality-gate`; `--explain` prints a breakdown; `--apply` rewrites source costs/rules phrases. The model **binds** printed costs: authored source costs must match model output unless an explicit reviewed override exists.
 
-Three Doctrine activations carry authored `reviewed_ability_cost_overrides` with notes to re-evaluate in RESET-46 cost calibration: `com_d_creditors_docket` (Call the Docket — 2 Commerce), `gov_d_schedule_of_fines` (Bill the Offense — 2 Government), and `mil_d_officer_cadre` (Signal the Advance — 2 Military + spend 2 Command). These are documented tuning exceptions, not Established rules. Cost-model calibration and balance confirmation remain RESET-46/47/51 follow-ups.
+With the revised passive-first alpha Doctrines, none of the 10 live Doctrines has an activated ability, so there are no Doctrine ability costs or `reviewed_ability_cost_overrides`; the three former overrides (`com_d_creditors_docket`, `gov_d_schedule_of_fines`, `mil_d_officer_cadre`) were removed. The cost model still prices any future optional activated Doctrine ability deterministically. Cost-model calibration and balance confirmation remain RESET-46/47/51 follow-ups.
 
 ## 7. Validation, site, and testing
 
@@ -99,7 +107,10 @@ Live CI gates (`python tools/ci.py`) cover:
 - `python tools/content_lint.py` — pool shape, complexity budget, banned legacy/reserved vocabulary, text↔op alignment, token/counter/status allow-lists;
 - `python tools/build_manifest.py --check` — live manifest contract (`schema_version: 2`, `rules_version: 0.2-reset`, active pool/counts/entries);
 - `python tools/card_cost.py --check` — derived costs and reviewed overrides;
-- `python tools/build_site_cards.py --check` — `site/cards.html` regenerated from live reset content;
+- `python tools/build_site_cards.py --check` - `site/cards.html` regenerated from live reset content;
+- `python tools/build_visual_tokens.py --check` - generated `src/ui/ui_tokens.gd` and `site/assets/tokens.css` match `data/visual/style/palette.json` + `typography.json`;
+- `python tools/asset_build.py --check` - `data/visual/visual-manifest.json` is deterministic and current;
+- `python tools/asset_lint.py --check --stats` - visual assets/descriptors, provenance/licence ledger and size budgets (Phase 0 foundations; see `docs/visual-spikes/VISUAL_PIPELINE.md`);
 - Godot headless tests, formatting/lint, and smoke check; `tests/unit/core/live_reset_cutover_test.gd` asserts the normal boot loads 65/10/10/13/2, 2 formats, and 10 legal reset decks and can start a reset match.
 
 The legacy v1→v2 compiler (`tools/legacy_v2_compiler.py`) is fixture-only now; `legacy_v2_compiler.py --check` is no longer a live CI step. Its regression tests run against `tests/fixtures/archive/gen-01-iteration-1/`. Legacy fixture formats/decks/cards are loaded only by archive/legacy test paths, never by live `ContentDB.load_content` or the default site.

@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.11.0",
+  "registry_version": "0.12.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -1957,6 +1957,26 @@
       "probe": "scenario_probe:filter:other"
     },
     {
+      "id": "can_block",
+      "status": "launch",
+      "description": "Card can currently be declared as a blocker (battlefield Unit/Leader, ready, not committed, not pinned, lacks cannot_block; summoning sickness does not prevent blocking).",
+      "follow_up_wp": "RESET-17C",
+      "params": {},
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:can_block"
+    },
+    {
+      "id": "can_attack",
+      "status": "launch",
+      "description": "Card can currently be declared as an attacker (battlefield Unit/Leader, ready, not committed, not pinned, not summoning sick).",
+      "follow_up_wp": "RESET-17C",
+      "params": {},
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:can_attack"
+    },
+    {
       "id": "cost_lte",
       "status": "reserved",
       "description": "Card mana value <= N filter (reserved; not used by launch content).",
@@ -2660,9 +2680,9 @@
     {
       "id": "cannot_block",
       "status": "launch",
-      "description": "Token intrinsic capability flag: token cannot be declared as a blocker (Conscript token only at launch).",
-      "follow_up_wp": "RESET-17B",
-      "scope": "token",
+      "description": "Intrinsic combat capability flag (Unit card, Leader, or token profile): card cannot be declared as a blocker.",
+      "follow_up_wp": "RESET-17C",
+      "scope": "unit",
       "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:capability_flag:cannot_block"
@@ -2670,12 +2690,32 @@
     {
       "id": "must_attack",
       "status": "launch",
-      "description": "Token intrinsic capability flag: token must be declared as an attacker in each controller Combat Phase if able (ready, not sick/committed/pinned, legal defender exists).",
-      "follow_up_wp": "RESET-17B",
-      "scope": "token",
+      "description": "Intrinsic combat capability flag (Unit card, Leader, or token profile): card must be declared as an attacker in each controller Combat Phase if able (ready, not sick/committed/pinned, legal defender exists).",
+      "follow_up_wp": "RESET-17C",
+      "scope": "unit",
       "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:capability_flag:must_attack"
+    },
+    {
+      "id": "cannot_be_blocked",
+      "status": "launch",
+      "description": "Intrinsic combat capability flag (Unit card, Leader, or token profile): attacker cannot be assigned any blocker; takes precedence over must_be_blocked; deals damage as unblocked (Breakthrough adds nothing extra).",
+      "follow_up_wp": "RESET-17C",
+      "scope": "unit",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:capability_flag:cannot_be_blocked"
+    },
+    {
+      "id": "must_be_blocked",
+      "status": "launch",
+      "description": "Intrinsic combat capability flag (Unit card, Leader, or token profile): defending player must assign at least one legal blocker to this attacker if able; multiple such attackers are satisfied in declaration order up to available legal blockers; ignored when the attacker also has cannot_be_blocked.",
+      "follow_up_wp": "RESET-17C",
+      "scope": "unit",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:capability_flag:must_be_blocked"
     }
   ],
   "tokens": [

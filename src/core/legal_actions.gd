@@ -103,6 +103,8 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		var seat2 := int(pending.get("seat", -1))
 		var source_id := int(pending.get("source_instance_id", -1))
 		var source_card: Dictionary = state.card_instances.get(str(source_id), {})
+		if str(pending.get("source_kind", "ability")) == "doctrine":
+			source_card = TriggerSystem.doctrine_source_for_seat(engine, seat2)
 		var fx2: Array = pending.get("effects", [])
 		var ctx2: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
 		ctx2["source_instance_id"] = source_id
@@ -315,10 +317,10 @@ static func _ability_timing_ok(engine: GameEngine, timing: String) -> bool:
 
 static func _append_doctrine_actions(engine: GameEngine, actor: int, actions: Array) -> void:
 	var player := engine.state.get_player(actor)
-	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
-		return
 	var config: Dictionary = player.get("doctrine", {}).get("config", {})
-	if config.is_empty():
+	if config.is_empty() or not ContentRuntime.doctrine_config_has_activated_ability(config):
+		return
+	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
 		return
 	var payments := CostManager.enumerate_payments(
 		engine, actor, CostManager.ability_cost_raw(config), {"source_instance_id": -1, "reason": "activate_doctrine"}
@@ -387,7 +389,8 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 		var pending_defenders: Array = pending.get("pending_defenders", [])
 		for raw_defender in pending_defenders:
 			var defender := int(raw_defender)
-			actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
+			if not CombatActions.defender_requires_block(state, defender, pending):
+				actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.SKIP_BLOCKS, "payload": {}})
 			_append_blocker_assignment_options(engine, defender, pending, actions)
 	elif str(pending.get("step", "")) == "resolve":
 		(
@@ -523,15 +526,23 @@ static func _append_blocker_assignment_options(
 			legal_blockers.append(blocker_id)
 	var attacker_ids: Array = []
 	for decl in pending.get("declarations", []):
-		if int(decl.get("target_seat", -1)) == defender:
-			attacker_ids.append(int(decl.get("instance_id", -1)))
+		if int(decl.get("target_seat", -1)) != defender:
+			continue
+		var attacker_id := int(decl.get("instance_id", -1))
+		var attacker_card: Dictionary = state.card_instances.get(str(attacker_id), {})
+		if CapabilityRules.cannot_be_blocked(attacker_card):
+			continue
+		attacker_ids.append(attacker_id)
 	if legal_blockers.is_empty() or attacker_ids.is_empty():
 		return
 	# Single assignments are always included for the UI builder and simple bots.
 	var seen: Dictionary = {}
 	for bid in legal_blockers:
 		for aid in attacker_ids:
-			var payload := {"assignments": [{"blocker_instance_id": bid, "attacker_instance_id": aid}]}
+			var single_assignments := [{"blocker_instance_id": bid, "attacker_instance_id": aid}]
+			if not CombatActions.assignments_satisfy_must_be_blocked(state, defender, pending, single_assignments):
+				continue
+			var payload := {"assignments": single_assignments}
 			var key := JSON.stringify(payload)
 			if seen.has(key):
 				continue
@@ -549,6 +560,8 @@ static func _append_blocker_assignment_options(
 		for combo in combos:
 			if (combo as Array).is_empty():
 				continue
+			if not CombatActions.assignments_satisfy_must_be_blocked(state, defender, pending, combo):
+				continue
 			var payload2 := {"assignments": combo}
 			var key2 := JSON.stringify(payload2)
 			if seen.has(key2):
@@ -560,6 +573,8 @@ static func _append_blocker_assignment_options(
 			var all_blocks: Array = []
 			for bid in legal_blockers:
 				all_blocks.append({"blocker_instance_id": bid, "attacker_instance_id": int(aid)})
+			if not CombatActions.assignments_satisfy_must_be_blocked(state, defender, pending, all_blocks):
+				continue
 			var key3 := JSON.stringify({"assignments": all_blocks})
 			if seen.has(key3):
 				continue
@@ -571,6 +586,21 @@ static func _append_blocker_assignment_options(
 					"payload": {"assignments": all_blocks}
 				}
 			)
+	# Guarantee at least one legal block assignment when must_be_blocked requires it,
+	# even when combination caps would otherwise hide valid covering assignments.
+	if not CombatActions.defender_requires_block(state, defender, pending):
+		return
+	var required := CombatActions.must_be_blocked_attacker_ids(state, defender, pending)
+	if required.is_empty():
+		return
+	var greedy: Array = []
+	for index in range(mini(required.size(), legal_blockers.size())):
+		greedy.append({"blocker_instance_id": int(legal_blockers[index]), "attacker_instance_id": int(required[index])})
+	var greedy_payload := {"assignments": greedy}
+	var greedy_key := JSON.stringify(greedy_payload)
+	if not seen.has(greedy_key):
+		seen[greedy_key] = true
+		actions.append({"actor": defender, "type": GameEngine.ACTION_TYPES.ASSIGN_BLOCKERS, "payload": greedy_payload})
 
 
 static func _build_block_combos(
@@ -698,6 +728,8 @@ static func _doctrine_cost_info(player: Dictionary) -> Dictionary:
 	var doctrine: Dictionary = raw_doctrine if raw_doctrine is Dictionary else {}
 	var raw_config = doctrine.get("config", {})
 	if not (raw_config is Dictionary) or (raw_config as Dictionary).is_empty():
+		return _invalid_cost_info()
+	if not ContentRuntime.doctrine_config_has_activated_ability(raw_config):
 		return _invalid_cost_info()
 	return {
 		"ok": true,

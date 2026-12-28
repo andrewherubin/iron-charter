@@ -175,6 +175,33 @@ func test_leader_and_doctrine_previews_include_stats_rules_and_flavor() -> void:
 		{"rules_text": "Draw.", "persistent_effect": {}, "activated_ability": {}}
 	)
 	assert_eq(rules_only, "Draw.")
+	var v2_passive := (
+		UiSetupView
+		. doctrine_preview(
+			{
+				"rules_text": "Passive policy.",
+				"abilities":
+				[
+					{"kind": "triggered", "name": "Passive Trigger", "trigger": "turn_started"},
+					{"kind": "activated", "name": "Optional Active", "timing": "development"},
+				],
+			}
+		)
+	)
+	assert_true(v2_passive.contains("Passive policy."))
+	assert_true(v2_passive.contains("Passive: Passive Trigger"))
+	assert_true(v2_passive.contains("Activate: Optional Active"))
+	var v2_passive_only := (
+		UiSetupView
+		. doctrine_preview(
+			{
+				"rules_text": "Only passive.",
+				"abilities": [{"kind": "static", "name": "Always On"}],
+			}
+		)
+	)
+	assert_true(v2_passive_only.contains("Passive: Always On"))
+	assert_false(v2_passive_only.contains("Activate:"))
 
 
 func test_deciding_seat_helpers_for_pending_and_view() -> void:

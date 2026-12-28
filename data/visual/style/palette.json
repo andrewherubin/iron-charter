@@ -1,0 +1,90 @@
+{
+  "schema_version": 1,
+  "style_id": "black-plate-charter-v1",
+  "status": "accepted",
+  "source": "docs/visual-spikes/00-VISUAL_ROADMAP.md sections 1.5, 2 row 4, 3.1, 3.3; docs/visual-spikes/DECISIONS.md (2026-12-28)",
+  "materials": {
+    "soot": "#0B0D11",
+    "graphite": "#141A22",
+    "iron": "#2B323D",
+    "steel": "#7D8A99",
+    "vellum": "#E9DEC6",
+    "brass": "#C89A4D",
+    "ember": "#E3812F",
+    "parchment_shadow": "#C8B89A",
+    "brass_light": "#EBC77F",
+    "ember_light": "#FFB65F"
+  },
+  "surfaces": {
+    "ink": "#1B1610",
+    "vellum_ink": "#17130E",
+    "inkwell": "#0E1218",
+    "inkwell_text": "#EDE5D6",
+    "scrim": "#080B10"
+  },
+  "factions": {
+    "government": {
+      "deep": "#11273F",
+      "mid": "#2E5B86",
+      "light": "#7FB3DD",
+      "arcane": "#C8ECF2",
+      "ui": "#8CC7EF",
+      "brass": "#C89A4D",
+      "wax_red": "#A6372F",
+      "vellum": "#E7DCC4"
+    },
+    "military": {
+      "deep": "#1E261F",
+      "mid": "#5A6A4E",
+      "light": "#AEB89A",
+      "arcane": "#FFE08A",
+      "ui": "#E07070",
+      "gunmetal": "#3B434C",
+      "signal_vermilion": "#C44A32",
+      "khaki": "#C9B98E"
+    },
+    "industry": {
+      "deep": "#2C1A12",
+      "mid": "#D27A2E",
+      "light": "#F3B45F",
+      "arcane": "#6AD4F0",
+      "ui": "#F59E5B",
+      "soot": "#13161A",
+      "steel": "#6F7B87",
+      "blueprint_cyan": "#86C7D9",
+      "hazard_chalk": "#E9DEC6"
+    },
+    "commerce": {
+      "deep": "#0E2928",
+      "mid": "#2F8A80",
+      "light": "#7EC9BD",
+      "arcane": "#9FE8B8",
+      "ui": "#F2D975",
+      "brass": "#C89A4D",
+      "burgundy": "#7A2E3A",
+      "ledger_cream": "#E8DCC2"
+    },
+    "underworld": {
+      "deep": "#1D1324",
+      "mid": "#7A3F78",
+      "light": "#C39AD0",
+      "arcane": "#C693FF",
+      "ui": "#B49BF2",
+      "copper": "#C57C49",
+      "gaslight_gold": "#D8B45E",
+      "soot": "#0D0B10",
+      "bone_paper": "#D9CDBB"
+    }
+  },
+  "semantic": {
+    "ready": "#65B98C",
+    "ward": "#5FD6D0",
+    "debt": "#FFB85C",
+    "command": "#E88F70",
+    "leverage": "#C2A3FA",
+    "buff": "#7FEA9E",
+    "danger": "#D24B40",
+    "pin": "#A27BD0",
+    "life_loss": "#D8CCFF"
+  }
+}

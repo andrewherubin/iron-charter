@@ -147,11 +147,11 @@ static func validate_activate_doctrine(engine: GameEngine, actor: int, action: D
 	if not result.get("ok", false):
 		return result
 	var player := engine.state.get_player(actor)
+	var config: Dictionary = player.get("doctrine", {}).get("config", {})
+	if config.is_empty() or not ContentRuntime.doctrine_config_has_activated_ability(config):
+		return engine._err(engine.ERROR_CODES.DOCTRINE_NOT_AVAILABLE)
 	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
 		return engine._err(engine.ERROR_CODES.DOCTRINE_ALREADY_USED)
-	var config: Dictionary = player.get("doctrine", {}).get("config", {})
-	if config.is_empty():
-		return engine._err(engine.ERROR_CODES.DOCTRINE_NOT_AVAILABLE)
 	var pay_result := CostManager.validate(
 		engine,
 		actor,
@@ -389,9 +389,10 @@ static func apply_resolve_trigger(engine: GameEngine, actor: int, action: Dictio
 	engine.state.pending_decision = {}
 	var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
 	context["source_instance_id"] = int(pending.get("source_instance_id", -1))
+	var source_kind := str(pending.get("source_kind", "ability"))
 	var entry := {
 		"seat": actor,
-		"source_kind": "ability",
+		"source_kind": source_kind,
 		"source_instance_id": int(pending.get("source_instance_id", -1)),
 		"ability_index": int(pending.get("ability_index", -1)),
 		"trigger": str(pending.get("trigger", "")),
