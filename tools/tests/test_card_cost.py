@@ -104,10 +104,10 @@ class CardCostModelTests(unittest.TestCase):
         self.assertEqual(breakdown["tier"], "tier_1")
         self.assertEqual(breakdown["tier_ratio"], 1.0)
         self.assertEqual(breakdown["base"], 1.0)
-        self.assertEqual(breakdown["stats"], 3.0)
-        self.assertAlmostEqual(breakdown["keywords"], 3.0855)
+        self.assertEqual(breakdown["stats"], 4.0)
+        self.assertAlmostEqual(breakdown["keywords"], 1.7655)
         self.assertEqual(breakdown["abilities"], 0.0)
-        self.assertAlmostEqual(breakdown["total"], 7.0855)
+        self.assertAlmostEqual(breakdown["total"], 6.7655)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
 
     def test_higher_tiers_get_more_mana_worth(self) -> None:

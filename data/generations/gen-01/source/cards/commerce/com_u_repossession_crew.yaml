@@ -6,18 +6,19 @@ faction: commerce
 type: unit
 tier: tier_1
 stats:
-  power: 2
+  power: 3
   toughness: 2
 keywords:
 - id: buyout
   n: 1
 flavor: They take the stock, the shutters, and whatever still stands in the yard.
 design:
-  intent: Mid-curve tier_1 Buyout carrier that turns spare bodies and Citizens into +1/+1 counters.
+  intent: Mid-curve tier_1 Buyout carrier that turns spare bodies and Citizens into +1/+1 counters and pressures the board immediately.
   role:
   - attacker
   - counter_growth
   assumptions:
+  - Reset alpha balance pass 2026-12-28; power raised from 2 to 3 to give the Commerce starter actual forward pressure.
   - Buyout 1 is a launch keyword template; sacrifice is not destruction and does not trigger destroy payoffs.
   - Tokens sacrificed to Buyout emit unit_sacrificed and then cease to exist.
   source_decision: reset-alpha-com

@@ -22,7 +22,7 @@
     },
     {
       "card": "com_u_bond_enforcer",
-      "count": 2
+      "count": 3
     },
     {
       "card": "com_u_collection_agent",
@@ -34,7 +34,7 @@
     },
     {
       "card": "com_u_ledger_auditor",
-      "count": 3
+      "count": 2
     },
     {
       "card": "com_u_principal_receiver",
@@ -50,11 +50,11 @@
     },
     {
       "card": "com_x_collection_notice",
-      "count": 2
+      "count": 3
     },
     {
       "card": "com_i_collection_office",
-      "count": 4
+      "count": 3
     },
     {
       "card": "com_x_receivership_order",

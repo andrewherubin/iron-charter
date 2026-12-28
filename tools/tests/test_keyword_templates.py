@@ -122,18 +122,18 @@ class KeywordSourceTests(unittest.TestCase):
         self.assertEqual(sample["keyword_expansion"], "literal")
         self.assertEqual(
             sample["rules_text"],
-            "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\n"
+            "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)\n"
             "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
         )
         self.assertEqual(len(sample["abilities"]), 2)
         self.assertEqual(sample["abilities"][0]["keyword_id"], "muster")
-        self.assertEqual(sample["abilities"][0]["name"], "Muster 2")
-        self.assertEqual(sample["abilities"][0]["effects"][0]["count"], 2)
+        self.assertEqual(sample["abilities"][0]["name"], "Muster 1")
+        self.assertEqual(sample["abilities"][0]["effects"][0]["count"], 1)
         self.assertEqual(sample["abilities"][1]["keyword_id"], "assess")
         self.assertEqual(sample["abilities"][1]["name"], "Assess 1")
         self.assertEqual(
             sample["keywords"],
-            [{"id": "muster", "params": {"n": 2}}, {"id": "assess", "params": {"n": 1}}],
+            [{"id": "muster", "params": {"n": 1}}, {"id": "assess", "params": {"n": 1}}],
         )
 
 
@@ -518,8 +518,8 @@ class KeywordCostTests(unittest.TestCase):
         breakdown = card_cost.card_breakdown(card, model, keywords, tiers)
         self.assertEqual(len(breakdown["keyword_expansions"]), 2)
         expansion = next(e for e in breakdown["keyword_expansions"] if e["id"] == "muster")
-        self.assertEqual(expansion["params"], {"n": 2})
-        self.assertEqual(expansion["abilities"][0]["effects"][0]["count"], 2)
+        self.assertEqual(expansion["params"], {"n": 1})
+        self.assertEqual(expansion["abilities"][0]["effects"][0]["count"], 1)
         self.assertGreater(expansion["points"], 0.0)
         self.assertAlmostEqual(
             breakdown["keywords"], sum(e["points"] for e in breakdown["keyword_expansions"])
@@ -527,7 +527,7 @@ class KeywordCostTests(unittest.TestCase):
         tuned = copy.deepcopy(model)
         tuned["keyword_templates"]["by_keyword"]["muster"]["cost_multiplier"] = 2.0
         self.assertAlmostEqual(
-            card_cost.keyword_points({"id": "muster", "params": {"n": 2}}, keywords, tuned),
+            card_cost.keyword_points({"id": "muster", "params": {"n": 1}}, keywords, tuned),
             expansion["points"] * 2.0,
         )
         for keyword_id in LAUNCH_IDS:
@@ -545,7 +545,7 @@ class KeywordCostTests(unittest.TestCase):
         self.assertEqual(code, 0)
         payload = json.loads(stdout.getvalue())
         self.assertEqual(payload["keyword_expansions"][0]["id"], "muster")
-        self.assertEqual(payload["keyword_expansions"][0]["abilities"][0]["effects"][0]["count"], 2)
+        self.assertEqual(payload["keyword_expansions"][0]["abilities"][0]["effects"][0]["count"], 1)
         stdout2 = io.StringIO()
         with contextlib.redirect_stdout(stdout2):
             code2 = card_cost.main(["--explain-keyword", "assemble", "--n", "2"])

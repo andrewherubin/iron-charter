@@ -36,7 +36,7 @@ func _drain_all(engine, preferred: Dictionary = {}) -> void:
 				elif kind == "choose_targets":
 					var targets = response.get("targets", [])
 					matched = targets is Array and not (targets as Array).is_empty()
-				elif kind == "choose_cards":
+				elif kind == "choose_cards" or kind == "hidden_zone_search":
 					var ids = response.get("instance_ids", [])
 					var desired: Array = preferred.get("choose_cards", [])
 					matched = (
@@ -201,13 +201,21 @@ func test_command_spend_counter_abilities_signal_relay_and_siege_bombard() -> vo
 	assert_true(Fixture._start_to_development(engine), "command sink probe reaches development")
 	var relay := Fixture._spawn_on_battlefield(engine, 0, Fixture._card_runtime(dev, "mil_i_signal_relay"), true, false)
 	assert_true(Fixture._find_legal_ability(engine, relay).is_empty(), "Signal Relay illegal without Command")
-	_set_counter(engine, 0, "command", 2)
+	_set_counter(engine, 0, "command", 1)
 	var hand_before: int = (engine.state.get_player(0)["zones"]["hand"] as Array).size()
+	var deck_before: int = (engine.state.get_player(0)["zones"]["deck"] as Array).size()
 	var relay_action := Fixture._find_legal_ability(engine, relay)
-	assert_false(relay_action.is_empty(), "Signal Relay legal with 2 Command")
-	assert_true(bool(Fixture._submit_legal(engine, relay_action).get("ok", false)), "Signal Relay draws")
-	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "command"), 0, "2 Command spent")
-	assert_eq((engine.state.get_player(0)["zones"]["hand"] as Array).size(), hand_before + 1, "one card drawn")
+	assert_false(relay_action.is_empty(), "Signal Relay legal with 1 Command")
+	assert_true(bool(Fixture._submit_legal(engine, relay_action).get("ok", false)), "Signal Relay looks at top cards")
+	_drain_all(engine)
+	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "command"), 0, "1 Command spent")
+	assert_eq((engine.state.get_player(0)["zones"]["hand"] as Array).size(), hand_before + 1, "one Unit taken to hand")
+	assert_eq((engine.state.get_player(0)["zones"]["deck"] as Array).size(), deck_before - 1, "one card left deck")
+	var revealed_for_relay := 0
+	for raw_event in engine.event_log:
+		if raw_event is Dictionary and str((raw_event as Dictionary).get("type", "")) == "card_revealed":
+			revealed_for_relay += 1
+	assert_eq(revealed_for_relay, 0, "Signal Relay look_top_select stays private (no card_revealed)")
 
 	var bombard_engine = Fixture._new_engine(dev, {"p1_faction": "military"})
 	assert_true(Fixture._start_to_development(bombard_engine), "bombard probe reaches development")
@@ -361,16 +369,32 @@ func test_foreclosure_and_arrears_debt_threshold_conditions() -> void:
 		assert_eq(target_alive, debt_value2 < 2, "Receivership destruction matches 2+ Debt gate")
 
 
-func test_counting_house_debt_condition_and_ledger_auditor_debt_payoff() -> void:
+func test_counting_house_debt_trigger_and_ledger_auditor_debt_payoff() -> void:
 	var dev := Fixture._load_dev()
 	var engine = Fixture._new_engine(dev, {"p1_faction": "commerce"})
 	assert_true(Fixture._start_to_development(engine), "counting house probe reaches development")
 	Fixture._spawn_on_battlefield(engine, 0, Fixture._card_runtime(dev, "com_i_counting_house"), true, false)
-	_trigger_turn_started(engine, 0)
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 0, "no Debt -> no Citizen")
-	_set_counter(engine, 1, "debt", 1)
-	_trigger_turn_started(engine, 0)
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 1, "opponent Debt -> Citizen")
+	var target := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("counting_house_target", "commerce", 1, 1), true, false
+	)
+	var debt_events: Array = []
+	DebtHook.add_debt(engine, 0, 1, 1, debt_events, {"cause": "probe"})
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	_drain_all(engine)
+	assert_eq(
+		DerivedState.get_card_counter(engine.state.card_instances[str(target)], "+1/+1"),
+		1,
+		"first Debt given -> +1/+1 counter on target friendly unit",
+	)
+	DebtHook.add_debt(engine, 0, 1, 1, debt_events, {"cause": "probe"})
+	engine._resolve_pending_triggers(resolve_events)
+	_drain_all(engine)
+	assert_eq(
+		DerivedState.get_card_counter(engine.state.card_instances[str(target)], "+1/+1"),
+		1,
+		"Counting House trigger is once each turn",
+	)
 
 	var auditor_engine = Fixture._new_engine(dev, {"p1_faction": "commerce"})
 	assert_true(Fixture._start_to_development(auditor_engine), "ledger auditor probe reaches development")
@@ -394,7 +418,7 @@ func test_counting_house_debt_condition_and_ledger_auditor_debt_payoff() -> void
 func test_fire_mission_optional_may_cost_and_quiet_knock_optional_leverage_pin() -> void:
 	var dev := Fixture._load_dev()
 	# Fire Mission: base 2 damage; optional spend 2 Command for +1/+1 team buff.
-	for command_value in [0, 2]:
+	for command_value in [0, 1]:
 		var engine = Fixture._new_engine(dev, {"p1_faction": "military"})
 		assert_true(Fixture._start_to_development(engine), "fire mission probe reaches development")
 		Fixture._give_resources(engine, 0, "military")
@@ -410,21 +434,21 @@ func test_fire_mission_optional_may_cost_and_quiet_knock_optional_leverage_pin()
 		assert_false(play.is_empty(), "Fire Mission play legal")
 		assert_true(bool(Fixture._submit_legal(engine, play).get("ok", false)), "Fire Mission resolves")
 		_drain_all(engine, {"pay": true})
-		assert_eq(int(engine.state.card_instances[str(enemy)].get("damage", 0)), 2, "Fire Mission deals 2")
+		assert_eq(int(engine.state.card_instances[str(enemy)].get("damage", 0)), 3, "Fire Mission deals 3")
 		assert_eq(
 			int(engine.state.card_instances[str(ally)].get("power", 0)),
-			2 if command_value == 2 else 1,
+			2 if command_value == 1 else 1,
 			"optional Command buff power",
 		)
 		assert_eq(
 			int(engine.state.card_instances[str(ally)].get("toughness", 0)),
-			2 if command_value == 2 else 1,
+			2 if command_value == 1 else 1,
 			"optional Command buff toughness",
 		)
 		assert_eq(
 			DerivedState.get_player_counter(engine.state.get_player(0), "command"),
-			0 if command_value == 2 else 0,
-			"2 Command spent when paid",
+			0,
+			"Command spent when paid (or none was available)",
 		)
 	# Quiet Knock: optional 1 Leverage to pin the attacking opposing unit.
 	for leverage_value in [0, 1]:
@@ -566,7 +590,7 @@ func test_crane_overseer_exert_payoff_and_reprisal_text() -> void:
 	)
 	_drain_all(reprisal)
 	assert_eq(DerivedState.get_player_counter(reprisal.state.get_player(1), "debt"), 1, "attacker gains Debt")
-	assert_eq(DerivedState.get_player_counter(reprisal.state.get_player(0), "ward"), 1, "defender gains Ward")
+	assert_eq(DerivedState.get_player_counter(reprisal.state.get_player(0), "ward"), 0, "defender gains no Ward")
 	assert_true(
 		(reprisal.state.get_player(0)["zones"]["battlefield"] as Array).has(constable),
 		"Ward Constable stays on battlefield",

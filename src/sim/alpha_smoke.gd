@@ -41,6 +41,19 @@ static func run(options: Dictionary = {}) -> Dictionary:
 			"error": "DEV_CONTENT_LOAD_FAILED",
 			"errors": [{"error": str(content.get("error", "DEV_CONTENT_LOAD_FAILED"))}],
 		}
+	var format_overrides: Dictionary = (
+		options.get("format_overrides", {}) if options.get("format_overrides", {}) is Dictionary else {}
+	)
+	if not format_overrides.is_empty():
+		var content_formats = content.get("formats", {})
+		if content_formats is Dictionary:
+			for format_id in ["standard", "solo_starter"]:
+				if (
+					(content_formats as Dictionary).has(format_id)
+					and (content_formats as Dictionary)[format_id] is Dictionary
+				):
+					for override_key in format_overrides.keys():
+						((content_formats as Dictionary)[format_id] as Dictionary)[str(override_key)] = format_overrides[override_key]
 	var deck_result := _load_dev_decks()
 	if not bool(deck_result.get("ok", false)):
 		return {
@@ -65,6 +78,7 @@ static func run(options: Dictionary = {}) -> Dictionary:
 		"decks_result": deck_result,
 		"max_actions": max_actions,
 		"bot": bot,
+		"format_overrides": format_overrides.duplicate(true),
 		"verify_determinism": verify_determinism,
 		"max_pairings": max_pairings,
 		"max_pods": max_pods,
@@ -394,6 +408,7 @@ static func _summarize(
 			"content_hash": str((ctx["content"] as Dictionary).get("content_hash", "")),
 			"formats": ["solo_starter", "standard"],
 			"rules": "reset (24 starting life, 2-turn second-player bonus capacity)",
+			"format_overrides": (ctx.get("format_overrides", {}) as Dictionary).duplicate(true),
 			"bot": bot,
 			"max_actions": max_actions,
 			"starters_games_per_pairing": starter_games,
@@ -520,9 +535,9 @@ static func _aggregate(games: Array, label: String) -> Dictionary:
 		if format_id == "1v1" and factions.size() == 2:
 			if is_draw:
 				pass
-			elif winner_seat == 0:
+			elif winner_seat == first_seat:
 				first_seat_wins += 1
-			elif winner_seat == 1:
+			elif winner_seat == 1 - first_seat:
 				second_seat_wins += 1
 			if not matchup_stats.has(pairing):
 				matchup_stats[pairing] = {
@@ -577,6 +592,8 @@ static func _aggregate(games: Array, label: String) -> Dictionary:
 					stats2["wins"] = int(stats2["wins"]) + 1
 					if seat2 == first_seat:
 						stats2["first_seat_wins"] = int(stats2["first_seat_wins"]) + 1
+				else:
+					stats2["losses"] = int(stats2["losses"]) + 1
 	BalanceTelemetryScript._finalize_telemetry(telemetry_wrapper)
 	var telemetry: Dictionary = telemetry_wrapper.get("telemetry", {})
 	var total_1v1 := first_seat_wins + second_seat_wins

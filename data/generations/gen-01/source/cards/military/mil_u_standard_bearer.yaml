@@ -11,13 +11,43 @@ stats:
 keywords:
 - id: command
   n: 1
+abilities:
+- kind: triggered
+  name: Raise the Standard
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    attackers:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: is_attacking
+      - id: other
+      all: true
+  effects:
+  - op: modify_stats
+    selector: attackers
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
+rules_text: Whenever this unit attacks, other attacking friendly units get +1/+0 until end of turn.
 design:
-  intent: Low-tier Military officer body; banks 1 Command on entry so the Command sink suite comes online early.
+  intent: Low-tier Military officer and formation leader; banks 1 Command on entry and pumps other attacking friendly units when it attacks.
   role:
   - officer
   - attacker
-  - currency_source
+  - attack_payoff
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; added formation anthem trigger to support Marshal Vane's attack-group aura and both Command Doctrines.
+  - The trigger affects other attacking friendly units only (is_attacking + other filters) and expires at end of turn.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

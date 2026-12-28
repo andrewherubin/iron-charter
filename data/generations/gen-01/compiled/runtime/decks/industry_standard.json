@@ -26,7 +26,7 @@
     },
     {
       "card": "ind_u_charterworks_crew",
-      "count": 4
+      "count": 3
     },
     {
       "card": "ind_u_demolition_frame",
@@ -42,7 +42,7 @@
     },
     {
       "card": "ind_u_crane_overseer",
-      "count": 2
+      "count": 3
     },
     {
       "card": "ind_i_treadle_mill",
@@ -54,11 +54,11 @@
     },
     {
       "card": "ind_i_assembly_jig",
-      "count": 4
+      "count": 3
     },
     {
       "card": "ind_x_rolling_line",
-      "count": 2
+      "count": 3
     }
   ],
   "tags": [

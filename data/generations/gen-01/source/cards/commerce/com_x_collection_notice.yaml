@@ -20,17 +20,19 @@ abilities:
     counter: debt
     amount: 1
     selector: target_opponent
-  - op: draw_cards
-    count: 1
-rules_text: 'Development: Target opponent gains 1 Debt. Draw a card.'
+  - op: look_top_select
+    count: 2
+    take: 1
+rules_text: 'Development: Target opponent gains 1 Debt. Look at the top 2 cards of your deck, put up to 1 card into your hand, and put the rest on the bottom of your deck.'
 flavor: One sheet of paper starts the clock and another keeps the clerks moving.
 design:
-  intent: Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself.
+  intent: Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself with a private top-2 look_top_select.
   role:
   - interaction
   - card_quality
   - debt_source
   assumptions:
-  - Single targeted effect (target opponent gains 1 Debt) plus targetless draw keeps directive targeting on the standard engine path.
-  - One-shot draw only; no repeatable free draw engine.
+  - Reset alpha balance pass 2026-12-28; replaced plain draw with own-deck look_top_select (top 2, take 1, rest bottom, private) as Commerce's card-selection identity.
+  - Single targeted effect (target opponent gains 1 Debt) plus targetless deck selection keeps directive targeting on the standard engine path.
+  - Unselected looked cards go to the bottom in order; the look does not reveal cards to opponents.
   source_decision: reset-alpha-com

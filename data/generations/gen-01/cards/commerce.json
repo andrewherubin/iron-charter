@@ -75,55 +75,59 @@
       }
     },
     "stats": null,
-    "rules_text": "At the start of your turn, if an opponent has Debt, create a 1/1 Citizen token.",
-    "flavor_text": "The clerks arrive before the creditors and count what is left.",
+    "rules_text": "Whenever you give another player Debt, put a +1/+1 counter on target friendly unit. (once each turn)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Collect the Day's Book",
-        "trigger": "turn_started",
+        "name": "Count the Arrears",
+        "trigger": "debt_added",
         "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "active_seat"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.controller"
-          }
-        },
-        "condition": {
-          "op": "gte",
-          "left": {
-            "op": "count",
-            "selector": {
-              "controller": "opposing",
-              "kinds": [
-                "player"
-              ],
-              "filters": [
-                {
-                  "id": "player_counter_gte",
-                  "params": {
-                    "player": "controller",
-                    "counter": "debt",
-                    "n": 1
-                  }
-                }
-              ]
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "actor_seat"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.controller"
+              }
+            },
+            {
+              "op": "neq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.controller"
+              }
             }
-          },
-          "right": 1
+          ]
         },
         "effects": [
           {
-            "op": "create_token",
-            "count": 1,
-            "token": "citizen_token",
-            "controller": "controller"
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
           }
-        ]
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true
       }
     ],
     "tags": [
@@ -272,8 +276,7 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)",
-    "flavor_text": "Bonds are signed in ink and collected in leverage.",
+    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nWhenever this unit attacks, you may spend 1 Leverage. If you do, this unit gets +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "triggered",
@@ -309,6 +312,55 @@
           }
         },
         "keyword_id": "extort"
+      },
+      {
+        "kind": "triggered",
+        "name": "Call the Marker",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "modify_stats",
+                "selector": "self_unit",
+                "power": 1,
+                "toughness": 0,
+                "duration": "until_end_of_turn"
+              }
+            ],
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "leverage",
+                "amount": 1
+              }
+            ],
+            "prompt": "Spend 1 Leverage to give this unit +1/+0 until end of turn?"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
       }
     ],
     "tags": [
@@ -976,7 +1028,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Buyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
@@ -1080,7 +1132,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Target opponent gains 1 Debt. Draw a card.",
+    "rules_text": "Development: Target opponent gains 1 Debt. Look at the top 2 cards of your deck, put up to 1 card into your hand, and put the rest on the bottom of your deck.",
     "flavor_text": "One sheet of paper starts the clock and another keeps the clerks moving.",
     "abilities": [
       {
@@ -1094,8 +1146,9 @@
             "counter": "debt"
           },
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "look_top_select",
+            "count": 2,
+            "take": 1
           }
         ],
         "selectors": {

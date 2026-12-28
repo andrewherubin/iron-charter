@@ -7,7 +7,7 @@ type: unit
 tier: tier_2
 stats:
   power: 3
-  toughness: 2
+  toughness: 3
 keywords:
 - id: command
   n: 1
@@ -19,7 +19,7 @@ design:
   - attacker
   - currency_source
   assumptions:
-  - Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; toughness raised from 2 to 3 so the MV4 striker survives combat trades.
   - Two-keyword pair approved for the RESET-30 vertical slice coverage budget; retained as Military's one two-keyword card (one of up to two per faction).
   - Printed costs are derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Military, one of up to two per faction)

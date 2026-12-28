@@ -24,10 +24,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Solo Starter for Underworld: Extort attackers bank Leverage, Lantern Row Recruiters add Citizens buffed by Dockboss Sable, and Backroom Ledger, Quiet Knock, and The Long Ledger convert Leverage into pins and reach.'
+  intent: 'Reset Solo Starter for Underworld: 2/2 Grave Runners and Wharf Tallymen bank Leverage through Extort, Lantern Row Recruiters add Citizens buffed by Dockboss Sable, and Backroom Ledger, Quiet Knock, and The Long Ledger convert Leverage into pins and reach.'
   role:
   - starter
   assumptions:
-  - Exactly 3 tier_1 Unit designs x8 (Grave Runner, Wharf Tallyman, Lantern Row Recruiter), 1 tier_1 Infrastructure x8 (Backroom Ledger), and 1 tier_1 Operation x8 (Quiet Knock).
+  - 'Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Grave Runner 2/2, Wharf Tallyman, Lantern Row Recruiter), 1 tier_1 Infrastructure x8 (Backroom Ledger), and 1 tier_1 Operation x8 (Quiet Knock).'
   - Uses Dockboss Sable + The Long Ledger; the paired Underworld Standard preset uses Broker Vex + Street Network.
   source_decision: reset-alpha-decks

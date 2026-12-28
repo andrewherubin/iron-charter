@@ -75,8 +75,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Friendly units get +0/+1.\nWhenever an opponent attacks you, target opponent gains 1 Debt and you gain 2 Ward.",
-    "flavor_text": "Its doors are heavy because its judgments are.",
+    "rules_text": "Friendly units get +1/+0.\nWhenever an opponent attacks you, target opponent gains 2 Debt and you gain 1 Ward.",
     "abilities": [
       {
         "kind": "static",
@@ -85,8 +84,8 @@
           {
             "op": "modify_stats",
             "selector": "allies",
-            "power": 0,
-            "toughness": 1,
+            "power": 1,
+            "toughness": 0,
             "duration": "while_source_on_battlefield"
           }
         ],
@@ -111,13 +110,13 @@
           {
             "op": "add_counter",
             "selector": "opponent_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "debt"
           },
           {
             "op": "add_counter",
             "selector": "self_player",
-            "amount": 2,
+            "amount": 1,
             "counter": "ward"
           }
         ],
@@ -402,8 +401,7 @@
       "power": 4,
       "toughness": 5
     },
-    "rules_text": "When this unit enters from your hand, you gain 2 Ward.\nDevelopment: Exert this unit: Target opponent gains 1 Debt.",
-    "flavor_text": "The watch swears first to the charter, then to the street.",
+    "rules_text": "When this unit enters from your hand, you gain 1 Ward.\nDevelopment: Exert this unit: Target opponent gains 1 Debt.",
     "abilities": [
       {
         "kind": "triggered",
@@ -424,7 +422,7 @@
           {
             "op": "add_counter",
             "selector": "self_player",
-            "amount": 2,
+            "amount": 1,
             "counter": "ward"
           }
         ],
@@ -498,8 +496,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)\nDevelopment: Exert this unit: You gain 1 Ward.",
-    "flavor_text": "The columns must close, or someone pays the difference.",
+    "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)\nDevelopment: Exert this unit: Look at the top 3 cards of your deck, put up to 1 card into your hand, and put the rest on the bottom of your deck.",
     "abilities": [
       {
         "kind": "triggered",
@@ -538,7 +535,7 @@
       },
       {
         "kind": "activated",
-        "name": "Seal the Accounts",
+        "name": "Open the Docket",
         "cost": [
           {
             "type": "commit",
@@ -547,22 +544,11 @@
         ],
         "effects": [
           {
-            "op": "add_counter",
-            "selector": "self_player",
-            "amount": 1,
-            "counter": "ward"
+            "op": "look_top_select",
+            "count": 3,
+            "take": 1
           }
         ],
-        "selectors": {
-          "self_player": {
-            "controller": "self",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
         "timing": "development"
       }
     ],
@@ -693,12 +679,11 @@
       "power": 1,
       "toughness": 2
     },
-    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)",
-    "flavor_text": "Rubble is cleared before the ink dries.",
+    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Mobilize 1",
+        "name": "Mobilize 2",
         "trigger": "unit_processed",
         "event_filter": {
           "op": "eq",
@@ -715,7 +700,7 @@
           {
             "op": "modify_stats",
             "selector": "self_unit",
-            "power": 1,
+            "power": 2,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }
@@ -744,7 +729,7 @@
       {
         "id": "mobilize",
         "params": {
-          "n": 1
+          "n": 2
         }
       }
     ],
@@ -768,14 +753,14 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
-    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\nAssess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
+    "rules_text": "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)\nAssess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Muster 2",
+        "name": "Muster 1",
         "trigger": "unit_deployed",
         "event_filter": {
           "op": "eq",
@@ -791,7 +776,7 @@
         "effects": [
           {
             "op": "create_token",
-            "count": 2,
+            "count": 1,
             "token": "citizen_token",
             "controller": "controller"
           }
@@ -844,7 +829,7 @@
       {
         "id": "muster",
         "params": {
-          "n": 2
+          "n": 1
         }
       },
       {
@@ -877,8 +862,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever an opponent attacks you, target opponent gains 1 Debt and you gain 1 Ward.",
-    "flavor_text": "Break a window in the ward and the whole street answers.",
+    "rules_text": "Whenever an opponent attacks you, target opponent gains 1 Debt.",
     "abilities": [
       {
         "kind": "triggered",
@@ -890,12 +874,6 @@
             "selector": "opponent_player",
             "amount": 1,
             "counter": "debt"
-          },
-          {
-            "op": "add_counter",
-            "selector": "self_player",
-            "amount": 1,
-            "counter": "ward"
           }
         ],
         "selectors": {
@@ -906,15 +884,6 @@
             ],
             "count": 1,
             "min": 1
-          },
-          "self_player": {
-            "controller": "self",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1,
-            "all": true
           }
         }
       }

@@ -6,6 +6,7 @@ extends SceneTree
 ##   --suites starter,standard,ffa  --banks dev-bank-a,dev-bank-b
 ##   --starter-games 4 --standard-games 2 --ffa-games 2 --max-actions 2500
 ##   --verify-determinism  --no-games (omit per-game records from JSON)
+##   --starting-life N --opening-hand N --initiative-turns N (dev-only format overrides for tuning screens)
 
 const AlphaSmokeScript = preload("res://src/sim/alpha_smoke.gd")
 
@@ -47,6 +48,15 @@ func _initialize() -> void:
 		options["max_pods"] = int(str(args.get("max-pods", "0")))
 	if args.has("verify-determinism"):
 		options["verify_determinism"] = true
+	var format_overrides := {}
+	if args.has("starting-life"):
+		format_overrides["starting_life"] = int(str(args.get("starting-life", "24")))
+	if args.has("opening-hand"):
+		format_overrides["opening_hand"] = int(str(args.get("opening-hand", "6")))
+	if args.has("initiative-turns"):
+		format_overrides["second_player_bonus_capacity_turns"] = int(str(args.get("initiative-turns", "2")))
+	if not format_overrides.is_empty():
+		options["format_overrides"] = format_overrides
 	var result: Dictionary = AlphaSmokeScript.run(options)
 	if args.has("no-games"):
 		result.erase("games")

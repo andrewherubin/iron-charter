@@ -7,7 +7,7 @@ type: unit
 tier: tier_2
 stats:
   power: 2
-  toughness: 2
+  toughness: 3
 keywords:
 - id: command
   n: 2
@@ -36,7 +36,7 @@ design:
   - currency_source
   - token_maker
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; toughness raised from 2 to 3 to keep the officer line alive after attacking.
   - Conscript creation is plain card-text create_token for conscript_token (cannot_block and must_attack), not the Muster keyword.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

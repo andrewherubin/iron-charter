@@ -23,17 +23,18 @@ abilities:
     controller: controller
   - op: modify_stats
     selector: allies
-    power: 2
-    toughness: 1
+    power: 1
+    toughness: 0
     duration: until_end_of_turn
-rules_text: Create two 1/1 Citizen tokens. Friendly units get +2/+1 until end of turn.
+rules_text: Create two 1/1 Citizen tokens. Friendly units get +1/+0 until end of turn.
 design:
-  intent: Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards.
+  intent: Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards; now a tempered +1/+0 team pump.
   role:
   - finisher
   - token_maker
   - team_buff
   assumptions:
-  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Reset alpha balance pass 2026-12-28; team pump reduced from +2/+1 to +1/+0 because the tier_3 Directive was a 2-MV game-ending burst outlier.
   - Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution.
+  - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-ind

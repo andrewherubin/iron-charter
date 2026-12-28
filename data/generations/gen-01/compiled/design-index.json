@@ -322,15 +322,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_i_counting_house.yaml",
       "design": {
-        "intent": "Tier_1 Commerce Infrastructure that turns an opponent's outstanding Debt into a Citizen body once per own turn.",
+        "intent": "Tier_1 Commerce Infrastructure that turns the first Debt you give an opponent each turn into +1/+1 counter growth on a friendly unit instead of another token body.",
         "role": [
           "infrastructure",
           "debt_payoff",
-          "token_maker"
+          "counter_growth"
         ],
         "assumptions": [
-          "Condition uses the closed expression grammar and the player_counter_gte selector filter (opponent Debt 1 or more).",
-          "Bounded once per controller turn_started; tokens enter ready with summoning sickness and never trigger unit_deployed."
+          "Reset alpha balance pass 2026-12-28; Debt v2 clears Debt at the victim's next Start S7, so the old start-of-turn Debt condition was nearly dead. Reworked to a once-per-turn debt_added trigger that works with Commerce Debt sources and both Leaders/Doctrines.",
+          "Trigger requires actor_seat == owner and subject != owner (same team-safe filter as Ledger Auditor); bounded once per turn.",
+          "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-com"
       },
@@ -345,14 +346,16 @@
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Collect the Day's Book",
-          "trigger": "turn_started",
+          "name": "Count the Arrears",
+          "trigger": "debt_added",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
-          "selectors": [],
+          "selectors": [
+            "target_unit"
+          ],
           "effects": [
-            "create_token"
+            "add_counter"
           ]
         }
       ]
@@ -522,13 +525,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_bond_enforcer.yaml",
       "design": {
-        "intent": "Commerce cross-exemplar for the Underworld-flagship Extort keyword; an early attacker that converts protection work into public Leverage.",
+        "intent": "Commerce cross-exemplar for the Underworld-flagship Extort keyword; converts its own attack Leverage into +1 power so it works in mono Commerce and better with Underworld Leverage banks.",
         "role": [
           "attacker",
           "cross_exemplar"
         ],
         "assumptions": [
+          "Reset alpha balance pass 2026-12-28; added an optional Leverage-to-power attack trigger so the Extort cross-exemplar is not a dead keyword in mono Commerce.",
           "Extort 1 is a launch keyword template used off-flagship; exactly one Commerce Unit carries Extort in the alpha pool.",
+          "The optional spend triggers on the same attack as Extort; trigger order lets the controller gain Leverage first.",
           "Leverage is a public player counter capped at 6 and persists between turns."
         ],
         "source_decision": "reset-alpha-com"
@@ -561,6 +566,20 @@
           ],
           "effects": [
             "add_counter"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Call the Marker",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "may"
           ]
         }
       ]
@@ -912,12 +931,13 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_repossession_crew.yaml",
       "design": {
-        "intent": "Mid-curve tier_1 Buyout carrier that turns spare bodies and Citizens into +1/+1 counters.",
+        "intent": "Mid-curve tier_1 Buyout carrier that turns spare bodies and Citizens into +1/+1 counters and pressures the board immediately.",
         "role": [
           "attacker",
           "counter_growth"
         ],
         "assumptions": [
+          "Reset alpha balance pass 2026-12-28; power raised from 2 to 3 to give the Commerce starter actual forward pressure.",
           "Buyout 1 is a launch keyword template; sacrifice is not destruction and does not trigger destroy payoffs.",
           "Tokens sacrificed to Buyout emit unit_sacrificed and then cease to exist."
         ],
@@ -963,15 +983,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_x_collection_notice.yaml",
       "design": {
-        "intent": "Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself.",
+        "intent": "Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself with a private top-2 look_top_select.",
         "role": [
           "interaction",
           "card_quality",
           "debt_source"
         ],
         "assumptions": [
-          "Single targeted effect (target opponent gains 1 Debt) plus targetless draw keeps directive targeting on the standard engine path.",
-          "One-shot draw only; no repeatable free draw engine."
+          "Reset alpha balance pass 2026-12-28; replaced plain draw with own-deck look_top_select (top 2, take 1, rest bottom, private) as Commerce's card-selection identity.",
+          "Single targeted effect (target opponent gains 1 Debt) plus targetless deck selection keeps directive targeting on the standard engine path.",
+          "Unselected looked cards go to the bottom in order; the look does not reveal cards to opponents."
         ],
         "source_decision": "reset-alpha-com"
       },
@@ -996,7 +1017,7 @@
           ],
           "effects": [
             "add_counter",
-            "draw_cards"
+            "look_top_select"
           ]
         }
       ]
@@ -1088,12 +1109,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 2 Debt.",
+        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, Counting House counter growth on Debt, Bond Enforcer Leverage-to-power payoff, and Foreclosure payoffs at 2 Debt.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
-          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.",
+          "Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 21 / tier_2 12 / tier_3 7 within 24/16/12 ceilings.",
           "Uses Guildmaster Orla Vey + Vested Interests; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger."
         ],
         "source_decision": "reset-alpha-decks"
@@ -1107,12 +1128,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_starter.yaml",
       "design": {
-        "intent": "Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews Buyout spare bodies, and Counting House turns Debt into Citizens while Sera Quill drains life.",
+        "intent": "Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews pressure and Buyout spare bodies, Counting House grows a unit when you give Debt, and Collection Notice filters the top 2 while starting the Debt clock under Sera Quill.",
         "role": [
           "starter"
         ],
         "assumptions": [
-          "Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).",
+          "Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew 3/2), 1 tier_1 Infrastructure x8 (Counting House, now a debt_added counter trigger), and 1 tier_1 Directive x8 (Collection Notice, Debt + look_top_select 2/1).",
           "Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Vested Interests."
         ],
         "source_decision": "reset-alpha-decks"
@@ -1337,17 +1358,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_i_high_tribunal.yaml",
       "design": {
-        "intent": "Tier 3 Government Infrastructure; a defensive stat aura plus a Reprisal-style attack deterrent that taxes attackers and raises Ward.",
+        "intent": "Tier 3 Government Infrastructure; a proactive +1/+0 stat aura plus a Reprisal-style attack deterrent that taxes attackers to the Debt cap and raises 1 Ward.",
         "role": [
           "infrastructure",
-          "defense",
+          "offense",
           "debt_source"
         ],
         "assumptions": [
-          "Experimental reset alpha Government card; not part of the live legacy pool.",
-          "Static +0/+1 aura applies continuously to friendly units while the Infrastructure remains on the battlefield, using the same static modify_stats path as Civic Ledger.",
+          "Reset alpha balance pass 2026-12-28; changed the static aura from +0/+1 to +1/+0, cut the attack-trigger Ward from 2 to 1, and raised the attack Debt tax to 2 (Debt cap 2).",
+          "Static +1/+0 aura applies continuously to friendly units while the Infrastructure remains on the battlefield.",
           "Reprisal is plain card text (not a keyword); self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.",
-          "Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"
@@ -1675,16 +1695,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_high_constable.yaml",
       "design": {
-        "intent": "Tier 3 Government elite; enters with 2 Ward for defense and can exert to administer a Debt to the opponent instead of attacking.",
+        "intent": "Tier 3 Government elite; enters with 1 Ward for defense and can exert to administer a Debt to the opponent instead of attacking.",
         "role": [
           "elite",
           "defense",
           "administrative_exert"
         ],
         "assumptions": [
-          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Reset alpha balance pass 2026-12-28; enter-from-hand Ward reduced from 2 to 1 to lower Government's defensive cushion.",
           "The enter-from-hand trigger uses the launch unit_deployed self filter; tokens and non-hand entries do not trigger it.",
-          "Self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.",
           "Printed cost is derived by the deterministic cost model; the activated ability has an authored Exert cost."
         ],
         "source_decision": "reset-alpha-gov"
@@ -1740,16 +1759,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_ledger_auditor.yaml",
       "design": {
-        "intent": "Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor administers 1 Ward instead of fighting.",
+        "intent": "Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor opens the docket for private top-3 card selection.",
         "role": [
           "attacker",
-          "defense",
+          "card_flow",
           "administrative_exert"
         ],
         "assumptions": [
-          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Reset alpha balance pass 2026-12-28; replaced the Exert-for-1-Ward ability (stall) with own-deck look_top_select so Government has a distinct, proactive card-selection engine instead of more Ward.",
           "Exert is the launch commit cost verb; a ready non-summoning-sick unit may exert and a pinned unit may still exert.",
-          "Printed card cost is derived by the deterministic cost model; the activated ability has an authored Exert cost."
+          "Unselected looked cards go to the bottom of the deck in order; looked cards stay private.",
+          "Printed card cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"
       },
@@ -1785,7 +1805,7 @@
         },
         {
           "kind": "activated",
-          "name": "Seal the Accounts",
+          "name": "Open the Docket",
           "trigger": null,
           "timing": "development",
           "once_per_turn": false,
@@ -1795,11 +1815,9 @@
               "target": "self"
             }
           ],
-          "selectors": [
-            "self_player"
-          ],
+          "selectors": [],
           "effects": [
-            "add_counter"
+            "look_top_select"
           ]
         }
       ]
@@ -1868,8 +1886,9 @@
           "low_curve_unit"
         ],
         "assumptions": [
-          "Experimental reset alpha Government card; off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).",
-          "Mobilize 1 triggers only when its controller processes a Unit card, giving +1/+0 until end of turn.",
+          "Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 to make the cross-exemplar worth playing.",
+          "Off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).",
+          "Mobilize 2 triggers only when its controller processes a Unit card, giving +2/+0 until end of turn.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"
@@ -1885,14 +1904,14 @@
         {
           "id": "mobilize",
           "params": {
-            "n": 1
+            "n": 2
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Mobilize 1",
+          "name": "Mobilize 2",
           "trigger": "unit_processed",
           "timing": null,
           "once_per_turn": false,
@@ -1913,13 +1932,13 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml",
       "design": {
-        "intent": "Government reset alpha core Unit; Muster 2 creates Citizen bodies and Assess 1 taxes the defending player on attack.",
+        "intent": "Government reset alpha core Unit; Muster 1 creates a Citizen body and Assess 1 taxes the defending player on attack.",
         "role": [
           "token_maker",
           "attack_payoff"
         ],
         "assumptions": [
-          "Retained from the RESET-30 Government vertical slice; stats, keyword pair, and derived cost are unchanged for the reset alpha pool.",
+          "Reset alpha balance pass 2026-12-28; Muster reduced from 2 to 1 to reduce free token flood/stall while keeping the Assess tax clock; body raised to 2/2 for the 3-MV curve.",
           "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Government, one of up to two per faction).",
           "Printed cost is derived by the deterministic cost model."
         ],
@@ -1937,7 +1956,7 @@
         {
           "id": "muster",
           "params": {
-            "n": 2
+            "n": 1
           }
         },
         {
@@ -1950,7 +1969,7 @@
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Muster 2",
+          "name": "Muster 1",
           "trigger": "unit_deployed",
           "timing": null,
           "once_per_turn": false,
@@ -1983,15 +2002,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_ward_constable.yaml",
       "design": {
-        "intent": "Tier 2 Government defender with Reprisal-style plain text; being attacked taxes the attacker with 1 Debt and raises 1 Ward.",
+        "intent": "Tier 2 Government defender with Reprisal-style plain text; being attacked taxes the attacker with 1 Debt.",
         "role": [
           "defense",
           "debt_source"
         ],
         "assumptions": [
-          "Experimental reset alpha Government card; Reprisal is plain card text, not a keyword, and Edicts are deferred by D-11.",
-          "The attacked trigger resolves once per attacking player per attack declaration before blockers; Ward is player-level and expires at Start S6 of the warded player's next turn.",
-          "Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent (rules text matches the target-opponent behavior).",
+          "Reset alpha balance pass 2026-12-28; removed the attached Ward gain to cut Government's free defensive attrition; the Constable now only taxes attackers.",
+          "Reprisal is plain card text, not a keyword, and Edicts are deferred by D-11.",
+          "The attacked trigger resolves once per attacking player per attack declaration before blockers.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"
@@ -2013,11 +2032,9 @@
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "opponent_player",
-            "self_player"
+            "opponent_player"
           ],
           "effects": [
-            "add_counter",
             "add_counter"
           ]
         }
@@ -2123,12 +2140,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/government_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Government: the full 13-card pool with 27 Units, Master of Works processing tokens, Schedule of Fines Debt pressure, and a Ward/Reprisal backline.",
+        "intent": "Reset Standard preset for Government: the full 13-card pool with 27 Units, Master of Works processing tokens, Schedule of Fines Debt pressure, Assessment Auditor top-3 card selection, and a High Tribunal +1/+0 aura that pushes games toward a finish instead of stalling.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
-          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 18 / tier_2 14 / tier_3 8 within 24/16/12 ceilings.",
+          "Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 11 / tier_3 10 within 24/16/12 ceilings.",
           "Uses Master of Works + Schedule of Fines; the paired Government starter uses Magistrate Aldous + Civic Ledger."
         ],
         "source_decision": "reset-alpha-decks"
@@ -2142,12 +2159,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/government_starter.yaml",
       "design": {
-        "intent": "Reset Solo Starter for Government: Tax Assessors and Pound Wardens tax and pin while Street Works Crews process into Mobilize pressure; Assessment Bureau and Notice of Assessment supply Debt.",
+        "intent": "Reset Solo Starter for Government: Tax Assessors and Pound Wardens tax and pin while Street Works Crews process into Mobilize 2 pressure; Assessment Bureau and Notice of Assessment supply Debt, with a leaner Muster 1 tax base to avoid token stalls.",
         "role": [
           "starter"
         ],
         "assumptions": [
-          "Exactly 3 tier_1 Unit designs x8 (Tax Assessor, Pound Warden, Street Works Crew), 1 tier_1 Infrastructure x8 (Assessment Bureau), and 1 tier_1 Directive x8 (Notice of Assessment).",
+          "Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Tax Assessor, Pound Warden, Street Works Crew), 1 tier_1 Infrastructure x8 (Assessment Bureau), and 1 tier_1 Directive x8 (Notice of Assessment); Tax Assessor is now Muster 1 and Street Works Crew Mobilize 2.",
           "Uses Magistrate Aldous + Civic Ledger; the paired Government Standard preset uses Master of Works + Schedule of Fines."
         ],
         "source_decision": "reset-alpha-decks"
@@ -2244,16 +2261,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_assembly_jig.yaml",
       "design": {
-        "intent": "Industry tier-2 active Infrastructure engine; bounded once-per-turn paid card flow.",
+        "intent": "Industry tier-2 active Infrastructure engine; pays 2 Industry once each turn to tutor a Unit card via search_deck, giving Industry a distinct public-reveal deck-selection engine.",
         "role": [
           "infrastructure",
           "card_flow",
           "engine"
         ],
         "assumptions": [
-          "Retained from the sample/vertical slice with identical mechanics and rules text.",
-          "Pay 1 Industry once each turn to draw a card; costed and bounded, not free repeatable draw.",
-          "Hand-authored rules text exercises the lint cost-phrase drift check; update it if the cost model changes."
+          "Reset alpha balance pass 2026-12-28; replaced plain draw with search_deck (Unit filter, public reveal, deterministic shuffle) at a derived 2 Industry activation cost.",
+          "The activation cost is derived automatically by the compiler/cost model from the search_deck effect; rules text records the derived Pay 2 Industry phrase.",
+          "Failed searches (no Unit in deck) change nothing and do not shuffle."
         ],
         "source_decision": "reset-alpha-ind"
       },
@@ -2275,12 +2292,14 @@
           "cost": {
             "generic": 0,
             "pips": {
-              "industry": 1
+              "industry": 2
             }
           },
-          "selectors": [],
+          "selectors": [
+            "deck_unit"
+          ],
           "effects": [
-            "draw_cards"
+            "search_deck"
           ]
         }
       ]
@@ -2292,15 +2311,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_treadle_mill.yaml",
       "design": {
-        "intent": "Tier-1 active Infrastructure engine that converts one unit's readiness into a permanent +1/+1 counter once each turn.",
+        "intent": "Tier-1 active Infrastructure engine that converts 1 Industry plus one unit's readiness into a permanent +1/+1 counter once each turn.",
         "role": [
           "infrastructure",
           "counter_growth",
           "engine"
         ],
         "assumptions": [
-          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
-          "Cost is Exert of a ready, non-summoning-sick friendly unit; the effect target may be any friendly unit."
+          "Reset alpha balance pass 2026-12-28; added a 1 Industry resource cost so the repeatable counter engine competes with deployment instead of being free.",
+          "Cost is Exert of a ready, non-summoning-sick friendly unit plus 1 Industry; the effect target may be any friendly unit.",
+          "Printed costs are derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-ind"
       },
@@ -2320,6 +2340,13 @@
           "timing": "development",
           "once_per_turn": true,
           "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "industry": 1
+              }
+            },
             {
               "type": "commit",
               "target": "friendly_unit"
@@ -2924,15 +2951,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_x_pressure_release.yaml",
       "design": {
-        "intent": "Tier-1 one-shot Industry interaction and reach; clears a small blocker and adds a Citizen body.",
+        "intent": "Tier-1 one-shot Industry interaction and team push; clears a small blocker and gives friendly units a temporary production surge.",
         "role": [
           "interaction",
           "removal",
-          "token_maker"
+          "team_buff"
         ],
         "assumptions": [
-          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
-          "Damage is ordinary damage (not life loss); a unit with lethal damage is destroyed at the resolution checkpoint."
+          "Reset alpha balance pass 2026-12-28; replaced the Citizen token with a +1/+0 team pump to cut Industry token/stall density and support aggressive combat.",
+          "Damage is ordinary damage (not life loss); a unit with lethal damage is destroyed at the resolution checkpoint.",
+          "Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution.",
+          "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-ind"
       },
@@ -2953,11 +2982,12 @@
           "once_per_turn": false,
           "cost": null,
           "selectors": [
+            "allies",
             "target_unit"
           ],
           "effects": [
-            "create_token",
-            "deal_damage"
+            "deal_damage",
+            "modify_stats"
           ]
         }
       ]
@@ -2969,25 +2999,26 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_x_rolling_line.yaml",
       "design": {
-        "intent": "Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards.",
+        "intent": "Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards; now a tempered +1/+0 team pump.",
         "role": [
           "finisher",
           "token_maker",
           "team_buff"
         ],
         "assumptions": [
-          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
-          "Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution."
+          "Reset alpha balance pass 2026-12-28; team pump reduced from +2/+1 to +1/+0 because the tier_3 Directive was a 2-MV game-ending burst outlier.",
+          "Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution.",
+          "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
         "generic": 0,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3014,12 +3045,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/industry_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and the first Exert each turn into Citizens while Artificer Guilds converts Exert and counter placement into +1/+1 counters.",
+        "intent": "Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and the first Exert each turn into Citizens, Artificer Guilds adding counters, Assembly Jig tutoring Units via search_deck, and a paid Treadle Mill.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
-          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.",
+          "Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 12 / tier_3 9 within 24/16/12 ceilings.",
           "Uses Director Maren Holt + Artificer Guilds; the paired Industry starter uses Foreman Kessler + Output Quota."
         ],
         "source_decision": "reset-alpha-decks"
@@ -3033,12 +3064,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/industry_starter.yaml",
       "design": {
-        "intent": "Reset Solo Starter for Industry: Line Crews assemble and refit, Boiler Tenders exert for removal, Shift Bell Crews widen the board, and Treadle Mill converts Exert into +1/+1 counters under Foreman Kessler.",
+        "intent": "Reset Solo Starter for Industry: Line Crews assemble and refit, Boiler Tenders exert for removal, Shift Bell Crews widen the board, Treadle Mill converts paid Industry + Exert into +1/+1 counters, and Pressure Release trades removal for a counter under Foreman Kessler.",
         "role": [
           "starter"
         ],
         "assumptions": [
-          "Exactly 3 tier_1 Unit designs x8 (Line Crew, Boiler Tender, Shift Bell Crew), 1 tier_1 Infrastructure x8 (Treadle Mill), and 1 tier_1 Directive x8 (Pressure Release).",
+          "Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Line Crew, Boiler Tender, Shift Bell Crew), 1 tier_1 Infrastructure x8 (Treadle Mill), and 1 tier_1 Directive x8 (Pressure Release); Treadle Mill now also costs 1 Industry and Pressure Release no longer creates a Citizen token.",
           "Uses Foreman Kessler + Output Quota; the paired Industry Standard preset uses Director Maren Holt + Artificer Guilds."
         ],
         "source_decision": "reset-alpha-decks"
@@ -3124,16 +3155,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_i_signal_relay.yaml",
       "design": {
-        "intent": "Tier-1 Military Infrastructure engine; converts 2 Command into a card each turn as a real banked-currency sink.",
+        "intent": "Tier-1 Military Infrastructure and Command sink; spends 1 Command to look at the top 3 cards and take up to one Unit into hand, giving Military repeatable tactical card selection.",
         "role": [
-          "engine",
+          "infrastructure",
           "card_flow",
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "Card draw is not free: it is bounded to once each turn and requires paying 2 Command as a spend_counter ability cost.",
-          "No capacity ramp or extra processing; only draws at most one card per turn.",
+          "Reset alpha balance pass 2026-12-28; replaces the old 2-Command draw-1 with an own-deck look_top_select (private look, bottom the rest) that is a cheaper, better Command sink and Military's distinct card-flow engine.",
+          "Looked cards stay private to the owner; unselected looked cards go to the bottom in order; auto-resolves when no Unit is in the top 3.",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3157,12 +3187,14 @@
             {
               "type": "spend_counter",
               "counter": "command",
-              "amount": 2
+              "amount": 1
             }
           ],
-          "selectors": [],
+          "selectors": [
+            "deck_unit"
+          ],
           "effects": [
-            "draw_cards"
+            "look_top_select"
           ]
         }
       ]
@@ -3295,16 +3327,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_o_killing_ground.yaml",
       "design": {
-        "intent": "Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 until end of turn and replaces itself when you are attacked.",
+        "intent": "Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 and offers a 1-Command strike against an opposing unit, restoring the fourth Military Command sink.",
         "role": [
           "operation",
           "defense",
-          "combat_modifier"
+          "combat_modifier",
+          "currency_sink"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "One-shot trap: triggers once on attacked, resolves in the attack-trigger window before blockers, then moves to the graveyard.",
-          "Buff expires at End E2; draw is part of the one-shot trigger, not a repeating draw engine.",
+          "Reset alpha balance pass 2026-12-28; replaced the generic draw rider with an optional spend_counter Command sink (D-04 4th Military sink, non-Leader/Doctrine) and added tactical damage.",
+          "One-shot trap triggers on attacked in the attack-trigger window before blockers, then moves to the graveyard; decline/unaffordable Command leaves only the +2/+2 rally.",
+          "Buff expires at End E2; targeting requires a legal opposing unit (normally the attacker).",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3326,11 +3359,12 @@
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "allies"
+            "allies",
+            "target_unit"
           ],
           "effects": [
             "modify_stats",
-            "draw_cards"
+            "may"
           ]
         }
       ]
@@ -3348,7 +3382,7 @@
           "currency_source"
         ],
         "assumptions": [
-          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; toughness raised from 2 to 3 so the MV4 striker survives combat trades.",
           "Two-keyword pair approved for the RESET-30 vertical slice coverage budget; retained as Military's one two-keyword card (one of up to two per faction).",
           "Printed costs are derived by the deterministic cost model."
         ],
@@ -3412,25 +3446,25 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_checkpoint_guard.yaml",
       "design": {
-        "intent": "Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power.",
+        "intent": "Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power; baseline curve body at 2/2.",
         "role": [
           "defender",
           "support"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; stats raised from 1/2 to 2/2 to let Military tier_1 blockers trade with token boards.",
           "The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "vigil",
@@ -3488,7 +3522,7 @@
           "token_maker"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; toughness raised from 2 to 3 to keep the officer line alive after attacking.",
           "Conscript creation is plain card-text create_token for conscript_token (cannot_block and must_attack), not the Muster keyword.",
           "Printed cost is derived by the deterministic card cost model."
         ],
@@ -3545,14 +3579,14 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_rampart_captain.yaml",
       "design": {
-        "intent": "Tier-3 Military anchor; a disciplined 3/4 Vigil 2 blocker that banks 1 Command whenever it blocks.",
+        "intent": "Tier-3 Military anchor; a disciplined Vigil 2 blocker that banks 1 Command whenever it blocks.",
         "role": [
           "defender",
           "currency_source",
           "combat_modifier"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; stats raised from 3/4 to 4/4 as a tier_3 elite anchor.",
           "Vigil 2 applies -2 power until end of turn to the blocked attacker in the pre-damage block-trigger window.",
           "Block Command gain is bounded by the once-per-combat block commitment of this unit.",
           "Printed cost is derived by the deterministic card cost model."
@@ -3612,14 +3646,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_ramshead_sapper.yaml",
       "design": {
-        "intent": "Low-tier Military reach unit; Breakthrough 1 lets a blocked attack leak one excess damage to the defending player.",
+        "intent": "Low-tier Military reach vanguard; Breakthrough 1 spills excess damage while must_be_blocked forces opposing blockers to step in front of it if able.",
         "role": [
           "attacker",
-          "reach"
+          "reach",
+          "vanguard"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; intrinsic must_be_blocked capability flag (existing closed vocabulary) makes the Sapper a formation vanguard.",
           "Breakthrough only applies while blocked and is capped at 1 excess damage per combat for this attacker.",
+          "must_be_blocked forces at least one legal blocker if the defending player has one; without a legal blocker the attack proceeds unblocked.",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3661,13 +3697,13 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_ration_runner.yaml",
       "design": {
-        "intent": "Cheap Military line unit that turns the once-per-turn Unit processing action into +1 power until end of turn.",
+        "intent": "Cheap Military line unit that turns the once-per-turn Unit processing action into +2 power until end of turn.",
         "role": [
           "attacker",
           "processing_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 for a meaningful processing payoff at MV2.",
           "Mobilize triggers only on unit_processed (process action), never on token creation or recall.",
           "Printed cost is derived by the deterministic card cost model."
         ],
@@ -3684,14 +3720,14 @@
         {
           "id": "mobilize",
           "params": {
-            "n": 1
+            "n": 2
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Mobilize 1",
+          "name": "Mobilize 2",
           "trigger": "unit_processed",
           "timing": null,
           "once_per_turn": false,
@@ -3712,39 +3748,38 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_siege_bombard.yaml",
       "design": {
-        "intent": "Tier-3 elite siege unit; Breakthrough 3 is the elite capped reach cap, and 2 Command buys a repeatable 2-damage bombardment.",
+        "intent": "Tier_3 Military elite artillery; a 4/5 Breakthrough 1 body carrying a repeatable 2-Command bombardment sink.",
         "role": [
           "attacker",
           "reach",
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "Breakthrough 3 uses the approved tier_3 elite_max cap; it only spills damage while blocked and still needs real power.",
-          "Command is spent as a canonical spend_counter ability cost component (once each turn).",
+          "Reset alpha balance pass 2026-12-28; rebuilt from 3/3 Breakthrough 3 MV5 to 4/5 Breakthrough 1 MV4 so the elite body actually justifies a tier_3 slot.",
+          "Breakthrough 1 only spills damage while blocked and still needs real power; Command is spent via the canonical spend_counter cost (once each turn).",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
           "military": 3
         }
       },
-      "mana_value": 5,
+      "mana_value": 4,
       "keyword_refs": [
         {
           "id": "breakthrough",
           "params": {
-            "n": 3
+            "n": 1
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "static",
-          "name": "Breakthrough 3",
+          "name": "Breakthrough 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
@@ -3783,14 +3818,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_standard_bearer.yaml",
       "design": {
-        "intent": "Low-tier Military officer body; banks 1 Command on entry so the Command sink suite comes online early.",
+        "intent": "Low-tier Military officer and formation leader; banks 1 Command on entry and pumps other attacking friendly units when it attacks.",
         "role": [
           "officer",
           "attacker",
-          "currency_source"
+          "attack_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; added formation anthem trigger to support Marshal Vane's attack-group aura and both Command Doctrines.",
+          "The trigger affects other attacking friendly units only (is_attacking + other filters) and expires at end of turn.",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3824,6 +3860,20 @@
           "effects": [
             "add_counter"
           ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Raise the Standard",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attackers"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
         }
       ]
     },
@@ -3834,14 +3884,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_supply_sergeant.yaml",
       "design": {
-        "intent": "Tier-2 logistics unit; Mobilize 2 rewards processing a Unit each turn with a larger temporary power swing.",
+        "intent": "Tier-2 logistics unit; converts the once-per-turn process action into both Mobilize 1 power and 1 Command, fixing Military's Command supply.",
         "role": [
           "attacker",
+          "currency_source",
           "processing_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "Mobilize triggers only on unit_processed (process action), never on token creation or recall.",
+          "Reset alpha balance pass 2026-12-28; added unit_processed Command gain to give every Military deck a reliable non-Leader Command source.",
+          "Both abilities trigger on the same own unit_processed event and resolve through the standard trigger queue.",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3857,14 +3908,14 @@
         {
           "id": "mobilize",
           "params": {
-            "n": 2
+            "n": 1
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Mobilize 2",
+          "name": "Mobilize 1",
           "trigger": "unit_processed",
           "timing": null,
           "once_per_turn": false,
@@ -3874,6 +3925,20 @@
           ],
           "effects": [
             "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Draw Rations",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
           ]
         }
       ]
@@ -3885,13 +3950,14 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_x_conscription_drive.yaml",
       "design": {
-        "intent": "Military alpha one-shot Directive retained from the vertical slice; uses card-text Conscript creation to make two flagged Conscript tokens.",
+        "intent": "Military one-shot Directive; uses card-text Conscript creation to make two flagged Conscript tokens and banks 1 Command for the sink suite.",
         "role": [
           "token_maker",
-          "attack_pressure"
+          "attack_pressure",
+          "currency_source"
         ],
         "assumptions": [
-          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; added Gain 1 Command so the Directive supports Officer Cadre and Command sinks instead of being purely board width.",
           "Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack.",
           "Printed cost is derived by the deterministic card cost model."
         ],
@@ -3913,9 +3979,12 @@
           "timing": "development",
           "once_per_turn": false,
           "cost": null,
-          "selectors": [],
+          "selectors": [
+            "controller_player"
+          ],
           "effects": [
-            "create_token"
+            "create_token",
+            "add_counter"
           ]
         }
       ]
@@ -3927,16 +3996,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_x_fire_mission.yaml",
       "design": {
-        "intent": "Tier-1 Military tactical Directive; low-tier interaction that deals 2 damage to an opposing unit and offers an optional 2-Command team push.",
+        "intent": "Tier-1 Military tactical Directive; deals 3 damage to an opposing unit and offers an optional 1-Command team push, making Command flexible and easy to spend.",
         "role": [
           "removal",
           "reach",
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Reset alpha balance pass 2026-12-28; damage raised from 2 to 3 and optional Command cost cut from 2 to 1 to fix Military's interaction and Command-sink efficiency.",
           "Optional Command spend uses an AST may effect cost with a real spend_counter component; damage only targets opposing units, never players.",
-          "Optional team pump has no new target selection (all friendly units) so paying Command adds only the pay_cost decision.",
+          "Optional team pump has no new target selection (all friendly units).",
           "Printed cost is derived by the deterministic card cost model."
         ],
         "source_decision": "reset-alpha-mil"
@@ -3975,12 +4044,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/military_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura and defensive block debuff, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.",
+        "intent": "Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura, Supply Sergeant and Standard Bearer Command engines, Officer Cadre Conscripts, four Command sinks, and an efficient 4/5 Siege Bombard top end.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
-          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 19 / tier_2 13 / tier_3 8 within 24/16/12 ceilings.",
+          "Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 21 / tier_2 12 / tier_3 7 within 24/16/12 ceilings.",
           "Uses Marshal Vane + Officer Cadre; the paired Military starter uses Intendant Harrow + Field Discipline."
         ],
         "source_decision": "reset-alpha-decks"
@@ -3994,12 +4063,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/military_starter.yaml",
       "design": {
-        "intent": "Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers push Breakthrough, and Standard Bearers bank Command for Signal Relay, Fire Mission, and Field Discipline.",
+        "intent": "Reset Solo Starter for Military: Checkpoint Guards block with Vigil and Exert, Ramshead Sappers force blocks with Breakthrough, and Standard Bearers bank Command and buff attacking formations for Signal Relay, Fire Mission, and Field Discipline.",
         "role": [
           "starter"
         ],
         "assumptions": [
-          "Exactly 3 tier_1 Unit designs x8 (Checkpoint Guard, Ramshead Sapper, Standard Bearer), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission).",
+          "Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Checkpoint Guard 2/2, Ramshead Sapper 2/1 must_be_blocked, Standard Bearer 2/1 attack anthem + Command 1), 1 tier_1 Infrastructure x8 (Signal Relay), and 1 tier_1 Directive x8 (Fire Mission 3 damage / optional 1-Command +1/+1).",
           "Uses Intendant Harrow + Field Discipline; the paired Military Standard preset uses Marshal Vane + Officer Cadre."
         ],
         "source_decision": "reset-alpha-decks"
@@ -4490,14 +4559,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_chopshop_fitter.yaml",
       "design": {
-        "intent": "Off-faction Refit exemplar for Underworld; a back-alley artisan who redistributes +1/+1 counters on entry.",
+        "intent": "Off-faction Refit exemplar for Underworld; enters with a +1/+1 counter of its own so it is a functional 3/4 body alone and can shuttle counters with Refit 2 in coalitions.",
         "role": [
           "support",
           "counter_mover"
         ],
         "assumptions": [
-          "Required cross-exemplar carrier for Industry's flagship Refit keyword (ownerless); strongest in coalition with counter makers.",
-          "Refit is optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.",
+          "Reset alpha balance pass 2026-12-28; added an enter-with-+1/+1-counter trigger so the Refit cross-exemplar is not a vanilla 2/3 outside Industry/Commerce counter shells.",
+          "Refit remains optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.",
+          "Two triggered abilities fire on the same unit_deployed event (Scrap Plate and Refit); the controller chooses trigger order.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-und"
@@ -4531,6 +4601,20 @@
           ],
           "effects": [
             "may"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Scrap Plate",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "add_counter"
           ]
         }
       ]
@@ -4606,12 +4690,14 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_dockside_bagman.yaml",
       "design": {
-        "intent": "Non-attack Leverage source so Underworld can function from behind and fuel sinks without attacking first.",
+        "intent": "Non-attack Leverage source and Underworld self-mill body so the faction can function from behind and fuel sinks without attacking first.",
         "role": [
           "currency_source",
+          "self_mill",
           "body"
         ],
         "assumptions": [
+          "Reset alpha balance pass 2026-12-28; added self-mill_cards(2) before the Leverage gain as Underworld's dig/graveyard identity.",
           "Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.",
           "Leverage cap 6; excess gain is logged as leverage_overflow.",
           "Printed cost is derived by the deterministic cost model."
@@ -4638,6 +4724,7 @@
             "controller_player"
           ],
           "effects": [
+            "mill_cards",
             "add_counter"
           ]
         }
@@ -4657,6 +4744,7 @@
           "resilience"
         ],
         "assumptions": [
+          "Reset alpha balance pass 2026-12-28; toughness raised from 1 to 2 so the fast-tempo starter unit survives a trade.",
           "Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).",
           "Printed costs are derived by the deterministic cost model."
         ],
@@ -4819,13 +4907,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_sootline_lookout.yaml",
       "design": {
-        "intent": "Early defensive Underworld Unit whose Fallback leaves a Citizen token behind, making trades and removal soft.",
+        "intent": "Early defensive Underworld Unit whose Fallback leaves a Citizen token behind while its entry mills two cards and banks Leverage.",
         "role": [
           "defender",
-          "resilience"
+          "resilience",
+          "currency_source",
+          "self_mill"
         ],
         "assumptions": [
+          "Reset alpha balance pass 2026-12-28; added self-mill_cards(2) plus Leverage on entry to establish Underworld's graveyard/dig card-flow identity and fuel Leverage sinks.",
           "Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).",
+          "The top 2 own deck cards enter the public graveyard via mill_cards; no opponent hidden-zone interaction.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-und"
@@ -4856,6 +4948,21 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Case the Block",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "mill_cards",
+            "add_counter"
           ]
         }
       ]
@@ -4968,15 +5075,14 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_x_call_in_favors.yaml",
       "design": {
-        "intent": "Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component.",
+        "intent": "Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component worth 2 additional life.",
         "role": [
-          "removal",
           "reach",
           "currency_sink"
         ],
         "assumptions": [
-          "Retained intact from the RESET-30 vertical slice as the tier_2 non-Unit and a non-Leader/non-Doctrine Leverage sink.",
-          "Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.",
+          "Reset alpha balance pass 2026-12-28; optional Leverage payoff raised from 1 to 2 additional life so the tier_2 Directive is a credible finisher.",
+          "Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 2 additional life loss); no if-gated remove_counter stand-in.",
           "Life loss uses lose_life so Ward never absorbs it; targets one opposing player."
         ],
         "source_decision": "reset-alpha-und"
@@ -5014,12 +5120,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/underworld_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Underworld: the full 13-card pool with 27 Units, Broker Vex attack Leverage, Street Network token conversion, and Leverage-gated Cipher Wire/Tallyhouse control.",
+        "intent": "Reset Standard preset for Underworld: the full 13-card pool with 27 Units, Broker Vex attack Leverage, Street Network token conversion, self-mill entry bodies (Sootline Lookout, Dockside Bagman), standalone Chopshop Fitter, and Leverage-gated Cipher Wire/Tallyhouse control.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
-          "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Operation, and Directive; tier totals tier_1 20 / tier_2 14 / tier_3 6 within 24/16/12 ceilings.",
+          "Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Operation, and Directive; tier totals tier_1 20 / tier_2 14 / tier_3 6 within 24/16/12 ceilings.",
           "Uses Broker Vex + Street Network; the paired Underworld starter uses Dockboss Sable + The Long Ledger."
         ],
         "source_decision": "reset-alpha-decks"
@@ -5033,12 +5139,12 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/underworld_starter.yaml",
       "design": {
-        "intent": "Reset Solo Starter for Underworld: Extort attackers bank Leverage, Lantern Row Recruiters add Citizens buffed by Dockboss Sable, and Backroom Ledger, Quiet Knock, and The Long Ledger convert Leverage into pins and reach.",
+        "intent": "Reset Solo Starter for Underworld: 2/2 Grave Runners and Wharf Tallymen bank Leverage through Extort, Lantern Row Recruiters add Citizens buffed by Dockboss Sable, and Backroom Ledger, Quiet Knock, and The Long Ledger convert Leverage into pins and reach.",
         "role": [
           "starter"
         ],
         "assumptions": [
-          "Exactly 3 tier_1 Unit designs x8 (Grave Runner, Wharf Tallyman, Lantern Row Recruiter), 1 tier_1 Infrastructure x8 (Backroom Ledger), and 1 tier_1 Operation x8 (Quiet Knock).",
+          "Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Grave Runner 2/2, Wharf Tallyman, Lantern Row Recruiter), 1 tier_1 Infrastructure x8 (Backroom Ledger), and 1 tier_1 Operation x8 (Quiet Knock).",
           "Uses Dockboss Sable + The Long Ledger; the paired Underworld Standard preset uses Broker Vex + Street Network."
         ],
         "source_decision": "reset-alpha-decks"

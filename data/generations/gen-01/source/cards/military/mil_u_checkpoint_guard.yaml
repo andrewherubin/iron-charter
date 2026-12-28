@@ -6,7 +6,7 @@ faction: military
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 2
   toughness: 2
 keywords:
 - id: vigil
@@ -32,12 +32,12 @@ abilities:
     duration: until_end_of_turn
 rules_text: 'Development: Exert this unit: Target friendly unit gets +2/+0 until end of turn.'
 design:
-  intent: Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power.
+  intent: Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power; baseline curve body at 2/2.
   role:
   - defender
   - support
   assumptions:
-  - Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.
+  - Reset alpha balance pass 2026-12-28; stats raised from 1/2 to 2/2 to let Military tier_1 blockers trade with token boards.
   - The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

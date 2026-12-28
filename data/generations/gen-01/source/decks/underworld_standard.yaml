@@ -39,10 +39,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Underworld: the full 13-card pool with 27 Units, Broker Vex attack Leverage, Street Network token conversion, and Leverage-gated Cipher Wire/Tallyhouse control.'
+  intent: 'Reset Standard preset for Underworld: the full 13-card pool with 27 Units, Broker Vex attack Leverage, Street Network token conversion, self-mill entry bodies (Sootline Lookout, Dockside Bagman), standalone Chopshop Fitter, and Leverage-gated Cipher Wire/Tallyhouse control.'
   role:
   - standard_preset
   assumptions:
-  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Operation, and Directive; tier totals tier_1 20 / tier_2 14 / tier_3 6 within 24/16/12 ceilings.
+  - 'Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Operation, and Directive; tier totals tier_1 20 / tier_2 14 / tier_3 6 within 24/16/12 ceilings.'
   - Uses Broker Vex + Street Network; the paired Underworld starter uses Dockboss Sable + The Long Ledger.
   source_decision: reset-alpha-decks

@@ -12,19 +12,19 @@ cards:
 - card: mil_u_ramshead_sapper
   count: 3
 - card: mil_u_standard_bearer
-  count: 3
-- card: mil_u_ration_runner
-  count: 2
-- card: mil_u_breach_column
   count: 4
+- card: mil_u_ration_runner
+  count: 3
+- card: mil_u_breach_column
+  count: 2
 - card: mil_u_field_adjutant
   count: 3
 - card: mil_u_supply_sergeant
-  count: 2
+  count: 3
 - card: mil_u_rampart_captain
   count: 3
 - card: mil_u_siege_bombard
-  count: 3
+  count: 2
 - card: mil_i_signal_relay
   count: 4
 - card: mil_x_fire_mission
@@ -39,10 +39,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura and defensive block debuff, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.'
+  intent: 'Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura, Supply Sergeant and Standard Bearer Command engines, Officer Cadre Conscripts, four Command sinks, and an efficient 4/5 Siege Bombard top end.'
   role:
   - standard_preset
   assumptions:
-  - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 19 / tier_2 13 / tier_3 8 within 24/16/12 ceilings.
+  - 'Balance pass 2026-12-28: 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure, Directive, and Operation; tier totals tier_1 21 / tier_2 12 / tier_3 7 within 24/16/12 ceilings.'
   - Uses Marshal Vane + Officer Cadre; the paired Military starter uses Intendant Harrow + Field Discipline.
   source_decision: reset-alpha-decks

@@ -7,45 +7,47 @@ type: infrastructure
 tier: tier_1
 abilities:
 - kind: triggered
-  name: Collect the Day's Book
-  trigger: turn_started
+  name: Count the Arrears
+  trigger: debt_added
+  once_per_turn: true
   event_filter:
-    op: eq
-    left:
-      op: event_field
-      field: active_seat
-    right:
-      op: ref
-      path: source.controller
-  condition:
-    op: gte
-    left:
-      op: count
-      selector:
-        controller: opposing
-        kinds:
-        - player
-        filters:
-        - id: player_counter_gte
-          params:
-            player: controller
-            counter: debt
-            n: 1
-    right: 1
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: source.controller
+    - op: neq
+      left:
+        op: event_field
+        field: subject
+      right:
+        op: ref
+        path: source.controller
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
   effects:
-  - op: create_token
-    token: citizen_token
-    count: 1
-    controller: controller
-rules_text: At the start of your turn, if an opponent has Debt, create a 1/1 Citizen token.
-flavor: The clerks arrive before the creditors and count what is left.
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: target_unit
+rules_text: Whenever you give another player Debt, put a +1/+1 counter on target friendly unit. (once each turn)
 design:
-  intent: Tier_1 Commerce Infrastructure that turns an opponent's outstanding Debt into a Citizen body once per own turn.
+  intent: Tier_1 Commerce Infrastructure that turns the first Debt you give an opponent each turn into +1/+1 counter growth on a friendly unit instead of another token body.
   role:
   - infrastructure
   - debt_payoff
-  - token_maker
+  - counter_growth
   assumptions:
-  - Condition uses the closed expression grammar and the player_counter_gte selector filter (opponent Debt 1 or more).
-  - Bounded once per controller turn_started; tokens enter ready with summoning sickness and never trigger unit_deployed.
+  - Reset alpha balance pass 2026-12-28; Debt v2 clears Debt at the victim's next Start S7, so the old start-of-turn Debt condition was nearly dead. Reworked to a once-per-turn debt_added trigger that works with Commerce Debt sources and both Leaders/Doctrines.
+  - Trigger requires actor_seat == owner and subject != owner (same team-safe filter as Ledger Auditor); bounded once per turn.
+  - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-com

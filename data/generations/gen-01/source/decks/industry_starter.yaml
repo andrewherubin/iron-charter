@@ -24,10 +24,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Solo Starter for Industry: Line Crews assemble and refit, Boiler Tenders exert for removal, Shift Bell Crews widen the board, and Treadle Mill converts Exert into +1/+1 counters under Foreman Kessler.'
+  intent: 'Reset Solo Starter for Industry: Line Crews assemble and refit, Boiler Tenders exert for removal, Shift Bell Crews widen the board, Treadle Mill converts paid Industry + Exert into +1/+1 counters, and Pressure Release trades removal for a counter under Foreman Kessler.'
   role:
   - starter
   assumptions:
-  - Exactly 3 tier_1 Unit designs x8 (Line Crew, Boiler Tender, Shift Bell Crew), 1 tier_1 Infrastructure x8 (Treadle Mill), and 1 tier_1 Directive x8 (Pressure Release).
+  - 'Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Line Crew, Boiler Tender, Shift Bell Crew), 1 tier_1 Infrastructure x8 (Treadle Mill), and 1 tier_1 Directive x8 (Pressure Release); Treadle Mill now also costs 1 Industry and Pressure Release no longer creates a Citizen token.'
   - Uses Foreman Kessler + Output Quota; the paired Industry Standard preset uses Director Maren Holt + Artificer Guilds.
   source_decision: reset-alpha-decks

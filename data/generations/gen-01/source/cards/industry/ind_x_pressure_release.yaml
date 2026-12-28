@@ -16,22 +16,31 @@ abilities:
       kinds:
       - unit
       count: 1
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
   effects:
-  - op: create_token
-    token: citizen_token
-    count: 1
-    controller: controller
   - op: deal_damage
     amount: 2
     selector: target_unit
-rules_text: Create a 1/1 Citizen token. Deal 2 damage to target opposing unit.
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
+rules_text: Deal 2 damage to target opposing unit. Friendly units get +1/+0 until end of turn.
 design:
-  intent: Tier-1 one-shot Industry interaction and reach; clears a small blocker and adds a Citizen body.
+  intent: Tier-1 one-shot Industry interaction and team push; clears a small blocker and gives friendly units a temporary production surge.
   role:
   - interaction
   - removal
-  - token_maker
+  - team_buff
   assumptions:
-  - Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.
+  - Reset alpha balance pass 2026-12-28; replaced the Citizen token with a +1/+0 team pump to cut Industry token/stall density and support aggressive combat.
   - Damage is ordinary damage (not life loss); a unit with lethal damage is destroyed at the resolution checkpoint.
+  - Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution.
+  - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-ind

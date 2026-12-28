@@ -143,7 +143,7 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 		)
 	)
 	Fixture._drain_pending(gov)
-	assert_eq(Fixture._count_battlefield_cards(gov, 0, "citizen_token"), 2, "Muster 2 created Citizens")
+	assert_eq(Fixture._count_battlefield_cards(gov, 0, "citizen_token"), 1, "Muster 1 created a Citizen")
 	var leader_actions := Fixture._legal_actions_of(gov, "deploy_leader")
 	assert_true(not leader_actions.is_empty(), "slice Leader deployable")
 	assert_true(bool(Fixture._submit_legal(gov, leader_actions[0]).get("ok", false)))
@@ -160,7 +160,7 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 		"High Constable deployment grants Ward",
 	)
 	Fixture._drain_pending(gov)
-	assert_eq(DerivedState.get_player_counter(gov.state.get_player(0), "ward"), 2, "High Constable grants 2 Ward")
+	assert_eq(DerivedState.get_player_counter(gov.state.get_player(0), "ward"), 1, "High Constable grants 1 Ward")
 	var enemy := Fixture._spawn_on_battlefield(
 		gov, 1, Fixture._unit_runtime("slice_ui_enemy", "military", 2, 2), true, false
 	)
@@ -202,7 +202,7 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	var keyword_card: Dictionary = slice_content["cards_by_id"]["gov_u_tax_assessor"]
 	var keyword_widget := UiCardWidget.new()
 	keyword_widget.configure(keyword_card, keyword_card, 100, UiCardWidget.Mode.ZOOM, {"content": slice_content})
-	assert_true(keyword_widget.tooltip_text.contains("Muster 2"), "Muster reminder in tooltip")
+	assert_true(keyword_widget.tooltip_text.contains("Muster 1"), "Muster reminder in tooltip")
 	assert_true(keyword_widget.tooltip_text.contains("Assess 1"), "Assess reminder in tooltip")
 	keyword_widget.free()
 	# Arena reset presentation: all four public counters, rules tooltips, no Shield.
@@ -219,7 +219,7 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	combined_labels.append_array(opponent_labels)
 	assert_true(_label_visible(combined_labels, "DEBT 1/2"), "Debt badge rendered")
 	assert_true(_label_visible(combined_labels, "DEBT 2/2"), "opponent Debt badge rendered")
-	assert_true(_label_visible(labels, "WARD 2"), "Ward badge rendered")
+	assert_true(_label_visible(labels, "WARD 1"), "Ward badge rendered")
 	assert_true(_label_visible(labels, "CMD 1/5"), "Command badge rendered")
 	assert_true(_label_visible(labels, "LEV 2/6"), "Leverage badge rendered")
 	assert_false((arena._player["shield"] as Control).visible, "legacy Shield hidden in reset presentation")

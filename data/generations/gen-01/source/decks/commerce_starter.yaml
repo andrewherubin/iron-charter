@@ -24,10 +24,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews Buyout spare bodies, and Counting House turns Debt into Citizens while Sera Quill drains life.'
+  intent: 'Reset Solo Starter for Commerce: Notice Servers stack Assess Debt, Ledger Runners cash in Collect, Repossession Crews pressure and Buyout spare bodies, Counting House grows a unit when you give Debt, and Collection Notice filters the top 2 while starting the Debt clock under Sera Quill.'
   role:
   - starter
   assumptions:
-  - Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).
+  - 'Balance pass 2026-12-28: exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew 3/2), 1 tier_1 Infrastructure x8 (Counting House, now a debt_added counter trigger), and 1 tier_1 Directive x8 (Collection Notice, Debt + look_top_select 2/1).'
   - Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Vested Interests.
   source_decision: reset-alpha-decks

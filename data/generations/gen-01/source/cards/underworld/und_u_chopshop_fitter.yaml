@@ -11,13 +11,39 @@ stats:
 keywords:
 - id: refit
   n: 2
+abilities:
+- kind: triggered
+  name: Scrap Plate
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: self_unit
+rules_text: When this unit enters from your hand, put a +1/+1 counter on this unit.
 design:
-  intent: Off-faction Refit exemplar for Underworld; a back-alley artisan who redistributes +1/+1 counters on entry.
+  intent: Off-faction Refit exemplar for Underworld; enters with a +1/+1 counter of its own so it is a functional 3/4 body alone and can shuttle counters with Refit 2 in coalitions.
   role:
   - support
   - counter_mover
   assumptions:
-  - Required cross-exemplar carrier for Industry's flagship Refit keyword (ownerless); strongest in coalition with counter makers.
-  - Refit is optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.
+  - Reset alpha balance pass 2026-12-28; added an enter-with-+1/+1-counter trigger so the Refit cross-exemplar is not a vanilla 2/3 outside Industry/Commerce counter shells.
+  - Refit remains optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.
+  - Two triggered abilities fire on the same unit_deployed event (Scrap Plate and Refit); the controller chooses trigger order.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-und

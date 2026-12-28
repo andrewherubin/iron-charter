@@ -11,13 +11,47 @@ stats:
 keywords:
 - id: extort
   n: 1
-flavor: Bonds are signed in ink and collected in leverage.
+abilities:
+- kind: triggered
+  name: Call the Marker
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: may
+    cost:
+    - type: spend_counter
+      counter: leverage
+      amount: 1
+    prompt: Spend 1 Leverage to give this unit +1/+0 until end of turn?
+    then:
+    - op: modify_stats
+      selector: self_unit
+      power: 1
+      toughness: 0
+      duration: until_end_of_turn
+rules_text: Whenever this unit attacks, you may spend 1 Leverage. If you do, this unit gets +1/+0 until end of turn.
 design:
-  intent: Commerce cross-exemplar for the Underworld-flagship Extort keyword; an early attacker that converts protection work into public Leverage.
+  intent: Commerce cross-exemplar for the Underworld-flagship Extort keyword; converts its own attack Leverage into +1 power so it works in mono Commerce and better with Underworld Leverage banks.
   role:
   - attacker
   - cross_exemplar
   assumptions:
+  - Reset alpha balance pass 2026-12-28; added an optional Leverage-to-power attack trigger so the Extort cross-exemplar is not a dead keyword in mono Commerce.
   - Extort 1 is a launch keyword template used off-flagship; exactly one Commerce Unit carries Extort in the alpha pool.
+  - The optional spend triggers on the same attack as Extort; trigger order lets the controller gain Leverage first.
   - Leverage is a public player counter capped at 6 and persists between turns.
   source_decision: reset-alpha-com

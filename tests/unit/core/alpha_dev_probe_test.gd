@@ -3,7 +3,7 @@ extends "res://tests/framework/test_case.gd"
 ## 1) curated engine scenarios for the 20 slice-derived entries (exact real
 ##    cost/decision/selector runtime paths, no workaround seeding), and
 ## 2) full ScenarioProbe coverage over all 85 compiled dev entries
-##    (65 cards + 10 Leaders + 10 Doctrines) and all 111 compiled abilities.
+##    (65 cards + 10 Leaders + 10 Doctrines) and all 116 compiled abilities.
 ## Component-cost optional triggers (Assemble Exert, Buyout sacrifice,
 ## Call in Favors Leverage), triggered passive Doctrine conditions, Refit
 ## direction/selection, and Warrant filter parameters execute through the real runtime.
@@ -190,7 +190,7 @@ func _probe_tax_assessor(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_false(deploy.is_empty(), "tax assessor deploy should be legal")
 	assert_true(bool(Fixture._submit_legal(engine, deploy).get("ok", false)), "tax assessor deploy succeeds")
 	Fixture._drain_pending(engine)
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 2, "Muster 2 creates two Citizens")
+	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 1, "Muster 1 creates one Citizen")
 	Fixture._force_ready(engine, iid)
 	assert_true(bool(Fixture._act(engine, 0, "end_phase").get("ok", false)), "advance to combat")
 	assert_eq(engine.state.phase, GameState.Phase.COMBAT, "combat phase reached")
@@ -198,7 +198,7 @@ func _probe_tax_assessor(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_true(bool(attack.get("ok", false)), "tax assessor attack succeeds")
 	Fixture._drain_pending(engine)
 	assert_eq(DerivedState.get_player_counter(engine.state.get_player(1), "debt"), 1, "Assess 1 adds one Debt")
-	return _result("gov_u_tax_assessor", ["Assess 1", "Muster 2"])
+	return _result("gov_u_tax_assessor", ["Assess 1", "Muster 1"])
 
 
 func _probe_breach_column(slice: Dictionary, _card: Dictionary) -> Dictionary:
@@ -433,6 +433,7 @@ func _probe_conscription_drive(slice: Dictionary, _card: Dictionary) -> Dictiona
 	assert_true(bool(Fixture._submit_legal(engine, play).get("ok", false)), "conscription drive resolves")
 	Fixture._drain_pending(engine)
 	assert_eq(Fixture._count_battlefield_cards(engine, 0, "conscript_token"), 2, "two Conscript tokens are created")
+	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "command"), 1, "gains 1 Command")
 	for raw in engine.state.get_player(0)["zones"]["battlefield"]:
 		var token: Dictionary = engine.state.card_instances[str(int(raw))]
 		if str(token.get("card_id", "")) == "conscript_token":
@@ -448,11 +449,14 @@ func _probe_assembly_jig(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_true(Fixture._start_to_development(engine), "assembly jig probe reaches development")
 	Fixture._give_resources(engine, 0, "industry")
 	var jig := Fixture._spawn_on_battlefield(engine, 0, runtime, true, false)
-	var hand_before: int = (engine.state.get_player(0)["zones"]["hand"] as Array).size()
+	var p1: Dictionary = engine.state.get_player(0)
+	var hand_before: int = (p1["zones"]["hand"] as Array).size()
 	var activate := Fixture._find_legal_ability(engine, jig)
 	assert_false(activate.is_empty(), "assembly jig activation should be legal")
-	assert_true(bool(Fixture._submit_legal(engine, activate).get("ok", false)), "assembly jig draws a card")
-	assert_eq((engine.state.get_player(0)["zones"]["hand"] as Array).size(), hand_before + 1, "draw adds a card")
+	assert_true(bool(Fixture._submit_legal(engine, activate).get("ok", false)), "assembly jig searches")
+	Fixture._drain_pending(engine)
+	assert_eq((p1["zones"]["hand"] as Array).size(), hand_before + 1, "search adds a Unit card to hand")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 18, "Pay 2 Industry paid")
 	return _result("ind_i_assembly_jig", ["Run the Jig"])
 
 
@@ -490,7 +494,7 @@ func _probe_call_in_favors(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_true(bool(Fixture._submit_legal(engine2, play2).get("ok", false)), "call in favors leveraged resolves")
 	Fixture._drain_pending(engine2)
 	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "2 Leverage spent")
-	assert_eq(int(engine2.state.get_player(1)["life"]), 22, "with Leverage opponent loses 2 life")
+	assert_eq(int(engine2.state.get_player(1)["life"]), 21, "with Leverage opponent loses 3 total life")
 	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "Leverage sink leaves no residue")
 	return _result("und_x_call_in_favors", ["Call in Favors"])
 
@@ -961,7 +965,7 @@ func test_slice_derived_entries_curated_probe_covers_every_ability() -> void:
 	assert_greater(total_abilities, 0, "curated slice-derived entries compile abilities")
 
 
-func test_alpha_dev_scenario_probe_covers_all_85_entries_and_111_abilities() -> void:
+func test_alpha_dev_scenario_probe_covers_all_85_entries_and_116_abilities() -> void:
 	var result: Dictionary = ProbeCache.run_all_default()
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var dev_cards: Dictionary = result.get("dev_cards", {})
@@ -989,8 +993,8 @@ func test_alpha_dev_scenario_probe_covers_all_85_entries_and_111_abilities() -> 
 	for ability_id in dev_abilities.keys():
 		if bool((dev_abilities[ability_id] as Dictionary).get("measured", false)):
 			measured += 1
-	assert_eq(dev_abilities.size(), 111, "111 compiled dev abilities including keyword expansions")
-	assert_eq(measured, 111, "all 111 compiled dev abilities are measured")
+	assert_eq(dev_abilities.size(), 116, "116 compiled dev abilities including keyword expansions")
+	assert_eq(measured, 116, "all 116 compiled dev abilities are measured")
 	var coverage: Dictionary = (result.get("mechanics", {}) as Dictionary).get("launch_coverage", {})
 	assert_true(bool(coverage.get("all_covered", false)), "launch coverage manifest complete")
 	assert_eq((coverage.get("missing", []) as Array).size(), 0, "no launch coverage gaps")
