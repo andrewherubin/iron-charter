@@ -201,17 +201,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_compound_ledger.yaml",
       "design": {
-        "intent": "Commerce vertical slice Doctrine; card flow attached to recurring Debt pressure rather than free repeatable draw.",
+        "intent": "Commerce Doctrine carried from the vertical slice; card flow attached to recurring Debt pressure rather than free repeatable draw.",
         "role": [
           "doctrine",
           "card_flow",
           "debt_source"
         ],
         "assumptions": [
-          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Doctrines.",
           "Bounded once-per-turn draw at resource cost; no life gain and no Shield vocabulary."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-com"
       },
       "ability_summary": [
         {
@@ -236,6 +236,66 @@
         }
       ]
     },
+    "com_d_creditors_docket": {
+      "id": "com_d_creditors_docket",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/com_d_creditors_docket.yaml",
+      "design": {
+        "intent": "Commerce Doctrine pairing a persistent defensive aura with a paid once-per-turn Debt-and-burst engine that turns an obligation into a board-wide attack swing.",
+        "role": [
+          "doctrine",
+          "board_buff",
+          "debt_source"
+        ],
+        "assumptions": [
+          "One persistent static modify_stats aura plus one costed Development activation (RESET-14 resources component cost, 2 Commerce, once per turn).",
+          "Temporary burst expires at End E2; no draw, drain, token, or capacity effects."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Priority of Claims",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Call the Docket",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "commerce": 2
+              }
+            }
+          ],
+          "selectors": [
+            "allies",
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter",
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "com_i_collection_office": {
       "id": "com_i_collection_office",
       "kind": "card",
@@ -243,16 +303,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_i_collection_office.yaml",
       "design": {
-        "intent": "Commerce vertical slice Infrastructure; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.",
+        "intent": "Commerce Infrastructure carried from the vertical slice; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.",
         "role": [
           "infrastructure",
           "debt_source"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Carried over from the RESET-30 vertical slice as the tier_2 non-Unit of the reset-alpha Commerce pool.",
           "Debt is a public player counter capped at 3; excess is ignored and logged."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-com"
       },
       "cost": {
         "generic": 0,
@@ -284,6 +344,109 @@
         }
       ]
     },
+    "com_i_counting_house": {
+      "id": "com_i_counting_house",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_i_counting_house.yaml",
+      "design": {
+        "intent": "Tier_1 Commerce Infrastructure that turns an opponent's outstanding Debt into a Citizen body once per own turn.",
+        "role": [
+          "infrastructure",
+          "debt_payoff",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Condition uses the closed expression grammar and the player_counter_gte selector filter (opponent Debt 1 or more).",
+          "Bounded once per controller turn_started; tokens enter ready with summoning sickness and never trigger unit_deployed."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Collect the Day's Book",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "com_l_guildmaster_orla_vey": {
+      "id": "com_l_guildmaster_orla_vey",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/com_l_guildmaster_orla_vey.yaml",
+      "design": {
+        "intent": "Commerce wide-board Leader; a persistent power aura plus a bounded once-per-turn Citizen token that feeds Collect attacks and Buyout sacrifice fodder.",
+        "role": [
+          "leader",
+          "token_maker",
+          "board_buff"
+        ],
+        "assumptions": [
+          "Plain static and activated abilities only (launch keywords are unit-only); no generic stat-only Leader.",
+          "Token creation is paid once per turn and bounded by the doctrine/leader activation allowance; no free token loop."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Charter Circle",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Issue Charters",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
     "com_l_sera_quill": {
       "id": "com_l_sera_quill",
       "kind": "leader",
@@ -291,17 +454,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/com_l_sera_quill.yaml",
       "design": {
-        "intent": "Commerce vertical slice Leader; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.",
+        "intent": "Commerce Leader carried from the vertical slice; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.",
         "role": [
           "leader",
           "debt_source",
           "reach"
         ],
         "assumptions": [
-          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Leaders.",
           "Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-com"
       },
       "cost": {
         "generic": 0,
@@ -347,6 +510,107 @@
         }
       ]
     },
+    "com_u_arrears_adjudicator": {
+      "id": "com_u_arrears_adjudicator",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_arrears_adjudicator.yaml",
+      "design": {
+        "intent": "Tier_3 Debt-gated removal body; a repeatable but costed and once-per-turn Foreclosure-style ability rewarding opponents pushed to 3 Debt.",
+        "role": [
+          "removal",
+          "debt_payoff"
+        ],
+        "assumptions": [
+          "Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.",
+          "Activated ability uses an authored RESET-14 resources component cost of 2 Commerce and once-per-turn limits; if the gate is unmet the ability resolves without destroying."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Order Seizure",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "commerce": 2
+              }
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "if"
+          ]
+        }
+      ]
+    },
+    "com_u_bond_enforcer": {
+      "id": "com_u_bond_enforcer",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_bond_enforcer.yaml",
+      "design": {
+        "intent": "Commerce cross-exemplar for the Underworld-flagship Extort keyword; an early attacker that converts protection work into public Leverage.",
+        "role": [
+          "attacker",
+          "cross_exemplar"
+        ],
+        "assumptions": [
+          "Extort 1 is a launch keyword template used off-flagship; exactly one Commerce Unit carries Extort in the alpha pool.",
+          "Leverage is a public player counter capped at 6 and persists between turns."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "extort",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Extort 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "com_u_collection_agent": {
       "id": "com_u_collection_agent",
       "kind": "card",
@@ -354,18 +618,19 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_collection_agent.yaml",
       "design": {
-        "intent": "Commerce vertical slice unit; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.",
+        "intent": "Commerce Unit carried from the vertical slice; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.",
         "role": [
           "attacker",
+          "debt_payoff",
           "counter_growth"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Commerce).",
+          "Carried over from the RESET-30 vertical slice as the tier_2 Unit of the reset-alpha Commerce pool.",
+          "Two-keyword pair approved in RESET-30 and retained as Commerce pair 1 of 2.",
           "Printed costs are derived by the deterministic cost model."
         ],
-        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Commerce, one of up to two per faction)",
-        "source_decision": "reset-r30-vertical-slice"
+        "keyword_pair_approval": "RESET-30 pair retained as reset-alpha-com Commerce pair 1 of 2",
+        "source_decision": "reset-alpha-com"
       },
       "cost": {
         "generic": 0,
@@ -416,6 +681,413 @@
           ],
           "effects": [
             "may"
+          ]
+        }
+      ]
+    },
+    "com_u_consolidator": {
+      "id": "com_u_consolidator",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_consolidator.yaml",
+      "design": {
+        "intent": "Tier_2 Buyout payoff that turns a spare unit or Citizen into two +1/+1 counters and a 5/5 attack threat.",
+        "role": [
+          "attacker",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Buyout 2 is a launch keyword template; sacrifice is paid through the RESET-14 sacrifice component and is not destruction.",
+          "Printed costs are derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "buyout",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Buyout 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "com_u_ledger_auditor": {
+      "id": "com_u_ledger_auditor",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_ledger_auditor.yaml",
+      "design": {
+        "intent": "Tier_2 Debt payoff unit that grows with +1/+1 counters each time the controller adds Debt to another player.",
+        "role": [
+          "debt_payoff",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Triggers on the canonical debt_added event when the controller is the adding actor and the subject is another player.",
+          "add_counter +1/+1 on self is the only card counter at launch; base stats are never mutated."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mark the Arrears",
+          "trigger": "debt_added",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "com_u_ledger_runner": {
+      "id": "com_u_ledger_runner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_ledger_runner.yaml",
+      "design": {
+        "intent": "Cheap tier_1 Collect attacker that rewards early Debt pressure and turns the Debt clock into combat damage.",
+        "role": [
+          "attacker",
+          "debt_payoff"
+        ],
+        "assumptions": [
+          "Collect 1 is a launch keyword template; printed costs are derived by the deterministic cost model.",
+          "Debt is capped at 3 and Collect only grants its bonus while the defending player owes Debt."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "collect",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Collect 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "com_u_notice_server": {
+      "id": "com_u_notice_server",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_notice_server.yaml",
+      "design": {
+        "intent": "Low-tier Debt source and Commerce cross-exemplar for the Government-flagship Assess keyword.",
+        "role": [
+          "debt_source",
+          "cross_exemplar"
+        ],
+        "assumptions": [
+          "Assess 1 is a launch keyword template used off-flagship to prove keywords are ownerless.",
+          "Debt added on attack resolves before blockers and persists into the defending player's next Start."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "assess",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "com_u_principal_receiver": {
+      "id": "com_u_principal_receiver",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_principal_receiver.yaml",
+      "design": {
+        "intent": "Tier_3 elite that combines off-flagship Assess 2 with Commerce's Collect 2, taxing the defender and immediately profiting from the Debt.",
+        "role": [
+          "attacker",
+          "debt_source",
+          "debt_payoff"
+        ],
+        "assumptions": [
+          "Second approved two-keyword card for Commerce (pair 2 of 2); not a 1-cost card.",
+          "Assess resolves before Collect in the attack-trigger window, so Assess 2 can enable Collect 2 in the same combat."
+        ],
+        "keyword_pair_approval": "reset-alpha-com Commerce pair 2 of 2 (tier_3 elite Assess 2 + Collect 2; not a 1-cost card)",
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "assess",
+          "params": {
+            "n": 2
+          }
+        },
+        {
+          "id": "collect",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess 2",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Collect 2",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "com_u_repossession_crew": {
+      "id": "com_u_repossession_crew",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_repossession_crew.yaml",
+      "design": {
+        "intent": "Mid-curve tier_1 Buyout carrier that turns spare bodies and Citizens into +1/+1 counters.",
+        "role": [
+          "attacker",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Buyout 1 is a launch keyword template; sacrifice is not destruction and does not trigger destroy payoffs.",
+          "Tokens sacrificed to Buyout emit unit_sacrificed and then cease to exist."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "buyout",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Buyout 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "com_x_collection_notice": {
+      "id": "com_x_collection_notice",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_x_collection_notice.yaml",
+      "design": {
+        "intent": "Tier_1 one-shot interaction and card-quality Directive; starts the Debt clock and replaces itself.",
+        "role": [
+          "interaction",
+          "card_quality",
+          "debt_source"
+        ],
+        "assumptions": [
+          "Single targeted effect (target opponent gains 1 Debt) plus targetless draw keeps directive targeting on the standard engine path.",
+          "One-shot draw only; no repeatable free draw engine."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Collection Notice",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter",
+            "draw_cards"
+          ]
+        }
+      ]
+    },
+    "com_x_receivership_order": {
+      "id": "com_x_receivership_order",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_x_receivership_order.yaml",
+      "design": {
+        "intent": "Tier_3 one-shot Foreclosure-style Directive; removes an opposing unit only while every opponent is at 3 Debt (the target's controller in 1v1) and leaves a Citizen behind.",
+        "role": [
+          "removal",
+          "debt_payoff",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Debt gate uses a closed expression (every opponent has debt 3 or more) inside an AST if node, so any target's controller owes at least 3 Debt; identical to the canonical Foreclosure gate in 1v1.",
+          "Directive has one target-requiring effect (conditional destroy) plus targetless token creation; no activation cost."
+        ],
+        "source_decision": "reset-alpha-com"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Receivership Order",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "if",
+            "create_token"
           ]
         }
       ]
@@ -549,17 +1221,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_civic_ledger.yaml",
       "design": {
-        "intent": "Government vertical slice Doctrine; defensive aura plus a repeatable Citizen body (Muster-style mechanic as plain text).",
+        "intent": "Government reset alpha Doctrine; defensive aura plus a once-per-turn Citizen body (Muster-style mechanic as plain text).",
         "role": [
           "doctrine",
           "defense",
           "token_maker"
         ],
         "assumptions": [
-          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
-          "Uses player-level Ward elsewhere; this Doctrine supplies defensive aura and Citizen bodies."
+          "Retained from the RESET-30 Government vertical slice; static aura, activation, and derived cost are unchanged for the reset alpha pool.",
+          "Token creation is capped at one per turn and costs resources; no free token loop or capacity ramp."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-gov"
       },
       "ability_summary": [
         {
@@ -595,6 +1267,179 @@
         }
       ]
     },
+    "gov_d_schedule_of_fines": {
+      "id": "gov_d_schedule_of_fines",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/gov_d_schedule_of_fines.yaml",
+      "design": {
+        "intent": "Government offensive tax Doctrine; +1/+0 pushes Assess attackers through while the once-per-turn activation bills the opponent with Debt and raises Ward.",
+        "role": [
+          "doctrine",
+          "offense",
+          "debt_source",
+          "defense"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government Doctrine; not part of any accepted reset alpha batch until designer sign-off.",
+          "Persistent static +1/+0 aura mirrors the launch Friendly units get +1/+0 pattern; activation uses an authored 2 Government cost and is capped once per turn.",
+          "Self-targeted Ward uses an all-target selector so the activated ability keeps a single player target (target opponent).",
+          "No draw/drain engine, no free tokens, and no capacity ramp."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Schedule of Fines",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Bill the Offense",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 2
+            }
+          },
+          "selectors": [
+            "self_player",
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter",
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_i_assessment_bureau": {
+      "id": "gov_i_assessment_bureau",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_i_assessment_bureau.yaml",
+      "design": {
+        "intent": "Tier 1 Government Infrastructure; a once-per-turn Debt source that lets the starter keep the tax clock running without attacking.",
+        "role": [
+          "infrastructure",
+          "debt_source",
+          "proactive_engine"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Activation cost is derived by the deterministic cost model and checked against rules text.",
+          "Debt is a public player counter capped at 3; excess gains are ignored and logged."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Send the Assessor",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "government": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_i_high_tribunal": {
+      "id": "gov_i_high_tribunal",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_i_high_tribunal.yaml",
+      "design": {
+        "intent": "Tier 3 Government Infrastructure; a defensive stat aura plus a Reprisal-style attack deterrent that taxes attackers and raises Ward.",
+        "role": [
+          "infrastructure",
+          "defense",
+          "debt_source"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Static +0/+1 aura applies continuously to friendly units while the Infrastructure remains on the battlefield, using the same static modify_stats path as Civic Ledger.",
+          "Reprisal is plain card text (not a keyword); self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.",
+          "Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Tribunal Decorum",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Cite the Offender",
+          "trigger": "attacked",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "opponent_player",
+            "self_player"
+          ],
+          "effects": [
+            "add_counter",
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "gov_l_magistrate_aldous": {
       "id": "gov_l_magistrate_aldous",
       "kind": "leader",
@@ -602,17 +1447,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/gov_l_magistrate_aldous.yaml",
       "design": {
-        "intent": "Government vertical slice Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.",
+        "intent": "Government reset alpha Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.",
         "role": [
           "leader",
           "attack_payoff",
           "defense"
         ],
         "assumptions": [
-          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
-          "Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing Assess-style tax and Ward prevention."
+          "Retained from the RESET-30 Government vertical slice; stats, abilities, and derived cost are unchanged for the reset alpha pool.",
+          "Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing the attack Debt tax and Ward prevention."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-gov"
       },
       "cost": {
         "generic": 0,
@@ -658,6 +1503,459 @@
         }
       ]
     },
+    "gov_l_master_of_works": {
+      "id": "gov_l_master_of_works",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/gov_l_master_of_works.yaml",
+      "design": {
+        "intent": "Government token and Exert engine Leader; processing a Unit card recruits a Citizen, and exerting the Leader pins a small opposing unit to clear the streets.",
+        "role": [
+          "leader",
+          "token_maker",
+          "pin_control"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government Leader; not part of any accepted reset alpha batch until designer sign-off.",
+          "Processing is once per own Development Phase, so the Citizen trigger is naturally capped at one per turn per controller.",
+          "Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Draft the Works",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Condemn the Site",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "self"
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_status"
+          ]
+        }
+      ]
+    },
+    "gov_u_census_clerk": {
+      "id": "gov_u_census_clerk",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_census_clerk.yaml",
+      "design": {
+        "intent": "Low-curve Government clerk; Muster 1 adds a Citizen body on deployment to staff the tax rolls.",
+        "role": [
+          "token_maker",
+          "low_curve_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Muster 1 creates one 1/1 Citizen token on entry from hand only; tokens never trigger Muster.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "muster",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Muster 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "gov_u_circuit_reeve": {
+      "id": "gov_u_circuit_reeve",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_circuit_reeve.yaml",
+      "design": {
+        "intent": "Tier 2 Government reeve; Warrant 2 lets an attack pin a moderately sized blocker so the rest of the board can push through.",
+        "role": [
+          "attacker",
+          "pin_control"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Warrant 2 pins an opposing unit (or deployed Leader) with effective power 2 or less at attack-trigger resolution; optional and auto-skips with no legal target.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "warrant",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Warrant 2",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "gov_u_grand_assessor": {
+      "id": "gov_u_grand_assessor",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_grand_assessor.yaml",
+      "design": {
+        "intent": "Tier 3 Government elite; Assess 2 fills the defending player's Debt track quickly and forces hard payment choices at Start S7.",
+        "role": [
+          "attacker",
+          "debt_source",
+          "elite"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 3 and unpaid Debt costs 1 life per point at Start S7.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "assess",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess 2",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_u_high_constable": {
+      "id": "gov_u_high_constable",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_high_constable.yaml",
+      "design": {
+        "intent": "Tier 3 Government elite; enters with 2 Ward for defense and can exert to administer a Debt to the opponent instead of attacking.",
+        "role": [
+          "elite",
+          "defense",
+          "administrative_exert"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "The enter-from-hand trigger uses the launch unit_deployed self filter; tokens and non-hand entries do not trigger it.",
+          "Self-targeted Ward uses an all-target selector so the two-effect trigger resolves without a second target prompt.",
+          "Printed cost is derived by the deterministic cost model; the activated ability has an authored Exert cost."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Swear the Watch",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Serve the Writ",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "self"
+            }
+          ],
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_u_ledger_auditor": {
+      "id": "gov_u_ledger_auditor",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_ledger_auditor.yaml",
+      "design": {
+        "intent": "Tier 2 Government auditor; Assess 1 taxes the defending player on attack while exerting the Auditor administers 1 Ward instead of fighting.",
+        "role": [
+          "attacker",
+          "defense",
+          "administrative_exert"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Exert is the launch commit cost verb; a ready non-summoning-sick unit may exert and a pinned unit may still exert.",
+          "Printed card cost is derived by the deterministic cost model; the activated ability has an authored Exert cost."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "assess",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Seal the Accounts",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "self"
+            }
+          ],
+          "selectors": [
+            "self_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_u_pound_warden": {
+      "id": "gov_u_pound_warden",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_pound_warden.yaml",
+      "design": {
+        "intent": "Tier 1 Government enforcer; a solid body whose Warrant 1 attack trigger can pin a small blocker out of combat.",
+        "role": [
+          "attacker",
+          "pin_control"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Warrant 1 pins an opposing unit with effective power 1 or less until its controller's next Start S5.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "warrant",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Warrant 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "gov_u_street_works_crew": {
+      "id": "gov_u_street_works_crew",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_street_works_crew.yaml",
+      "design": {
+        "intent": "Government public-works unit; carries the single Government Mobilize cross-exemplar so processing a Unit card turns paperwork into labor.",
+        "role": [
+          "processing_payoff",
+          "low_curve_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).",
+          "Mobilize 1 triggers only when its controller processes a Unit card, giving +1/+0 until end of turn.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "mobilize",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize 1",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "gov_u_tax_assessor": {
       "id": "gov_u_tax_assessor",
       "kind": "card",
@@ -665,18 +1963,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml",
       "design": {
-        "intent": "Government vertical slice unit; Muster creates Citizen bodies and Assess taxes the defending player on attack.",
+        "intent": "Government reset alpha core Unit; Muster 2 creates Citizen bodies and Assess 1 taxes the defending player on attack.",
         "role": [
           "token_maker",
           "attack_payoff"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Government).",
-          "Printed costs are derived by the deterministic cost model."
+          "Retained from the RESET-30 Government vertical slice; stats, keyword pair, and derived cost are unchanged for the reset alpha pool.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Government, one of up to two per faction).",
+          "Printed cost is derived by the deterministic cost model."
         ],
         "keyword_pair_approval": "RESET-30 vertical slice approved pair (Government, one of up to two per faction)",
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-gov"
       },
       "cost": {
         "generic": 1,
@@ -728,6 +2026,53 @@
         }
       ]
     },
+    "gov_u_ward_constable": {
+      "id": "gov_u_ward_constable",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_u_ward_constable.yaml",
+      "design": {
+        "intent": "Tier 2 Government defender with Reprisal-style plain text; being attacked taxes the attacker with 1 Debt and raises 1 Ward.",
+        "role": [
+          "defense",
+          "debt_source"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; Reprisal is plain card text, not a keyword, and Edicts are deferred by D-11.",
+          "The attacked trigger resolves once per attacking player per attack declaration before blockers; Ward is player-level and expires at Start S6 of the warded player's next turn.",
+          "Runtime note for integration - current selector mapping resolves opposing player targets through the any_opponent scope, so in 1v1 the trigger always taxes the attacker and in FFA it prompts for a target opponent (rules text matches the target-opponent behavior).",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Answer the Alarm",
+          "trigger": "attacked",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "opponent_player",
+            "self_player"
+          ],
+          "effects": [
+            "add_counter",
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "gov_x_enforcement_order": {
       "id": "gov_x_enforcement_order",
       "kind": "card",
@@ -735,16 +2080,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_x_enforcement_order.yaml",
       "design": {
-        "intent": "Government one-shot law Directive that pins an opposing unit (Warrant-style mechanic as plain card text) and creates a Citizen token.",
+        "intent": "Government one-shot law Directive that pins an opposing unit and creates a Citizen token, clearing a blocker while adding a body.",
         "role": [
+          "directive",
           "removal",
           "token_maker"
         ],
         "assumptions": [
-          "Experimental vertical slice card; plain text pin has no power cap because source-authored selector filter parameters are not propagated by the current runtime (follow-up documented in slice review).",
-          "Directive keeps a single target-requiring effect so legal-action target enumeration works with the current engine."
+          "Retained from the RESET-30 Government vertical slice; mechanics, tier, and derived cost are unchanged for the reset alpha pool.",
+          "Plain pin has no power cap and is resolved through the normal add_status(pinned) op; pin clears at the victim's next Start S5.",
+          "Directive keeps one target-requiring effect (pin) plus a targetless token creation so legal-action target enumeration stays single-target."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-gov"
       },
       "cost": {
         "generic": 0,
@@ -772,6 +2119,113 @@
         }
       ]
     },
+    "gov_x_notice_of_assessment": {
+      "id": "gov_x_notice_of_assessment",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_x_notice_of_assessment.yaml",
+      "design": {
+        "intent": "Tier 1 Government one-shot law Directive; a modest Debt notice plus a Citizen body, fitting the solo starter's Directive slot.",
+        "role": [
+          "directive",
+          "debt_source",
+          "token_maker",
+          "proactive_interaction"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Government card; not part of the live legacy pool.",
+          "Directive keeps one target-requiring effect (Debt to target opponent) plus a targetless token creation so legal-action target enumeration stays single-target.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-gov"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Notice of Assessment",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter",
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "ind_d_artificer_guilds": {
+      "id": "ind_d_artificer_guilds",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/ind_d_artificer_guilds.yaml",
+      "design": {
+        "intent": "Second Industry Doctrine; durable friendly-unit static aura plus a costed once-per-turn counter-and-token production activation.",
+        "role": [
+          "doctrine",
+          "counter_growth",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry Doctrine; static + activated shape follows E-07.",
+          "Activation costs 2 Industry once each turn; no free repeatable tokens, draw, or drain.",
+          "No printed capacity ramp or extra processing."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Guild Standards",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Commission the Guilds",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "industry": 2
+              }
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter",
+            "create_token"
+          ]
+        }
+      ]
+    },
     "ind_d_output_quota": {
       "id": "ind_d_output_quota",
       "kind": "doctrine",
@@ -779,16 +2233,16 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/ind_d_output_quota.yaml",
       "design": {
-        "intent": "Industry vertical slice Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.",
+        "intent": "Industry alpha Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.",
         "role": [
           "doctrine",
           "token_maker"
         ],
         "assumptions": [
-          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
-          "No printed capacity ramp or extra processing; the token engine costs resources each turn."
+          "Retained from the RESET-30 vertical slice with identical mechanics and rules text.",
+          "No printed capacity ramp or extra processing; the token engine costs 1 Industry each turn."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-ind"
       },
       "ability_summary": [
         {
@@ -831,15 +2285,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_assembly_jig.yaml",
       "design": {
-        "intent": "Sample Industry infrastructure with a model-derived activated cost and hand-authored rules text for drift linting.",
+        "intent": "Industry tier-2 active Infrastructure engine; bounded once-per-turn paid card flow.",
         "role": [
+          "infrastructure",
           "card_flow",
           "engine"
         ],
         "assumptions": [
+          "Retained from the sample/vertical slice with identical mechanics and rules text.",
+          "Pay 1 Industry once each turn to draw a card; costed and bounded, not free repeatable draw.",
           "Hand-authored rules text exercises the lint cost-phrase drift check; update it if the cost model changes."
         ],
-        "source_decision": "reset-r19-yaml-compiler-sample"
+        "source_decision": "reset-alpha-ind"
       },
       "cost": {
         "generic": 0,
@@ -869,6 +2326,118 @@
         }
       ]
     },
+    "ind_i_treadle_mill": {
+      "id": "ind_i_treadle_mill",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_i_treadle_mill.yaml",
+      "design": {
+        "intent": "Tier-1 active Infrastructure engine that converts one unit's readiness into a permanent +1/+1 counter once each turn.",
+        "role": [
+          "infrastructure",
+          "counter_growth",
+          "engine"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Cost is Exert of a ready, non-summoning-sick friendly unit; the effect target may be any friendly unit."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Tread the Wheel",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "friendly_unit"
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "ind_l_director_maren_holt": {
+      "id": "ind_l_director_maren_holt",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/ind_l_director_maren_holt.yaml",
+      "design": {
+        "intent": "Second Industry Leader; processing payoff that adds a Citizen body, plus a once-per-turn Exert labor activation that grows the Director with +1/+1 counters.",
+        "role": [
+          "leader",
+          "processing_payoff",
+          "token_maker",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry Leader; printed costs are derived by the deterministic cost model.",
+          "Leader uses plain abilities only (keywords are unit-only); processes trigger once per processed Unit card.",
+          "Exert cost requires a ready, non-summoning-sick friendly Unit and does not allow the Leader itself to be exerted as the cost."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Shift Ledger",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Work the Floor",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "friendly_unit"
+            }
+          ],
+          "selectors": [
+            "self_leader"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "ind_l_foreman_kessler": {
       "id": "ind_l_foreman_kessler",
       "kind": "leader",
@@ -876,16 +2445,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/ind_l_foreman_kessler.yaml",
       "design": {
-        "intent": "Industry vertical slice Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.",
+        "intent": "Industry alpha Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.",
         "role": [
           "leader",
+          "defense",
           "counter_growth"
         ],
         "assumptions": [
-          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Retained from the RESET-30 vertical slice with identical mechanics and stats.",
           "+1/+1 is the only launch card counter; base stats are never mutated."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-ind"
       },
       "cost": {
         "generic": 1,
@@ -931,6 +2501,298 @@
         }
       ]
     },
+    "ind_u_acquisition_broker": {
+      "id": "ind_u_acquisition_broker",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_acquisition_broker.yaml",
+      "design": {
+        "intent": "Midrange Industry unit that absorbs a spare unit or token into +1/+1 growth; off-faction Buyout exemplar.",
+        "role": [
+          "counter_growth",
+          "midrange_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Buyout's sacrifice is optional and not destruction; tokens sacrificed this way cease to exist without entering a Graveyard."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "buyout",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Buyout 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "ind_u_boiler_tender": {
+      "id": "ind_u_boiler_tender",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_boiler_tender.yaml",
+      "design": {
+        "intent": "Low-tier Industry interaction unit; trades its combat turn to ping an opposing unit for 1 damage.",
+        "role": [
+          "interaction",
+          "reach"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Exert is the commit cost verb; a summoning-sick or committed Boiler Tender cannot activate it."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Stoke the Fire",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": [
+            {
+              "type": "commit",
+              "target": "self"
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "deal_damage"
+          ]
+        }
+      ]
+    },
+    "ind_u_charterworks_crew": {
+      "id": "ind_u_charterworks_crew",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_charterworks_crew.yaml",
+      "design": {
+        "intent": "Higher-tier Assemble carrier that trades its combat turn for two Citizen tokens each start.",
+        "role": [
+          "token_maker",
+          "midrange_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Assemble 2 costs Exert at start of controller's turn; the Exert choice is optional and leaves the unit ready if declined."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "assemble",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assemble 2",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "ind_u_cogwork_leviathan": {
+      "id": "ind_u_cogwork_leviathan",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_cogwork_leviathan.yaml",
+      "design": {
+        "intent": "Elite Industry chassis that can carry or donate up to two +1/+1 counters when it enters.",
+        "role": [
+          "elite_unit",
+          "counter_mover"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Refit 2 moves up to two existing +1/+1 counters in one direction; it never creates counters."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "refit",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Refit 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "source_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "ind_u_crane_overseer": {
+      "id": "ind_u_crane_overseer",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_crane_overseer.yaml",
+      "design": {
+        "intent": "Elite Industry payoff for Exert labor; grows once each turn when the controller exerts a unit.",
+        "role": [
+          "elite_unit",
+          "counter_growth",
+          "exert_payoff"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Triggers on unit_committed with reason exert for the controller's units, limited to once each turn."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "By the Sweat of the Crew",
+          "trigger": "unit_committed",
+          "timing": null,
+          "once_per_turn": true,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "ind_u_demolition_frame": {
+      "id": "ind_u_demolition_frame",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_demolition_frame.yaml",
+      "design": {
+        "intent": "Heavy demolition unit carrying capped excess combat damage through blockers as Industry reach and off-faction Breakthrough exemplar.",
+        "role": [
+          "attacker",
+          "reach"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Breakthrough is a static combat capability with cap 1 per combat; damage to the defending player is ordinary damage absorbed by Ward."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "breakthrough",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough 1",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
     "ind_u_line_crew": {
       "id": "ind_u_line_crew",
       "kind": "card",
@@ -938,18 +2800,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_line_crew.yaml",
       "design": {
-        "intent": "Industry vertical slice unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.",
+        "intent": "Industry alpha anchor unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.",
         "role": [
           "token_maker",
           "counter_mover"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Industry).",
+          "Retained from the RESET-30 vertical slice with identical mechanics and stats.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Industry, one of up to two per faction).",
           "Printed costs are derived by the deterministic cost model."
         ],
         "keyword_pair_approval": "RESET-30 vertical slice approved pair (Industry, one of up to two per faction)",
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-ind"
       },
       "cost": {
         "generic": 1,
@@ -1004,6 +2866,197 @@
         }
       ]
     },
+    "ind_u_rivet_fitters": {
+      "id": "ind_u_rivet_fitters",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_rivet_fitters.yaml",
+      "design": {
+        "intent": "Cheap Refit carrier that moves a +1/+1 counter onto a fresh chassis or off a doomed body.",
+        "role": [
+          "counter_mover",
+          "early_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Refit moves existing +1/+1 counters only and emits counter_moved; it does not create counters."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "refit",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Refit 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "source_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "ind_u_shift_bell_crew": {
+      "id": "ind_u_shift_bell_crew",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_shift_bell_crew.yaml",
+      "design": {
+        "intent": "Cheap Assemble carrier that converts an Exert each turn into Citizen bodies.",
+        "role": [
+          "token_maker",
+          "early_unit"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Assemble costs Exert (commit self) at start of controller's turn; tokens enter ready with summoning sickness."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "assemble",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assemble 1",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "ind_x_pressure_release": {
+      "id": "ind_x_pressure_release",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_x_pressure_release.yaml",
+      "design": {
+        "intent": "Tier-1 one-shot Industry interaction and reach; clears a small blocker and adds a Citizen body.",
+        "role": [
+          "interaction",
+          "removal",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Damage is ordinary damage (not life loss); a unit with lethal damage is destroyed at the resolution checkpoint."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Pressure Release",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "create_token",
+            "deal_damage"
+          ]
+        }
+      ]
+    },
+    "ind_x_rolling_line": {
+      "id": "ind_x_rolling_line",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_x_rolling_line.yaml",
+      "design": {
+        "intent": "Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards.",
+        "role": [
+          "finisher",
+          "token_maker",
+          "team_buff"
+        ],
+        "assumptions": [
+          "Experimental reset alpha Industry card; printed costs are derived by the deterministic cost model.",
+          "Stat bonus is temporary until end of turn (End E2) and applies to friendly Units on the battlefield at resolution."
+        ],
+        "source_decision": "reset-alpha-ind"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Rolling Line",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "create_token",
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "mil_d_field_discipline": {
       "id": "mil_d_field_discipline",
       "kind": "doctrine",
@@ -1011,17 +3064,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
       "design": {
-        "intent": "Military vertical slice Doctrine; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.",
+        "intent": "Military alpha Doctrine retained from the vertical slice; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.",
         "role": [
           "doctrine",
           "token_maker",
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
           "Command is spent as a real spend_counter ability cost (2 Command plus 2 Military paid on activation; no if-gated remove_counter stand-in and no fallback activation without Command)."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-mil"
       },
       "ability_summary": [
         {
@@ -1065,6 +3118,187 @@
         }
       ]
     },
+    "mil_d_officer_cadre": {
+      "id": "mil_d_officer_cadre",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/mil_d_officer_cadre.yaml",
+      "design": {
+        "intent": "Defensive Military Doctrine; persistent +0/+1 discipline aura plus a costed once-per-turn Command-fueled team +1/+0 push.",
+        "role": [
+          "doctrine",
+          "defense",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Static aura is a persistent friendly-unit modify_stats effect; the activated ability spends Command as a canonical spend_counter ability cost and expires at End E2.",
+          "Distinct from Field Discipline (which turns Command into Conscripts); no recurring free tokens, draw, or life drain."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Disciplined Ranks",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Signal the Advance",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "military": 2
+              }
+            },
+            {
+              "type": "spend_counter",
+              "counter": "command",
+              "amount": 2
+            }
+          ],
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "mil_i_signal_relay": {
+      "id": "mil_i_signal_relay",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_i_signal_relay.yaml",
+      "design": {
+        "intent": "Tier-1 Military Infrastructure engine; converts 2 Command into a card each turn as a real banked-currency sink.",
+        "role": [
+          "engine",
+          "card_flow",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Card draw is not free: it is bounded to once each turn and requires paying 2 Command as a spend_counter ability cost.",
+          "No capacity ramp or extra processing; only draws at most one card per turn.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Relay Orders",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "command",
+              "amount": 2
+            }
+          ],
+          "selectors": [],
+          "effects": [
+            "draw_cards"
+          ]
+        }
+      ]
+    },
+    "mil_l_intendant_harrow": {
+      "id": "mil_l_intendant_harrow",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/mil_l_intendant_harrow.yaml",
+      "design": {
+        "intent": "Logistics officer Leader; processing a Unit card banks 1 Command, and 2 Command once per turn turns into a +2/+2 combat boost.",
+        "role": [
+          "leader",
+          "currency_source",
+          "currency_sink",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Processing Command gain is bounded by the once-per-turn processing allowance; the activation spends Command via a canonical spend_counter ability cost.",
+          "Leader has no keywords (launch keywords are unit-only) and uses plain closed-vocabulary abilities only.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Supply Ledger",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Command the Line",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "command",
+              "amount": 2
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "mil_l_marshal_vane": {
       "id": "mil_l_marshal_vane",
       "kind": "leader",
@@ -1072,17 +3306,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/mil_l_marshal_vane.yaml",
       "design": {
-        "intent": "Military vertical slice Leader; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.",
+        "intent": "Military alpha Leader retained from the vertical slice; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.",
         "role": [
           "leader",
           "defender",
           "processing_payoff"
         ],
         "assumptions": [
-          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
-          "Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities."
+          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
+          "Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities.",
+          "Printed cost is derived by the deterministic card cost model."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-mil"
       },
       "cost": {
         "generic": 0,
@@ -1123,6 +3358,53 @@
         }
       ]
     },
+    "mil_o_killing_ground": {
+      "id": "mil_o_killing_ground",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_o_killing_ground.yaml",
+      "design": {
+        "intent": "Tier-3 Military Operation; a pre-set defensive trap that rallies friendly units +2/+2 until end of turn and replaces itself when you are attacked.",
+        "role": [
+          "operation",
+          "defense",
+          "combat_modifier"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "One-shot trap: triggers once on attacked, resolves in the attack-trigger window before blockers, then moves to the graveyard.",
+          "Buff expires at End E2; draw is part of the one-shot trigger, not a repeating draw engine.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Killing Ground",
+          "trigger": "attacked",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats",
+            "draw_cards"
+          ]
+        }
+      ]
+    },
     "mil_u_breach_column": {
       "id": "mil_u_breach_column",
       "kind": "card",
@@ -1130,18 +3412,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_breach_column.yaml",
       "design": {
-        "intent": "Military vertical slice unit; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.",
+        "intent": "Military alpha officer-striker retained from the vertical slice; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.",
         "role": [
           "attacker",
           "currency_source"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Military).",
+          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget; retained as Military's one two-keyword card (one of up to two per faction).",
           "Printed costs are derived by the deterministic cost model."
         ],
         "keyword_pair_approval": "RESET-30 vertical slice approved pair (Military, one of up to two per faction)",
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-mil"
       },
       "cost": {
         "generic": 1,
@@ -1193,6 +3475,479 @@
         }
       ]
     },
+    "mil_u_checkpoint_guard": {
+      "id": "mil_u_checkpoint_guard",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_checkpoint_guard.yaml",
+      "design": {
+        "intent": "Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power.",
+        "role": [
+          "defender",
+          "support"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "vigil",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Vigil 1",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Wave the Line Through",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": [
+            {
+              "type": "commit"
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "mil_u_field_adjutant": {
+      "id": "mil_u_field_adjutant",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_field_adjutant.yaml",
+      "design": {
+        "intent": "Tier-2 officer that banks 2 Command and presses one Conscript on entry; card-text Conscript token creation without Muster.",
+        "role": [
+          "officer",
+          "currency_source",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Conscript creation is plain card-text create_token for conscript_token (cannot_block and must_attack), not the Muster keyword.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "command",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Command 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Pressed Recruits",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "mil_u_rampart_captain": {
+      "id": "mil_u_rampart_captain",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_rampart_captain.yaml",
+      "design": {
+        "intent": "Tier-3 Military anchor; a disciplined 3/4 Vigil 2 blocker that banks 1 Command whenever it blocks.",
+        "role": [
+          "defender",
+          "currency_source",
+          "combat_modifier"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Vigil 2 applies -2 power until end of turn to the blocked attacker in the pre-damage block-trigger window.",
+          "Block Command gain is bounded by the once-per-combat block commitment of this unit.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "vigil",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Vigil 2",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Hold and Signal",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "mil_u_ramshead_sapper": {
+      "id": "mil_u_ramshead_sapper",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_ramshead_sapper.yaml",
+      "design": {
+        "intent": "Low-tier Military reach unit; Breakthrough 1 lets a blocked attack leak one excess damage to the defending player.",
+        "role": [
+          "attacker",
+          "reach"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Breakthrough only applies while blocked and is capped at 1 excess damage per combat for this attacker.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "breakthrough",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough 1",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
+    "mil_u_ration_runner": {
+      "id": "mil_u_ration_runner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_ration_runner.yaml",
+      "design": {
+        "intent": "Cheap Military line unit that turns the once-per-turn Unit processing action into +1 power until end of turn.",
+        "role": [
+          "attacker",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Mobilize triggers only on unit_processed (process action), never on token creation or recall.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "mobilize",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize 1",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "mil_u_siege_bombard": {
+      "id": "mil_u_siege_bombard",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_siege_bombard.yaml",
+      "design": {
+        "intent": "Tier-3 elite siege unit; Breakthrough 3 is the elite capped reach cap, and 2 Command buys a repeatable 2-damage bombardment.",
+        "role": [
+          "attacker",
+          "reach",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Breakthrough 3 uses the approved tier_3 elite_max cap; it only spills damage while blocked and still needs real power.",
+          "Command is spent as a canonical spend_counter ability cost component (once each turn).",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 2,
+        "pips": {
+          "military": 3
+        }
+      },
+      "mana_value": 5,
+      "keyword_refs": [
+        {
+          "id": "breakthrough",
+          "params": {
+            "n": 3
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough 3",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Bombardment",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "command",
+              "amount": 2
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "deal_damage"
+          ]
+        }
+      ]
+    },
+    "mil_u_standard_bearer": {
+      "id": "mil_u_standard_bearer",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_standard_bearer.yaml",
+      "design": {
+        "intent": "Low-tier Military officer body; banks 1 Command on entry so the Command sink suite comes online early.",
+        "role": [
+          "officer",
+          "attacker",
+          "currency_source"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "command",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Command 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "mil_u_supply_sergeant": {
+      "id": "mil_u_supply_sergeant",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_supply_sergeant.yaml",
+      "design": {
+        "intent": "Tier-2 logistics unit; Mobilize 2 rewards processing a Unit each turn with a larger temporary power swing.",
+        "role": [
+          "attacker",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Mobilize triggers only on unit_processed (process action), never on token creation or recall.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "mobilize",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize 2",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "mil_x_conscription_drive": {
       "id": "mil_x_conscription_drive",
       "kind": "card",
@@ -1200,16 +3955,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_x_conscription_drive.yaml",
       "design": {
-        "intent": "Military one-shot Directive using the card-text Conscript template to create two flagged Conscript tokens.",
+        "intent": "Military alpha one-shot Directive retained from the vertical slice; uses card-text Conscript creation to make two flagged Conscript tokens.",
         "role": [
           "token_maker",
           "attack_pressure"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack."
+          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
+          "Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack.",
+          "Printed cost is derived by the deterministic card cost model."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-mil"
       },
       "cost": {
         "generic": 0,
@@ -1230,6 +3986,54 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        }
+      ]
+    },
+    "mil_x_fire_mission": {
+      "id": "mil_x_fire_mission",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_x_fire_mission.yaml",
+      "design": {
+        "intent": "Tier-1 Military tactical Directive; low-tier interaction that deals 2 damage to an opposing unit and offers an optional 2-Command team push.",
+        "role": [
+          "removal",
+          "reach",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
+          "Optional Command spend uses an AST may effect cost with a real spend_counter component; damage only targets opposing units, never players.",
+          "Optional team pump has no new target selection (all friendly units) so paying Command adds only the pay_cost decision.",
+          "Printed cost is derived by the deterministic card cost model."
+        ],
+        "source_decision": "reset-alpha-mil"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Fire Mission",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies",
+            "target_unit"
+          ],
+          "effects": [
+            "deal_damage",
+            "may"
           ]
         }
       ]
@@ -1338,6 +4142,71 @@
         }
       ]
     },
+    "und_d_long_ledger": {
+      "id": "und_d_long_ledger",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/und_d_long_ledger.yaml",
+      "design": {
+        "intent": "Second Underworld Doctrine; defensive skirmisher aura plus a once-per-turn Leverage-funded true lose_life reach activation.",
+        "role": [
+          "doctrine",
+          "defense",
+          "reach",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "One persistent static effect plus one activated ability (development, once per turn, costed).",
+          "Life loss uses lose_life so Ward never absorbs it and targets one opposing player.",
+          "Distinct from Street Network (Leverage plus resources into two Citizens) by converting Leverage into reach."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Every Favor Remembered",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Call the Marker",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "underworld": 1
+              }
+            },
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 2
+            }
+          ],
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        }
+      ]
+    },
     "und_d_street_network": {
       "id": "und_d_street_network",
       "kind": "doctrine",
@@ -1345,17 +4214,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_street_network.yaml",
       "design": {
-        "intent": "Underworld vertical slice Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.",
+        "intent": "Underworld alpha Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.",
         "role": [
           "doctrine",
           "token_maker",
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
-          "Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no if-gated remove_counter stand-in and no fallback activation without Leverage)."
+          "Retained from the RESET-30 vertical slice as Underworld's first Doctrine.",
+          "Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no fallback activation without Leverage).",
+          "Token creation is bounded once per turn at a real resource plus Leverage cost."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-und"
       },
       "ability_summary": [
         {
@@ -1385,6 +4255,121 @@
         }
       ]
     },
+    "und_i_backroom_ledger": {
+      "id": "und_i_backroom_ledger",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_i_backroom_ledger.yaml",
+      "design": {
+        "intent": "Low-tier Underworld Infrastructure engine that turns banked Leverage into a once-per-turn pin to clear attacks or blockers.",
+        "role": [
+          "infrastructure",
+          "currency_sink",
+          "interaction"
+        ],
+        "assumptions": [
+          "Real spend_counter ability cost (2 Leverage); activation is illegal without 2 Leverage and pays resources none.",
+          "Pinned clears at the victim's next Start S5; this is tempo, not hard removal.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Quiet Word",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 2
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_status"
+          ]
+        }
+      ]
+    },
+    "und_i_cipher_wire": {
+      "id": "und_i_cipher_wire",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_i_cipher_wire.yaml",
+      "design": {
+        "intent": "Elite Underworld network Infrastructure; one bounded Racket-style start-of-turn Citizen (plain text) plus a Leverage-funded sabotage sink against opposing Infrastructure.",
+        "role": [
+          "infrastructure",
+          "token_maker",
+          "currency_sink",
+          "removal"
+        ],
+        "assumptions": [
+          "Threshold start-of-turn Citizen token text is plain card text (not a keyword); bounded to one token per own turn and requires holding 3+ Leverage.",
+          "Activated sabotage uses a real spend_counter ability cost (3 Leverage), once per turn; printed cost after credit may read low on the current cost model (RESET-46 calibration).",
+          "Condition reads public controller Leverage; no hidden zones."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Traffic in Whispers",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Cut the Wire",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 3
+            }
+          ],
+          "selectors": [
+            "target_infrastructure"
+          ],
+          "effects": [
+            "destroy_permanent"
+          ]
+        }
+      ]
+    },
     "und_l_broker_vex": {
       "id": "und_l_broker_vex",
       "kind": "leader",
@@ -1392,18 +4377,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/und_l_broker_vex.yaml",
       "design": {
-        "intent": "Underworld vertical slice Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.",
+        "intent": "Underworld alpha Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.",
         "role": [
           "leader",
           "currency_source",
           "reach"
         ],
         "assumptions": [
-          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Retained from the RESET-30 vertical slice as Underworld's first Leader.",
           "Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.",
-          "Life loss uses lose_life so Ward never absorbs it."
+          "Life loss uses lose_life so Ward never absorbs it; targets one opposing player."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-und"
       },
       "cost": {
         "generic": 0,
@@ -1449,6 +4434,274 @@
         }
       ]
     },
+    "und_l_dockboss_sable": {
+      "id": "und_l_dockboss_sable",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/und_l_dockboss_sable.yaml",
+      "design": {
+        "intent": "Second Underworld Leader; a wide-crew boss who buffs Citizen tokens and converts banked Leverage into one token per turn.",
+        "role": [
+          "leader",
+          "token_payoff",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Distinct from Broker Vex (attack Leverage plus lose_life reach) by leading the token/wide crew plan.",
+          "Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.",
+          "Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Crew Fealty",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "crew_tokens"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Call the Crew",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 2
+            }
+          ],
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "und_o_quiet_knock": {
+      "id": "und_o_quiet_knock",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_o_quiet_knock.yaml",
+      "design": {
+        "intent": "Pre-set Underworld defensive Operation that trades 1 Leverage for a combat pin when attacked.",
+        "role": [
+          "operation",
+          "interaction",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Optional triggered component cost (spend_counter Leverage 1) paid via the AST may/pay_cost path; declining or lacking Leverage leaves the Operation to resolve with no effect and be consumed.",
+          "Targets a single opposing unit; no each-opponent scope.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "A Quiet Knock",
+          "trigger": "attacked",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "und_u_chopshop_fitter": {
+      "id": "und_u_chopshop_fitter",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_chopshop_fitter.yaml",
+      "design": {
+        "intent": "Off-faction Refit exemplar for Underworld; a back-alley artisan who redistributes +1/+1 counters on entry.",
+        "role": [
+          "support",
+          "counter_mover"
+        ],
+        "assumptions": [
+          "Required cross-exemplar carrier for Industry's flagship Refit keyword (ownerless); strongest in coalition with counter makers.",
+          "Refit is optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "refit",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Refit 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "source_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "und_u_cinder_row_reckoner": {
+      "id": "und_u_cinder_row_reckoner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_cinder_row_reckoner.yaml",
+      "design": {
+        "intent": "Top-end resilient Underworld Unit that pairs Fallback 2 with true lose_life reach on entry.",
+        "role": [
+          "finisher",
+          "reach",
+          "resilience"
+        ],
+        "assumptions": [
+          "ETB life loss uses lose_life so Ward never absorbs it; targets a single opposing player (never each opponent).",
+          "Two-keyword cap not exceeded (one keyword plus one plain triggered ability); keyword lines are generated.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "fallback",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Fallback 2",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Settle the Account",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        }
+      ]
+    },
+    "und_u_dockside_bagman": {
+      "id": "und_u_dockside_bagman",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_dockside_bagman.yaml",
+      "design": {
+        "intent": "Non-attack Leverage source so Underworld can function from behind and fuel sinks without attacking first.",
+        "role": [
+          "currency_source",
+          "body"
+        ],
+        "assumptions": [
+          "Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.",
+          "Leverage cap 6; excess gain is logged as leverage_overflow.",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Carry the Tally",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "und_u_grave_runner": {
       "id": "und_u_grave_runner",
       "kind": "card",
@@ -1456,19 +4709,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_grave_runner.yaml",
       "design": {
-        "intent": "Underworld vertical slice unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.",
+        "intent": "Underworld alpha unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.",
         "role": [
           "attacker",
           "currency_source",
           "resilience"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Underworld).",
+          "Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).",
           "Printed costs are derived by the deterministic cost model."
         ],
         "keyword_pair_approval": "RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)",
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-und"
       },
       "cost": {
         "generic": 1,
@@ -1520,6 +4772,254 @@
         }
       ]
     },
+    "und_u_harbor_fixer": {
+      "id": "und_u_harbor_fixer",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_harbor_fixer.yaml",
+      "design": {
+        "intent": "Top-end Underworld attacker that banks 2 Leverage per attack, cashing in on a stalled or crowded board.",
+        "role": [
+          "attacker",
+          "currency_source",
+          "finisher"
+        ],
+        "assumptions": [
+          "Higher-cost Extort 2 carrier completes the Underworld flagship cluster (Extort 1-2).",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "extort",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Extort 2",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "und_u_lantern_row_recruiter": {
+      "id": "und_u_lantern_row_recruiter",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_lantern_row_recruiter.yaml",
+      "design": {
+        "intent": "Off-faction Muster exemplar for Underworld; enters from hand with two Citizen lookouts to widen the board.",
+        "role": [
+          "token_maker",
+          "board_width"
+        ],
+        "assumptions": [
+          "Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "muster",
+          "params": {
+            "n": 2
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Muster 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "und_u_sootline_lookout": {
+      "id": "und_u_sootline_lookout",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_sootline_lookout.yaml",
+      "design": {
+        "intent": "Early defensive Underworld Unit whose Fallback leaves a Citizen token behind, making trades and removal soft.",
+        "role": [
+          "defender",
+          "resilience"
+        ],
+        "assumptions": [
+          "Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "fallback",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Fallback 1",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "und_u_tallyhouse_enforcer": {
+      "id": "und_u_tallyhouse_enforcer",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_tallyhouse_enforcer.yaml",
+      "design": {
+        "intent": "Underworld Unit that converts banked Leverage into repeatable removal on a skirmisher body.",
+        "role": [
+          "attacker",
+          "currency_sink",
+          "removal"
+        ],
+        "assumptions": [
+          "Activated Leverage sink uses a real spend_counter ability cost (3 Leverage); no resource substitute and no partial payment.",
+          "Once per turn bounds the sink; damage to a unit is effect damage (Ward does not apply to units).",
+          "Printed cost is derived by the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Collect the Tally",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 3
+            }
+          ],
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "deal_damage"
+          ]
+        }
+      ]
+    },
+    "und_u_wharf_tallyman": {
+      "id": "und_u_wharf_tallyman",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_wharf_tallyman.yaml",
+      "design": {
+        "intent": "Cheap Underworld skirmisher whose attacks bank Leverage through Extort, funding the pool's Leverage sinks.",
+        "role": [
+          "attacker",
+          "currency_source"
+        ],
+        "assumptions": [
+          "Single keyword carries the Extort cluster; printed cost is derived by the deterministic cost model.",
+          "Resolves in the attack-declared window even when blocked or destroyed."
+        ],
+        "source_decision": "reset-alpha-und"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "extort",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Extort 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "und_x_call_in_favors": {
       "id": "und_x_call_in_favors",
       "kind": "card",
@@ -1534,12 +5034,11 @@
           "currency_sink"
         ],
         "assumptions": [
-          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Retained intact from the RESET-30 vertical slice as the tier_2 non-Unit and a non-Leader/non-Doctrine Leverage sink.",
           "Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.",
-          "Optional component-cost payment runtime depends on the RESET-14/15 pay_cost wiring follow-up (AST may component costs).",
-          "Life loss uses lose_life so Ward never absorbs it."
+          "Life loss uses lose_life so Ward never absorbs it; targets one opposing player."
         ],
-        "source_decision": "reset-r30-vertical-slice"
+        "source_decision": "reset-alpha-und"
       },
       "cost": {
         "generic": 0,
