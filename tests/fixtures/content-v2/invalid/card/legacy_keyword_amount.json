@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_bad_keyword_ref",
+  "name": "Bad Keyword Ref",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Bad keyword ref.",
+  "abilities": [],
+  "keywords": [
+    {
+      "id": "overclock",
+      "amount": 1
+    }
+  ],
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

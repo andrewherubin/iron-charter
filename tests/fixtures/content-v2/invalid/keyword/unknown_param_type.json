@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "id": "muster",
+  "name": "Muster",
+  "generation": "gen-01",
+  "description": "Unknown param type.",
+  "cost_points_per_amount": 1.0,
+  "params": {
+    "n": {
+      "type": "bounded_string",
+      "min": 1,
+      "max": 2
+    }
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "trigger": "unit_deployed",
+      "effects": [
+        {
+          "op": "create_token",
+          "token": "citizen_token",
+          "count": "{n}"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

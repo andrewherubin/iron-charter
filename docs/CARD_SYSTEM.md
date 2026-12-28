@@ -1,5 +1,11 @@
 # Iron Charter Card System - Gen-1 Tiered Alpha (Faction Deep Dive)
 
+> **Reset note (RESET-10):** Schema v1 remains the live legacy content format for the
+> 56-card iteration described in this file. The new **schema v2** uniform
+> `AbilitySpec` definition format, named selectors, typed keyword params, legacy
+> compiler (`tools/legacy_v2_compiler.py`), and `content_hash` replay metadata are
+> documented in [§8](#8-schema-v2-uniform-abilityspec-selectors-and-legacy-adapter-reset-10).
+
 Status: **Provisional Gen-1 alpha content and tooling.** The tiered 56-card
 pool (50 base + 6 showcase cards), 15-keyword set, Leader/Doctrine/Directive designs, tier names/ratios/caps,
 and cost weights are implementation choices authored by the coding agent under
@@ -431,3 +437,105 @@ starter deck with search and faction/type/kind filters, including tier tags on
 cards and Leaders. `quality-gate` runs
 `python tools/build_site_cards.py --check`, so content changes cannot leave the
 published card list stale.
+
+## 8. Schema v2: uniform AbilitySpec, selectors, and legacy adapter (RESET-10)
+
+**Classification:** Implementation choice (schema/code shape), building on the
+reset direction and Proposed launch vocabulary in `docs/design-reset/CANONICAL_LEXICON.md`.
+This section describes the coexistence bridge while the legacy 56-card content
+remains the live v1 pool; it does not promote any Proposed design rule to
+Established.
+
+### 8.1 Files and coexistence
+
+- **Legacy v1 schemas** remain in `data/schemas/*.schema.json` and continue to
+  validate the live `data/generations/gen-01/**` files unchanged.
+- **Schema v2** lives in `data/schemas/schema-v2/`: `common.schema.json`
+  (`$defs.ability`, `selector`, `effect`, `keyword_ref`, `keyword_param_spec`),
+  `card.schema.json`, `leader.schema.json`, `doctrine.schema.json`,
+  `keyword.schema.json`, `token.schema.json`, `instance.schema.json`
+  (definition/instance split shape), and `manifest.schema.json`.
+- **Fixtures**: `tests/fixtures/content-v2/{valid,invalid}/<schema>/` exercise
+  valid and expected-invalid v2 shapes, including rejection of legacy
+  `targets`/`target`/`each`, legacy keyword `amount`, flattened Doctrine
+  `persistent_effect`/`activated_ability`, `ability_template`, and the reserved
+  `replacement` ability kind.
+- **Legacy compiler**: `tools/legacy_v2_compiler.py --check` deterministically
+  compiles the live legacy v1 definitions (56 cards, 10 Leaders, 10 Doctrines,
+  15 keywords, 2 tokens) into `data/compiled/gen-01-v2/` (`cards.json`,
+  `leaders.json`, `doctrines.json`, `keywords.json`, `tokens.json`,
+  `factions.json`, `tiers.json`, `generation.json`, and `manifest.json`).
+  `quality-gate` runs `--check`, and `tools/validate_content.py` validates the
+  compiled bundle against schema v2 and recomputes its `content_hash`.
+
+### 8.2 Uniform AbilitySpec and named selectors
+
+- Every definition kind (card types including Directive and Operation, Leaders,
+  Doctrines, tokens, keywords) has one uniform `abilities: [AbilitySpec]` array.
+  `AbilitySpec.kind` is `static`, `triggered`, or `activated`; `replacement` is
+  reserved and not exposed in v2. Doctrines no longer use flattened
+  `persistent_effect`/`activated_ability`; keywords no longer use
+  `ability_template`; Directives/Operations are not reduced to a first ability
+  in the definition.
+- `target`/`targets`/`each` are removed from v2 capabilities and effects
+  (`additionalProperties: false` rejects them). An ability declares named slots
+  in `selectors: {<slot>: {controller, zone?, kinds?, filters?, count?, min?,
+  optional?, all?, chooser?}}`; effects reference a slot with `"selector"`.
+  `all: true` replaces legacy `each: true`; controller relations come from the
+  canonical selector_relations table and zones/kinds are closed enums.
+- Keyword parameters are typed: a keyword definition declares
+  `params: {"n": {"type": "bounded_int", "min": 1, "max": 5, "default": 1}}`
+  and its abilities use `{n}` placeholders; references use
+  `keywords: [{"id": "muster", "params": {"n": 2}}]` (no legacy `amount`).
+  Semantic validation checks placeholder names, reference param names, bounds,
+  and defaults.
+- The Godot `ContentRuntime` adapter accepts both v1 and v2 definitions and
+  compiles them to the same runtime dictionary shape. Legacy v1 paths remain
+  live: `card_def_to_runtime`, `leader_def_to_runtime`,
+  `doctrine_def_to_runtime`, `token_def_to_runtime`, and
+  `definition_abilities` detect `schema_version: 2` and map v2 abilities,
+  selectors, and typed keyword params losslessly to the legacy runtime carrier
+  fields (`effects`, `trigger`, `target`, `each`) required by the current
+  engine. Directive/Operation runtime configs retain uniform `abilities` while
+  also exposing the legacy carrier fields used by the engine during migration.
+
+### 8.3 Definition/instance split and content_hash
+
+- `GameState` card instances carry `card_id` identity plus per-instance state
+  (zone, controller, readiness, damage, counters, etc.);
+  `schema-v2/instance.schema.json` defines the target split shape (instances
+  never embed definitions). During the strangler migration the engine still
+  materializes runtime definition fields on instances for existing consumers;
+  the split input path is available via
+  `ContentRuntime.runtime_definition_registry(content)` +
+  `ContentRuntime.reference_config(card_id)` (`{"card_id": ...}` deck/leader
+  configs resolved by `GameEngine`), and `ContentDB.load_compiled_v2()` loads
+  the compiled v2 bundle with its `schema_version: 2`, `rules_version`, and
+  `content_hash`.
+- `content_hash` is the deterministic SHA-256 over canonical content definitions
+  plus schema/rules version (`ContentRuntime.content_hash`, mirrored by
+  `tools/legacy_v2_compiler.py`; empty/whole-float/null canonicalization matches
+  `GameState.canonicalize`). `MatchSetup` puts the loaded content's
+  `content_hash` into match config; `GameState` stores it and includes it in
+  snapshot/state hash when present; `GameEngine.serialize()` writes a top-level
+  `content_hash` replay header and `deserialize()` restores it.
+- **Golden replay parity:** synthetic configs without `content_hash` omit the
+  field from `GameState.to_dict()`, so the historical golden replay state hash
+  `9cc040779f5be11515dd7449b1e37a916a288de99eda818642917c3767579430`
+  is unchanged. Legacy v1 and compiled v2 definitions compile to identical
+  runtime configs (cards, Leaders, Doctrines, tokens, `definition_abilities`),
+  and a seeded deterministic match run on both produces identical legal
+  actions, event logs, and state hashes (`tests/unit/core/schema_v2_runtime_test.gd`).
+
+### 8.4 Commands
+
+```bash
+python tools/legacy_v2_compiler.py --write     # regenerate data/compiled/gen-01-v2/
+python tools/legacy_v2_compiler.py --check     # CI staleness check (in quality-gate)
+python tools/validate_content.py --fixtures    # v1 + v2 schemas, fixtures, compiled bundle
+python tools/tests/test_vocabulary_drift.py    # schema v2 + compiled content drift
+```
+
+Out of scope for RESET-10: new effect ops, AST evaluation/decisions, new
+keywords/content, Edicts (deferred per D-11), and reset card authoring (later
+work packages).

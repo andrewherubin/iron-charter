@@ -71,6 +71,7 @@ const RESOURCE_IDS: Array[String] = [
 ]
 
 var schema_version: int = SCHEMA_VERSION
+var content_hash: String = ""
 var match_id: String = ""
 var seed: int = 0
 var rng_state: Array[int] = [0, 0, 0, 0]
@@ -156,7 +157,7 @@ func card_in_any_zone(instance_id: int) -> bool:
 
 
 func to_dict() -> Dictionary:
-	return {
+	var out := {
 		"schema_version": schema_version,
 		"match_id": match_id,
 		"seed": seed,
@@ -181,11 +182,18 @@ func to_dict() -> Dictionary:
 		"is_draw": is_draw,
 		"game_over": game_over,
 	}
+	# Include content_hash in state/hash only when the match was built from
+	# content (additive and omitted for legacy synthetic configs, preserving
+	# historical golden replay hash 9cc040... byte-for-byte).
+	if content_hash != "":
+		out["content_hash"] = content_hash
+	return out
 
 
 static func from_dict(data: Dictionary) -> GameState:
 	var state := GameState.new()
 	state.schema_version = int(data.get("schema_version", SCHEMA_VERSION))
+	state.content_hash = str(data.get("content_hash", ""))
 	state.match_id = str(data.get("match_id", ""))
 	state.seed = int(data.get("seed", 0))
 	state.rng_state = _array_to_int_array(data.get("rng_state", [0, 0, 0, 0]))

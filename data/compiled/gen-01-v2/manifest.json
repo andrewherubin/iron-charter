@@ -1,0 +1,26 @@
+{
+  "schema_version": 2,
+  "generation": "gen-01",
+  "rules_version": "0.1-legacy",
+  "compiler": "legacy-v1-to-v2",
+  "content_hash": "6bb907d324766dee6d0d7015f3e81f48123a41ad5bb7aaea32e2f61d84f69f35",
+  "counts": {
+    "cards": 56,
+    "leaders": 10,
+    "doctrines": 10,
+    "keywords": 15,
+    "tokens": 2,
+    "factions": 5,
+    "tiers": 4
+  },
+  "files": {
+    "generation": "generation.json",
+    "factions": "factions.json",
+    "tiers": "tiers.json",
+    "cards": "cards.json",
+    "leaders": "leaders.json",
+    "doctrines": "doctrines.json",
+    "keywords": "keywords.json",
+    "tokens": "tokens.json"
+  }
+}

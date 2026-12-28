@@ -156,6 +156,7 @@ Any event or field not safe for a seat is omitted or redacted before reaching AI
 - Matching valid and expected-invalid fixtures for every schema live under `tests/fixtures/content/{valid,invalid}/<schema>/`. `python tools/validate_content.py --fixtures` requires the expected-invalid fixtures to be rejected and the valid fixtures to be accepted.
 - No content file may reference an effect/target/keyword id that is not registered with the compiler once the content compiler lands.
 - Schema versions are integers. Breaking schema changes bump the version and include a migration note.
+- **Schema v2 coexistence (RESET-10):** `data/schemas/schema-v2/` defines the uniform `abilities: [AbilitySpec]` array (static/triggered/activated; replacement reserved/not exposed), named `selectors` map, typed keyword params, and instance/manifest schemas. Live legacy v1 content stays valid and active; `tools/legacy_v2_compiler.py` deterministically compiles it to `data/compiled/gen-01-v2/` with a `content_hash`, and `ContentRuntime` adapts both v1 and v2 definitions to the same runtime shape. `content_hash` travels in match config/snapshot/replay (`GameEngine.serialize`) while legacy synthetic golden replay hash parity is preserved. See `docs/CARD_SYSTEM.md` §8.
 
 ### 4.2 Schema draft v0 (M1)
 

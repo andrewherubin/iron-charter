@@ -1,0 +1,46 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_leader",
+  "name": "V2 Test Leader",
+  "generation": "gen-01",
+  "faction": "industry",
+  "cost": {
+    "generic": 1,
+    "pips": {
+      "industry": 2
+    }
+  },
+  "stats": {
+    "power": 3,
+    "toughness": 3
+  },
+  "rules_text": "Whenever you deploy a unit, gain 1 generic capacity.",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "name": "Full Shift",
+      "trigger": "unit_deployed",
+      "effects": [
+        {
+          "op": "gain_resource_capacity",
+          "faction": "generic",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "keywords": [
+    {
+      "id": "overclock",
+      "params": {
+        "n": 1
+      }
+    }
+  ],
+  "mana_value": 3,
+  "tier": "leader",
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

@@ -629,7 +629,7 @@ def _load_json(path: Path) -> Any:
 
 
 def scan_schema(root: Path = REPO_ROOT) -> dict[str, Any]:
-    """Extract closed-vocabulary schema enums (including duplicates)."""
+    """Extract closed-vocabulary schema enums (including duplicates) for v1 and schema v2."""
     root = Path(root)
     common = _load_json(root / "data" / "schemas" / "common.schema.json")
     card = _load_json(root / "data" / "schemas" / "card.schema.json")
@@ -663,7 +663,56 @@ def scan_schema(root: Path = REPO_ROOT) -> dict[str, Any]:
     for name in ("target_scope",):
         raw = enums[name]
         duplicates[name] = sorted({v for v in raw if raw.count(v) > 1})
-    return {"enums": enums, "keyword_ability_mirrors": mirrors, "duplicates": duplicates}
+    v2_dir = root / "data" / "schemas" / "schema-v2"
+    v2_enums: dict[str, list[str]] = {}
+    v2_properties: dict[str, list[str]] = {}
+    if v2_dir.is_dir():
+        v2_common = _load_json(v2_dir / "common.schema.json")
+        v2_card = _load_json(v2_dir / "card.schema.json")
+        v2_defs = v2_common.get("$defs", {})
+        v2_ability = v2_defs.get("ability", {}).get("properties", {})
+        v2_effect = v2_defs.get("effect", {}).get("properties", {})
+        v2_selector = v2_defs.get("selector", {}).get("properties", {})
+        condition_def = v2_ability.get("condition", {})
+        timing_def = v2_ability.get("timing", {})
+        condition_enum = []
+        for option in condition_def.get("oneOf", []):
+            if isinstance(option, dict) and isinstance(option.get("enum"), list):
+                condition_enum = clean(option["enum"])
+        timing_enum = []
+        for option in timing_def.get("oneOf", []):
+            if isinstance(option, dict) and isinstance(option.get("enum"), list):
+                timing_enum = clean(option["enum"])
+        v2_enums = {
+            "effect_op": clean(v2_defs.get("effect_op", {}).get("enum", [])),
+            "trigger_event": clean(v2_defs.get("trigger_event", {}).get("enum", [])),
+            "duration": clean(v2_defs.get("duration", {}).get("enum", [])),
+            "processing_destination": clean(
+                v2_defs.get("processing_destination", {}).get("enum", [])
+            ),
+            "ability_kind": clean(v2_ability.get("kind", {}).get("enum", [])),
+            "condition": condition_enum,
+            "source_zone": clean(v2_ability.get("source_zone", {}).get("enum", [])),
+            "timing": timing_enum,
+            "card_type": clean(v2_card.get("properties", {}).get("type", {}).get("enum", [])),
+            "selector_controller": clean(v2_defs.get("selector_relation", {}).get("enum", [])),
+            "selector_zone": clean(v2_defs.get("selector_zone", {}).get("enum", [])),
+            "keyword_param_type": clean(
+                v2_defs.get("keyword_param_spec", {}).get("properties", {}).get("type", {}).get("enum", [])
+            ),
+        }
+        v2_properties = {
+            "ability": sorted(str(key) for key in v2_ability.keys()),
+            "effect": sorted(str(key) for key in v2_effect.keys()),
+            "selector": sorted(str(key) for key in v2_selector.keys()),
+        }
+    return {
+        "enums": enums,
+        "keyword_ability_mirrors": mirrors,
+        "duplicates": duplicates,
+        "v2_enums": v2_enums,
+        "v2_properties": v2_properties,
+    }
 
 
 def scan_cost_model(root: Path = REPO_ROOT) -> dict[str, Any]:
@@ -749,6 +798,9 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
         "keywords": set(),
         "keyword_ids": set(),
         "token_ids": set(),
+        "selector_relations": set(),
+        "selector_zones": set(),
+        "keyword_param_types": set(),
     }
 
     def scan_effect(effect: Any) -> None:
@@ -806,6 +858,63 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
         collected["token_ids"].add(str(token.get("id", "")))
         for ability in token.get("abilities", []) or []:
             scan_ability(ability)
+
+    # Schema v2 compiled content (legacy compiler output) uses the same closed
+    # vocabulary plus named selectors and typed keyword params.
+    compiled_dir = root / "data" / "compiled" / "gen-01-v2"
+    if compiled_dir.is_dir():
+        v2_cards = _load_json(compiled_dir / "cards.json")
+        v2_leaders = _load_json(compiled_dir / "leaders.json")
+        v2_doctrines = _load_json(compiled_dir / "doctrines.json")
+        v2_keywords = _load_json(compiled_dir / "keywords.json")
+        v2_tokens = _load_json(compiled_dir / "tokens.json")
+
+        def scan_v2_selector(selector: Any) -> None:
+            if not isinstance(selector, dict):
+                return
+            if selector.get("controller") is not None:
+                collected["selector_relations"].add(str(selector["controller"]))
+            if selector.get("zone") is not None:
+                collected["selector_zones"].add(str(selector["zone"]))
+            for flt in selector.get("filters", []) or []:
+                if isinstance(flt, str):
+                    collected["restrictions"].add(flt)
+                elif isinstance(flt, dict) and flt.get("id") is not None:
+                    collected["restrictions"].add(str(flt["id"]))
+
+        def scan_v2_ability(ability: Any) -> None:
+            if not isinstance(ability, dict):
+                return
+            if ability.get("kind") is not None:
+                collected["ability_kinds"].add(str(ability["kind"]))
+            if ability.get("trigger") is not None:
+                collected["triggers"].add(str(ability["trigger"]))
+            if ability.get("condition") is not None:
+                collected["conditions"].add(str(ability["condition"]))
+            if ability.get("timing") is not None:
+                collected["timings"].add(str(ability["timing"]))
+            if ability.get("source_zone") is not None:
+                collected["source_zones"].add(str(ability["source_zone"]))
+            for selector in (ability.get("selectors") or {}).values():
+                scan_v2_selector(selector)
+            for effect in ability.get("effects", []) or []:
+                scan_effect(effect)
+
+        for definition in v2_cards + v2_leaders + v2_doctrines + v2_tokens:
+            for ability in definition.get("abilities", []) or []:
+                scan_v2_ability(ability)
+            for ref in definition.get("keywords", []) or []:
+                if isinstance(ref, dict) and "id" in ref:
+                    collected["keywords"].add(str(ref["id"]))
+        for keyword in v2_keywords:
+            collected["keyword_ids"].add(str(keyword.get("id", "")))
+            for spec in (keyword.get("params") or {}).values():
+                if isinstance(spec, dict) and spec.get("type") is not None:
+                    collected["keyword_param_types"].add(str(spec["type"]))
+            for ability in keyword.get("abilities", []) or []:
+                scan_v2_ability(ability)
+        for token in v2_tokens:
+            collected["token_ids"].add(str(token.get("id", "")))
 
     return {key: sorted(value) for key, value in collected.items()}
 

@@ -4,6 +4,8 @@ extends RefCounted
 ## Godot's JSON parser is used; Python schema validation remains the CI content gate.
 
 const FORMAT_IDS: Array[String] = ["standard", "solo_starter"]
+const LEGACY_SCHEMA_VERSION := 1
+const LEGACY_RULES_VERSION := "0.1-legacy"
 
 
 static func load_content(generation_id: String = "gen-01") -> Dictionary:
@@ -19,12 +21,9 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 	if not bool(cards_result.get("ok", false)):
 		return {"ok": false, "error": str(cards_result.get("error", "CONTENT_LOAD_FAILED"))}
 	var cards: Array = cards_result.get("cards", [])
-	var formats: Dictionary = {}
-	for format_id in _format_ids():
-		var loaded_format = load_format(format_id)
-		if not (loaded_format is Dictionary) or str((loaded_format as Dictionary).get("id", "")) != format_id:
-			return {"ok": false, "error": "CONTENT_LOAD_FAILED"}
-		formats[format_id] = loaded_format
+	var formats := _load_formats()
+	if formats.is_empty():
+		return {"ok": false, "error": "CONTENT_LOAD_FAILED"}
 	var format = formats.get("standard", {})
 	if (
 		not (generation is Dictionary)
@@ -38,9 +37,109 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		or not (format is Dictionary)
 	):
 		return {"ok": false, "error": "CONTENT_LOAD_FAILED"}
+	var content := _build_content_dict(
+		generation,
+		factions,
+		leaders,
+		doctrines,
+		keywords,
+		tiers,
+		tokens,
+		cards,
+		formats,
+		{"schema_version": LEGACY_SCHEMA_VERSION, "rules_version": LEGACY_RULES_VERSION}
+	)
+	content["content_hash"] = ContentRuntime.content_hash(content)
+	return content
+
+
+static func load_compiled_v2(generation_id: String = "gen-01") -> Dictionary:
+	## Load the compiled schema v2 bundle produced by tools/legacy_v2_compiler.py.
+	## Live legacy v1 loading stays the default; this is the alternate v2 path.
+	var base := "res://data/compiled/%s-v2/" % generation_id
+	var manifest = _load_json(base + "manifest.json")
+	if not (manifest is Dictionary) or int((manifest as Dictionary).get("schema_version", 0)) != 2:
+		return {"ok": false, "error": "CONTENT_V2_LOAD_FAILED"}
+	var files = (manifest as Dictionary).get("files", {})
+	if not (files is Dictionary):
+		return {"ok": false, "error": "CONTENT_V2_LOAD_FAILED"}
+	var manifest_dict: Dictionary = manifest
+	var files_dict: Dictionary = files
+	var generation = _load_json(base + str(files_dict.get("generation", "generation.json")))
+	var factions = _load_json(base + str(files_dict.get("factions", "factions.json")))
+	var tiers = _load_json(base + str(files_dict.get("tiers", "tiers.json")))
+	var cards = _load_json(base + str(files_dict.get("cards", "cards.json")))
+	var leaders = _load_json(base + str(files_dict.get("leaders", "leaders.json")))
+	var doctrines = _load_json(base + str(files_dict.get("doctrines", "doctrines.json")))
+	var keywords = _load_json(base + str(files_dict.get("keywords", "keywords.json")))
+	var tokens = _load_json(base + str(files_dict.get("tokens", "tokens.json")))
+	var formats := _load_formats()
+	if formats.is_empty():
+		return {"ok": false, "error": "CONTENT_V2_LOAD_FAILED"}
+	var format = formats.get("standard", {})
+	if (
+		not (generation is Dictionary)
+		or not (factions is Array)
+		or not (leaders is Array)
+		or not (doctrines is Array)
+		or not (keywords is Array)
+		or not (tiers is Array)
+		or not (tokens is Array)
+		or not (cards is Array)
+		or not (format is Dictionary)
+	):
+		return {"ok": false, "error": "CONTENT_V2_LOAD_FAILED"}
+	var content := _build_content_dict(
+		generation,
+		factions,
+		leaders,
+		doctrines,
+		keywords,
+		tiers,
+		tokens,
+		cards,
+		formats,
+		{
+			"schema_version": int(manifest_dict.get("schema_version", 2)),
+			"rules_version": str(manifest_dict.get("rules_version", LEGACY_RULES_VERSION)),
+		}
+	)
+	content["manifest"] = manifest_dict
+	var expected_hash := str(manifest_dict.get("content_hash", ""))
+	var computed_hash := ContentRuntime.content_hash(content)
+	if expected_hash != "" and computed_hash != expected_hash:
+		return {"ok": false, "error": "CONTENT_V2_HASH_MISMATCH"}
+	content["content_hash"] = expected_hash if expected_hash != "" else computed_hash
+	return content
+
+
+static func _load_formats() -> Dictionary:
+	var formats: Dictionary = {}
+	for format_id in _format_ids():
+		var loaded_format = load_format(format_id)
+		if not (loaded_format is Dictionary) or str((loaded_format as Dictionary).get("id", "")) != format_id:
+			return {}
+		formats[format_id] = loaded_format
+	return formats
+
+
+static func _build_content_dict(
+	generation: Variant,
+	factions: Variant,
+	leaders: Variant,
+	doctrines: Variant,
+	keywords: Variant,
+	tiers: Variant,
+	tokens: Variant,
+	cards: Variant,
+	formats: Dictionary,
+	metadata: Dictionary,
+) -> Dictionary:
 	return {
 		"ok": true,
 		"error": "",
+		"schema_version": int(metadata.get("schema_version", LEGACY_SCHEMA_VERSION)),
+		"rules_version": str(metadata.get("rules_version", LEGACY_RULES_VERSION)),
 		"generation": generation,
 		"factions": factions,
 		"leaders": leaders,
@@ -49,7 +148,7 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		"tiers": tiers,
 		"tokens": tokens,
 		"cards": cards,
-		"format": format,
+		"format": formats.get("standard", {}),
 		"formats": formats,
 		"cards_by_id": _by_id(cards),
 		"leaders_by_id": _by_id(leaders),

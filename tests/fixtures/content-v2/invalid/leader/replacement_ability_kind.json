@@ -1,0 +1,32 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_replacement_leader",
+  "name": "Replacement Leader",
+  "generation": "gen-01",
+  "faction": "industry",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Replacement is reserved.",
+  "abilities": [
+    {
+      "kind": "replacement",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tier": "leader",
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

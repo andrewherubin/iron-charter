@@ -1,0 +1,51 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_directive",
+  "name": "V2 Test Directive",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "directive",
+  "cost": {
+    "generic": 0,
+    "pips": {
+      "industry": 1
+    }
+  },
+  "stats": null,
+  "rules_text": "Deal 1 damage to an opposing unit. Draw a card.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "V2 Directive Ability",
+      "timing": "development",
+      "effects": [
+        {
+          "op": "deal_damage",
+          "amount": 1,
+          "selector": "foe"
+        },
+        {
+          "op": "draw_cards",
+          "count": 1
+        }
+      ],
+      "selectors": {
+        "foe": {
+          "controller": "opposing",
+          "zone": "battlefield",
+          "kinds": [
+            "unit"
+          ],
+          "count": 1
+        }
+      }
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

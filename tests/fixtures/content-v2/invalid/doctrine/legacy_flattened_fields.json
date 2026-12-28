@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_bad_doctrine",
+  "name": "Bad Doctrine",
+  "generation": "gen-01",
+  "faction": "industry",
+  "rules_text": "Legacy flattened fields are not allowed in v2.",
+  "persistent_effect": {
+    "description": "Legacy",
+    "effects": [
+      {
+        "op": "gain_life",
+        "amount": 1
+      }
+    ]
+  },
+  "activated_ability": {
+    "kind": "activated",
+    "timing": "development",
+    "effects": [
+      {
+        "op": "draw_cards",
+        "count": 1
+      }
+    ]
+  },
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

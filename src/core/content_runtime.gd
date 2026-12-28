@@ -1,16 +1,74 @@
 class_name ContentRuntime
 extends RefCounted
-## Adapter from schema-valid content definitions to engine runtime configs.
-## Keeps the closed ability/effect vocabulary data-driven: static, triggered, and
-## activated abilities map into runtime ability dictionaries consumed by GameEngine.
+## Adapter from schema v1 (legacy) and schema v2 definitions to engine runtime configs.
+## Schema v2 uses one uniform AbilitySpec array for every definition (cards, Leaders,
+## Doctrines, tokens, keywords) with named selectors instead of positional targets.
+## The legacy adapter keeps the live 56-card v1 files working during the migration;
+## both paths compile to the same runtime dictionary shape used by GameEngine.
 
 
-static func expand_keyword_ability(keyword_def: Dictionary, amount: int) -> Dictionary:
-	var template = keyword_def.get("ability_template", {})
-	if not (template is Dictionary):
-		return {}
-	var expanded = _substitute_amount(template, amount)
-	return expanded if expanded is Dictionary else {}
+static func _is_v2(def: Dictionary) -> bool:
+	return int(def.get("schema_version", 1)) >= 2
+
+
+static func expand_keyword_ability(keyword_def: Dictionary, amount: int = 1) -> Dictionary:
+	if keyword_def.has("ability_template"):
+		var template = keyword_def.get("ability_template", {})
+		if not (template is Dictionary):
+			return {}
+		var expanded = _substitute_amount(template, amount)
+		return expanded if expanded is Dictionary else {}
+	if keyword_def.has("abilities"):
+		var params := _default_keyword_params(keyword_def, amount)
+		var expanded_abilities := _expand_v2_keyword_abilities(keyword_def, params)
+		return expanded_abilities[0] if not expanded_abilities.is_empty() else {}
+	return {}
+
+
+static func _default_keyword_params(keyword_def: Dictionary, amount: int) -> Dictionary:
+	var params: Dictionary = {}
+	var declared = keyword_def.get("params", {})
+	if declared is Dictionary:
+		var declared_dict: Dictionary = declared
+		if declared_dict.has("n"):
+			params["n"] = amount
+		elif not declared_dict.is_empty():
+			var first_key := str(declared_dict.keys()[0])
+			params[first_key] = amount
+		for key in declared_dict.keys():
+			var spec = declared_dict[key]
+			if spec is Dictionary and spec.has("default") and not params.has(str(key)):
+				params[str(key)] = int(spec.get("default", 1))
+	if params.is_empty():
+		params["n"] = amount
+	return params
+
+
+static func _keyword_ref_params(keyword_def: Dictionary, ref: Dictionary) -> Dictionary:
+	var params: Dictionary = {}
+	var raw_params = ref.get("params", null)
+	if raw_params is Dictionary:
+		for key in (raw_params as Dictionary).keys():
+			params[str(key)] = int(raw_params[key])
+	if params.is_empty() and ref.has("amount"):
+		var amount := int(ref.get("amount", 1))
+		if keyword_def.get("params", {}) is Dictionary:
+			var declared: Dictionary = keyword_def.get("params", {})
+			if declared.has("n"):
+				params["n"] = amount
+			elif not declared.is_empty():
+				params[str(declared.keys()[0])] = amount
+			else:
+				params["n"] = amount
+		else:
+			params["n"] = amount
+	var declared2 = keyword_def.get("params", {})
+	if declared2 is Dictionary:
+		for key in (declared2 as Dictionary).keys():
+			var spec = (declared2 as Dictionary)[key]
+			if spec is Dictionary and spec.has("default") and not params.has(str(key)):
+				params[str(key)] = int(spec.get("default", 1))
+	return params
 
 
 static func _substitute_amount(value: Variant, amount: int) -> Variant:
@@ -32,6 +90,42 @@ static func _substitute_amount(value: Variant, amount: int) -> Variant:
 	return value
 
 
+static func _substitute_params(value: Variant, params: Dictionary) -> Variant:
+	if value is String:
+		var text := str(value)
+		if text.begins_with("{") and text.ends_with("}") and params.has(text.substr(1, text.length() - 2)):
+			return int(params[text.substr(1, text.length() - 2)])
+		var replaced := text
+		for key in params.keys():
+			replaced = replaced.replace("{" + str(key) + "}", str(int(params[key])))
+		return replaced
+	if value is Array:
+		var out: Array = []
+		for item in value:
+			out.append(_substitute_params(item, params))
+		return out
+	if value is Dictionary:
+		var out_dict: Dictionary = {}
+		for key in value.keys():
+			out_dict[key] = _substitute_params(value[key], params)
+		return out_dict
+	return value
+
+
+static func _expand_v2_keyword_abilities(keyword_def: Dictionary, params: Dictionary) -> Array:
+	var out: Array = []
+	var raw_abilities = keyword_def.get("abilities", [])
+	if not (raw_abilities is Array):
+		return out
+	for raw_ability in raw_abilities:
+		if not (raw_ability is Dictionary):
+			continue
+		var substituted = _substitute_params(raw_ability, params)
+		if substituted is Dictionary:
+			out.append(_v2_ability_to_legacy_raw(substituted))
+	return out
+
+
 static func _keyword_raw_abilities(def: Dictionary, keywords_by_id: Dictionary) -> Array:
 	var out: Array = []
 	var refs = def.get("keywords", [])
@@ -45,12 +139,16 @@ static func _keyword_raw_abilities(def: Dictionary, keywords_by_id: Dictionary) 
 		var keyword_def = keywords_by_id.get(keyword_id, null)
 		if not (keyword_def is Dictionary):
 			continue
-		var amount := int(ref_dict.get("amount", 1))
-		if amount < 1:
-			amount = 1
-		var expanded := expand_keyword_ability(keyword_def, amount)
-		if not expanded.is_empty():
-			out.append(expanded)
+		if keyword_def.has("ability_template"):
+			var amount := int(ref_dict.get("amount", 1))
+			if amount < 1:
+				amount = 1
+			var expanded := expand_keyword_ability(keyword_def, amount)
+			if not expanded.is_empty():
+				out.append(expanded)
+		elif keyword_def.has("abilities"):
+			var params := _keyword_ref_params(keyword_def, ref_dict)
+			out.append_array(_expand_v2_keyword_abilities(keyword_def, params))
 	return out
 
 
@@ -59,7 +157,11 @@ static func definition_abilities(def: Dictionary, keywords_by_id: Dictionary = {
 	var abilities = def.get("abilities", [])
 	if abilities is Array:
 		for ability in abilities:
-			if ability is Dictionary:
+			if not (ability is Dictionary):
+				continue
+			if _is_v2(def):
+				out.append(_v2_ability_to_legacy_raw(ability))
+			else:
 				out.append(ability)
 	return out
 
@@ -67,7 +169,23 @@ static func definition_abilities(def: Dictionary, keywords_by_id: Dictionary = {
 static func _keyword_abilities(def: Dictionary, keywords_by_id: Dictionary) -> Array:
 	var out: Array = []
 	for raw_ability in _keyword_raw_abilities(def, keywords_by_id):
-		out.append(_map_ability(raw_ability))
+		if raw_ability is Dictionary:
+			out.append(_map_ability(raw_ability))
+	return out
+
+
+static func _explicit_abilities_runtime(def: Dictionary) -> Array:
+	var out: Array = []
+	var abilities = def.get("abilities", [])
+	if not (abilities is Array):
+		return out
+	for ab in abilities:
+		if not (ab is Dictionary):
+			continue
+		if _is_v2(def):
+			out.append(_map_ability(_v2_ability_to_legacy_raw(ab)))
+		else:
+			out.append(_map_ability(ab))
 	return out
 
 
@@ -89,31 +207,29 @@ static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))
 		out["toughness"] = int(stats.get("toughness", 1))
-	var abilities: Array = def.get("abilities", [])
+	var runtime_abilities := _keyword_abilities(def, keywords_by_id)
+	var explicit_runtime := _explicit_abilities_runtime(def)
+	runtime_abilities.append_array(explicit_runtime)
+	out["abilities"] = runtime_abilities
 	if kind == "directive":
-		out["effects"] = _first_ability_effects(abilities)
+		if not explicit_runtime.is_empty():
+			var first_ability: Dictionary = explicit_runtime[0]
+			out["effects"] = (first_ability.get("effects", []) as Array).duplicate(true)
 	elif kind == "operation":
-		var op_ability := _first_triggered_ability(abilities)
-		out["trigger"] = str(op_ability.get("trigger", "")) if not op_ability.is_empty() else ""
-		out["condition"] = (str(op_ability.get("condition", "")) if op_ability.get("condition", null) != null else "")
-		out["effects"] = _effects(op_ability.get("effects", [])) if not op_ability.is_empty() else []
-	else:
-		var runtime_abilities := _keyword_abilities(def, keywords_by_id)
-		for ab in abilities:
-			if ab is Dictionary:
-				runtime_abilities.append(_map_ability(ab))
-		out["abilities"] = runtime_abilities
+		for ability in explicit_runtime:
+			if ability is Dictionary and str(ability.get("kind", "")) == "triggered":
+				out["trigger"] = str(ability.get("trigger", ""))
+				out["condition"] = str(ability.get("condition", ""))
+				out["effects"] = (ability.get("effects", []) as Array).duplicate(true)
+				break
 	return out
 
 
 static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}) -> Dictionary:
 	var stats: Dictionary = def.get("stats", {}) if def.get("stats", {}) is Dictionary else {}
 	var faction := str(def.get("faction", ""))
-	var abilities: Array = def.get("abilities", [])
 	var runtime_abilities := _keyword_abilities(def, keywords_by_id)
-	for ab in abilities:
-		if ab is Dictionary:
-			runtime_abilities.append(_map_ability(ab))
+	runtime_abilities.append_array(_explicit_abilities_runtime(def))
 	return {
 		"id": str(def.get("id", "")),
 		"card_id": str(def.get("id", "")),
@@ -136,9 +252,12 @@ static func token_def_to_runtime(def: Dictionary) -> Dictionary:
 	for faction in def.get("factions", []):
 		factions.append(str(faction))
 	var abilities: Array = []
-	for ab in def.get("abilities", []):
-		if ab is Dictionary:
-			abilities.append(_map_ability(ab))
+	if _is_v2(def):
+		abilities = _explicit_abilities_runtime(def)
+	else:
+		for ab in def.get("abilities", []):
+			if ab is Dictionary:
+				abilities.append(_map_ability(ab))
 	return {
 		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", def.get("id", ""))),
@@ -169,17 +288,57 @@ static func token_defs_to_runtime(tokens_raw: Variant) -> Dictionary:
 
 
 static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
-	var aa: Dictionary = def.get("activated_ability", {}) if def.get("activated_ability", {}) is Dictionary else {}
-	var pe: Dictionary = def.get("persistent_effect", {}) if def.get("persistent_effect", {}) is Dictionary else {}
+	var abilities_mapped: Array = []
+	if _is_v2(def):
+		for ab in def.get("abilities", []):
+			if ab is Dictionary:
+				abilities_mapped.append(_map_ability(_v2_ability_to_legacy_raw(ab)))
+	else:
+		var pe: Dictionary = def.get("persistent_effect", {}) if def.get("persistent_effect", {}) is Dictionary else {}
+		if not (pe.get("effects", []) as Array).is_empty():
+			(
+				abilities_mapped
+				. append(
+					_map_ability(
+						{
+							"kind": "static",
+							"name": "Persistent Effect",
+							"effects": pe.get("effects", []),
+						}
+					)
+				)
+			)
+		var aa: Dictionary = def.get("activated_ability", {}) if def.get("activated_ability", {}) is Dictionary else {}
+		if not aa.is_empty():
+			abilities_mapped.append(_map_ability(aa))
+	var persistent: Array = []
+	var activated: Dictionary = {}
+	for ab in abilities_mapped:
+		if ab is Dictionary:
+			if str(ab.get("kind", "")) == "static":
+				persistent.append_array((ab.get("effects", []) as Array).duplicate(true))
+			elif str(ab.get("kind", "")) == "activated" and activated.is_empty():
+				activated = ab
+	var cost: Dictionary = _cost({})
+	var effects: Array = []
+	var timing := ""
+	if not activated.is_empty():
+		if activated.get("cost", null) is Dictionary:
+			cost = activated.get("cost", _cost({}))
+		effects = (activated.get("effects", []) as Array).duplicate(true)
+		timing = str(activated.get("timing", ""))
+	if timing == "":
+		timing = "development"
 	return {
 		"id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
 		"faction": str(def.get("faction", "")),
-		"cost": _cost(aa.get("cost", {})),
-		"effects": _effects(aa.get("effects", [])),
-		"persistent_effects": _effects(pe.get("effects", [])),
-		"timing": str(aa.get("timing", "development")),
+		"cost": cost,
+		"effects": effects,
+		"persistent_effects": persistent,
+		"timing": timing,
 		"text": str(def.get("rules_text", "")),
+		"abilities": abilities_mapped,
 	}
 
 
@@ -200,18 +359,180 @@ static func deck_def_to_runtime_deck_config(
 	return out
 
 
-static func _first_ability_effects(abilities: Array) -> Array:
-	for ab in abilities:
-		if ab is Dictionary:
-			return _effects(ab.get("effects", []))
-	return []
+static func runtime_definition_registry(content: Dictionary, keywords_by_id: Dictionary = {}) -> Dictionary:
+	## Immutable runtime definitions keyed by card/leader/token id so engine configs
+	## can carry definition references ({card_id}) instead of repeated definitions.
+	var effective_keywords: Dictionary = keywords_by_id
+	if effective_keywords.is_empty() and content.get("keywords_by_id", null) is Dictionary:
+		effective_keywords = content.get("keywords_by_id", {})
+	var out: Dictionary = {}
+	for raw in content.get("cards", []):
+		if raw is Dictionary:
+			var card: Dictionary = raw
+			var card_id := str(card.get("id", ""))
+			if card_id != "":
+				out[card_id] = card_def_to_runtime(card, effective_keywords)
+	for raw_leader in content.get("leaders", []):
+		if raw_leader is Dictionary:
+			var leader: Dictionary = raw_leader
+			var leader_id := str(leader.get("id", ""))
+			if leader_id != "":
+				out[leader_id] = leader_def_to_runtime(leader, effective_keywords)
+	for raw_token in content.get("tokens", []):
+		if raw_token is Dictionary:
+			var token: Dictionary = raw_token
+			var token_id := str(token.get("id", ""))
+			if token_id != "":
+				out[token_id] = token_def_to_runtime(token)
+	return out
 
 
-static func _first_triggered_ability(abilities: Array) -> Dictionary:
-	for ab in abilities:
-		if ab is Dictionary and str(ab.get("kind", "")) == "triggered":
-			return ab
-	return {}
+static func reference_config(card_id: String) -> Dictionary:
+	return {"card_id": card_id}
+
+
+static func content_hash(content: Dictionary) -> String:
+	## Deterministic content hash over canonical content definitions + schema/rules
+	## version. Mirrors tools/legacy_v2_compiler.py content_hash for compiled schema v2.
+	var payload := {
+		"schema_version": int(content.get("schema_version", 1)),
+		"rules_version": str(content.get("rules_version", "0.1-legacy")),
+		"generation": content.get("generation", {}),
+		"factions": content.get("factions", []),
+		"tiers": content.get("tiers", []),
+		"cards": content.get("cards", []),
+		"leaders": content.get("leaders", []),
+		"doctrines": content.get("doctrines", []),
+		"keywords": content.get("keywords", []),
+		"tokens": content.get("tokens", []),
+	}
+	var canonical := JSON.stringify(GameState.canonicalize(payload), "", true)
+	return canonical.sha256_text()
+
+
+static func _selector_filters_to_restrictions(raw_filters: Variant) -> Array:
+	var out: Array = []
+	if not (raw_filters is Array):
+		return out
+	for item in raw_filters:
+		if item is String:
+			out.append(str(item))
+		elif item is Dictionary:
+			out.append(str((item as Dictionary).get("id", "")))
+	return out
+
+
+static func _selector_to_scope(selector: Dictionary) -> String:
+	var controller := str(selector.get("controller", ""))
+	var zone := str(selector.get("zone", ""))
+	var kinds: Array = []
+	var raw_kinds = selector.get("kinds", [])
+	if raw_kinds is Array:
+		for kind in raw_kinds:
+			kinds.append(str(kind))
+	var filters := _selector_filters_to_restrictions(selector.get("filters", []))
+	var scope := "any_unit"
+	if controller == "self":
+		scope = "self"
+	elif kinds.has("player"):
+		scope = "any_player"
+		if controller == "friendly":
+			scope = "teammate" if filters.has("teammate") else "any_player"
+		elif controller in ["opposing", "target_opponent", "each_opponent", "attacking_player"]:
+			scope = "any_opponent"
+		elif controller == "target_player":
+			scope = "specific_opponent"
+		elif controller in ["defending_player", "active_player"]:
+			scope = controller
+	elif zone == "processing_zone":
+		scope = "own_processed" if controller == "friendly" else "any_processed"
+		if controller == "opposing":
+			scope = "opposing_processed"
+	elif zone == "graveyard":
+		scope = "own_graveyard_card" if controller == "friendly" else "any_graveyard_card"
+		if controller == "opposing":
+			scope = "opponent_graveyard_card"
+	elif zone == "exile":
+		scope = "own_exile_card" if controller == "friendly" else "any_exile_card"
+		if controller == "opposing":
+			scope = "opponent_exile_card"
+	elif zone == "operation_zone":
+		scope = "own_operation" if controller == "friendly" else "any_operation"
+		if controller == "opposing":
+			scope = "opponent_operation"
+	else:
+		var kind_suffix := "unit"
+		if kinds.has("permanent"):
+			kind_suffix = "permanent"
+		elif kinds.has("infrastructure"):
+			kind_suffix = "infrastructure"
+		elif kinds.has("leader"):
+			kind_suffix = "leader"
+		var prefix := "any"
+		if controller == "friendly":
+			prefix = "friendly"
+		elif controller == "opposing":
+			prefix = "opposing"
+		scope = prefix + "_" + kind_suffix
+	return scope
+
+
+static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for key in effect.keys():
+		if str(key) == "selector":
+			continue
+		var value = effect[key]
+		if value is Dictionary or value is Array:
+			out[key] = (value as Variant).duplicate(true)
+		else:
+			out[key] = value
+	var selector_name := str(effect.get("selector", ""))
+	if selector_name != "":
+		var raw_selector = selectors.get(selector_name, {})
+		if raw_selector is Dictionary:
+			var selector: Dictionary = raw_selector
+			var optional := bool(selector.get("optional", false))
+			var all_flag := bool(selector.get("all", false)) or str(selector.get("controller", "")) == "each_opponent"
+			if all_flag:
+				out["each"] = true
+			var default_min: float = 0.0 if optional else 1.0
+			out["target"] = {
+				"scope": _selector_to_scope(selector),
+				"min": selector.get("min", default_min),
+				"max": selector.get("count", 1.0),
+				"optional": optional,
+				"restrictions": _selector_filters_to_restrictions(selector.get("filters", [])),
+			}
+	return out
+
+
+static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
+	var selectors: Dictionary = {}
+	if ab.get("selectors", null) is Dictionary:
+		selectors = ab.get("selectors", {})
+	var effects: Array = []
+	var raw_effects = ab.get("effects", [])
+	if raw_effects is Array:
+		for raw_effect in raw_effects:
+			if raw_effect is Dictionary:
+				effects.append(_v2_effect_to_legacy(raw_effect, selectors))
+	var out := {
+		"kind": str(ab.get("kind", "")),
+		"name": str(ab.get("name", "")),
+		"trigger": ab.get("trigger", null),
+		"condition": ab.get("condition", null),
+		"cost": ab.get("cost", null),
+		"effects": effects,
+		"once_per_turn": bool(ab.get("once_per_turn", false)),
+		"timing": ab.get("timing", null),
+	}
+	var raw_source_zone = ab.get("source_zone", null)
+	if raw_source_zone != null:
+		var source_zone := str(raw_source_zone)
+		if source_zone != "" and source_zone != "battlefield":
+			out["source_zone"] = source_zone
+	return out
 
 
 static func _map_ability(ab: Dictionary) -> Dictionary:

@@ -1,0 +1,29 @@
+{
+  "schema_version": 2,
+  "id": "citizen_token",
+  "name": "Citizen",
+  "generation": "gen-01",
+  "factions": [],
+  "power": 1,
+  "toughness": 1,
+  "rules_text": "",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "trigger": "turn_started",
+      "effects": [
+        {
+          "op": "deal_damage",
+          "amount": 1,
+          "target": {
+            "scope": "opposing_unit"
+          }
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

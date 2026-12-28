@@ -110,6 +110,11 @@ def load_cards(
     ]
 
 
+def dumps_canonical(value: Any) -> str:
+    """Return repository-canonical JSON text (2-space indent, LF newline)."""
+    return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+
+
 def write_json(path: Path, value: Any) -> None:
     """Write content JSON using the repository's canonical formatting."""
-    path.write_text(json.dumps(value, indent=2) + "\n", encoding="utf-8", newline="\n")
+    path.write_text(dumps_canonical(value), encoding="utf-8", newline="\n")

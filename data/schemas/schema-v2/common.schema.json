@@ -1,0 +1,644 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json",
+  "title": "Iron Charter schema v2 common definitions",
+  "description": "Shared primitives for the uniform AbilitySpec / schema v2 content model (RESET-10). AbilitySpec is uniform across cards, Leaders, Doctrines, tokens, and keywords: triggered, activated, or static abilities only (replacement is reserved and not exposed). Targets are declared in a named selectors map on the ability and referenced by effects; positional targets/targets arrays are not part of v2.",
+  "$defs": {
+    "schema_version": {
+      "type": "integer",
+      "const": 2,
+      "description": "Content schema version 2. Bump on breaking schema changes."
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "minLength": 2,
+      "maxLength": 64,
+      "description": "Stable snake_case identifier. Never reused for a different object."
+    },
+    "generation_id": {
+      "type": "string",
+      "pattern": "^gen-[0-9]{2}$",
+      "description": "Generation identifier such as gen-01."
+    },
+    "faction_id": {
+      "type": "string",
+      "enum": [
+        "industry",
+        "military",
+        "commerce",
+        "government",
+        "underworld"
+      ]
+    },
+    "resource_id": {
+      "type": "string",
+      "enum": [
+        "industry",
+        "military",
+        "commerce",
+        "government",
+        "underworld",
+        "generic"
+      ],
+      "description": "A spendable resource pool: one of the five faction resources or the neutral generic capacity pool."
+    },
+    "faction_list": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/faction_id"
+      },
+      "minItems": 1,
+      "maxItems": 2,
+      "uniqueItems": true,
+      "description": "One faction for a mono-faction card, two distinct factions for a dual-faction card."
+    },
+    "cost": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "generic",
+        "pips"
+      ],
+      "description": "Compiler shorthand cost ({generic, pips}); the canonical component-list cost shape is owned by RESET-14.",
+      "properties": {
+        "generic": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 20
+        },
+        "pips": {
+          "type": "object",
+          "propertyNames": {
+            "$ref": "#/$defs/faction_id"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 10
+          },
+          "default": {}
+        }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "power",
+        "toughness"
+      ],
+      "properties": {
+        "power": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        "toughness": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        }
+      }
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/id"
+      },
+      "maxItems": 12,
+      "uniqueItems": true,
+      "description": "Design/collection metadata tags; gameplay filters use selectors.subtypes/traits (not author-written tags)."
+    },
+    "duration": {
+      "type": "string",
+      "enum": [
+        "until_end_of_turn",
+        "while_source_on_battlefield",
+        "permanent"
+      ]
+    },
+    "processing_destination": {
+      "type": "string",
+      "enum": [
+        "hand",
+        "graveyard",
+        "battlefield",
+        "deck_top"
+      ]
+    },
+    "effect_op": {
+      "type": "string",
+      "enum": [
+        "deal_damage",
+        "deal_damage_to_player",
+        "draw_cards",
+        "gain_life",
+        "lose_life",
+        "gain_resource_capacity",
+        "spend_resource",
+        "modify_stats",
+        "create_token",
+        "destroy_permanent",
+        "sacrifice",
+        "return_to_hand",
+        "discard_random",
+        "extra_processing",
+        "extra_activation",
+        "recover_unit",
+        "reclaim_processed",
+        "move_from_processing",
+        "pin_unit",
+        "add_debt",
+        "gain_shield",
+        "exile",
+        "blink",
+        "exile_on_death",
+        "return_from_exile"
+      ],
+      "description": "Closed legacy/reset effect vocabulary carried by schema v2 until new launch ops land in RESET-13/17."
+    },
+    "trigger_event": {
+      "type": "string",
+      "enum": [
+        "turn_started",
+        "turn_ended",
+        "card_played",
+        "unit_deployed",
+        "infrastructure_deployed",
+        "unit_destroyed",
+        "card_entered_graveyard",
+        "unit_sacrificed",
+        "permanent_sacrificed",
+        "leader_deployed",
+        "leader_destroyed",
+        "leader_sacrificed",
+        "attack_declared",
+        "attacked",
+        "damage_dealt",
+        "operation_triggered",
+        "processing_left"
+      ],
+      "description": "Trigger event id. Canonical reset event names/aliases are owned by RESET-13."
+    },
+    "placeholder": {
+      "type": "string",
+      "pattern": "^\\{[a-z][a-z0-9_]*\\}$",
+      "description": "Typed keyword parameter placeholder such as {n}. Valid only inside keyword abilities."
+    },
+    "effect_value": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": -20,
+          "maximum": 99
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "effect_count": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 99
+        },
+        {
+          "$ref": "#/$defs/placeholder"
+        }
+      ]
+    },
+    "selector_relation": {
+      "type": "string",
+      "enum": [
+        "self",
+        "friendly",
+        "opposing",
+        "any",
+        "owner",
+        "event_subject",
+        "target_player",
+        "defending_player",
+        "attacking_player",
+        "active_player",
+        "target_opponent",
+        "each_opponent"
+      ],
+      "description": "Canonical selector controller relation (CANONICAL_LEXICON section 3.10)."
+    },
+    "selector_zone": {
+      "type": "string",
+      "enum": [
+        "deck",
+        "hand",
+        "battlefield",
+        "processing_zone",
+        "operation_zone",
+        "graveyard",
+        "exile",
+        "leader_zone"
+      ]
+    },
+    "selector_kind": {
+      "type": "string",
+      "enum": [
+        "unit",
+        "infrastructure",
+        "directive",
+        "operation",
+        "leader",
+        "permanent",
+        "card",
+        "player"
+      ],
+      "description": "Card/object kind filter. player selects player objects; permanent covers unit/leader/infrastructure; card covers any card in a card zone."
+    },
+    "selector_filter": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/id"
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "id"
+          ],
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/id"
+            },
+            "value": {
+              "type": "integer",
+              "minimum": -20,
+              "maximum": 99
+            },
+            "params": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": -20,
+                "maximum": 99
+              }
+            }
+          }
+        }
+      ]
+    },
+    "selector": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "controller"
+      ],
+      "properties": {
+        "controller": {
+          "$ref": "#/$defs/selector_relation"
+        },
+        "zone": {
+          "$ref": "#/$defs/selector_zone"
+        },
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selector_kind"
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "filters": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/selector_filter"
+          },
+          "maxItems": 6,
+          "uniqueItems": true
+        },
+        "count": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "default": 1,
+          "description": "Maximum number of selected objects (or players)."
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 6,
+          "default": 1,
+          "description": "Minimum number of selected objects for legacy lossless adapter parity (optional; default 1)."
+        },
+        "optional": {
+          "type": "boolean",
+          "default": false
+        },
+        "all": {
+          "type": "boolean",
+          "default": false,
+          "description": "When true the effect applies to every legal selected object instead of a single chosen target (replaces legacy each:true)."
+        },
+        "chooser": {
+          "type": "string",
+          "enum": [
+            "controller",
+            "opponent"
+          ],
+          "default": "controller"
+        }
+      },
+      "description": "Named selector slot. Effects reference the slot by name; there is no positional target array."
+    },
+    "effect": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "op"
+      ],
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/effect_op"
+        },
+        "selector": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "description": "Named selector slot declared in the owning ability's selectors map."
+        },
+        "amount": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "count": {
+          "$ref": "#/$defs/effect_count"
+        },
+        "faction": {
+          "$ref": "#/$defs/resource_id"
+        },
+        "token": {
+          "$ref": "#/$defs/id"
+        },
+        "power": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "toughness": {
+          "$ref": "#/$defs/effect_value"
+        },
+        "duration": {
+          "$ref": "#/$defs/duration"
+        },
+        "destination": {
+          "$ref": "#/$defs/processing_destination"
+        },
+        "description": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        }
+      },
+      "description": "Schema v2 atomic effect. Targets are referenced by selector slot name; target/each/targets are forbidden."
+    },
+    "ability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "effects"
+      ],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": [
+            "static",
+            "triggered",
+            "activated"
+          ],
+          "description": "Uniform AbilitySpec kind. Replacement abilities are reserved and deliberately not exposed in v2."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "trigger": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/trigger_event"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "condition": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "destroyed_nontoken",
+                "another_card",
+                "sacrificed_nontoken"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Legacy condition id retained for compiled legacy content; reset expressions arrive with RESET-11/15."
+        },
+        "source_zone": {
+          "type": "string",
+          "enum": [
+            "battlefield",
+            "graveyard"
+          ],
+          "default": "battlefield",
+          "description": "Zone in which this ability functions; only triggered abilities may use graveyard."
+        },
+        "cost": {
+          "oneOf": [
+            {
+              "$ref": "#/$defs/cost"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "effects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/effect"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "selectors": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/selector"
+          },
+          "maxProperties": 3,
+          "description": "Named selector slots referenced by effects in this ability."
+        },
+        "once_per_turn": {
+          "type": "boolean",
+          "default": false
+        },
+        "timing": {
+          "oneOf": [
+            {
+              "type": "string",
+              "enum": [
+                "development",
+                "combat",
+                "any"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Activated-ability timing window."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "triggered"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "trigger"
+            ],
+            "properties": {
+              "trigger": {
+                "$ref": "#/$defs/trigger_event"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "activated"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "timing"
+            ],
+            "properties": {
+              "timing": {
+                "type": "string",
+                "enum": [
+                  "development",
+                  "combat",
+                  "any"
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "source_zone": {
+                "const": "graveyard"
+              }
+            },
+            "required": [
+              "source_zone"
+            ]
+          },
+          "then": {
+            "properties": {
+              "kind": {
+                "const": "triggered"
+              }
+            }
+          }
+        }
+      ],
+      "description": "Uniform AbilitySpec for all card types, Leaders, Doctrines, tokens, and keywords."
+    },
+    "keyword_ref": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "params": {
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9_]*$"
+          },
+          "additionalProperties": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 99
+          },
+          "maxProperties": 3,
+          "description": "Typed keyword parameter values keyed by the keyword definition's param names (for example {n: 2})."
+        }
+      },
+      "description": "Keyword reference with typed params (schema v2 replaces legacy {id, amount})."
+    },
+    "keyword_param_spec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "min",
+        "max"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "bounded_int"
+          ]
+        },
+        "min": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "default": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        },
+        "elite_max": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 99
+        }
+      }
+    }
+  }
+}

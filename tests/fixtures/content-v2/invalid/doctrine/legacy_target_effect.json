@@ -1,0 +1,27 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_bad_doctrine_target",
+  "name": "Bad Doctrine Target",
+  "generation": "gen-01",
+  "faction": "industry",
+  "rules_text": "Bad.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "timing": "development",
+      "effects": [
+        {
+          "op": "deal_damage",
+          "amount": 1,
+          "target": {
+            "scope": "opposing_unit"
+          }
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

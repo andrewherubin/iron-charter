@@ -1,0 +1,719 @@
+[
+  {
+    "schema_version": 2,
+    "id": "overclock",
+    "name": "Overclock",
+    "generation": "gen-01",
+    "description": "At the start of your turn, gain {amount} generic capacity.",
+    "cost_points_per_amount": 3.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Overclock {n}",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "amount": "{n}",
+            "faction": "generic"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "retrofit",
+    "name": "Retrofit",
+    "generation": "gen-01",
+    "description": "Development: Pay 1 Industry: Give a friendly unit +{amount}/+{amount} permanently (once each turn).",
+    "cost_points_per_amount": 2.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Retrofit {n}",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": "{n}",
+            "toughness": "{n}",
+            "duration": "permanent"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "keyword",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "salvage",
+    "name": "Salvage",
+    "generation": "gen-01",
+    "description": "Whenever another friendly unit is destroyed, gain {amount} generic capacity and each opponent loses 1 life.",
+    "cost_points_per_amount": 2.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Salvage {n}",
+        "trigger": "unit_destroyed",
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "amount": "{n}",
+            "faction": "generic"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "formation",
+    "name": "Formation",
+    "generation": "gen-01",
+    "description": "Whenever you attack, friendly units get +{amount}/+{amount} until end of turn.",
+    "cost_points_per_amount": 3.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Formation {n}",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": "{n}",
+            "toughness": "{n}",
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "ambush",
+    "name": "Ambush",
+    "generation": "gen-01",
+    "description": "When you are attacked, deal {amount} damage to each opposing unit.",
+    "cost_points_per_amount": 2.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Ambush {n}",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "barrage",
+    "name": "Barrage",
+    "generation": "gen-01",
+    "description": "Whenever you attack, deal {amount} damage to each opposing unit.",
+    "cost_points_per_amount": 3.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Barrage {n}",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "dividend",
+    "name": "Dividend",
+    "generation": "gen-01",
+    "description": "Whenever you deploy a unit, each opponent loses {amount} life.",
+    "cost_points_per_amount": 1.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Dividend {n}",
+        "trigger": "unit_deployed",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "brokerage",
+    "name": "Brokerage",
+    "generation": "gen-01",
+    "description": "Development: Pay 1 Commerce: Draw a card and each opponent gains {amount} Debt (once each turn).",
+    "cost_points_per_amount": 2.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Brokerage {n}",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "add_debt",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "keyword",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "tariff",
+    "name": "Tariff",
+    "generation": "gen-01",
+    "description": "At the start of your turn, each opponent loses {amount} life.",
+    "cost_points_per_amount": 2.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Tariff {n}",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "levy",
+    "name": "Levy",
+    "generation": "gen-01",
+    "description": "When you are attacked, each opponent loses {amount} life and you gain 1 Shield.",
+    "cost_points_per_amount": 3.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Levy {n}",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": "{n}"
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "garrison",
+    "name": "Garrison",
+    "generation": "gen-01",
+    "description": "When you are attacked, friendly units get +{amount}/+{amount} until end of turn.",
+    "cost_points_per_amount": 2.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Garrison {n}",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": "{n}",
+            "toughness": "{n}",
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "fortify",
+    "name": "Fortify",
+    "generation": "gen-01",
+    "description": "Whenever you deploy an infrastructure, gain {amount} Shield.",
+    "cost_points_per_amount": 2.5,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fortify {n}",
+        "trigger": "infrastructure_deployed",
+        "effects": [
+          {
+            "op": "gain_shield",
+            "amount": "{n}"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "exploit",
+    "name": "Exploit",
+    "generation": "gen-01",
+    "description": "Development: Lose {amount} life: Draw that many cards and each opponent loses 1 life (once each turn).",
+    "cost_points_per_amount": 2.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Exploit {n}",
+        "cost": {
+          "generic": 0,
+          "pips": {}
+        },
+        "effects": [
+          {
+            "op": "lose_life",
+            "amount": "{n}"
+          },
+          {
+            "op": "draw_cards",
+            "count": "{n}"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "keyword",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "hit",
+    "name": "Hit",
+    "generation": "gen-01",
+    "description": "Whenever you attack, deal {amount} damage to an opposing unit.",
+    "cost_points_per_amount": 2.25,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hit {n}",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "poison",
+    "name": "Poison",
+    "generation": "gen-01",
+    "description": "Whenever you attack, each opponent loses {amount} life.",
+    "cost_points_per_amount": 1.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 5,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Poison {n}",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": "{n}"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "underworld",
+      "gen01"
+    ]
+  }
+]

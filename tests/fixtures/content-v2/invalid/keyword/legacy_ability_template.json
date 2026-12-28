@@ -1,0 +1,23 @@
+{
+  "schema_version": 2,
+  "id": "overclock",
+  "name": "Overclock",
+  "generation": "gen-01",
+  "description": "Legacy template shape.",
+  "cost_points_per_amount": 1.0,
+  "ability_template": {
+    "kind": "triggered",
+    "trigger": "turn_started",
+    "effects": [
+      {
+        "op": "gain_resource_capacity",
+        "faction": "generic",
+        "amount": 1
+      }
+    ]
+  },
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

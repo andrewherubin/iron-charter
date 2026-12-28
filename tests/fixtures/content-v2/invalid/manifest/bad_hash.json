@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "generation": "gen-01",
+  "rules_version": "0.1-legacy",
+  "compiler": "legacy-v1-to-v2",
+  "content_hash": "not-a-64-hex-hash",
+  "counts": {
+    "cards": 56
+  },
+  "files": {
+    "cards": "cards.json"
+  }
+}

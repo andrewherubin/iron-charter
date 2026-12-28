@@ -1,0 +1,62 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_unit",
+  "name": "V2 Test Unit",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": {
+    "generic": 1,
+    "pips": {
+      "industry": 1
+    }
+  },
+  "stats": {
+    "power": 2,
+    "toughness": 2
+  },
+  "rules_text": "Other friendly units get +0/+1. Muster 2.",
+  "abilities": [
+    {
+      "kind": "static",
+      "name": "Assembly Line",
+      "effects": [
+        {
+          "op": "modify_stats",
+          "selector": "friendly",
+          "power": 0,
+          "toughness": 1,
+          "duration": "while_source_on_battlefield"
+        }
+      ],
+      "selectors": {
+        "friendly": {
+          "controller": "friendly",
+          "zone": "battlefield",
+          "kinds": [
+            "unit"
+          ],
+          "filters": [
+            "other"
+          ],
+          "count": 1
+        }
+      }
+    }
+  ],
+  "keywords": [
+    {
+      "id": "muster",
+      "params": {
+        "n": 2
+      }
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

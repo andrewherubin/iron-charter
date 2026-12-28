@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from pathlib import Path
 from typing import Any, Iterable
@@ -23,6 +24,7 @@ from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
 import content_io
+import legacy_v2_compiler
 
 SCHEMA_BASE = "https://schemas.iron-charter.invalid/"
 SCHEMA_NAMES: tuple[str, ...] = (
@@ -38,6 +40,37 @@ SCHEMA_NAMES: tuple[str, ...] = (
     "deck",
 )
 REQUIRED_FIXTURE_SCHEMAS: tuple[str, ...] = SCHEMA_NAMES
+SCHEMA_V2_NAMES: tuple[str, ...] = (
+    "card",
+    "leader",
+    "doctrine",
+    "keyword",
+    "token",
+    "instance",
+    "manifest",
+)
+REQUIRED_FIXTURE_V2_SCHEMAS: tuple[str, ...] = SCHEMA_V2_NAMES
+
+PLACEHOLDER_RE = re.compile(r"^\{[a-z][a-z0-9_]*\}$")
+TARGET_REQUIRING_OPS = frozenset(
+    {
+        "deal_damage",
+        "destroy_permanent",
+        "sacrifice",
+        "return_to_hand",
+        "modify_stats",
+        "pin_unit",
+        "move_from_processing",
+        "exile",
+        "blink",
+        "exile_on_death",
+        "return_from_exile",
+        "deal_damage_to_player",
+        "discard_random",
+        "add_debt",
+    }
+)
+PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
 
 
 def load_json(path: Path) -> tuple[Any | None, str | None]:
@@ -71,9 +104,12 @@ class ContentValidator:
     def __init__(self, root: Path) -> None:
         self.root = root.resolve()
         self.schema_dir = self.root / "data" / "schemas"
+        self.schema_v2_dir = self.schema_dir / "schema-v2"
         self.schema_errors: list[str] = []
         self.schemas: dict[str, dict[str, Any]] = {}
         self._validators: dict[str, Draft202012Validator] = {}
+        self.schemas_v2: dict[str, dict[str, Any]] = {}
+        self._validators_v2: dict[str, Draft202012Validator] = {}
         self._generation_content: dict[str, dict[str, Any]] = {}
         self._load_schemas()
 
@@ -134,12 +170,86 @@ class ContentValidator:
         registry: Registry[Any] = Registry().with_resources(resources)
         for name, schema in self.schemas.items():
             self._validators[name] = Draft202012Validator(schema, registry=registry)
+        self._load_schemas_v2()
+
+    def _load_schemas_v2(self) -> None:
+        if not self.schema_v2_dir.is_dir():
+            self.schema_errors.append(
+                f"{self._rel(self.schema_v2_dir)}: schema v2 directory not found"
+            )
+            return
+        resources_v2: list[tuple[str, Resource[Any]]] = []
+        for name in SCHEMA_V2_NAMES:
+            path = self.schema_v2_dir / f"{name}.schema.json"
+            schema, error = load_json(path)
+            if error is not None:
+                self.schema_errors.append(f"{self._rel(path)}: {error}")
+                continue
+            if not isinstance(schema, dict):
+                self.schema_errors.append(f"{self._rel(path)}: schema root must be an object")
+                continue
+            try:
+                Draft202012Validator.check_schema(schema)
+            except SchemaError as exc:
+                self.schema_errors.append(
+                    f"{self._rel(path)}: invalid JSON Schema: {exc.message}"
+                )
+                continue
+            schema_id = schema.get("$id")
+            expected_id = f"{SCHEMA_BASE}schema-v2/{name}.schema.json"
+            if schema_id != expected_id:
+                self.schema_errors.append(
+                    f"{self._rel(path)}: $id must be {expected_id!r}, got {schema_id!r}"
+                )
+                continue
+            self.schemas_v2[name] = schema
+            resources_v2.append(
+                (schema_id, Resource.from_contents(schema, default_specification=DRAFT202012))
+            )
+        common_path = self.schema_v2_dir / "common.schema.json"
+        common, error = load_json(common_path)
+        if error is not None:
+            self.schema_errors.append(f"{self._rel(common_path)}: {error}")
+        elif not isinstance(common, dict):
+            self.schema_errors.append(f"{self._rel(common_path)}: schema root must be an object")
+        else:
+            try:
+                Draft202012Validator.check_schema(common)
+            except SchemaError as exc:
+                self.schema_errors.append(
+                    f"{self._rel(common_path)}: invalid JSON Schema: {exc.message}"
+                )
+            else:
+                common_id = common.get("$id")
+                expected_common_id = f"{SCHEMA_BASE}schema-v2/common.schema.json"
+                if common_id != expected_common_id:
+                    self.schema_errors.append(
+                        f"{self._rel(common_path)}: $id must be {expected_common_id!r}, got {common_id!r}"
+                    )
+                else:
+                    resources_v2.append(
+                        (common_id, Resource.from_contents(common, default_specification=DRAFT202012))
+                    )
+        registry_v2: Registry[Any] = Registry().with_resources(resources_v2)
+        for name, schema in self.schemas_v2.items():
+            self._validators_v2[name] = Draft202012Validator(schema, registry=registry_v2)
 
     def validate_schema(self, schema_name: str, instance: Any) -> list[str]:
         """Return schema validation error messages for an instance."""
         validator = self._validators.get(schema_name)
         if validator is None:
             return [f"schema '{schema_name}' is unavailable"]
+        errors: list[str] = []
+        for error in validator.iter_errors(instance):
+            errors.append(f"{format_path(error.absolute_path)}: {error.message}")
+        errors.sort()
+        return errors
+
+    def validate_schema_v2(self, schema_name: str, instance: Any) -> list[str]:
+        """Return schema v2 validation error messages for an instance."""
+        validator = self._validators_v2.get(schema_name)
+        if validator is None:
+            return [f"schema v2 '{schema_name}' is unavailable"]
         errors: list[str] = []
         for error in validator.iter_errors(instance):
             errors.append(f"{format_path(error.absolute_path)}: {error.message}")
@@ -221,6 +331,7 @@ class ContentValidator:
             "decks": 0,
             "valid_fixtures": 0,
             "invalid_fixtures": 0,
+            "compiled_v2_bundles": 0,
         }
         if self.schema_errors:
             # Do not attempt content validation against an incomplete schema set.
@@ -228,6 +339,7 @@ class ContentValidator:
         generation_ids = self._validate_generations(errors, stats)
         formats_by_id = self._validate_formats(errors, stats, generation_ids)
         self._validate_decks(errors, stats, generation_ids, formats_by_id)
+        self._validate_compiled_v2(errors, stats)
         if include_fixtures:
             self._validate_fixtures(errors, stats)
         return errors, stats
@@ -811,38 +923,296 @@ class ContentValidator:
                     f"{rel}: deck validation failed under format '{format_id}': {error_code}"
                 )
 
+    # ------------------------------------------------------------------ compiled v2
+    def _validate_compiled_v2(self, errors: list[str], stats: dict[str, int]) -> None:
+        compiled_root = self.root / "data" / "compiled"
+        if not compiled_root.is_dir():
+            return
+        for target in sorted(path for path in compiled_root.iterdir() if path.is_dir()):
+            manifest_path = target / "manifest.json"
+            if not manifest_path.is_file():
+                errors.append(f"{self._rel(manifest_path)}: compiled bundle is missing manifest.json")
+                continue
+            manifest, error = load_json(manifest_path)
+            if error is not None:
+                errors.append(f"{self._rel(manifest_path)}: {error}")
+                continue
+            manifest_errors = self.validate_schema_v2("manifest", manifest)
+            for schema_error in manifest_errors:
+                errors.append(f"{self._rel(manifest_path)}: {schema_error}")
+            if manifest_errors or not isinstance(manifest, dict):
+                continue
+            loaded: dict[str, Any] = {}
+            bundle_definitions: dict[str, list[dict[str, Any]]] = {}
+            files = manifest.get("files", {})
+            if not isinstance(files, dict):
+                files = {}
+            schema_for_file = {
+                "cards": "card",
+                "leaders": "leader",
+                "doctrines": "doctrine",
+                "keywords": "keyword",
+                "tokens": "token",
+            }
+            for key in ("generation", "factions", "tiers"):
+                filename = str(files.get(key, f"{key}.json"))
+                path = target / filename
+                value, load_error = load_json(path)
+                if load_error is not None:
+                    errors.append(f"{self._rel(path)}: {load_error}")
+                    continue
+                loaded[key] = value
+            for key, schema_name in schema_for_file.items():
+                filename = str(files.get(key, f"{key}.json"))
+                path = target / filename
+                value, load_error = load_json(path)
+                if load_error is not None:
+                    errors.append(f"{self._rel(path)}: {load_error}")
+                    continue
+                if not isinstance(value, list):
+                    errors.append(f"{self._rel(path)}: compiled {key} must be a JSON array")
+                    continue
+                valid_items: list[dict[str, Any]] = []
+                for index, item in enumerate(value):
+                    item_errors = self.validate_schema_v2(schema_name, item)
+                    for schema_error in item_errors:
+                        errors.append(f"{self._rel(path)}[{index}]: {schema_error}")
+                    if not item_errors and isinstance(item, dict):
+                        valid_items.append(item)
+                loaded[key] = valid_items
+                bundle_definitions[key] = valid_items
+            if len(loaded) < 8:
+                continue
+            stats["compiled_v2_bundles"] += 1
+            target_label = self._rel(target)
+            self._validate_v2_semantics(target_label, bundle_definitions, errors)
+            actual_counts = {
+                "cards": len(loaded["cards"]),
+                "leaders": len(loaded["leaders"]),
+                "doctrines": len(loaded["doctrines"]),
+                "keywords": len(loaded["keywords"]),
+                "tokens": len(loaded["tokens"]),
+                "factions": len(loaded["factions"]) if isinstance(loaded["factions"], list) else 0,
+                "tiers": len(loaded["tiers"]) if isinstance(loaded["tiers"], list) else 0,
+            }
+            declared_counts = manifest.get("counts", {})
+            if declared_counts != actual_counts:
+                errors.append(
+                    f"{self._rel(manifest_path)}: manifest counts {declared_counts} do not match compiled files {actual_counts}"
+                )
+            bundle = {
+                "generation": loaded["generation"],
+                "factions": loaded["factions"],
+                "tiers": loaded["tiers"],
+                "cards": loaded["cards"],
+                "leaders": loaded["leaders"],
+                "doctrines": loaded["doctrines"],
+                "keywords": loaded["keywords"],
+                "tokens": loaded["tokens"],
+            }
+            if str(manifest.get("rules_version", "")) != legacy_v2_compiler.RULES_VERSION:
+                errors.append(
+                    f"{self._rel(manifest_path)}: rules_version must be {legacy_v2_compiler.RULES_VERSION!r}"
+                )
+            expected_hash = legacy_v2_compiler.content_hash(bundle)
+            if str(manifest.get("content_hash", "")) != expected_hash:
+                errors.append(
+                    f"{self._rel(manifest_path)}: content_hash {manifest.get('content_hash')!r} does not match compiled definitions {expected_hash!r}"
+                )
+
+    def _validate_v2_semantics(
+        self,
+        label: str,
+        definitions: dict[str, list[dict[str, Any]]],
+        errors: list[str],
+    ) -> None:
+        keyword_defs = {str(kw.get("id", "")): kw for kw in definitions.get("keywords", [])}
+        seen_ids: dict[str, str] = {}
+        for key in ("keywords", "tokens", "leaders", "doctrines", "cards"):
+            for definition in definitions.get(key, []):
+                definition_id = str(definition.get("id", "?"))
+                if definition_id in seen_ids:
+                    errors.append(
+                        f"{label}: duplicate schema v2 definition id '{definition_id}' in {key} and {seen_ids[definition_id]}"
+                    )
+                seen_ids[definition_id] = key
+        for keyword in definitions.get("keywords", []):
+            keyword_id = str(keyword.get("id", "?"))
+            params = keyword.get("params", {})
+            if not isinstance(params, dict):
+                params = {}
+            for param_name, spec in params.items():
+                if not isinstance(spec, dict):
+                    continue
+                minimum = spec.get("min", 0)
+                maximum = spec.get("max", 0)
+                if minimum > maximum:
+                    errors.append(
+                        f"{label}/{keyword_id}: parameter '{param_name}' min exceeds max"
+                    )
+                if "default" in spec and not (minimum <= spec["default"] <= maximum):
+                    errors.append(
+                        f"{label}/{keyword_id}: parameter '{param_name}' default outside bounds"
+                    )
+                if "elite_max" in spec and spec["elite_max"] < maximum:
+                    errors.append(
+                        f"{label}/{keyword_id}: parameter '{param_name}' elite_max below max"
+                    )
+            for ability in keyword.get("abilities", []) or []:
+                self._validate_v2_ability(
+                    f"{label}/{keyword_id}", ability, params, allow_placeholder=True, errors=errors
+                )
+        for key in ("tokens", "leaders", "doctrines", "cards"):
+            for definition in definitions.get(key, []):
+                definition_id = str(definition.get("id", "?"))
+                for ability in definition.get("abilities", []) or []:
+                    self._validate_v2_ability(
+                        f"{label}/{definition_id}", ability, {}, allow_placeholder=False, errors=errors
+                    )
+                for ref in definition.get("keywords", []) or []:
+                    if not isinstance(ref, dict):
+                        continue
+                    keyword_id = str(ref.get("id", ""))
+                    keyword_def = keyword_defs.get(keyword_id)
+                    if keyword_def is None:
+                        errors.append(
+                            f"{label}/{definition_id}: unknown keyword '{keyword_id}' in schema v2"
+                        )
+                        continue
+                    declared = keyword_def.get("params", {})
+                    if not isinstance(declared, dict):
+                        declared = {}
+                    ref_params = ref.get("params", {})
+                    if not isinstance(ref_params, dict):
+                        ref_params = {}
+                    for param_name, value in ref_params.items():
+                        if param_name not in declared:
+                            errors.append(
+                                f"{label}/{definition_id}: keyword '{keyword_id}' does not declare param '{param_name}'"
+                            )
+                            continue
+                        spec = declared[param_name]
+                        if isinstance(spec, dict):
+                            minimum = int(spec.get("min", 0))
+                            maximum = int(spec.get("max", 0))
+                            if not isinstance(value, int) or isinstance(value, bool) or not (
+                                minimum <= value <= maximum
+                            ):
+                                errors.append(
+                                    f"{label}/{definition_id}: keyword '{keyword_id}' param '{param_name}'={value!r} outside {minimum}..{maximum}"
+                                )
+                    for param_name, spec in declared.items():
+                        if param_name not in ref_params and not (
+                            isinstance(spec, dict) and "default" in spec
+                        ):
+                            errors.append(
+                                f"{label}/{definition_id}: keyword '{keyword_id}' missing param '{param_name}'"
+                            )
+
+    def _validate_v2_ability(
+        self,
+        where: str,
+        ability: Any,
+        keyword_params: dict[str, Any],
+        *,
+        allow_placeholder: bool,
+        errors: list[str],
+    ) -> None:
+        if not isinstance(ability, dict):
+            return
+        selectors = ability.get("selectors", {})
+        if not isinstance(selectors, dict):
+            selectors = {}
+        used_selectors: set[str] = set()
+        for effect in ability.get("effects", []) or []:
+            if not isinstance(effect, dict):
+                continue
+            op = str(effect.get("op", ""))
+            selector_name = effect.get("selector")
+            if selector_name is not None:
+                selector_name = str(selector_name)
+                if selector_name not in selectors:
+                    errors.append(
+                        f"{where}: effect '{op}' references unknown selector '{selector_name}'"
+                    )
+                used_selectors.add(selector_name)
+            elif op in TARGET_REQUIRING_OPS:
+                errors.append(
+                    f"{where}: target-requiring effect '{op}' must reference a named selector"
+                )
+            if "each" in effect or "target" in effect:
+                errors.append(
+                    f"{where}: schema v2 effect '{op}' must not use legacy target/each fields"
+                )
+            if not allow_placeholder:
+                for field in PLACEHOLDER_VALUE_FIELDS:
+                    value = effect.get(field)
+                    if isinstance(value, str) and PLACEHOLDER_RE.match(value):
+                        errors.append(
+                            f"{where}: placeholder '{value}' is only valid in keyword abilities"
+                        )
+            elif effect.get("selector") is not None:
+                pass
+            if allow_placeholder:
+                for field in PLACEHOLDER_VALUE_FIELDS:
+                    value = effect.get(field)
+                    if isinstance(value, str) and PLACEHOLDER_RE.match(value):
+                        param_name = value[1:-1]
+                        if param_name not in keyword_params:
+                            errors.append(
+                                f"{where}: placeholder '{value}' does not match a declared keyword param"
+                            )
+        for selector_name in selectors:
+            if selector_name not in used_selectors:
+                errors.append(
+                    f"{where}: selector '{selector_name}' is declared but never referenced"
+                )
+
     # ------------------------------------------------------------------ fixtures
     def _validate_fixtures(self, errors: list[str], stats: dict[str, int]) -> None:
         fixtures_root = self.root / "tests" / "fixtures" / "content"
+        fixtures_v2_root = self.root / "tests" / "fixtures" / "content-v2"
         if not fixtures_root.is_dir():
             errors.append("tests/fixtures/content: fixture directory not found")
             return
-        for schema_name in REQUIRED_FIXTURE_SCHEMAS:
-            for expectation, expect_valid in (("valid", True), ("invalid", False)):
-                fixture_dir = fixtures_root / expectation / schema_name
-                files = sorted(fixture_dir.glob("*.json")) if fixture_dir.is_dir() else []
-                if not files:
-                    errors.append(
-                        f"{self._rel(fixture_dir)}: at least one {expectation} fixture is required"
-                    )
-                    continue
-                for path in files:
-                    rel = self._rel(path)
-                    value, error = load_json(path)
-                    if error is not None:
-                        errors.append(f"{rel}: {error}")
+        if not fixtures_v2_root.is_dir():
+            errors.append("tests/fixtures/content-v2: schema v2 fixture directory not found")
+            return
+        suites: list[tuple[Path, tuple[str, ...], Any]] = [
+            (fixtures_root, REQUIRED_FIXTURE_SCHEMAS, self.validate_schema),
+            (fixtures_v2_root, REQUIRED_FIXTURE_V2_SCHEMAS, self.validate_schema_v2),
+        ]
+        for suite_root, schema_names, validate in suites:
+            for schema_name in schema_names:
+                for expectation, expect_valid in (("valid", True), ("invalid", False)):
+                    fixture_dir = suite_root / expectation / schema_name
+                    files = sorted(fixture_dir.glob("*.json")) if fixture_dir.is_dir() else []
+                    if not files:
+                        errors.append(
+                            f"{self._rel(fixture_dir)}: at least one {expectation} fixture is required"
+                        )
                         continue
-                    schema_errors = self.validate_schema(schema_name, value)
-                    if expect_valid:
-                        for schema_error in schema_errors:
-                            errors.append(f"{rel}: expected valid {schema_name}, got: {schema_error}")
-                        if not schema_errors:
-                            stats["valid_fixtures"] += 1
-                    else:
-                        if schema_errors:
-                            stats["invalid_fixtures"] += 1
+                    for path in files:
+                        rel = self._rel(path)
+                        value, error = load_json(path)
+                        if error is not None:
+                            errors.append(f"{rel}: {error}")
+                            continue
+                        schema_errors = validate(schema_name, value)
+                        if expect_valid:
+                            for schema_error in schema_errors:
+                                errors.append(
+                                    f"{rel}: expected valid {schema_name}, got: {schema_error}"
+                                )
+                            if not schema_errors:
+                                stats["valid_fixtures"] += 1
                         else:
-                            errors.append(f"{rel}: expected invalid {schema_name}, but schema accepted it")
+                            if schema_errors:
+                                stats["invalid_fixtures"] += 1
+                            else:
+                                errors.append(
+                                    f"{rel}: expected invalid {schema_name}, but schema accepted it"
+                                )
 
 
 def _validate_deck_semantics(
