@@ -1,0 +1,788 @@
+{
+  "schema_version": 1,
+  "generator": "asset_build",
+  "generator_version": 1,
+  "style_version": "black-plate-charter-v1",
+  "presentation_contract": {
+    "hidden_face_down": "never_resolve_art_name_sound_standee_for_hidden_or_face_down",
+    "content_lookup": "by_content_kind_and_content_id_never_display_name",
+    "missing_art_fallback": "procedural_charter_plate"
+  },
+  "content": {
+    "generation": "gen-01",
+    "source": "data/generations/gen-01/manifest.json",
+    "content_hash": "sha256:4e8ba32ffb4fddcc1e0eebe7e24c2f8e73d87556e59ca33e117a79eeab4248a8",
+    "content_fingerprint": "sha256:418a43ac6540df92f7399866960e586b3ed7cb89402202af32e9d0092afab8a9",
+    "snapshot_sha256": "8bf37ed021ee13a34dc1b5f45273baeabdc9bb7c2948505705436cea2e544b9f",
+    "counts": {
+      "cards": 65,
+      "leaders": 10,
+      "doctrines": 10,
+      "keywords": 13,
+      "tokens": 2,
+      "tiers": 4,
+      "factions": 5,
+      "formats": 2,
+      "decks": 10,
+      "cards_by_type": {
+        "directive": 9,
+        "infrastructure": 9,
+        "operation": 2,
+        "unit": 45
+      },
+      "cards_by_tier": {
+        "leader": 0,
+        "tier_1": 30,
+        "tier_2": 20,
+        "tier_3": 15
+      },
+      "cards_by_faction": {
+        "commerce": 13,
+        "government": 13,
+        "industry": 13,
+        "military": 13,
+        "underworld": 13
+      },
+      "leaders_by_faction": {
+        "commerce": 2,
+        "government": 2,
+        "industry": 2,
+        "military": 2,
+        "underworld": 2
+      },
+      "doctrines_by_faction": {
+        "commerce": 2,
+        "government": 2,
+        "industry": 2,
+        "military": 2,
+        "underworld": 2
+      },
+      "active_by_kind": {
+        "cards": 65,
+        "leaders": 10,
+        "doctrines": 10,
+        "keywords": 13,
+        "tokens": 2
+      },
+      "entries_by_status": {
+        "accepted": 119,
+        "active": 2
+      }
+    }
+  },
+  "budgets_sha256": "3386769398d63ef28501d2005748dd6d72daca8b9d5dccb6f6557029954fd7e7",
+  "licenses_sha256": "05c1f6e2a6db5a72a7318f59b7193d0fbe108f3a53eda4be519f5052ebe3a74c",
+  "licenses": [
+    {
+      "asset_id": "font.barlow_condensed",
+      "title": "Barlow Condensed (SemiBold, Bold)",
+      "author": "The Barlow Project Authors",
+      "source_url": "https://github.com/jpt/barlow",
+      "upstream_commit": "dc2940e2e04ef4ec96c07e23e0f02aefbddd343b",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-BarlowCondensed.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/barlowcondensed/OFL.txt",
+      "modifications": "None. Unmodified upstream WOFF2 builds; no subsetting, renaming, or modification.",
+      "attribution_text": "Barlow Condensed - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/BarlowCondensed-SemiBold.woff2",
+        "assets/fonts/BarlowCondensed-Bold.woff2",
+        "assets/fonts/OFL-BarlowCondensed.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/barlowcondensed/OFL.txt).",
+      "files": [
+        {
+          "path": "assets/fonts/BarlowCondensed-SemiBold.woff2",
+          "bytes": 60508,
+          "sha256": "16a2eff3f132e6f603f3036ed99f21f5a8ddbc70ac2ccd614044c36faf292bfb"
+        },
+        {
+          "path": "assets/fonts/BarlowCondensed-Bold.woff2",
+          "bytes": 61060,
+          "sha256": "2a68cbc9b65c87d7805b4e912545dc8f2426f9134affc0f07bec252782bd0bd0"
+        },
+        {
+          "path": "assets/fonts/OFL-BarlowCondensed.txt",
+          "bytes": 4377,
+          "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.ibm_plex_mono",
+      "title": "IBM Plex Mono (Medium, SemiBold)",
+      "author": "IBM Corp.",
+      "source_url": "https://github.com/IBM/plex",
+      "upstream_commit": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-IBMPlexMono.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexmono/OFL.txt",
+      "modifications": "Fonts: none. Unmodified upstream WOFF2 builds; Reserved Font Name 'Plex' preserved; no subsetting, renaming, or modification. OFL text line endings normalized to LF.",
+      "attribution_text": "IBM Plex Mono - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/IBMPlexMono-Medium.woff2",
+        "assets/fonts/IBMPlexMono-SemiBold.woff2",
+        "assets/fonts/OFL-IBMPlexMono.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexmono/OFL.txt); LF-normalized.",
+      "files": [
+        {
+          "path": "assets/fonts/IBMPlexMono-Medium.woff2",
+          "bytes": 50400,
+          "sha256": "33faf307fa6031fb4062276d7320a6d632de890cbb347576fd80cfa01077bc25"
+        },
+        {
+          "path": "assets/fonts/IBMPlexMono-SemiBold.woff2",
+          "bytes": 50600,
+          "sha256": "6a825b4824c01cbb401e829e5a066a1818411bcb3538b5a5792c5ca9b82343c3"
+        },
+        {
+          "path": "assets/fonts/OFL-IBMPlexMono.txt",
+          "bytes": 4363,
+          "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.ibm_plex_sans",
+      "title": "IBM Plex Sans (Regular, SemiBold)",
+      "author": "IBM Corp.",
+      "source_url": "https://github.com/IBM/plex",
+      "upstream_commit": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-IBMPlexSans.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsans/OFL.txt",
+      "modifications": "Fonts: none. Unmodified upstream WOFF2 builds; Reserved Font Name 'Plex' preserved; no subsetting, renaming, or modification. OFL text line endings normalized to LF.",
+      "attribution_text": "IBM Plex Sans - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/IBMPlexSans-Regular.woff2",
+        "assets/fonts/IBMPlexSans-SemiBold.woff2",
+        "assets/fonts/OFL-IBMPlexSans.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexsans/OFL.txt); LF-normalized.",
+      "files": [
+        {
+          "path": "assets/fonts/IBMPlexSans-Regular.woff2",
+          "bytes": 65080,
+          "sha256": "78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c"
+        },
+        {
+          "path": "assets/fonts/IBMPlexSans-SemiBold.woff2",
+          "bytes": 69388,
+          "sha256": "0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6"
+        },
+        {
+          "path": "assets/fonts/OFL-IBMPlexSans.txt",
+          "bytes": 4363,
+          "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.source_serif_4",
+      "title": "Source Serif 4 (SemiBold, SemiBold Italic)",
+      "author": "Adobe (The Source Serif 4 Project Authors)",
+      "source_url": "https://github.com/adobe-fonts/source-serif",
+      "upstream_commit": "80d3f8894c09c937bebfa9011247d2e1c79fd6f4",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-SourceSerif4.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/sourceserif4/OFL.txt",
+      "modifications": "None. Unmodified upstream WOFF2 builds; no subsetting, renaming, or modification.",
+      "attribution_text": "Source Serif 4 - Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/SourceSerif4-SemiBold.woff2",
+        "assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+        "assets/fonts/OFL-SourceSerif4.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/sourceserif4/OFL.txt).",
+      "files": [
+        {
+          "path": "assets/fonts/SourceSerif4-SemiBold.woff2",
+          "bytes": 80732,
+          "sha256": "457a13ac92e977d82e376038a2daac7fdb5433610910bf5787bdf6c1c3781865"
+        },
+        {
+          "path": "assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+          "bytes": 63276,
+          "sha256": "a49ea2a227bc8d6c56691203b1f456f80802368a9b7c3c577408859c408a4062"
+        },
+        {
+          "path": "assets/fonts/OFL-SourceSerif4.txt",
+          "bytes": 4400,
+          "sha256": "5f94c3fd3a23131a417ab5a0c8452de57e70c3cfb9f604d88241f7065ebf9fd9"
+        }
+      ]
+    }
+  ],
+  "resolution_defaults": {
+    "card_art": {
+      "chain": [
+        "manifest_approved_runtime",
+        "procedural_charter_plate_fallback"
+      ],
+      "fallback": "procedural_charter_plate"
+    },
+    "leader_art": {
+      "chain": [
+        "manifest_approved_runtime",
+        "procedural_charter_plate_fallback"
+      ],
+      "fallback": "procedural_charter_plate"
+    },
+    "doctrine_art": {
+      "chain": [
+        "manifest_approved_runtime",
+        "procedural_charter_plate_fallback"
+      ],
+      "fallback": "procedural_charter_plate"
+    },
+    "token_art": {
+      "chain": [
+        "manifest_approved_runtime",
+        "procedural_charter_plate_fallback"
+      ],
+      "fallback": "procedural_charter_plate"
+    },
+    "emblem": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    },
+    "icon": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    },
+    "font": {
+      "chain": [
+        "manifest_font_file",
+        "fallback_font_warn_once"
+      ],
+      "fallback": "fallback_font_warn_once"
+    },
+    "ui": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    },
+    "env": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    },
+    "standee": {
+      "chain": [
+        "hidden_face_down_skip",
+        "explicit_model",
+        "class_faction_default",
+        "primitive_blockout",
+        "2d_card_fallback"
+      ],
+      "fallback": "2d_card"
+    },
+    "vfx": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    },
+    "audio": {
+      "chain": [
+        "manifest_runtime",
+        "procedural_fallback"
+      ],
+      "fallback": "procedural_fallback"
+    }
+  },
+  "counts": {
+    "total": 11,
+    "by_kind": {
+      "emblem": 6,
+      "font": 4,
+      "ui": 1
+    },
+    "by_status": {
+      "approved": 4,
+      "placeholder": 7
+    }
+  },
+  "entries": [
+    {
+      "asset_id": "emblem.charter_seal",
+      "kind": "emblem",
+      "id": "charter_seal",
+      "status": "placeholder",
+      "title": "Charter Seal",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/charter_seal.md",
+      "source_file": "data/visual/source/emblem/charter_seal.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "emblem.commerce",
+      "kind": "emblem",
+      "id": "commerce",
+      "status": "placeholder",
+      "title": "Charter Coin",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/commerce.md",
+      "source_file": "data/visual/source/emblem/commerce.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "emblem.government",
+      "kind": "emblem",
+      "id": "government",
+      "status": "placeholder",
+      "title": "Charter Gate",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/government.md",
+      "source_file": "data/visual/source/emblem/government.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "emblem.industry",
+      "kind": "emblem",
+      "id": "industry",
+      "status": "placeholder",
+      "title": "Gear-Halo",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/industry.md",
+      "source_file": "data/visual/source/emblem/industry.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "emblem.military",
+      "kind": "emblem",
+      "id": "military",
+      "status": "placeholder",
+      "title": "Rampart Shield",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/military.md",
+      "source_file": "data/visual/source/emblem/military.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "emblem.underworld",
+      "kind": "emblem",
+      "id": "underworld",
+      "status": "placeholder",
+      "title": "Hollow Eye",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/emblem/underworld.md",
+      "source_file": "data/visual/source/emblem/underworld.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    },
+    {
+      "asset_id": "font.barlow_condensed",
+      "kind": "font",
+      "id": "barlow_condensed",
+      "status": "approved",
+      "title": "Barlow Condensed",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": null,
+      "source_file": "data/visual/source/font/barlow_condensed.yaml",
+      "provenance": {
+        "source_kind": "ofl",
+        "tool": "jpt/barlow upstream release",
+        "tool_version": "dc2940e2e04ef4ec96c07e23e0f02aefbddd343b",
+        "license": "OFL-1.1",
+        "license_item_id": "font.barlow_condensed",
+        "license_url": "https://openfontlicense.org/",
+        "terms_snapshot": "OFL.txt retrieved 2026-12-28 from pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/barlowcondensed/OFL.txt).",
+        "obtained_on": "2026-12-28",
+        "attribution": "Barlow Condensed - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow), licensed under SIL Open Font License 1.1."
+      },
+      "review": {
+        "approved_by": "designer (VD-03 accepted 2026-12-28)",
+        "approved_on": "2026-12-28",
+        "batch": "phase-0-foundations"
+      },
+      "derivatives": [
+        {
+          "role": "font",
+          "path": "res://assets/fonts/BarlowCondensed-Bold.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 61060,
+          "sha256": "2a68cbc9b65c87d7805b4e912545dc8f2426f9134affc0f07bec252782bd0bd0"
+        },
+        {
+          "role": "font",
+          "path": "res://assets/fonts/BarlowCondensed-SemiBold.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 60508,
+          "sha256": "16a2eff3f132e6f603f3036ed99f21f5a8ddbc70ac2ccd614044c36faf292bfb"
+        }
+      ],
+      "resolution": {
+        "chain": [
+          "manifest_font_file",
+          "fallback_font_warn_once"
+        ],
+        "fallback": "fallback_font_warn_once",
+        "available": true
+      }
+    },
+    {
+      "asset_id": "font.ibm_plex_mono",
+      "kind": "font",
+      "id": "ibm_plex_mono",
+      "status": "approved",
+      "title": "IBM Plex Mono",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": null,
+      "source_file": "data/visual/source/font/ibm_plex_mono.yaml",
+      "provenance": {
+        "source_kind": "ofl",
+        "tool": "IBM/plex upstream release",
+        "tool_version": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+        "license": "OFL-1.1",
+        "license_item_id": "font.ibm_plex_mono",
+        "license_url": "https://openfontlicense.org/",
+        "terms_snapshot": "OFL.txt retrieved 2026-12-28 from pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexmono/OFL.txt).",
+        "obtained_on": "2026-12-28",
+        "attribution": "IBM Plex Mono - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1."
+      },
+      "review": {
+        "approved_by": "designer (VD-03 accepted 2026-12-28)",
+        "approved_on": "2026-12-28",
+        "batch": "phase-0-foundations"
+      },
+      "derivatives": [
+        {
+          "role": "font",
+          "path": "res://assets/fonts/IBMPlexMono-Medium.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 50400,
+          "sha256": "33faf307fa6031fb4062276d7320a6d632de890cbb347576fd80cfa01077bc25"
+        },
+        {
+          "role": "font",
+          "path": "res://assets/fonts/IBMPlexMono-SemiBold.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 50600,
+          "sha256": "6a825b4824c01cbb401e829e5a066a1818411bcb3538b5a5792c5ca9b82343c3"
+        }
+      ],
+      "resolution": {
+        "chain": [
+          "manifest_font_file",
+          "fallback_font_warn_once"
+        ],
+        "fallback": "fallback_font_warn_once",
+        "available": true
+      }
+    },
+    {
+      "asset_id": "font.ibm_plex_sans",
+      "kind": "font",
+      "id": "ibm_plex_sans",
+      "status": "approved",
+      "title": "IBM Plex Sans",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": null,
+      "source_file": "data/visual/source/font/ibm_plex_sans.yaml",
+      "provenance": {
+        "source_kind": "ofl",
+        "tool": "IBM/plex upstream release",
+        "tool_version": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+        "license": "OFL-1.1",
+        "license_item_id": "font.ibm_plex_sans",
+        "license_url": "https://openfontlicense.org/",
+        "terms_snapshot": "OFL.txt retrieved 2026-12-28 from pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexsans/OFL.txt).",
+        "obtained_on": "2026-12-28",
+        "attribution": "IBM Plex Sans - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1."
+      },
+      "review": {
+        "approved_by": "designer (VD-03 accepted 2026-12-28)",
+        "approved_on": "2026-12-28",
+        "batch": "phase-0-foundations"
+      },
+      "derivatives": [
+        {
+          "role": "font",
+          "path": "res://assets/fonts/IBMPlexSans-Regular.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 65080,
+          "sha256": "78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c"
+        },
+        {
+          "role": "font",
+          "path": "res://assets/fonts/IBMPlexSans-SemiBold.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 69388,
+          "sha256": "0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6"
+        }
+      ],
+      "resolution": {
+        "chain": [
+          "manifest_font_file",
+          "fallback_font_warn_once"
+        ],
+        "fallback": "fallback_font_warn_once",
+        "available": true
+      }
+    },
+    {
+      "asset_id": "font.source_serif_4",
+      "kind": "font",
+      "id": "source_serif_4",
+      "status": "approved",
+      "title": "Source Serif 4",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": null,
+      "source_file": "data/visual/source/font/source_serif_4.yaml",
+      "provenance": {
+        "source_kind": "ofl",
+        "tool": "adobe-fonts/source-serif upstream release",
+        "tool_version": "80d3f8894c09c937bebfa9011247d2e1c79fd6f4",
+        "license": "OFL-1.1",
+        "license_item_id": "font.source_serif_4",
+        "license_url": "https://openfontlicense.org/",
+        "terms_snapshot": "OFL.txt retrieved 2026-12-28 from pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/sourceserif4/OFL.txt).",
+        "obtained_on": "2026-12-28",
+        "attribution": "Source Serif 4 - Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif), licensed under SIL Open Font License 1.1."
+      },
+      "review": {
+        "approved_by": "designer (VD-03 accepted 2026-12-28)",
+        "approved_on": "2026-12-28",
+        "batch": "phase-0-foundations"
+      },
+      "derivatives": [
+        {
+          "role": "font",
+          "path": "res://assets/fonts/SourceSerif4-SemiBold.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 80732,
+          "sha256": "457a13ac92e977d82e376038a2daac7fdb5433610910bf5787bdf6c1c3781865"
+        },
+        {
+          "role": "font",
+          "path": "res://assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+          "format": "woff2",
+          "width": null,
+          "height": null,
+          "bytes": 63276,
+          "sha256": "a49ea2a227bc8d6c56691203b1f456f80802368a9b7c3c577408859c408a4062"
+        }
+      ],
+      "resolution": {
+        "chain": [
+          "manifest_font_file",
+          "fallback_font_warn_once"
+        ],
+        "fallback": "fallback_font_warn_once",
+        "available": true
+      }
+    },
+    {
+      "asset_id": "ui.card_back",
+      "kind": "ui",
+      "id": "card_back",
+      "status": "placeholder",
+      "title": "Charter Card Back",
+      "content_id": null,
+      "content_ids": [],
+      "standee_class": null,
+      "content": null,
+      "focal": null,
+      "alt_text": null,
+      "prompt_file": "data/visual/prompts/ui/card_back.md",
+      "source_file": "data/visual/source/ui/card_back.yaml",
+      "provenance": {
+        "source_kind": "procedural",
+        "license": "pending-U-01"
+      },
+      "review": {
+        "approved_by": null,
+        "approved_on": null,
+        "batch": null
+      },
+      "derivatives": [],
+      "resolution": {
+        "chain": [
+          "procedural_fallback"
+        ],
+        "fallback": "procedural_fallback",
+        "available": false
+      }
+    }
+  ]
+}

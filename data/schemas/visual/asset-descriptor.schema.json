@@ -1,0 +1,283 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/visual/asset-descriptor.schema.json",
+  "title": "Iron Charter visual asset descriptor",
+  "description": "Per-asset source descriptor under data/visual/source/<kind>/<id>.yaml (VD-14). Compiled deterministically into data/visual/visual-manifest.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "asset_id", "kind", "id", "status"],
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "asset_id": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*\\.[a-z][a-z0-9_]*$",
+      "maxLength": 90,
+      "description": "<kind>.<id>; must match the source path data/visual/source/<kind>/<id>.yaml."
+    },
+    "kind": {
+      "type": "string",
+      "enum": [
+        "card_art",
+        "leader_art",
+        "doctrine_art",
+        "token_art",
+        "emblem",
+        "icon",
+        "font",
+        "ui",
+        "env",
+        "standee",
+        "vfx",
+        "audio"
+      ]
+    },
+    "id": {
+      "$ref": "#/$defs/slug"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["planned", "pilot", "approved", "published", "archived", "placeholder"]
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120
+    },
+    "content_id": {
+      "$ref": "#/$defs/slug",
+      "description": "Live content ID for content-bound kinds (card_art/leader_art/doctrine_art/token_art); optional for standee."
+    },
+    "content_ids": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/slug"
+      },
+      "minItems": 1,
+      "maxItems": 60,
+      "uniqueItems": true,
+      "description": "Optional standee mapping of multiple live content IDs to one model key."
+    },
+    "faction": {
+      "type": "string",
+      "enum": ["government", "military", "industry", "commerce", "underworld", "neutral"]
+    },
+    "standee_class": {
+      "type": "string",
+      "enum": ["token", "line", "leader"]
+    },
+    "style_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 64
+    },
+    "focal": {
+      "type": "array",
+      "prefixItems": [
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      ],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "brief": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "alt_text": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "prompt_file": {
+      "type": "string",
+      "pattern": "^data/visual/prompts/[a-z][a-z0-9_]*/[a-z][a-z0-9_]*\\.md$"
+    },
+    "provenance": {
+      "$ref": "#/$defs/provenance"
+    },
+    "review": {
+      "$ref": "#/$defs/review"
+    },
+    "derivatives": {
+      "type": "array",
+      "maxItems": 16,
+      "items": {
+        "$ref": "#/$defs/derivative"
+      }
+    },
+    "notes": {
+      "type": "string",
+      "maxLength": 2000
+    }
+  },
+  "$defs": {
+    "slug": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "minLength": 2,
+      "maxLength": 64
+    },
+    "rel_path": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 240,
+      "pattern": "^(res://assets/|site/assets/|data/visual/|art-source/)[A-Za-z0-9_./-]+$"
+    },
+    "derivative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["role", "path"],
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": [
+            "runtime_small",
+            "runtime_zoom",
+            "web_thumb",
+            "web_dialog",
+            "runtime",
+            "font",
+            "model",
+            "back_small",
+            "back_large",
+            "vfx_sheet",
+            "audio_clip"
+          ]
+        },
+        "path": {
+          "$ref": "#/$defs/rel_path"
+        },
+        "width": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        },
+        "height": {
+          "type": ["integer", "null"],
+          "minimum": 1
+        }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_kind": {
+          "enum": [
+            "original",
+            "ai_assisted",
+            "hybrid",
+            "cc0",
+            "cc_by",
+            "commissioned",
+            "procedural",
+            "ofl",
+            "third_party",
+            null
+          ]
+        },
+        "tool": {
+          "type": ["string", "null"],
+          "maxLength": 160
+        },
+        "tool_version": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "model": {
+          "type": ["string", "null"],
+          "maxLength": 160
+        },
+        "model_revision": {
+          "type": ["string", "null"],
+          "maxLength": 160
+        },
+        "model_license_snapshot_url": {
+          "type": ["string", "null"],
+          "maxLength": 400
+        },
+        "seed": {
+          "type": ["integer", "null"]
+        },
+        "params": {
+          "type": "object"
+        },
+        "references": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 300
+          },
+          "maxItems": 32
+        },
+        "master_location": {
+          "type": ["string", "null"],
+          "maxLength": 240
+        },
+        "human_edits": {
+          "type": ["string", "null"],
+          "maxLength": 1000
+        },
+        "reviewer": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "license": {
+          "type": ["string", "null"],
+          "maxLength": 80
+        },
+        "license_item_id": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "license_url": {
+          "type": ["string", "null"],
+          "maxLength": 400
+        },
+        "terms_snapshot": {
+          "type": ["string", "null"],
+          "maxLength": 600
+        },
+        "obtained_on": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "attribution": {
+          "type": ["string", "null"],
+          "maxLength": 600
+        }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "approved_by": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "approved_on": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "batch": {
+          "type": ["string", "null"],
+          "maxLength": 120
+        },
+        "published_on": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        }
+      }
+    }
+  }
+}

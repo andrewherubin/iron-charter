@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "updated": "2026-12-28",
+  "note": "Machine-readable third-party licence ledger for Iron Charter visual assets. Project-original assets remain 'pending-U-01' until the designer resolves U-01. See docs/visual-spikes/VISUAL_PIPELINE.md.",
+  "allowlist_spdx": [
+    "CC0-1.0",
+    "CC-BY-3.0",
+    "CC-BY-4.0",
+    "OFL-1.1",
+    "MIT",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "HPND",
+    "Unlicense"
+  ],
+  "forbidden_markers": [
+    "NC",
+    "ND",
+    "SA",
+    "GPL",
+    "AGPL",
+    "non-commercial",
+    "noncommercial"
+  ],
+  "items": [
+    {
+      "asset_id": "font.barlow_condensed",
+      "title": "Barlow Condensed (SemiBold, Bold)",
+      "author": "The Barlow Project Authors",
+      "source_url": "https://github.com/jpt/barlow",
+      "upstream_commit": "dc2940e2e04ef4ec96c07e23e0f02aefbddd343b",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-BarlowCondensed.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/barlowcondensed/OFL.txt",
+      "modifications": "None. Unmodified upstream WOFF2 builds; no subsetting, renaming, or modification.",
+      "attribution_text": "Barlow Condensed - Copyright 2017 The Barlow Project Authors (https://github.com/jpt/barlow), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/BarlowCondensed-SemiBold.woff2",
+        "assets/fonts/BarlowCondensed-Bold.woff2",
+        "assets/fonts/OFL-BarlowCondensed.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/barlowcondensed/OFL.txt).",
+      "files": [
+        {
+          "path": "assets/fonts/BarlowCondensed-SemiBold.woff2",
+          "bytes": 60508,
+          "sha256": "16a2eff3f132e6f603f3036ed99f21f5a8ddbc70ac2ccd614044c36faf292bfb"
+        },
+        {
+          "path": "assets/fonts/BarlowCondensed-Bold.woff2",
+          "bytes": 61060,
+          "sha256": "2a68cbc9b65c87d7805b4e912545dc8f2426f9134affc0f07bec252782bd0bd0"
+        },
+        {
+          "path": "assets/fonts/OFL-BarlowCondensed.txt",
+          "bytes": 4377,
+          "sha256": "186d750eb496a4c17a76385f82be6aea2ac1cf2de074a811d63786cf374ea73f"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.ibm_plex_sans",
+      "title": "IBM Plex Sans (Regular, SemiBold)",
+      "author": "IBM Corp.",
+      "source_url": "https://github.com/IBM/plex",
+      "upstream_commit": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-IBMPlexSans.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexsans/OFL.txt",
+      "modifications": "Fonts: none. Unmodified upstream WOFF2 builds; Reserved Font Name 'Plex' preserved; no subsetting, renaming, or modification. OFL text line endings normalized to LF.",
+      "attribution_text": "IBM Plex Sans - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/IBMPlexSans-Regular.woff2",
+        "assets/fonts/IBMPlexSans-SemiBold.woff2",
+        "assets/fonts/OFL-IBMPlexSans.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexsans/OFL.txt); LF-normalized.",
+      "files": [
+        {
+          "path": "assets/fonts/IBMPlexSans-Regular.woff2",
+          "bytes": 65080,
+          "sha256": "78efbe80177406a1b80d5925e706e3366290bf0d5309d7b0bd2d7f0d607f3c4c"
+        },
+        {
+          "path": "assets/fonts/IBMPlexSans-SemiBold.woff2",
+          "bytes": 69388,
+          "sha256": "0fe2655c3c88b0b4c578b0046333fde7fb60d18419b9d07b4a1e115ac893e7f6"
+        },
+        {
+          "path": "assets/fonts/OFL-IBMPlexSans.txt",
+          "bytes": 4363,
+          "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.ibm_plex_mono",
+      "title": "IBM Plex Mono (Medium, SemiBold)",
+      "author": "IBM Corp.",
+      "source_url": "https://github.com/IBM/plex",
+      "upstream_commit": "63f350c122ddcf6d36be39d1a363bb623e45533a",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-IBMPlexMono.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/ibmplexmono/OFL.txt",
+      "modifications": "Fonts: none. Unmodified upstream WOFF2 builds; Reserved Font Name 'Plex' preserved; no subsetting, renaming, or modification. OFL text line endings normalized to LF.",
+      "attribution_text": "IBM Plex Mono - Copyright IBM Corp. with Reserved Font Name 'Plex' (https://github.com/IBM/plex), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/IBMPlexMono-Medium.woff2",
+        "assets/fonts/IBMPlexMono-SemiBold.woff2",
+        "assets/fonts/OFL-IBMPlexMono.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/ibmplexmono/OFL.txt); LF-normalized.",
+      "files": [
+        {
+          "path": "assets/fonts/IBMPlexMono-Medium.woff2",
+          "bytes": 50400,
+          "sha256": "33faf307fa6031fb4062276d7320a6d632de890cbb347576fd80cfa01077bc25"
+        },
+        {
+          "path": "assets/fonts/IBMPlexMono-SemiBold.woff2",
+          "bytes": 50600,
+          "sha256": "6a825b4824c01cbb401e829e5a066a1818411bcb3538b5a5792c5ca9b82343c3"
+        },
+        {
+          "path": "assets/fonts/OFL-IBMPlexMono.txt",
+          "bytes": 4363,
+          "sha256": "37784b44044a4ffd9256702b7c0982c37e5c8887ba90c6dca0479aea93dc898d"
+        }
+      ]
+    },
+    {
+      "asset_id": "font.source_serif_4",
+      "title": "Source Serif 4 (SemiBold, SemiBold Italic)",
+      "author": "Adobe (The Source Serif 4 Project Authors)",
+      "source_url": "https://github.com/adobe-fonts/source-serif",
+      "upstream_commit": "80d3f8894c09c937bebfa9011247d2e1c79fd6f4",
+      "license_spdx": "OFL-1.1",
+      "license_url": "https://openfontlicense.org/",
+      "license_text_file": "assets/fonts/OFL-SourceSerif4.txt",
+      "license_text_url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/sourceserif4/OFL.txt",
+      "modifications": "None. Unmodified upstream WOFF2 builds; no subsetting, renaming, or modification.",
+      "attribution_text": "Source Serif 4 - Copyright 2014 The Source Serif 4 Project Authors (https://github.com/adobe-fonts/source-serif), licensed under SIL Open Font License 1.1.",
+      "used_in": [
+        "assets/fonts/SourceSerif4-SemiBold.woff2",
+        "assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+        "assets/fonts/OFL-SourceSerif4.txt"
+      ],
+      "obtained_on": "2026-12-28",
+      "terms_snapshot": "OFL.txt retrieved 2026-12-28 from the pinned google/fonts commit d50d12f162efc7bde4ce60f64b03949c56c9f317 (ofl/sourceserif4/OFL.txt).",
+      "files": [
+        {
+          "path": "assets/fonts/SourceSerif4-SemiBold.woff2",
+          "bytes": 80732,
+          "sha256": "457a13ac92e977d82e376038a2daac7fdb5433610910bf5787bdf6c1c3781865"
+        },
+        {
+          "path": "assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+          "bytes": 63276,
+          "sha256": "a49ea2a227bc8d6c56691203b1f456f80802368a9b7c3c577408859c408a4062"
+        },
+        {
+          "path": "assets/fonts/OFL-SourceSerif4.txt",
+          "bytes": 4400,
+          "sha256": "5f94c3fd3a23131a417ab5a0c8452de57e70c3cfb9f604d88241f7065ebf9fd9"
+        }
+      ]
+    }
+  ]
+}

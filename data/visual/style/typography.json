@@ -1,0 +1,215 @@
+{
+  "schema_version": 1,
+  "style_id": "black-plate-charter-v1",
+  "status": "accepted",
+  "source": "docs/visual-spikes/00-VISUAL_ROADMAP.md sections 2 row 3, 3.3; docs/visual-spikes/DECISIONS.md (2026-12-28)",
+  "license": "OFL-1.1",
+  "families": {
+    "barlow_condensed": {
+      "family": "Barlow Condensed",
+      "role": "display",
+      "css_stack": "\"Barlow Condensed\", sans-serif",
+      "weights": [
+        {
+          "name": "SemiBold",
+          "weight": 600,
+          "style": "normal",
+          "file": "assets/fonts/BarlowCondensed-SemiBold.woff2",
+          "license_text_file": "assets/fonts/OFL-BarlowCondensed.txt"
+        },
+        {
+          "name": "Bold",
+          "weight": 700,
+          "style": "normal",
+          "file": "assets/fonts/BarlowCondensed-Bold.woff2",
+          "license_text_file": "assets/fonts/OFL-BarlowCondensed.txt"
+        }
+      ]
+    },
+    "ibm_plex_sans": {
+      "family": "IBM Plex Sans",
+      "role": "body",
+      "css_stack": "\"IBM Plex Sans\", sans-serif",
+      "weights": [
+        {
+          "name": "Regular",
+          "weight": 400,
+          "style": "normal",
+          "file": "assets/fonts/IBMPlexSans-Regular.woff2",
+          "license_text_file": "assets/fonts/OFL-IBMPlexSans.txt"
+        },
+        {
+          "name": "SemiBold",
+          "weight": 600,
+          "style": "normal",
+          "file": "assets/fonts/IBMPlexSans-SemiBold.woff2",
+          "license_text_file": "assets/fonts/OFL-IBMPlexSans.txt"
+        }
+      ]
+    },
+    "ibm_plex_mono": {
+      "family": "IBM Plex Mono",
+      "role": "mono",
+      "css_stack": "\"IBM Plex Mono\", monospace",
+      "weights": [
+        {
+          "name": "Medium",
+          "weight": 500,
+          "style": "normal",
+          "file": "assets/fonts/IBMPlexMono-Medium.woff2",
+          "license_text_file": "assets/fonts/OFL-IBMPlexMono.txt"
+        },
+        {
+          "name": "SemiBold",
+          "weight": 600,
+          "style": "normal",
+          "file": "assets/fonts/IBMPlexMono-SemiBold.woff2",
+          "license_text_file": "assets/fonts/OFL-IBMPlexMono.txt"
+        }
+      ]
+    },
+    "source_serif_4": {
+      "family": "Source Serif 4",
+      "role": "charter_serif",
+      "css_stack": "\"Source Serif 4\", serif",
+      "weights": [
+        {
+          "name": "SemiBold",
+          "weight": 600,
+          "style": "normal",
+          "file": "assets/fonts/SourceSerif4-SemiBold.woff2",
+          "license_text_file": "assets/fonts/OFL-SourceSerif4.txt"
+        },
+        {
+          "name": "SemiBold Italic",
+          "weight": 600,
+          "style": "italic",
+          "file": "assets/fonts/SourceSerif4-SemiBoldItalic.woff2",
+          "license_text_file": "assets/fonts/OFL-SourceSerif4.txt"
+        }
+      ]
+    }
+  },
+  "roles": {
+    "card_name": {
+      "family": "barlow_condensed",
+      "weights": [600],
+      "case": "title",
+      "sizes_px": {
+        "board": 9.0,
+        "hand": 8.5,
+        "zoom_min": 30.0,
+        "zoom_max": 32.0,
+        "auto_shrink_floor": 24.0
+      },
+      "notes": "Auto-fit; no decorative ellipsis; Leader command sash uses the same face."
+    },
+    "pt": {
+      "family": "barlow_condensed",
+      "weights": [700],
+      "alternate_family": "ibm_plex_mono",
+      "alternate_weights": [600],
+      "sizes_px": {
+        "board": 10.0,
+        "hand": 9.0,
+        "zoom": 30.0
+      },
+      "notes": "Tabular numerals on the P/T plaque."
+    },
+    "keyword_chip": {
+      "family": "barlow_condensed",
+      "weights": [600],
+      "sizes_px": {
+        "board": 7.5,
+        "hand": 7.0,
+        "zoom": 13.0
+      }
+    },
+    "card_microcopy": {
+      "family": "barlow_condensed",
+      "weights": [600],
+      "case": "uppercase",
+      "min_px": 7.0,
+      "requires_icon_or_shape_backup": true,
+      "notes": "Type band, tier, collector microcopy; never the sole carrier of information."
+    },
+    "rules_reminder": {
+      "family": "ibm_plex_sans",
+      "weights": [400],
+      "emphasis_weights": [600],
+      "sizes_px": {
+        "zoom": 14.0
+      },
+      "min_px": 12.0,
+      "line_height": 1.35,
+      "ink_on_vellum": "#1B1610",
+      "ink_on_inkwell": "#EDE5D6",
+      "min_contrast_ratio": 4.5
+    },
+    "flavour": {
+      "family": "source_serif_4",
+      "weights": [600],
+      "style": "italic",
+      "sizes_px": {
+        "zoom": 12.5
+      },
+      "notes": "Only when at least two lines remain after rules."
+    },
+    "board_chrome_label": {
+      "family": "barlow_condensed",
+      "weights": [600],
+      "case": "uppercase",
+      "tracking_percent": {
+        "min": 4.0,
+        "max": 8.0
+      },
+      "sizes_px": {
+        "min": 10.0,
+        "zone_header_min": 10.0,
+        "zone_header_max": 11.0
+      }
+    },
+    "board_body": {
+      "family": "ibm_plex_sans",
+      "weights": [400],
+      "emphasis_weights": [600],
+      "sizes_px": {
+        "body_min": 13.0,
+        "body_max": 14.0,
+        "status_min": 12.0,
+        "status_max": 13.0
+      }
+    },
+    "numerals": {
+      "family": "ibm_plex_mono",
+      "weights": [500],
+      "emphasis_weights": [600],
+      "tabular": true,
+      "sizes_px": {
+        "life_min": 22.0,
+        "life_max": 24.0,
+        "count_min": 11.0,
+        "count_max": 13.0
+      }
+    },
+    "charter_title": {
+      "family": "source_serif_4",
+      "weights": [600],
+      "sizes_px": {
+        "min": 18.0,
+        "max": 34.0
+      },
+      "notes": "Charter titles, Leader and Doctrine names, VICTORY/DEFEAT/Draw, site H1."
+    }
+  },
+  "minimums": {
+    "absolute_text_px": 7.0,
+    "rules_text_px": 12.0,
+    "rules_target_px": 14.0,
+    "rules_line_height": 1.35,
+    "contrast_ratio_primary": 7.0,
+    "contrast_ratio_secondary": 4.5,
+    "fallback_font_shipped": false,
+    "fallback_font_policy": "ThemeDB.fallback_font only when a font file is missing, warned once; never used in shipped builds."
+  }
+}
