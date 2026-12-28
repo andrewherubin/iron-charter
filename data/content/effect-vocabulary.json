@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.6.0",
+  "registry_version": "0.7.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -181,31 +181,31 @@
     {
       "id": "add_counter",
       "status": "launch",
-      "description": "Add N of a registered counter (card counter +1/+1 or player counter debt/ward/command/leverage) to a target; caps/overflow logged; emits counter_added.",
-      "follow_up_wp": "RESET-17B",
+      "description": "Add N of a registered counter (card counter +1/+1 or player counter debt/ward/command/leverage) to a target; player counters use caps/overflow logging; emits counter_added plus dedicated Debt events.",
+      "follow_up_wp": "RESET-17A",
       "params": {
         "counter": "counter_ref",
         "amount": "int",
         "target": "selector_ref"
       },
       "handler": "EffectExecutor.add_counter",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.add_counter_per_point",
       "probe": "scenario_probe:op:add_counter"
     },
     {
       "id": "remove_counter",
       "status": "launch",
       "description": "Remove N of a registered counter from a target (effect path; cost component remove_counter/spend_counter handled by cost manager); emits counter_removed.",
-      "follow_up_wp": "RESET-17B",
+      "follow_up_wp": "RESET-17A",
       "params": {
         "counter": "counter_ref",
         "amount": "int",
         "target": "selector_ref"
       },
       "handler": "EffectExecutor.remove_counter",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.remove_counter_per_point",
       "probe": "scenario_probe:op:remove_counter"
     },
     {
@@ -234,9 +234,9 @@
         "target": "selector_ref"
       },
       "handler": "EffectExecutor.add_status",
-      "handler_status": "planned",
-      "cost_weight": "TBD:RESET-46",
-      "probe": "scenario_probe:op:add_status"
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.add_status",
+      "probe": "scenario_probe:event:status_added"
     },
     {
       "id": "remove_status",
@@ -904,7 +904,7 @@
       "id": "ward_absorbed",
       "status": "launch",
       "description": "Ward absorbs damage 1-for-1; context seat, amount, source. shield_absorbed alias is legacy only.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:ward_absorbed",
@@ -917,7 +917,7 @@
       "id": "ward_expired",
       "status": "launch",
       "description": "All Ward on a player expires at Start S6; context seat, amount.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:ward_expired",
@@ -1051,7 +1051,7 @@
       "id": "debt_paid",
       "status": "launch",
       "description": "Debt paid (Start S7 at most once per payer, or card-driven payment); context seat, amount, cause.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:debt_paid",
@@ -1064,7 +1064,7 @@
       "id": "debt_unpaid",
       "status": "launch",
       "description": "Unpaid Debt at Start S7; each unpaid point causes 1 life loss via life_lost cause=debt; context seat, amount.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:event:debt_unpaid",
@@ -1077,7 +1077,7 @@
       "id": "debt_overflow",
       "status": "launch",
       "description": "Telemetry log when a Debt gain would exceed cap 3 and is ignored.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": false,
       "cost_weight": "none",
       "probe": "scenario_probe:event:debt_overflow",
@@ -1087,7 +1087,7 @@
       "id": "leverage_overflow",
       "status": "launch",
       "description": "Telemetry log when a Leverage gain would exceed cap 6 and is ignored.",
-      "emitter_status": "planned",
+      "emitter_status": "emitted",
       "triggerable": false,
       "cost_weight": "none",
       "probe": "scenario_probe:event:leverage_overflow",
@@ -2412,9 +2412,9 @@
       "description": "Status on a battlefield unit or deployed Leader: cannot attack or block; can still be targeted and use abilities; does not stack; clears at controller's next Start S5 and on leaving battlefield.",
       "follow_up_wp": "RESET-17A",
       "scope": "unit_or_leader",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
-      "probe": "TBD:RESET-18"
+      "probe": "scenario_probe:event:status_added"
     },
     {
       "id": "suppression",
@@ -2508,9 +2508,9 @@
         "cap": 3,
         "expiry": "persists_until_paid",
         "overflow_event": "debt_overflow",
-        "handler_status": "planned",
+        "handler_status": "implemented",
         "cost_weight": "none",
-        "probe": "TBD:RESET-18"
+        "probe": "scenario_probe:event:debt_added"
       },
       {
         "id": "ward",
@@ -2521,9 +2521,9 @@
         "cap": null,
         "expiry": "start_s6_of_warded_players_next_turn",
         "overflow_event": null,
-        "handler_status": "planned",
+        "handler_status": "implemented",
         "cost_weight": "none",
-        "probe": "TBD:RESET-18"
+        "probe": "scenario_probe:event:ward_absorbed"
       },
       {
         "id": "command",
@@ -2534,9 +2534,9 @@
         "cap": 5,
         "expiry": "persists",
         "overflow_event": null,
-        "handler_status": "planned",
+        "handler_status": "implemented",
         "cost_weight": "none",
-        "probe": "TBD:RESET-18"
+        "probe": "scenario_probe:event:counter_added"
       },
       {
         "id": "leverage",
@@ -2547,9 +2547,9 @@
         "cap": 6,
         "expiry": "persists",
         "overflow_event": "leverage_overflow",
-        "handler_status": "planned",
+        "handler_status": "implemented",
         "cost_weight": "none",
-        "probe": "TBD:RESET-18"
+        "probe": "scenario_probe:event:leverage_overflow"
       },
       {
         "id": "shield",

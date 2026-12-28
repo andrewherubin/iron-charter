@@ -23,7 +23,7 @@
 
 - **RESET-16 keyword templates:** Breakthrough is recognized from preserved keyword refs (`{"id":"breakthrough","params":{"n":N}}`) or a marker ability (`keyword`/`keyword_id`/`id`/name starting `breakthrough`). Vigil compiles as a `unit_blocks` triggered ability; target the blocked attacker with `target_from: "event_attacker"` (or target `scope`/`path` `event_attacker`/`event.attacker`), and filter self with `event_filter` or `condition` (`event.subject == source.instance_id`). `Vigil N` applies via the existing temporary `modify_stats` modifier (`duration: until_end_of_turn`), so modifiers expire at End E2 and `DerivedState` recomputes power (may go below 0; damage floor 0).
 - **RESET-17B tokens/flags:** combat consumes `capability_flags` and `DerivedState._must_attack_now` (forced attackers) and existing `cannot_block` handling; token profile definitions/schema remain owned by RESET-17B.
-- **RESET-17A Ward:** no Ward absorption logic is implemented here. Breakthrough player damage enters `EffectExecutor.apply_damage_to_player`, so RESET-17A's Ward hook absorbs it 1-for-1 automatically (and `lose_life` likewise bypasses it). The acceptance test currently exercises legacy Shield prevention on that same canonical path; after RESET-17A merges, the same path absorbs with Ward.
+- **RESET-17A Ward:** no Ward absorption logic is implemented here. Breakthrough player damage enters `EffectExecutor.apply_damage_to_player`, so RESET-17A's Ward hook absorbs it 1-for-1 automatically (and `lose_life` likewise bypasses it). After merging RESET-17A, the acceptance test verifies Ward absorbs Breakthrough damage through that canonical path and emits `ward_absorbed` before remaining life loss (`damage_dealt{kind:"combat"}`, never `life_lost`).
 
 ## Legacy parity / golden replay
 
@@ -31,7 +31,7 @@ No legacy content uses `unit_blocks`, `unit_blocked`, `breakthrough`, `vigil`, o
 
 ## Tests
 
-- `tests/unit/core/combat_extension_test.gd`: blocked/unblocked, Breakthrough single/multi-blocker lethal-first with marked damage and explicit order, cap/excess-to-last, 0/negative power floor, Vigil single/stack/trigger-order/negative power/`event_filter`, attacker removed before resolution, source left play, attacker no longer attacking, `unit_blocked` window trigger, canonical absorption path, `must_attack` matrix, multi-defender window wait + APNAP, keyword-ref normalization.
+- `tests/unit/core/combat_extension_test.gd`: blocked/unblocked, Breakthrough single/multi-blocker lethal-first with marked damage and explicit order, cap/excess-to-last, 0/negative power floor, Vigil single/stack/trigger-order/negative power/`event_filter`, attacker removed before resolution, source left play, attacker no longer attacking, `unit_blocked` window trigger, Ward absorption through canonical player-damage path, `must_attack` matrix, multi-defender window wait + APNAP, keyword-ref normalization.
 - `tests/unit/ui/combat_extension_ui_test.gd`: effective power/lethal/Breakthrough preview (`combat_preview`, internal preview lines) and combat status/summary text; unblocked and reduced-power preview.
 - `tests/unit/ai/combat_extension_ai_test.gd`: AI preview with Vigil/Breakthrough, heuristic bot Breakthrough lethal attack through a blocker, no-Breakthrough control.
 - `tests/unit/sim/combat_extension_probe_test.gd`: scenario probe coverage.
@@ -40,6 +40,6 @@ No legacy content uses `unit_blocks`, `unit_blocked`, `breakthrough`, `vigil`, o
 ## Assumptions / follow-ups
 
 - `event_attacker` implicit targeting is an implementation choice (no new vocabulary registry entry; `target_from` is already an AST/effect mechanism).
-- Ward absorption acceptance test belongs with RESET-17A once merged (or integration queue can promote the shared canonical-path test to Ward).
 - RESET-16 keyword templates should use the documented interface above; merge conflict resolution should keep one Breakthrough recognizer and one Vigil template target mapping.
+- RESET-17B token flags/schema are consumed from `capability_flags`/`DerivedState`; `must_attack` forced attackers are enforced in combat/legal actions and merge conflicts with 17B should keep both the flag definitions and these checks.
 - Broader UI presentation (reminder text, counters) remains RESET-22; Edicts remain deferred (D-11).

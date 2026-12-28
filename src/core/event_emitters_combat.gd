@@ -229,6 +229,8 @@ static func emit_damage_to_player(engine, events: Array, actor: int, target_seat
 	var source_id := int(info.get("source_id", -1))
 	var attacker_instance_id := int(info.get("attacker_instance_id", -1))
 	var absorbed := int(info.get("absorbed", 0))
+	var ward_absorbed := int(info.get("ward_absorbed", 0))
+	var shield_absorbed := int(info.get("shield_absorbed", absorbed))
 	var life_before := int(info.get("life_before", 0))
 	var life_after := int(info.get("life_after", 0))
 	var remaining := int(info.get("remaining", amount))
@@ -252,6 +254,8 @@ static func emit_damage_to_player(engine, events: Array, actor: int, target_seat
 					"attacker_instance_id": attacker_instance_id,
 					"target_seat": target_seat,
 					"absorbed": absorbed,
+					"ward_absorbed": ward_absorbed,
+					"shield_absorbed": shield_absorbed,
 					"life_before": life_before,
 					"life_after": life_after,
 				},
@@ -263,7 +267,8 @@ static func emit_damage_to_player(engine, events: Array, actor: int, target_seat
 					"amount": amount,
 					"life_before": life_before,
 					"life_after": life_after,
-					"shield_absorbed": absorbed,
+					"shield_absorbed": shield_absorbed,
+					"ward_absorbed": ward_absorbed,
 					"damage_dealt": remaining,
 					"kind": kind,
 					"target_kind": "player",
@@ -375,8 +380,10 @@ static func emit_life_lost(
 	cause: String,
 	life_before: int,
 	life_after: int,
-	source_id: int = -1
+	source_id: int = -1,
+	subject_seat: int = -1
 ) -> void:
+	var seat := subject_seat if subject_seat >= 0 else actor
 	(
 		EventContext
 		. emit(
@@ -385,20 +392,21 @@ static func emit_life_lost(
 			"life_lost",
 			{
 				"actor_seat": actor,
-				"subject": actor,
+				"subject": seat,
 				"subject_kind": "player",
 				"source": source_id if source_id >= 0 else null,
 				"controller": actor,
 				"amount": amount,
-				"context": {"cause": cause, "seat": actor},
+				"context": {"cause": cause, "seat": seat, "source_instance_id": source_id},
 				"legacy":
 				{
 					"amount": amount,
 					"life_before": life_before,
 					"life_after": life_after,
 					"cause": cause,
-					"seat": actor,
+					"seat": seat,
 				},
+				"trigger_context": {"seat": seat, "cause": cause, "amount": amount},
 				"trigger_seats": _seats(engine),
 			}
 		)
@@ -416,8 +424,8 @@ static func emit_resource_capacity_gained(
 	instance_id: int = -1,
 	card_id: String = ""
 ) -> void:
-	var legacy := {"faction": faction_id, "amount": amount, "source_kind": source_kind}
-	var ctx := {"resource": faction_id, "faction": faction_id, "source_kind": source_kind}
+	var legacy := {"faction": faction_id, "amount": amount, "source_kind": source_kind, "source": source_kind}
+	var ctx := {"resource": faction_id, "faction": faction_id, "source_kind": source_kind, "source": source_kind}
 	if instance_id >= 0:
 		legacy["resource_faction"] = faction_id
 		legacy["instance_id"] = instance_id

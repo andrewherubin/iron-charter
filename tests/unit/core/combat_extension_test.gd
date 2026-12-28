@@ -535,11 +535,12 @@ func test_unit_blocked_trigger_resolves_in_pre_damage_window() -> void:
 	assert_true(engine.state.get_player(1)["zones"]["battlefield"].has(901))
 
 
-func test_breakthrough_player_damage_uses_canonical_absorption_path() -> void:
+func test_breakthrough_player_damage_uses_canonical_ward_absorption_path() -> void:
 	# RESET-17C routes Breakthrough through EffectExecutor.apply_damage_to_player, so
-	# player prevention (legacy Shield here; reset Ward via RESET-17A) absorbs before life.
+	# RESET-17A Ward absorbs 1-for-1 (ordinary damage, not life loss).
 	var engine = _start()
-	engine.state.get_player(1)["shield"] = 2
+	var p2: Dictionary = engine.state.get_player(1)
+	DerivedState.add_player_counter(engine, p2, "ward", 2, [], {"seat": 1, "reason": "test"})
 	_spawn_unit(engine, 0, 900, 5, 5, {"keywords": _breakthrough_keyword(3)})
 	_spawn_unit(engine, 1, 901, 1, 1)
 	_to_combat(engine)
@@ -549,11 +550,11 @@ func test_breakthrough_player_damage_uses_canonical_absorption_path() -> void:
 	)
 	var resolved := _resolve_combat(engine)
 	assert_true(resolved.get("ok", false), "resolve should succeed: %s" % str(resolved))
-	# 5 power, lethal 1 -> X = 4, Breakthrough 3 -> 3 to player; 2 absorbed by shield, 1 life lost.
-	assert_eq(int(engine.state.get_player(1)["shield"]), 0, "prevention absorbed 2 of the 3 breakthrough damage")
-	assert_eq(int(engine.state.get_player(1)["life"]), 29, "remaining 1 damage reduces life")
-	var absorbed := _events_of_type(resolved.get("events", []), "shield_absorbed")
-	assert_eq(absorbed.size(), 1, "canonical absorption event fires for Breakthrough player damage")
+	# 5 power, lethal 1 -> X = 4, Breakthrough 3 -> 3 to player; 2 absorbed by Ward, 1 life lost.
+	assert_eq(DerivedState.get_player_counter(p2, "ward"), 0, "Ward absorbed 2 of the 3 breakthrough damage")
+	assert_eq(int(p2["life"]), 29, "remaining 1 damage reduces life")
+	var absorbed := _events_of_type(resolved.get("events", []), "ward_absorbed")
+	assert_eq(absorbed.size(), 1, "canonical ward_absorbed event fires for Breakthrough player damage")
 	var damage_events: Array = _events_of_type(resolved.get("events", []), "damage_dealt")
 	var saw_player_damage := false
 	for raw in damage_events:
@@ -564,7 +565,8 @@ func test_breakthrough_player_damage_uses_canonical_absorption_path() -> void:
 		):
 			saw_player_damage = true
 			assert_eq(int(payload.get("amount", 0)), 3)
-			assert_eq(int(payload.get("shield_absorbed", -1)), 2)
+			assert_eq(str(payload.get("context", {}).get("kind", "")), "combat")
+			assert_eq(int(payload.get("context", {}).get("ward_absorbed", -1)), 2)
 	assert_true(saw_player_damage, "canonical combat damage event emitted for breakthrough")
 	assert_true(_events_of_type(resolved.get("events", []), "life_lost").is_empty(), "not life loss")
 

@@ -404,9 +404,12 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile"
+        "return_from_exile",
+        "add_counter",
+        "remove_counter",
+        "add_status"
       ],
-      "description": "Closed legacy/reset effect vocabulary carried by schema v2 until new launch ops land in RESET-13/17."
+      "description": "Closed legacy/reset effect vocabulary carried by schema v2 (RESET-17A adds player counter/status ops)."
     },
     "trigger_event": {
       "type": "string",
@@ -656,6 +659,18 @@
         },
         "token": {
           "$ref": "#/$defs/id"
+        },
+        "counter": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cause": {
+          "type": "string",
+          "enum": ["debt", "effect", "cost"]
         },
         "power": {
           "$ref": "#/$defs/effect_value"

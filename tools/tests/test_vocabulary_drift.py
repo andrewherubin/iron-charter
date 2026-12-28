@@ -58,22 +58,7 @@ def _q(area: str, item: str, reason: str, follow_up_wp: str) -> dict[str, str]:
     }
 
 
-QUARANTINED: list[dict[str, str]] = [
-    # Legacy engine emission names that are compiler aliases of canonical launch events
-    # (Debt/Ward library hooks land in RESET-17A; RESET-13 burned down the event-contract group).
-    _q(
-        "engine.events.alias_emitted",
-        "debt_collected",
-        "legacy engine emits aggregate debt_collected log; canonical debt_paid/debt_unpaid split arrives with the Debt hook",
-        "RESET-17A",
-    ),
-    _q(
-        "engine.events.alias_emitted",
-        "shield_absorbed",
-        "legacy Shield absorb log name; Ward replaces Shield and canonical ward_absorbed arrives with the Ward hook",
-        "RESET-17A",
-    ),
-]
+QUARANTINED: list[dict[str, str]] = []
 
 
 # ---------------------------------------------------------------------------
@@ -861,16 +846,8 @@ class VocabularyDriftTests(unittest.TestCase):
         events = vr.entry_map(self.registry, "events")
         emitted = set(engine["emitted_events"])
         event_aliases = vr.alias_map(self.registry, "events")
-        # RESET-13 canonical emitters include every launch event except the
-        # RESET-17A Debt/Ward hook events (which stay planned until 17A).
-        deferred_17a = {
-            "debt_paid",
-            "debt_unpaid",
-            "debt_overflow",
-            "leverage_overflow",
-            "ward_absorbed",
-            "ward_expired",
-        }
+        # RESET-17A landed the Debt/Ward hook events; every launch event now emits.
+        deferred_17a: set[str] = set()
         decision_log_events = {"decision_requested", "decision_resolved"}
         for event_id, entry in events.items():
             if entry.get("status") != "launch":
@@ -887,9 +864,8 @@ class VocabularyDriftTests(unittest.TestCase):
             self.assertIn(event_id, emitted, f"launch event {event_id} must have an engine emitter")
             if event_id not in decision_log_events:
                 self.assertIn(event_id, probe["event_probe_ids"], f"launch event {event_id} must have a probe")
-        # Compiler aliases map to canonical launch events without emitting duplicate aliases
-        # (RESET-17A's quarantined Debt/Ward legacy log names remain until that hook lands).
-        quarantined_aliases = {"debt_collected", "shield_absorbed"}
+        # Compiler aliases map to canonical launch events without emitting duplicate aliases.
+        quarantined_aliases: set[str] = set()
         for alias, canonical in event_aliases.items():
             if alias in quarantined_aliases:
                 continue

@@ -54,6 +54,10 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		doctrines_out[str(doctrine_def.get("id", ""))] = result3
 		_collect_probe(result3, abilities_out, event_totals, errors)
 	var decision_probes := run_decision_probes()
+	var hook_probes := ScenarioProbeHooks.run()
+	if not bool(hook_probes.get("ok", false)):
+		for raw_hook_error in hook_probes.get("errors", []):
+			errors.append(raw_hook_error)
 	var combat_probes := run_combat_extension_probes()
 	if not bool(combat_probes.get("ok", false)):
 		for raw_error in combat_probes.get("errors", []):
@@ -78,6 +82,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"doctrines": doctrines_out,
 		"abilities": abilities_out,
 		"decision_probes": decision_probes,
+		"hook_probes": hook_probes,
 		"combat_extension_probes": combat_probes,
 		"mechanics": mechanics,
 		"errors": errors,
