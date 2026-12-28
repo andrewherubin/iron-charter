@@ -28,6 +28,7 @@ static func build(engine_state: GameState, seat: int) -> Dictionary:
 		"pending_decisions": _project_decisions(engine_state, seat),
 		"you": _project_player(engine_state, player, true),
 		"players": public_players,
+		"rules_mode": engine_state.rules_mode,
 	}
 
 
@@ -105,6 +106,7 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		if config is Dictionary:
 			doctrine["effects"] = GameState.canonicalize((config as Dictionary).get("effects", []))
 
+	var counters: Dictionary = DerivedState.get_player_counters(player)
 	return {
 		"seat": int(player.get("seat", -1)),
 		"name": str(player.get("name", "")),
@@ -113,8 +115,13 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		"primary_faction": str(player.get("primary_faction", "")),
 		"secondary_faction": str(player.get("secondary_faction", "")),
 		"life": int(player.get("life", 0)),
-		"shield": int(player.get("shield", 0)),
-		"debt": int(player.get("debt", 0)),
+		"shield": int(counters.get("shield", 0)),
+		"debt": int(counters.get("debt", 0)),
+		"ward": int(counters.get("ward", 0)),
+		"command": int(counters.get("command", 0)),
+		"leverage": int(counters.get("leverage", 0)),
+		"counters": GameState.canonicalize(counters),
+		"debt_projection": _debt_projection(engine_state, player),
 		"resources": GameState.canonicalize(player.get("resources", {})),
 		"zone_counts": zone_counts,
 		"zones": view_zones,
@@ -122,6 +129,16 @@ static func _project_player(engine_state: GameState, player: Dictionary, reveal_
 		"leader": GameState.canonicalize(player.get("leader", {})),
 		"doctrine": doctrine,
 	}
+
+
+static func _debt_projection(engine_state: GameState, player: Dictionary) -> Dictionary:
+	var debt := DerivedState.get_player_counter(player, "debt")
+	var seat := int(player.get("seat", -1))
+	var projection := DebtHook.project_next_collection(engine_state, seat)
+	var life := int(player.get("life", 0))
+	projection["debt"] = debt
+	projection["life_after"] = maxi(0, life - int(projection.get("life_loss", 0)))
+	return GameState.canonicalize(projection)
 
 
 static func _project_instances(engine_state: GameState, instance_ids: Array, reveal_identities: bool) -> Dictionary:

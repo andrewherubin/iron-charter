@@ -84,6 +84,17 @@ var priority_seat: int = -1
 var next_action_id: int = 1
 var next_instance_id: int = 1
 var next_event_seq: int = 1
+## RESET-17A rules mode: "legacy" (default, legacy 56 content behavior) or
+## "reset" (accepted reset hooks: Debt/Ward/Start pipeline/initiative).
+## Additive and omitted from serialization while legacy for golden parity.
+var rules_mode: String = "legacy"
+## Reset format rules (starting_life, second_player_bonus_capacity_turns,
+## second_player_first_turn_extra_draw). Empty for legacy matches.
+var format_rules: Dictionary = {}
+## Designated initiative seat (second player after the first player) and count
+## of initiative bonus turns already applied. Omitted while default/zero.
+var initiative_seat: int = -1
+var initiative_turns_applied: int = 0
 var pending_decision: Dictionary = {}
 ## Canonical RESET-15 decision protocol state (0 or 1 active decision).
 ## Legacy matches keep these empty and serialize identically for golden parity.
@@ -225,6 +236,15 @@ func to_dict() -> Dictionary:
 	# Limits ledger is additive and omitted while empty for legacy hash parity.
 	if not limits.is_empty():
 		out["limits"] = _deep_copy_variant(limits)
+	# RESET-17A reset-only rule state is additive and omitted for legacy parity.
+	if rules_mode != "legacy":
+		out["rules_mode"] = rules_mode
+	if not format_rules.is_empty():
+		out["format_rules"] = _deep_copy_variant(format_rules)
+	if initiative_seat >= 0:
+		out["initiative_seat"] = initiative_seat
+	if initiative_turns_applied > 0:
+		out["initiative_turns_applied"] = initiative_turns_applied
 	return out
 
 
@@ -262,6 +282,11 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.temporary_effects = _deep_copy_variant(data.get("temporary_effects", []))
 	var raw_limits = data.get("limits", {})
 	state.limits = _deep_copy_variant(raw_limits) if raw_limits is Dictionary else {}
+	state.rules_mode = str(data.get("rules_mode", "legacy"))
+	var raw_format_rules = data.get("format_rules", {})
+	state.format_rules = _deep_copy_variant(raw_format_rules) if raw_format_rules is Dictionary else {}
+	state.initiative_seat = int(data.get("initiative_seat", -1))
+	state.initiative_turns_applied = int(data.get("initiative_turns_applied", 0))
 	state.players = _deep_copy_variant(data.get("players", []))
 	state.card_instances = _deep_copy_variant(data.get("card_instances", {}))
 	state.winner_seat = int(data.get("winner_seat", -1))

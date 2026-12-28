@@ -5,10 +5,47 @@ extends RefCounted
 const GameStateScript = preload("res://src/core/state/game_state.gd")
 
 
+static func configure_rules(state, config: Dictionary) -> void:
+	state.rules_mode = "reset" if str(config.get("rules_mode", "legacy")) == "reset" else "legacy"
+	state.format_rules = {}
+	state.initiative_seat = -1
+	state.initiative_turns_applied = 0
+	if state.rules_mode == "reset":
+		state.format_rules = {
+			"starting_life": int(config.get("starting_life", 24)),
+			"second_player_bonus_capacity_turns":
+			clampi(int(config.get("second_player_bonus_capacity_turns", 2)), 0, 2),
+			"second_player_first_turn_extra_draw":
+			clampi(int(config.get("second_player_first_turn_extra_draw", 0)), 0, 1),
+		}
+
+
+static func configure_initiative_seat(state) -> void:
+	if state.rules_mode != "reset":
+		return
+	var bonus_turns := int(state.format_rules.get("second_player_bonus_capacity_turns", 0))
+	var extra_draw := int(state.format_rules.get("second_player_first_turn_extra_draw", 0))
+	if bonus_turns > 0 or extra_draw > 0:
+		var next_seat: int = state.get_next_living_seat(state.first_player_seat)
+		if next_seat >= 0 and next_seat != state.first_player_seat:
+			state.initiative_seat = next_seat
+	if extra_draw > 0 and state.initiative_seat >= 0:
+		var initiative_player: Dictionary = state.get_player(state.initiative_seat)
+		if not initiative_player.is_empty():
+			initiative_player["turn"]["initiative_extra_draw_pending"] = true
+
+
 static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
 		return
+	if engine.state.rules_mode == "reset":
+		_begin_start_phase_reset(engine, seat, player, events)
+		return
+	_begin_start_phase_legacy(engine, seat, player, events)
+
+
+static func _begin_start_phase_legacy(engine, seat: int, player: Dictionary, events: Array) -> void:
 	EventEmitters.emit_phase_started(engine, events, seat, "start", engine.state.turn_number)
 	var was_game_over := bool(engine.state.game_over)
 	if not was_game_over:
@@ -33,6 +70,60 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 		engine._resolve_pending_triggers(events)
 
 
+## RESET-17A canonical Start Phase pipeline S1-S9 (LEX 3.7; no Edict step D-11):
+## S1 phase start -> S2 refresh -> S3 initiative bonus -> S4 per-turn resets ->
+## S5 ready/pin clear/summoning sickness ends -> S6 Ward expiry -> S7 Debt
+## collection (auto-pay + unpaid lose_life + elimination check) -> S8
+## turn_started + start triggers -> S9 Start ends / Draw begins.
+static func _begin_start_phase_reset(engine, seat: int, player: Dictionary, events: Array) -> void:
+	# S1: Start Phase begins.
+	EventEmitters.emit_phase_started(engine, events, seat, "start", engine.state.turn_number)
+	# S2: Refresh resources to capacity.
+	refresh_resources(player)
+	# S3: Second-player initiative bonus (format-configurable).
+	apply_initiative_bonus(engine, seat, events)
+	# S4: Per-turn resets (limits ledger + once-per-turn allowances).
+	player["turn"]["has_processed"] = false
+	player["turn"]["doctrine_activated"] = false
+	LimitsLedger.reset_for_turn(engine)
+	# S5: Ready, clear Pin, summoning sickness ends.
+	ready_battlefield_cards(engine, player, events)
+	StatEffects.recompute(engine)
+	# S6: Ward expiry (all Ward on active player).
+	WardHook.expire_at_start(engine, seat, events)
+	# S7: Debt collection (auto-pay primary; unpaid lose_life; persists).
+	var debt_result := DebtHook.collect_at_start(engine, seat, events)
+	if bool(debt_result.get("eliminated", false)) or not engine.state.is_player_alive(seat):
+		if engine.state.game_over:
+			return
+		advance_to_next_turn(engine, events)
+		return
+	# Resolve any triggers queued by S6/S7 life loss through a checkpoint before S8.
+	if engine.state.can_resolve_pending_triggers():
+		engine._resolve_pending_triggers(events)
+	if engine.state.game_over or not engine.state.is_player_alive(seat):
+		if engine.state.game_over:
+			return
+		advance_to_next_turn(engine, events)
+		return
+	# S8: turn_started emitted and start-of-turn triggers resolve (S9 handled when
+	# the Start phase ends and Draw begins).
+	EventEmitters.emit_turn_started(engine, events, seat, engine.state.turn_number)
+	(
+		engine
+		. _append_event(
+			events,
+			"start_phase_began",
+			seat,
+			{"turn_number": engine.state.turn_number, "active_seat": seat},
+		)
+	)
+	engine._resolve_pending_triggers(events)
+
+
+## Legacy Debt collection (legacy 56 content only): forgiving, uncapped, clears
+## all Debt after paying from primary available resources. Emits canonical
+## debt_paid/debt_unpaid events (no legacy debt_collected alias emission).
 static func collect_debt(engine, seat: int, events: Array) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
@@ -50,15 +141,58 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 		paid = mini(available, debt)
 		resources[primary]["available"] = available - paid
 	DerivedState.set_player_counter(player, "debt", 0)
-	(
-		engine
-		. _append_event(
-			events,
-			"debt_collected",
-			seat,
-			{"amount": debt, "paid": paid, "unpaid": debt - paid, "faction": primary},
-		)
-	)
+	var unpaid := debt - paid
+	var info := {"paid": paid, "unpaid": unpaid, "faction": primary, "total_debt": debt}
+	if paid > 0:
+		EventEmittersHooks.emit_debt_paid(engine, events, seat, seat, paid, "start_s7", info)
+	if unpaid > 0:
+		EventEmittersHooks.emit_debt_unpaid(engine, events, seat, seat, unpaid, "legacy_forgiven", info)
+
+
+static func apply_initiative_bonus(engine, seat: int, events: Array) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty() or engine.state.rules_mode != "reset":
+		return
+	var bonus_turns := int(engine.state.format_rules.get("second_player_bonus_capacity_turns", 0))
+	if bonus_turns <= 0:
+		return
+	if seat != int(engine.state.initiative_seat):
+		return
+	if int(engine.state.initiative_turns_applied) >= bonus_turns:
+		return
+	# Defensive cleanup: never stack a stale temporary bonus from a prior turn.
+	if (player.get("turn", {}) as Dictionary).has("initiative_bonus"):
+		remove_initiative_bonus(engine, seat, events)
+	var primary := str(player.get("primary_faction", ""))
+	var resources: Dictionary = player.get("resources", {})
+	if not resources.has(primary) or not (resources[primary] is Dictionary):
+		return
+	(resources[primary] as Dictionary)["capacity"] = int((resources[primary] as Dictionary).get("capacity", 0)) + 1
+	(resources[primary] as Dictionary)["available"] = (int((resources[primary] as Dictionary).get("available", 0)) + 1)
+	player["turn"]["initiative_bonus"] = 1
+	engine.state.initiative_turns_applied = int(engine.state.initiative_turns_applied) + 1
+	EventEmittersCombat.emit_resource_capacity_gained(engine, events, seat, primary, 1, -1, "initiative")
+
+
+static func remove_initiative_bonus(engine, seat: int, _events: Array = []) -> void:
+	var player: Dictionary = engine.state.get_player(seat)
+	if player.is_empty():
+		return
+	var turn: Dictionary = player.get("turn", {})
+	if not turn.has("initiative_bonus"):
+		return
+	var amount := int(turn.get("initiative_bonus", 0))
+	turn.erase("initiative_bonus")
+	if amount <= 0:
+		return
+	var primary := str(player.get("primary_faction", ""))
+	var resources: Dictionary = player.get("resources", {})
+	if not resources.has(primary) or not (resources[primary] is Dictionary):
+		return
+	var pool: Dictionary = resources[primary]
+	var capacity_after: int = maxi(0, int(pool.get("capacity", 0)) - amount)
+	pool["capacity"] = capacity_after
+	pool["available"] = clampi(int(pool.get("available", 0)) - amount, 0, capacity_after)
 
 
 static func refresh_resources(player: Dictionary) -> void:
@@ -80,22 +214,23 @@ static func ready_battlefield_cards(engine, player: Dictionary, events: Array = 
 			continue
 		ZoneMover.ready_card(engine, card, events, {"reason": "start_s5", "actor_seat": seat})
 		card["summoning_sick"] = false
-		if DerivedState.has_status(card, DerivedState.STATUS_PINNED):
-			DerivedState._clear_pin(engine, card, events, {"reason": "start_s5"})
-		else:
-			card.erase("pinned")
+	StatusHooks.clear_start_phase_pins(engine, player, events)
 
 
-static func clear_end_of_turn_damage(engine) -> void:
-	for key in engine.state.card_instances.keys():
-		var card: Dictionary = engine.state.card_instances[key]
-		card["damage"] = 0
+static func clear_until_end_of_turn_effects(engine) -> void:
 	var remaining: Array = []
 	for e in engine.state.temporary_effects:
 		var duration := str((e as Dictionary).get("duration", "")) if e is Dictionary else ""
 		if duration != "end_of_turn" and duration != "until_end_of_turn":
 			remaining.append(e)
 	engine.state.temporary_effects = remaining
+
+
+static func clear_end_of_turn_damage(engine) -> void:
+	for key in engine.state.card_instances.keys():
+		var card: Dictionary = engine.state.card_instances[key]
+		card["damage"] = 0
+	clear_until_end_of_turn_effects(engine)
 	StatEffects.recompute(engine)
 
 
@@ -189,21 +324,26 @@ static func begin_draw_phase(engine, seat: int, events: Array) -> void:
 			)
 		)
 		return
-	draw_card_for_turn(engine, player, events)
+	if not draw_card_for_turn(engine, player, events):
+		return
+	if engine.state.rules_mode == "reset" and bool(turn.get("initiative_extra_draw_pending", false)):
+		turn.erase("initiative_extra_draw_pending")
+		draw_card_for_turn(engine, player, events, "initiative")
 
 
-static func draw_card_for_turn(engine, player: Dictionary, events: Array) -> void:
+static func draw_card_for_turn(engine, player: Dictionary, events: Array, source_kind: String = "turn_draw") -> bool:
 	var result: Dictionary = engine._draw_one_card(player)
 	if not result.get("ok", false):
 		var pseat := int(player.get("seat", -1))
 		engine._eliminate_player(pseat, "empty_deck_draw", events)
 		if not engine.state.game_over and pseat == engine.state.active_seat:
 			advance_to_next_turn(engine, events)
-		return
+		return false
 	var instance_id := int(result.get("instance_id", -1))
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	var seat := int(player.get("seat", -1))
-	EventEmitters.emit_card_drawn(engine, events, seat, instance_id, str(card.get("card_id", "")), "turn_draw")
+	EventEmitters.emit_card_drawn(engine, events, seat, instance_id, str(card.get("card_id", "")), source_kind)
+	return true
 
 
 static func advance_to_next_turn(engine, events: Array) -> void:
@@ -229,11 +369,15 @@ static func advance_to_next_turn(engine, events: Array) -> void:
 	engine.state.phase = GameStateScript.Phase.START
 	var player: Dictionary = engine.state.get_player(next_seat)
 	if not player.is_empty():
+		var previous_turn: Dictionary = player.get("turn", {})
+		var extra_draw_pending := bool(previous_turn.get("initiative_extra_draw_pending", false))
 		player["turn"] = {
 			"has_processed": false,
 			"doctrine_activated": false,
-			"skips_next_draw": bool(player.get("turn", {}).get("skips_next_draw", false)),
+			"skips_next_draw": bool(previous_turn.get("skips_next_draw", false)),
 		}
+		if extra_draw_pending:
+			player["turn"]["initiative_extra_draw_pending"] = true
 	begin_start_phase(engine, next_seat, events)
 
 

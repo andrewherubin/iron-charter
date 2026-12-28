@@ -232,16 +232,8 @@ static func _apply_component(
 		"lose_life":
 			_apply_lose_life(engine, actor, int(comp.get("amount", 0)), player, events)
 		"spend_counter":
-			(
-				DerivedState
-				. remove_player_counter(
-					engine,
-					player,
-					str(comp.get("counter", "")),
-					int(comp.get("amount", 0)),
-					events,
-					{"seat": actor, "reason": "cost"},
-				)
+			result = PlayerCounters.spend_counter(
+				engine, actor, player, str(comp.get("counter", "")), int(comp.get("amount", 0)), events
 			)
 		"remove_counter":
 			result = _apply_remove_counter(engine, actor, comp, choice, events)
@@ -254,22 +246,11 @@ static func _apply_commit(engine, actor: int, instance_id: int, events: Array) -
 	var card: Dictionary = engine.state.card_instances.get(str(instance_id), {})
 	var result := CostComponents.err(ERROR_CANNOT_PAY_COST)
 	if not card.is_empty():
-		card["ready"] = false
-		card["committed"] = true
-		(
-			engine
-			. _append_event(
-				events,
-				"unit_committed",
-				actor,
-				{
-					"instance_id": instance_id,
-					"card_id": str(card.get("card_id", "")),
-					"reason": "exert",
-				},
-			)
+		var committed := ZoneMover.commit_card(
+			engine, card, events, {"reason": "exert", "actor_seat": actor, "source": instance_id}
 		)
-		result = {"ok": true, "error": ""}
+		if bool(committed.get("ok", false)):
+			result = {"ok": true, "error": ""}
 	return result
 
 
@@ -323,23 +304,10 @@ static func _apply_discard(engine, actor: int, instance_id: int, events: Array) 
 
 
 static func _apply_lose_life(engine, actor: int, loss: int, player: Dictionary, events: Array) -> void:
-	var before := int(player.get("life", 0))
-	var after: int = before - loss
-	player["life"] = after
-	(
-		engine
-		. _append_event(
-			events,
-			"life_lost",
-			actor,
-			{
-				"amount": loss,
-				"life_before": before,
-				"life_after": after,
-				"cause": "cost",
-			},
-		)
-	)
+	if loss <= 0 or player.is_empty():
+		return
+	var seat := int(player.get("seat", actor))
+	LifeHook.lose_life(engine, actor, seat, loss, "cost", events)
 
 
 static func _apply_remove_counter(engine, actor: int, comp: Dictionary, instance_id: int, events: Array) -> Dictionary:

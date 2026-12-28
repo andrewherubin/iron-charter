@@ -197,6 +197,10 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = float(effect.get("amount", 0)) * float(weights["gain_shield"])
     elif op == "add_debt":
         points = float(effect.get("amount", 0)) * float(weights["add_debt"])
+    elif op == "add_counter":
+        points = float(effect.get("amount", 1)) * float(weights["add_counter_per_point"])
+    elif op == "remove_counter":
+        points = float(effect.get("amount", 1)) * float(weights["remove_counter_per_point"])
     elif op == "recover_unit":
         points = float(effect.get("count", 1)) * float(weights["recover_unit"])
     elif op == "reclaim_processed":

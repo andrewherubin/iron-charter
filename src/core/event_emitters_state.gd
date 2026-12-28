@@ -8,8 +8,23 @@ static func _seats(engine) -> Array:
 
 
 static func emit_debt_added(
-	engine, events: Array, actor: int, seat: int, amount: int, debt_after: int, source_id: int = -1
+	engine,
+	events: Array,
+	actor: int,
+	seat: int,
+	amount: int,
+	debt_after: int,
+	source_id: int = -1,
+	cause: String = "effect",
+	reason: String = "legacy_debt"
 ) -> void:
+	var clean_cause := cause if cause != "" else "effect"
+	var clean_reason := reason if reason != "" else clean_cause
+	var ctx := {
+		"cause": clean_cause, "reason": clean_reason, "target_seat": seat, "seat": seat, "debt_after": debt_after
+	}
+	if source_id >= 0:
+		ctx["source_instance_id"] = source_id
 	(
 		EventContext
 		. emit(
@@ -23,9 +38,25 @@ static func emit_debt_added(
 				"source": source_id if source_id >= 0 else null,
 				"controller": actor,
 				"amount": amount,
-				"context": {"cause": "effect", "reason": "legacy_debt", "target_seat": seat},
-				"legacy": {"target_seat": seat, "amount": amount, "debt": debt_after},
-				"trigger_context": {"target_seat": seat, "seat": seat, "amount": amount},
+				"context": ctx,
+				"legacy":
+				{
+					"target_seat": seat,
+					"seat": seat,
+					"amount": amount,
+					"debt": debt_after,
+					"debt_after": debt_after,
+					"cause": clean_cause,
+					"reason": clean_reason,
+				},
+				"trigger_context":
+				{
+					"target_seat": seat,
+					"seat": seat,
+					"amount": amount,
+					"cause": clean_cause,
+					"reason": clean_reason,
+				},
 				"trigger_seats": _seats(engine),
 			}
 		)
