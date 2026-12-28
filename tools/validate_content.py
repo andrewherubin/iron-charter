@@ -71,6 +71,7 @@ TARGET_REQUIRING_OPS = frozenset(
     }
 )
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
+CARD_TYPES = ("unit", "infrastructure", "directive", "operation")
 
 
 def load_json(path: Path) -> tuple[Any | None, str | None]:
@@ -884,6 +885,42 @@ class ContentValidator:
                                     errors.append(
                                         f"{rel}: {field} references unknown tier '{tier_id}'"
                                     )
+                    deck_size = int(deck_rules.get("size", 40))
+                    min_types = deck_rules.get("min_type_counts", {})
+                    max_types = deck_rules.get("max_type_counts", {})
+                    if isinstance(min_types, dict):
+                        for type_id in min_types:
+                            if type_id not in CARD_TYPES:
+                                errors.append(
+                                    f"{rel}: min_type_counts references unknown card type '{type_id}'"
+                                )
+                        min_unit = int(min_types.get("unit", 0) or 0)
+                        if min_unit > deck_size:
+                            errors.append(
+                                f"{rel}: min_type_counts.unit ({min_unit}) exceeds deck size ({deck_size})"
+                            )
+                    if isinstance(max_types, dict):
+                        for type_id in max_types:
+                            if type_id not in CARD_TYPES:
+                                errors.append(
+                                    f"{rel}: max_type_counts references unknown card type '{type_id}'"
+                                )
+                    if isinstance(min_types, dict) and isinstance(max_types, dict):
+                        for type_id in sorted(set(min_types) & set(max_types)):
+                            if type_id in CARD_TYPES and int(min_types[type_id]) > int(
+                                max_types[type_id]
+                            ):
+                                errors.append(
+                                    f"{rel}: min_type_counts.{type_id} exceeds max_type_counts.{type_id}"
+                                )
+                    coalition = deck_rules.get("coalition", {})
+                    if isinstance(coalition, dict):
+                        relax = int(coalition.get("secondary_pip_cap_relax_units", 0) or 0)
+                        floor = int(coalition.get("min_secondary_dual_units", 0) or 0)
+                        if relax < floor:
+                            errors.append(
+                                f"{rel}: coalition.secondary_pip_cap_relax_units ({relax}) is below min_secondary_dual_units ({floor})"
+                            )
             formats[format_id] = value
             stats["formats"] += 1
         return formats
@@ -1263,9 +1300,16 @@ def _validate_deck_semantics(
     total = 0
     copies_by_name: dict[str, int] = {}
     copies_by_tier: dict[str, int] = {}
+    type_counts: dict[str, int] = {}
     primary_only = 0
     secondary_only = 0
     dual_count = 0
+    secondary_dual_units = 0
+    coalition = fmt_deck.get("coalition", {})
+    if not isinstance(coalition, dict):
+        coalition = {}
+    coalition_pip_cap = int(coalition.get("secondary_only_non_unit_max_pips", 1))
+    has_secondary_pip_violation = False
     for entry in entries:
         if not isinstance(entry, dict):
             return "INVALID_DECK_ENTRY"
@@ -1302,6 +1346,8 @@ def _validate_deck_semantics(
         if not isinstance(raw_factions, list) or not 1 <= len(raw_factions) <= 2:
             return "ILLEGAL_FACTION"
         card_factions = [str(faction) for faction in raw_factions]
+        card_type = str(card_def.get("type", ""))
+        category = "primary"
         if secondary == "":
             if len(card_factions) != 1 or card_factions[0] != primary:
                 return "ILLEGAL_FACTION"
@@ -1311,12 +1357,23 @@ def _validate_deck_semantics(
                 primary_only += count
             elif card_factions[0] == secondary:
                 secondary_only += count
+                category = "secondary"
             else:
                 return "ILLEGAL_FACTION"
         elif primary in card_factions and secondary in card_factions:
             dual_count += count
+            category = "dual"
         else:
             return "ILLEGAL_FACTION"
+        type_counts[card_type] = type_counts.get(card_type, 0) + count
+        if card_type == "unit" and category in ("secondary", "dual"):
+            secondary_dual_units += count
+        if secondary != "" and category == "secondary" and card_type != "unit":
+            cost = card_def.get("cost", {})
+            pips = cost.get("pips", {}) if isinstance(cost, dict) else {}
+            secondary_pips = int(pips.get(secondary, 0)) if isinstance(pips, dict) else 0
+            if secondary_pips > coalition_pip_cap:
+                has_secondary_pip_violation = True
         total += count
     if total != int(fmt_deck.get("size", 40)):
         return "WRONG_DECK_SIZE"
@@ -1326,6 +1383,35 @@ def _validate_deck_semantics(
         return "SECONDARY_ONLY_MAX"
     if dual_count > int(fmt_deck.get("max_dual_faction", 8)):
         return "DUAL_FACTION_MAX"
+    type_error = _validate_type_counts(type_counts, fmt_deck)
+    if type_error:
+        return type_error
+    if secondary != "" and coalition:
+        min_seconds = int(coalition.get("min_secondary_dual_units", 0))
+        if secondary_dual_units < min_seconds:
+            return "COALITION_SECONDARY_UNITS_MIN"
+        relax_units = int(coalition.get("secondary_pip_cap_relax_units", 10))
+        if has_secondary_pip_violation and secondary_dual_units < relax_units:
+            return "COALITION_SECONDARY_PIP"
+    return ""
+
+
+def _validate_type_counts(type_counts: dict[str, int], fmt_deck: dict[str, Any]) -> str:
+    min_types = fmt_deck.get("min_type_counts", {})
+    if isinstance(min_types, dict) and min_types:
+        min_unit = int(min_types.get("unit", 0) or 0)
+        if min_unit > 0 and type_counts.get("unit", 0) < min_unit:
+            return "UNIT_MAJORITY_MIN"
+        for card_type in sorted(min_types):
+            if card_type == "unit":
+                continue
+            if type_counts.get(card_type, 0) < int(min_types[card_type]):
+                return "TYPE_COUNT_MIN"
+    max_types = fmt_deck.get("max_type_counts", {})
+    if isinstance(max_types, dict):
+        for card_type in sorted(max_types):
+            if type_counts.get(card_type, 0) > int(max_types[card_type]):
+                return "TYPE_COUNT_MAX"
     return ""
 
 

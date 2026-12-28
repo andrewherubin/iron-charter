@@ -62,12 +62,15 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 	if state.phase == GameState.Phase.SETUP:
 		actions.append({"actor": state.active_seat, "type": GameEngine.ACTION_TYPES.START_MATCH, "payload": {}})
 		return actions
-
+	if not state.pending_decisions.is_empty():
+		_append_canonical_pending_actions(state, actions)
+		return actions
 	var pending: Dictionary = state.pending_decision
-	if str(pending.get("type", "")) == "operation_trigger":
+	var pending_type := str(pending.get("type", ""))
+	if pending_type == "operation_trigger":
 		var seat := int(pending.get("seat", -1))
 		var op_id := int(pending.get("instance_id", -1))
-		var card: Dictionary = engine.state.card_instances.get(str(op_id), {})
+		var card: Dictionary = state.card_instances.get(str(op_id), {})
 		var fx: Array = card.get("effects", [])
 		var context: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
 		context["source_instance_id"] = op_id
@@ -82,9 +85,7 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 					}
 				)
 			)
-		return actions
-
-	if str(pending.get("type", "")) == "trigger_order":
+	elif pending_type == "trigger_order":
 		var seat3 := int(pending.get("seat", -1))
 		for raw_trigger in pending.get("triggers", []):
 			if raw_trigger is Dictionary:
@@ -98,12 +99,10 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 						}
 					)
 				)
-		return actions
-
-	if str(pending.get("type", "")) == "ability_trigger":
+	elif pending_type == "ability_trigger":
 		var seat2 := int(pending.get("seat", -1))
 		var source_id := int(pending.get("source_instance_id", -1))
-		var source_card: Dictionary = engine.state.card_instances.get(str(source_id), {})
+		var source_card: Dictionary = state.card_instances.get(str(source_id), {})
 		var fx2: Array = pending.get("effects", [])
 		var ctx2: Dictionary = pending.get("context", {}) if pending.get("context", {}) is Dictionary else {}
 		ctx2["source_instance_id"] = source_id
@@ -118,14 +117,13 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 					}
 				)
 			)
+	if pending_type in ["operation_trigger", "trigger_order", "ability_trigger"]:
 		return actions
-
 	var actor := state.active_seat
 	# Concede is always legal for any living player.
 	for p in state.players:
 		if int(p.get("status", 0)) == GameState.PlayerStatus.ALIVE:
 			actions.append({"actor": int(p.get("seat", -1)), "type": GameEngine.ACTION_TYPES.CONCEDE, "payload": {}})
-
 	if state.pending_decision.is_empty():
 		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
 		if state.phase == GameState.Phase.DEVELOPMENT:
@@ -134,11 +132,35 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 			_append_deploy_leader_actions(engine, actor, actions)
 			_append_doctrine_actions(engine, actor, actions)
 		_append_activated_ability_actions(engine, actor, actions)
-
 	if state.phase == GameState.Phase.COMBAT:
 		_append_combat_actions(engine, actor, actions)
-
 	return actions
+
+
+static func _append_canonical_pending_actions(state: GameState, actions: Array) -> void:
+	var active_decision = state.pending_decisions[0]
+	if active_decision is Dictionary:
+		var decision: Dictionary = active_decision
+		var decision_seat := int(decision.get("seat", -1))
+		for response in DecisionManager.legal_responses_for_state(state, decision):
+			(
+				actions
+				. append(
+					{
+						"actor": decision_seat,
+						"type": GameEngine.ACTION_TYPES.ANSWER_DECISION,
+						"payload":
+						{
+							"decision_id": int(decision.get("decision_id", 0)),
+							"decision_kind": str(decision.get("kind", "")),
+							"response": response,
+						},
+					}
+				)
+			)
+	for p in state.players:
+		if int(p.get("status", 0)) == GameState.PlayerStatus.ALIVE:
+			actions.append({"actor": int(p.get("seat", -1)), "type": GameEngine.ACTION_TYPES.CONCEDE, "payload": {}})
 
 
 static func _append_process_actions(engine: GameEngine, actor: int, actions: Array) -> void:

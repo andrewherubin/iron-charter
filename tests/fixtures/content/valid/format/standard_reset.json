@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "standard_reset",
+  "name": "Standard (Reset)",
+  "generation": "gen-01",
+  "status": "draft",
+  "deck": {
+    "size": 40,
+    "max_copies": 4,
+    "min_primary_only": 20,
+    "max_secondary_only": 12,
+    "max_dual_faction": 8,
+    "tier_copy_limits": {
+      "tier_1": 24,
+      "tier_2": 16,
+      "tier_3": 12
+    },
+    "min_type_counts": {
+      "unit": 24
+    },
+    "coalition": {
+      "min_secondary_dual_units": 8,
+      "secondary_only_non_unit_max_pips": 1,
+      "secondary_pip_cap_relax_units": 10
+    }
+  },
+  "starting_life": 24,
+  "opening_hand": 5,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "second_player_bonus_capacity_turns": 2,
+  "second_player_first_turn_extra_draw": 0,
+  "banned_cards": [],
+  "tags": [
+    "fixture",
+    "reset"
+  ]
+}

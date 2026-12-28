@@ -53,6 +53,9 @@ static func inspect_note(view: Dictionary, human_seat: int) -> String:
 		return ""
 	if bool(view.get("game_over", false)):
 		return "Match complete."
+	var raw_decisions = view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		return "Resolve the current decision prompt first."
 	var raw_pending = view.get("pending_decision", {})
 	if raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty():
 		return "Resolve the current decision prompt first."

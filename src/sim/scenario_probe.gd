@@ -53,7 +53,19 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		var result3 := _probe_doctrine(doctrine_def, content)
 		doctrines_out[str(doctrine_def.get("id", ""))] = result3
 		_collect_probe(result3, abilities_out, event_totals, errors)
-	var mechanics := ScenarioProbeVocab.mechanics_summary(content, abilities_out, event_totals, options)
+	var decision_probes := run_decision_probes()
+	var vocab_options: Dictionary = options.duplicate(true)
+	var exercised_kinds: Array = []
+	for raw_kind in (decision_probes.get("results", {}) as Dictionary).keys():
+		var probe_result = (decision_probes.get("results", {}) as Dictionary)[raw_kind]
+		if probe_result is Dictionary and bool((probe_result as Dictionary).get("ok", false)):
+			exercised_kinds.append(str(raw_kind))
+	vocab_options["decision_probes_exercised"] = exercised_kinds
+	vocab_options["ast_nodes_exercised"] = decision_probes.get("ast_nodes_exercised", [])
+	var mechanics := ScenarioProbeVocab.mechanics_summary(content, abilities_out, event_totals, vocab_options)
+	if not bool(decision_probes.get("ok", false)):
+		for raw_error in decision_probes.get("errors", []):
+			errors.append(raw_error)
 	return {
 		"ok": errors.is_empty(),
 		"error": "" if errors.is_empty() else "SCENARIO_ERRORS",
@@ -61,6 +73,7 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"leaders": leaders_out,
 		"doctrines": doctrines_out,
 		"abilities": abilities_out,
+		"decision_probes": decision_probes,
 		"mechanics": mechanics,
 		"errors": errors,
 	}
@@ -918,6 +931,10 @@ static func _first_faction(def: Dictionary) -> String:
 	if factions is Array and not (factions as Array).is_empty():
 		return str((factions as Array)[0])
 	return str(def.get("faction", ""))
+
+
+static func run_decision_probes() -> Dictionary:
+	return DecisionProbes.run()
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:

@@ -485,6 +485,9 @@ static func _selector_to_scope(selector: Dictionary) -> String:
 
 
 static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> Dictionary:
+	var node_id := str(effect.get("node", effect.get("op", "")))
+	if AstNodes.IMPLEMENTED_AST_NODE_IDS.has(node_id):
+		return _v2_ast_effect_to_legacy(effect, selectors)
 	var out: Dictionary = {}
 	for key in effect.keys():
 		if str(key) == "selector":
@@ -511,6 +514,57 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 				"optional": optional,
 				"restrictions": _selector_filters_to_restrictions(selector.get("filters", [])),
 			}
+	return out
+
+
+static func _v2_ast_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> Dictionary:
+	var out: Dictionary = {}
+	for key in effect.keys():
+		var value = effect[key]
+		if key == "selector":
+			if value is String and selectors.has(str(value)) and selectors.get(str(value), null) is Dictionary:
+				out["selector"] = (selectors[str(value)] as Dictionary).duplicate(true)
+			elif value is Dictionary:
+				out["selector"] = (value as Dictionary).duplicate(true)
+			else:
+				out["selector"] = value
+		elif key in ["then", "else", "body", "effects"] and value is Array:
+			var mapped: Array = []
+			for raw_item in value as Array:
+				if raw_item is Dictionary:
+					mapped.append(_v2_effect_to_legacy(raw_item, selectors))
+				else:
+					mapped.append(raw_item)
+			out[key] = mapped
+		elif key == "modes" and value is Array:
+			var mapped_modes: Array = []
+			for raw_mode in value as Array:
+				if raw_mode is Dictionary:
+					var mode_dict: Dictionary = (raw_mode as Dictionary).duplicate(true)
+					if mode_dict.get("effects", null) is Array:
+						var mode_effects: Array = []
+						for raw_mode_effect in mode_dict.get("effects", []) as Array:
+							if raw_mode_effect is Dictionary:
+								mode_effects.append(_v2_effect_to_legacy(raw_mode_effect, selectors))
+							else:
+								mode_effects.append(raw_mode_effect)
+						mode_dict["effects"] = mode_effects
+					mapped_modes.append(mode_dict)
+				elif raw_mode is Array:
+					var mode_list: Array = []
+					for raw_mode_effect2 in raw_mode as Array:
+						if raw_mode_effect2 is Dictionary:
+							mode_list.append(_v2_effect_to_legacy(raw_mode_effect2, selectors))
+						else:
+							mode_list.append(raw_mode_effect2)
+					mapped_modes.append(mode_list)
+				else:
+					mapped_modes.append(raw_mode)
+			out[key] = mapped_modes
+		elif value is Dictionary or value is Array:
+			out[key] = (value as Variant).duplicate(true)
+		else:
+			out[key] = value
 	return out
 
 

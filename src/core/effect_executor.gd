@@ -26,6 +26,9 @@ static func effects_need_target(effects: Array) -> bool:
 static func validate_effect_targets(
 	engine: GameEngine, actor: int, effects: Array, targets: Array, context: Dictionary = {}
 ) -> Dictionary:
+	if AstNodes.needs_interpreter(effects):
+		# AST/decision effects resolve targets at resolution time.
+		return AstNodes.validate_effects_shape(effects)
 	for i in range(effects.size()):
 		var effect = effects[i]
 		if not (effect is Dictionary):
@@ -40,6 +43,10 @@ static func validate_effect_targets(
 static func _validate_single_effect(
 	engine: GameEngine, actor: int, effect: Dictionary, target: Dictionary, context: Dictionary
 ) -> Dictionary:
+	if AstNodes.is_ast_node(effect):
+		return AstNodes.validate_node_shape(effect)
+	if effect.has("target_from"):
+		return {"ok": true}
 	var op := str(effect.get("op", ""))
 	if op in ProcessedEffects.MOVE_OPS:
 		var destination := str(effect.get("destination", "hand"))
@@ -106,6 +113,8 @@ static func apply_effects(
 	targets: Array = [],
 	context: Dictionary = {}
 ) -> Dictionary:
+	if AstNodes.needs_interpreter(effects):
+		return AstNodes.execute_effects(engine, actor, effects, source, events, targets, context)
 	for i in range(effects.size()):
 		var effect = effects[i]
 		if not (effect is Dictionary):

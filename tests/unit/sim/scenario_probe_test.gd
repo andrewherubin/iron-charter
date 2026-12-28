@@ -68,7 +68,7 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 			(mechanics.get("durations_exercised", []) as Array).has(duration),
 			"duration %s should be exercised" % str(duration)
 		)
-	for category in ["selector_relations", "selector_filters", "expression_operators"]:
+	for category in ["selector_relations", "selector_filters", "expression_operators", "decision_kinds", "ast_nodes"]:
 		var defined: Array = mechanics.get("%s_defined" % category, [])
 		var exercised: Array = mechanics.get("%s_exercised" % category, [])
 		for item in defined:
@@ -90,6 +90,23 @@ func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void
 		int(mechanics.get("abilities_measured", 0)) == int(mechanics.get("abilities_total", -1)),
 		"all measured abilities count should match total"
 	)
+
+
+func test_decision_probes_cover_every_decision_kind_and_ast_node() -> void:
+	var result: Dictionary = ScenarioProbeScript.run_decision_probes()
+	assert_true(result.get("ok", false), "decision probes should pass: %s" % str(result.get("errors", [])))
+	var results: Dictionary = result.get("results", {})
+	for kind in DecisionManager.IMPLEMENTED_DECISION_KINDS:
+		assert_true(results.has(kind), "decision kind %s should have a probe" % kind)
+		var probe: Dictionary = results.get(kind, {})
+		assert_true(bool(probe.get("ok", false)), "probe %s should pass: %s" % [kind, str(probe)])
+		assert_true(bool(probe.get("requested", false)), "probe %s should request decision" % kind)
+		assert_true(bool(probe.get("answered", false)), "probe %s should answer decision" % kind)
+	for node_id in AstNodes.IMPLEMENTED_AST_NODE_IDS:
+		assert_true(
+			(result.get("ast_nodes_exercised", []) as Array).has(node_id),
+			"AST node %s should be exercised by probes" % node_id
+		)
 
 
 func test_selector_expression_probe_vocab_scans_selectors_and_expressions() -> void:

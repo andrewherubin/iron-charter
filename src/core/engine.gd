@@ -25,6 +25,7 @@ const ACTION_TYPES := {
 	"RESOLVE_OPERATION": "resolve_operation",
 	"RESOLVE_TRIGGER": "resolve_trigger",
 	"ORDER_TRIGGERS": "order_triggers",
+	"ANSWER_DECISION": "answer_decision",
 	"DECLINE_OPERATION": "decline_operation",
 	"DECLARE_ATTACKERS": "declare_attackers",
 	"ASSIGN_BLOCKERS": "assign_blockers",
@@ -78,6 +79,10 @@ const ERROR_CODES := {
 	"NO_PENDING_TRIGGER": "NO_PENDING_TRIGGER",
 	"NO_PENDING_TRIGGER_ORDER": "NO_PENDING_TRIGGER_ORDER",
 	"INVALID_TRIGGER_ORDER": "INVALID_TRIGGER_ORDER",
+	"NO_PENDING_DECISION": "NO_PENDING_DECISION",
+	"DECISION_STALE": "DECISION_STALE",
+	"DECISION_ALREADY_ANSWERED": "DECISION_ALREADY_ANSWERED",
+	"INVALID_DECISION_RESPONSE": "INVALID_DECISION_RESPONSE",
 }
 
 var state: GameState
@@ -126,6 +131,7 @@ func _setup_state(config: Dictionary) -> void:
 	state.players = []
 	state.card_instances = {}
 	state.pending_decision = {}
+	state.decision_protocol = "canonical" if str(config.get("decision_protocol", "legacy")) == "canonical" else "legacy"
 	state.pending_triggers = []
 	state.deferred_combat = {}
 	state.game_over = false
@@ -296,6 +302,8 @@ func _validate_action_internal(action: Dictionary) -> Dictionary:
 					result = CardPlayActions.validate_resolve_trigger(self, actor, action)
 				ACTION_TYPES.ORDER_TRIGGERS:
 					result = TriggerSystem.validate_trigger_order(self, actor, action)
+				ACTION_TYPES.ANSWER_DECISION:
+					result = DecisionManager.validate_answer(self, actor, action)
 				ACTION_TYPES.DECLINE_OPERATION:
 					result = CardPlayActions.validate_decline_operation(self, actor, action)
 				ACTION_TYPES.DECLARE_ATTACKERS:
@@ -352,6 +360,8 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 			CardPlayActions.apply_resolve_trigger(self, actor, action, events)
 		ACTION_TYPES.ORDER_TRIGGERS:
 			TriggerSystem.apply_trigger_order(self, actor, action, events)
+		ACTION_TYPES.ANSWER_DECISION:
+			DecisionManager.apply_answer(self, actor, action, events)
 		ACTION_TYPES.DECLINE_OPERATION:
 			CardPlayActions.apply_decline_operation(self, actor, action, events)
 		ACTION_TYPES.DECLARE_ATTACKERS:
@@ -363,7 +373,7 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 		ACTION_TYPES.RESOLVE_COMBAT:
 			CombatActions.apply_resolve_combat(self, actor, action, events)
 	# Resolve any automatically queued triggers before checking turn advancement.
-	if not state.game_over and not state.pending_triggers.is_empty() and state.pending_decision.is_empty():
+	if state.can_resolve_pending_triggers():
 		_resolve_pending_triggers(events)
 	# If active player was eliminated during action resolution, advance turn (P-10/§1.5).
 	if not state.game_over and state.phase != GameState.Phase.SETUP and state.phase != GameState.Phase.GAME_OVER:
@@ -376,6 +386,8 @@ func _apply_action_internal(action: Dictionary, events: Array) -> void:
 
 
 func _is_action_allowed_while_pending(action_type: String) -> bool:
+	if not state.pending_decisions.is_empty():
+		return action_type in [ACTION_TYPES.ANSWER_DECISION, ACTION_TYPES.CONCEDE]
 	var ptype := str(state.pending_decision.get("type", ""))
 	if ptype == "":
 		return true
@@ -619,7 +631,7 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"base_toughness": base_toughness,
 		"abilities": abilities,
 		"abilities_used": {},
-		"effects": _deep_copy_array(resolved_config.get("effects", [])),
+		"effects": ContentRuntime._effects(resolved_config.get("effects", [])),
 		"trigger": str(resolved_config.get("trigger", "")),
 		"may": bool(resolved_config.get("may", false)),
 		"owner_seat": seat,
@@ -642,12 +654,6 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		card["capability_flags"] = (raw_flags as Array).duplicate()
 	state.card_instances[str(instance_id)] = card
 	return instance_id
-
-
-func _deep_copy_array(raw: Variant) -> Array:
-	if not (raw is Array):
-		return []
-	return (raw as Array).duplicate(true)
 
 
 func _draw_one_card(player: Dictionary) -> Dictionary:
@@ -683,7 +689,7 @@ func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
 			result = _err(ERROR_CODES.PROCESS_ALREADY_USED)
 		elif instance_id < 0:
 			result = _err(ERROR_CODES.MISSING_PAYLOAD)
-		elif not _remove_peek(player, "hand", instance_id):
+		elif not player.get("zones", {}).get("hand", []).has(instance_id):
 			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
 		elif card.is_empty():
 			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
@@ -698,11 +704,6 @@ func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
 		else:
 			result = _err(ERROR_CODES.INVALID_PROCESS_CHOICE)
 	return result
-
-
-func _remove_peek(player: Dictionary, zone_name: String, instance_id: int) -> bool:
-	var zone: Array = player.get("zones", {}).get(zone_name, [])
-	return zone.has(instance_id)
 
 
 func _validate_active_development(actor: int) -> Dictionary:
@@ -897,7 +898,7 @@ func _validate_deploy_leader(actor: int, action: Dictionary) -> Dictionary:
 	var instance_id := int(leader.get("instance_id", -1))
 	if instance_id < 0 or str(state.card_instances.get(str(instance_id), {}).get("zone", "")) == "exile":
 		return _err(ERROR_CODES.LEADER_NOT_AVAILABLE)
-	if not _remove_peek(player, "leader_zone", instance_id):
+	if not player.get("zones", {}).get("leader_zone", []).has(instance_id):
 		return _err(ERROR_CODES.LEADER_ALREADY_DEPLOYED)
 	var card: Dictionary = state.card_instances.get(str(instance_id), {})
 	if card.is_empty():

@@ -504,7 +504,8 @@
       ],
       "optional_fields": [
         "else"
-      ]
+      ],
+      "handler_status": "implemented"
     },
     {
       "id": "may",
@@ -519,7 +520,8 @@
       ],
       "optional_fields": [
         "cost"
-      ]
+      ],
+      "handler_status": "implemented"
     },
     {
       "id": "choose_one",
@@ -533,7 +535,8 @@
         "modes"
       ],
       "optional_fields": [],
-      "max_modes": 2
+      "max_modes": 2,
+      "handler_status": "implemented"
     },
     {
       "id": "for_each",
@@ -548,7 +551,8 @@
         "selector",
         "body"
       ],
-      "optional_fields": []
+      "optional_fields": [],
+      "handler_status": "implemented"
     },
     {
       "id": "choose",
@@ -566,7 +570,8 @@
       "optional_fields": [
         "min",
         "max"
-      ]
+      ],
+      "handler_status": "implemented"
     },
     {
       "id": "schedule",
@@ -581,7 +586,8 @@
         "delay",
         "body"
       ],
-      "optional_fields": []
+      "optional_fields": [],
+      "handler_status": "reserved"
     }
   ],
   "events": [
@@ -1689,6 +1695,26 @@
       "cost_weight": "none",
       "probe": "scenario_probe:metrics",
       "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "decision_requested",
+      "status": "launch",
+      "description": "A canonical own-seat decision prompt opened (logging/telemetry only; never carries hidden option identities).",
+      "emitter_status": "emitted",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision",
+      "follow_up_wp": "RESET-15"
+    },
+    {
+      "id": "decision_resolved",
+      "status": "launch",
+      "description": "A canonical decision was resolved (player answer or deterministic auto-resolution/auto-decline).",
+      "emitter_status": "emitted",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision",
+      "follow_up_wp": "RESET-15"
     }
   ],
   "selector_filters": [
@@ -2241,7 +2267,7 @@
       "description": "Choose card(s) from own hand or public zones with min/max bounds; never hidden-zone option identities.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:choose_cards"
     },
@@ -2251,7 +2277,7 @@
       "description": "Choose one of up to 2 legal modes at resolution unless the played card requires mode-specific costs/targets.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:choose_mode"
     },
@@ -2261,7 +2287,7 @@
       "description": "Choose targets for named selector slots.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:choose_targets"
     },
@@ -2271,7 +2297,7 @@
       "description": "Yes/no confirmation decision.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:confirm"
     },
@@ -2281,7 +2307,7 @@
       "description": "Pay an optional trigger/ability cost at resolution, or decline.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:pay_cost"
     },
@@ -2291,7 +2317,7 @@
       "description": "Order items (blockers, simultaneous triggers) owned by the deciding seat.",
       "follow_up_wp": "RESET-15",
       "own_seat_only": true,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:decision:order_items"
     },

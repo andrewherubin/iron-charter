@@ -391,6 +391,12 @@
           "maxLength": 120,
           "description": "Required on cards with 2 keywords (explicit batch approval reference; at most 2 such cards per faction)."
         },
+        "complex_approval": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Required when a card exceeds the default complexity budget (more than 2 ability slots; at most 2 such cards per faction per CANONICAL_LEXICON section 2.8)."
+        },
         "replaced_by": {"$ref": "#/$defs/id"},
         "archive_reason": {"type": "string", "maxLength": 300}
       }

@@ -116,6 +116,20 @@ BANNED_KEYWORD_IDS = frozenset(
         "stockpile",
         "stash",
         "augment",
+        # Additional reserved/cut lexicon names (LEX sections 2.5, 6, 7).
+        "appraise",
+        "overwatch",
+        "provoke",
+        "intercept",
+        "reprisal",
+        "survey",
+        "rally",
+        "bulwark",
+        "edict",
+        "edicts",
+        "tax_lien",
+        "census_writ",
+        "designated",
     }
 )
 
@@ -174,9 +188,25 @@ BANNED_DISPLAY_NAMES = frozenset(
         "stockpile",
         "stash",
         "augment",
+        "appraise",
+        "overwatch",
+        "provoke",
+        "intercept",
+        "reprisal",
+        "survey",
+        "rally",
+        "bulwark",
+        "edict",
+        "edicts",
+        "tax lien",
+        "census writ",
+        "designated",
     }
 )
 
+MAX_ABILITIES_PER_CARD = 2
+MAX_COMPLEX_CARDS_PER_FACTION = 2
+MAX_SELECTORS_PER_ABILITY = 3
 COST_MODIFIER_TEXT_RE = re.compile(
     r"\bcosts?\s+(?:\d+|one|two|three|four)\s+(?:\w+\s+)?(?:less|more)\b"
     r"|\badditional cost\b"
@@ -220,13 +250,16 @@ class ContentLinter:
         *,
         card_id: str | None = None,
         text_only: bool = False,
+        pool_shape: bool | None = None,
     ) -> None:
         self.root = Path(root).resolve()
         self.generation_id = generation_id
         self.card_id = card_id
         self.text_only = text_only
+        self.pool_shape_override = pool_shape
         self.bundle = content_compile.load_source_bundle(self.root, self.generation_id)
         self.issues: list[LintIssue] = []
+        self.pool_shape_report: dict[str, Any] = {"checked": False, "reason": "disabled"}
         registry_path = self.root / "data" / "content" / "effect-vocabulary.json"
         self.registry = vr.load_registry(registry_path)
         self.ops = vr.entry_map(self.registry, "ops")
@@ -264,6 +297,7 @@ class ContentLinter:
             if self.statuses[status_id].get("status") == "launch":
                 self.reserved_names[status_id.lower()] = f"status:{status_id}"
         self.reserved_names["edicts"] = "subsystem:edicts"
+        self.reserved_names["edict"] = "subsystem:edicts"
         self.keyword_display_by_id: dict[str, str] = {}
         self.keyword_id_by_display: dict[str, str] = {}
         for keyword_id, entry in self.keywords_registry.items():
@@ -340,8 +374,11 @@ class ContentLinter:
         if not self.text_only:
             self._check_names_and_ids()
             self._check_keywords()
+            self._check_complexity()
             self._check_allow_lists_and_vocab()
             self._check_each_opponent_and_cost_modifiers()
+            self._check_pool_shape()
+            self._check_compiled_outputs()
         self._check_text_alignment()
         deduped: dict[tuple[str, str, str, str], LintIssue] = {}
         for issue in self.issues:
@@ -409,6 +446,19 @@ class ContentLinter:
                             )
                 # Token/status/counter allow-lists on any nested raw field.
                 self._scan_raw_allow_lists(raw, path, definition_id)
+                raw_abilities = raw.get("abilities")
+                if isinstance(raw_abilities, list):
+                    for ability in raw_abilities:
+                        if not isinstance(ability, dict):
+                            continue
+                        selectors = ability.get("selectors")
+                        if isinstance(selectors, dict) and len(selectors) > MAX_SELECTORS_PER_ABILITY:
+                            self.add(
+                                "ABILITY_COMPLEXITY_LIMIT",
+                                path,
+                                f"ability declares {len(selectors)} selectors; maximum is {MAX_SELECTORS_PER_ABILITY}",
+                                definition_id,
+                            )
 
     def _scan_raw_vocabulary(self, raw: dict[str, Any], path: str, definition_id: str) -> None:
         """Closed-vocabulary checks on raw (even schema-invalid) source items."""
@@ -847,6 +897,358 @@ class ContentLinter:
                     str(card["id"]),
                 )
 
+    # ------------------------------------------------------------------ complexity
+    def _check_complexity(self) -> None:
+        approved_complex_by_faction: dict[str, list[dict[str, Any]]] = {}
+        for kind, definition in self._compiled_definitions():
+            if kind not in ("card", "leader"):
+                continue
+            definition_id = str(definition["id"])
+            path = self.bundle.path_by_id.get(definition_id, "")
+            abilities = self._abilities_for(definition)
+            keywords = definition.get("keywords", []) or []
+            slots = len(abilities) + len(keywords)
+            if slots > MAX_ABILITIES_PER_CARD:
+                design = self.bundle.design_by_id.get(definition_id, {})
+                approval = design.get("complex_approval") if isinstance(design, dict) else None
+                approved = isinstance(approval, str) and approval.strip() != ""
+                if not approved:
+                    self.add(
+                        "CARD_COMPLEXITY_LIMIT",
+                        path,
+                        f"{slots} ability/keyword slots exceed default complexity budget "
+                        f"{MAX_ABILITIES_PER_CARD}; needs design.complex_approval",
+                        definition_id,
+                    )
+                elif kind == "card":
+                    factions = [str(f) for f in definition.get("factions", [])]
+                    if len(factions) == 1:
+                        approved_complex_by_faction.setdefault(factions[0], []).append(definition)
+            for ability in abilities:
+                if not isinstance(ability, dict):
+                    continue
+                selectors = ability.get("selectors", {})
+                if isinstance(selectors, dict) and len(selectors) > MAX_SELECTORS_PER_ABILITY:
+                    self.add(
+                        "ABILITY_COMPLEXITY_LIMIT",
+                        path,
+                        f"ability declares {len(selectors)} selectors; maximum is {MAX_SELECTORS_PER_ABILITY}",
+                        definition_id,
+                    )
+        for faction, cards in sorted(approved_complex_by_faction.items()):
+            ordered = sorted(cards, key=lambda c: str(c["id"]))
+            for card in ordered[MAX_COMPLEX_CARDS_PER_FACTION:]:
+                self.add(
+                    "COMPLEX_FACTION_CAP",
+                    self.bundle.path_by_id.get(str(card["id"]), ""),
+                    f"at most {MAX_COMPLEX_CARDS_PER_FACTION} approved complex cards per faction "
+                    f"({faction} has {len(ordered)})",
+                    str(card["id"]),
+                )
+
+    # ------------------------------------------------------------------ pool shape
+    def _pool_shape_enabled(self) -> tuple[bool, str]:
+        targets = self.bundle.pool_targets
+        if not isinstance(targets, dict):
+            return False, "no_pool_targets"
+        if self.pool_shape_override is not None:
+            return bool(self.pool_shape_override), "override"
+        cards_total = targets.get("cards_total", {})
+        min_total = 0
+        if isinstance(cards_total, dict):
+            min_total = int(cards_total.get("min", 0) or 0)
+        if min_total > 0:
+            cards = [
+                c
+                for c in self.bundle.cards
+                if self.bundle.status_by_id.get(str(c.get("id", "")), "") != "archived"
+            ]
+            return len(cards) >= min_total, "complete_pool" if len(cards) >= min_total else "partial_pool"
+        return True, "complete_pool"
+
+    @staticmethod
+    def _card_factions(card_def: dict[str, Any]) -> list[str]:
+        raw = card_def.get("factions", [])
+        if not isinstance(raw, list):
+            return []
+        return [str(item) for item in raw]
+
+    def _check_pool_shape(self) -> None:
+        if self.card_id is not None:
+            return
+        enabled, reason = self._pool_shape_enabled()
+        if not enabled:
+            self.pool_shape_report = {"checked": False, "reason": reason}
+            return
+        targets = self.bundle.pool_targets
+        if not isinstance(targets, dict):
+            self.pool_shape_report = {"checked": False, "reason": "no_pool_targets"}
+            return
+        cards = [
+            c
+            for c in self.bundle.cards
+            if self.bundle.status_by_id.get(str(c.get("id", "")), "") != "archived"
+        ]
+        check_path = f"data/generations/{self.generation_id}/source/set.yaml"
+        report: dict[str, Any] = {
+            "checked": True,
+            "cards": len(cards),
+            "per_faction": {},
+            "cross_exemplars": {},
+        }
+        cards_total = targets.get("cards_total")
+        if isinstance(cards_total, dict):
+            minimum = int(cards_total.get("min", 0) or 0)
+            maximum = cards_total.get("max")
+            if len(cards) < minimum:
+                self.add(
+                    "POOL_TOTAL_CARDS",
+                    check_path,
+                    f"pool has {len(cards)} non-archived cards; minimum is {minimum}",
+                )
+            if maximum is not None and len(cards) > int(maximum):
+                self.add(
+                    "POOL_TOTAL_CARDS",
+                    check_path,
+                    f"pool has {len(cards)} non-archived cards; maximum is {int(maximum)}",
+                )
+        per_faction_cards = targets.get("per_faction_cards")
+        units_min = int(targets.get("per_faction_units_min", 0) or 0)
+        non_units_min = int(targets.get("per_faction_non_units_min", 0) or 0)
+        non_unit_types_min = int(targets.get("per_faction_non_unit_types_min", 0) or 0)
+        unit_share_min = float(targets.get("unit_share_min", 0.0) or 0.0)
+        tier_unit_share_min = float(targets.get("tier_unit_share_min", 0.0) or 0.0)
+        non_unit_type_cap = targets.get("non_unit_type_share_max")
+        tier_unit_floors = targets.get("tier_unit_floors", {})
+        if not isinstance(tier_unit_floors, dict):
+            tier_unit_floors = {}
+        tier_non_unit_floors = targets.get("tier_non_unit_floors", {})
+        if not isinstance(tier_non_unit_floors, dict):
+            tier_non_unit_floors = {}
+        tier_targets = targets.get("tier_share_targets", {})
+        if not isinstance(tier_targets, dict):
+            tier_targets = {}
+        tier_names = sorted(
+            {str(k) for k in tier_unit_floors}
+            | {str(k) for k in tier_non_unit_floors}
+            | {str(k) for k in tier_targets}
+        )
+        faction_order = list(content_compile.FACTION_ORDER)
+        for faction in faction_order:
+            faction_cards = [
+                c for c in cards if self._card_factions(c) == [faction]
+            ]
+            total_f = len(faction_cards)
+            unit_cards = [c for c in faction_cards if str(c.get("type", "")) == "unit"]
+            non_unit_cards = [c for c in faction_cards if str(c.get("type", "")) != "unit"]
+            type_counts: dict[str, int] = {}
+            for card in non_unit_cards:
+                card_type = str(card.get("type", ""))
+                type_counts[card_type] = type_counts.get(card_type, 0) + 1
+            tier_counts: dict[str, int] = {}
+            tier_unit_counts: dict[str, int] = {}
+            tier_non_unit_counts: dict[str, int] = {}
+            for card in faction_cards:
+                tier_id = str(card.get("tier", ""))
+                tier_counts[tier_id] = tier_counts.get(tier_id, 0) + 1
+                if str(card.get("type", "")) == "unit":
+                    tier_unit_counts[tier_id] = tier_unit_counts.get(tier_id, 0) + 1
+                else:
+                    tier_non_unit_counts[tier_id] = tier_non_unit_counts.get(tier_id, 0) + 1
+            report["per_faction"][faction] = {
+                "total": total_f,
+                "units": len(unit_cards),
+                "non_units": len(non_unit_cards),
+                "non_unit_types": sorted(type_counts),
+                "tier_counts": tier_counts,
+            }
+            if isinstance(per_faction_cards, dict):
+                f_min = int(per_faction_cards.get("min", 0) or 0)
+                f_max = per_faction_cards.get("max")
+                if total_f < f_min:
+                    self.add(
+                        "POOL_FACTION_CARDS",
+                        check_path,
+                        f"{faction}: {total_f} cards below per-faction minimum {f_min}",
+                    )
+                if f_max is not None and total_f > int(f_max):
+                    self.add(
+                        "POOL_FACTION_CARDS",
+                        check_path,
+                        f"{faction}: {total_f} cards above per-faction maximum {int(f_max)}",
+                    )
+            if len(unit_cards) < units_min:
+                self.add(
+                    "POOL_FACTION_UNITS_MIN",
+                    check_path,
+                    f"{faction}: {len(unit_cards)} Unit designs below minimum {units_min}",
+                )
+            if len(non_unit_cards) < non_units_min:
+                self.add(
+                    "POOL_FACTION_NON_UNITS_MIN",
+                    check_path,
+                    f"{faction}: {len(non_unit_cards)} non-Unit designs below minimum {non_units_min}",
+                )
+            if len(type_counts) < non_unit_types_min:
+                self.add(
+                    "POOL_FACTION_NON_UNIT_TYPES_MIN",
+                    check_path,
+                    f"{faction}: {len(type_counts)} non-Unit types below minimum {non_unit_types_min}",
+                )
+            if total_f > 0 and unit_share_min > 0.0:
+                share = float(len(unit_cards)) / float(total_f)
+                if share + 1e-9 < unit_share_min:
+                    self.add(
+                        "POOL_UNIT_SHARE_MIN",
+                        check_path,
+                        f"{faction}: Units are {share:.3f} of pool designs; minimum is {unit_share_min:.3f}",
+                    )
+            if non_unit_type_cap is not None and total_f > 0:
+                cap_value = float(non_unit_type_cap)
+                for card_type, count in sorted(type_counts.items()):
+                    share_t = float(count) / float(total_f)
+                    if share_t > cap_value + 1e-9:
+                        self.add(
+                            "POOL_NON_UNIT_TYPE_CAP",
+                            check_path,
+                            f"{faction}: non-Unit type '{card_type}' is {share_t:.3f} of pool designs; maximum is {cap_value:.3f}",
+                        )
+            for tier_id in tier_names:
+                tier_total = int(tier_counts.get(tier_id, 0))
+                tier_units = int(tier_unit_counts.get(tier_id, 0))
+                tier_non_units = int(tier_non_unit_counts.get(tier_id, 0))
+                unit_floor = int(tier_unit_floors.get(tier_id, 0) or 0)
+                non_unit_floor = int(tier_non_unit_floors.get(tier_id, 0) or 0)
+                if tier_units < unit_floor:
+                    self.add(
+                        "POOL_TIER_UNIT_FLOOR",
+                        check_path,
+                        f"{faction}: {tier_id} has {tier_units} Unit designs below floor {unit_floor}",
+                    )
+                if tier_non_units < non_unit_floor:
+                    self.add(
+                        "POOL_TIER_NON_UNIT_FLOOR",
+                        check_path,
+                        f"{faction}: {tier_id} has {tier_non_units} non-Unit designs below floor {non_unit_floor}",
+                    )
+                if tier_total > 0 and tier_unit_share_min > 0.0:
+                    tier_share = float(tier_units) / float(tier_total)
+                    if tier_share + 1e-9 < tier_unit_share_min:
+                        self.add(
+                            "POOL_TIER_UNIT_SHARE_MIN",
+                            check_path,
+                            f"{faction}: {tier_id} Units are {tier_share:.3f} of tier designs; minimum is {tier_unit_share_min:.3f}",
+                        )
+        leaders_target = int(targets.get("leaders_per_faction", 0) or 0)
+        doctrines_target = int(targets.get("doctrines_per_faction", 0) or 0)
+        if leaders_target > 0 or doctrines_target > 0:
+            for kind, items, target, code in (
+                ("leader", self.bundle.leaders, leaders_target, "POOL_FACTION_LEADERS_MIN"),
+                ("doctrine", self.bundle.doctrines, doctrines_target, "POOL_FACTION_DOCTRINES_MIN"),
+            ):
+                if target <= 0:
+                    continue
+                for faction in faction_order:
+                    count = sum(
+                        1
+                        for item in items
+                        if str(item.get("faction", "")) == faction
+                        and self.bundle.status_by_id.get(str(item.get("id", "")), "") != "archived"
+                    )
+                    if count < target:
+                        self.add(
+                            code,
+                            check_path,
+                            f"{faction}: {count} {kind} definitions below target {target}",
+                        )
+        if tier_targets and cards:
+            tolerance = float(targets.get("tier_share_tolerance", 0.1) or 0.1)
+            overall_tier_counts: dict[str, int] = {}
+            for card in cards:
+                tier_id = str(card.get("tier", ""))
+                overall_tier_counts[tier_id] = overall_tier_counts.get(tier_id, 0) + 1
+            for tier_id, target_share in sorted(tier_targets.items()):
+                actual = float(overall_tier_counts.get(str(tier_id), 0)) / float(len(cards))
+                if abs(actual - float(target_share)) > tolerance + 1e-9:
+                    self.add(
+                        "POOL_TIER_SHARE",
+                        check_path,
+                        f"overall {tier_id} share {actual:.3f} outside target {float(target_share):.3f} +/- {tolerance:.3f}",
+                    )
+        keyword_cards_min = int(targets.get("keyword_cards_min", 0) or 0)
+        cross_exemplars_min = int(targets.get("cross_exemplars_min", 0) or 0)
+        compiled_keyword_ids = {str(kw.get("id", "")) for kw in self.bundle.keywords}
+        cross_covered: list[str] = []
+        for keyword_id in sorted(self.launch_keywords):
+            registry_entry = self.keywords_registry.get(keyword_id, {})
+            keyword_name = str(registry_entry.get("display_name", keyword_id))
+            kw_path = self.bundle.path_by_id.get(keyword_id, f"keywords/{keyword_id}.yaml")
+            if keyword_id not in compiled_keyword_ids:
+                self.add(
+                    "KEYWORD_DEFINITION_MISSING",
+                    kw_path,
+                    f"launch keyword '{keyword_id}' has no source definition",
+                    keyword_id,
+                )
+            flagship = str(registry_entry.get("flagship", "") or "")
+            cards_with_keyword = []
+            for card in cards:
+                refs = card.get("keywords", [])
+                if not isinstance(refs, list):
+                    continue
+                if any(isinstance(ref, dict) and str(ref.get("id", "")) == keyword_id for ref in refs):
+                    cards_with_keyword.append(card)
+            if len(cards_with_keyword) < keyword_cards_min:
+                self.add(
+                    "KEYWORD_CARD_MIN",
+                    kw_path,
+                    f"launch keyword '{keyword_id}' appears on {len(cards_with_keyword)} card(s); minimum is {keyword_cards_min}",
+                    keyword_id,
+                )
+            off_faction_cards = [
+                card
+                for card in cards_with_keyword
+                if flagship != "" and flagship not in self._card_factions(card)
+            ]
+            if off_faction_cards:
+                cross_covered.append(keyword_id)
+            elif str(registry_entry.get("cross_status", "")) == "required_alpha":
+                self.add(
+                    "CROSS_EXEMPLAR_MISSING",
+                    kw_path,
+                    f"launch keyword '{keyword_name}' has no off-faction ({flagship} flagship) cross-exemplar card",
+                    keyword_id,
+                )
+            report["cross_exemplars"][keyword_id] = {
+                "cards": len(cards_with_keyword),
+                "off_faction_cards": len(off_faction_cards),
+            }
+        report["cross_exemplar_keywords"] = sorted(cross_covered)
+        if cross_exemplars_min > 0 and len(cross_covered) < cross_exemplars_min:
+            self.add(
+                "CROSS_EXEMPLAR_ALPHA_MIN",
+                check_path,
+                f"{len(cross_covered)} launch keywords have an off-faction exemplar; minimum is {cross_exemplars_min}",
+            )
+        self.pool_shape_report = report
+
+    def _check_compiled_outputs(self) -> None:
+        if self.card_id is not None or self.bundle.diagnostics:
+            return
+        compiled_dir = content_compile.compiled_dir(self.root, self.generation_id)
+        if not compiled_dir.is_dir():
+            return
+        try:
+            files = content_compile.build_compiled_outputs(self.bundle)
+        except Exception as exc:  # pragma: no cover - defensive
+            self.add("COMPILED_OUTPUT_STALE", str(compiled_dir), f"could not rebuild compiled outputs: {exc}")
+            return
+        for problem in content_compile.check_compiled_outputs(
+            self.root, self.generation_id, files
+        ):
+            path = problem.split(":", 1)[0]
+            self.add("COMPILED_OUTPUT_STALE", path, problem)
+
     # ------------------------------------------------------------------ vocab
     def _check_allow_lists_and_vocab(self) -> None:
         # Banned vocabulary in compiled text and names.
@@ -1083,9 +1485,12 @@ def lint_source(
     *,
     card_id: str | None = None,
     text_only: bool = False,
+    pool_shape: bool | None = None,
 ) -> list[LintIssue]:
     """Return deterministic sorted lint issues for the YAML source tree."""
-    linter = ContentLinter(root, generation_id, card_id=card_id, text_only=text_only)
+    linter = ContentLinter(
+        root, generation_id, card_id=card_id, text_only=text_only, pool_shape=pool_shape
+    )
     return linter.run()
 
 
@@ -1099,9 +1504,25 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Explicitly lint all source statuses (draft/experimental/accepted/archived).",
     )
+    pool_group = parser.add_mutually_exclusive_group()
+    pool_group.add_argument(
+        "--pool-shape",
+        action="store_true",
+        help="Force pool-shape/cross-exemplar checks even for a partial pool.",
+    )
+    pool_group.add_argument(
+        "--no-pool-shape",
+        action="store_true",
+        help="Skip pool-shape/cross-exemplar checks.",
+    )
     args = parser.parse_args(argv)
     root = args.root.resolve()
-    linter = ContentLinter(root, args.generation, card_id=args.card)
+    pool_override: bool | None = None
+    if args.pool_shape:
+        pool_override = True
+    elif args.no_pool_shape:
+        pool_override = False
+    linter = ContentLinter(root, args.generation, card_id=args.card, pool_shape=pool_override)
     issues = linter.run()
     if issues:
         print(f"Content lint failed with {len(issues)} issue(s):", file=sys.stderr)
@@ -1109,11 +1530,17 @@ def main(argv: list[str] | None = None) -> int:
             print(f"  {issue.render()}", file=sys.stderr)
         return 1
     bundle = linter.bundle
+    pool_note = ""
+    if linter.pool_shape_report.get("checked"):
+        pool_note = (
+            f" Pool shape checked ({linter.pool_shape_report.get('cards', 0)} cards, "
+            f"{len(linter.pool_shape_report.get('cross_exemplar_keywords', []))} cross-exemplar keywords)."
+        )
     print(
         "Content lint passed: "
         f"{len(bundle.cards)} card(s), {len(bundle.leaders)} leader(s), "
         f"{len(bundle.doctrines)} doctrine(s), {len(bundle.keywords)} keyword(s), "
-        f"{len(bundle.tokens)} token(s), 0 issue(s)."
+        f"{len(bundle.tokens)} token(s), 0 issue(s).{pool_note}"
     )
     return 0
 

@@ -33,6 +33,20 @@ pool_targets:
     tier_1: 0.5
     tier_2: 0.3
     tier_3: 0.2
+  tier_share_tolerance: 0.1
+  unit_share_min: 0.6
+  tier_unit_share_min: 0.5
+  tier_unit_floors:
+    tier_1: 3
+    tier_2: 2
+    tier_3: 2
+  tier_non_unit_floors:
+    tier_1: 2
+    tier_2: 1
+    tier_3: 1
+  non_unit_type_share_max: 0.25
+  keyword_cards_min: 2
+  cross_exemplars_min: 6
 factions:
 - id: industry
   name: Industry

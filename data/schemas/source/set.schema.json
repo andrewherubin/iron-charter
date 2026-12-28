@@ -73,7 +73,23 @@
           "type": "object",
           "propertyNames": {"pattern": "^tier_[0-9]+$"},
           "additionalProperties": {"type": "number", "minimum": 0.0, "maximum": 1.0}
-        }
+        },
+        "tier_share_tolerance": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+        "unit_share_min": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+        "tier_unit_share_min": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+        "tier_unit_floors": {
+          "type": "object",
+          "propertyNames": {"pattern": "^tier_[0-9]+$"},
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "tier_non_unit_floors": {
+          "type": "object",
+          "propertyNames": {"pattern": "^tier_[0-9]+$"},
+          "additionalProperties": {"type": "integer", "minimum": 0}
+        },
+        "non_unit_type_share_max": {"type": "number", "minimum": 0.0, "maximum": 1.0},
+        "keyword_cards_min": {"type": "integer", "minimum": 0},
+        "cross_exemplars_min": {"type": "integer", "minimum": 0}
       }
     },
     "factions": {

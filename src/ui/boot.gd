@@ -337,6 +337,11 @@ func _refresh_ui() -> void:
 
 
 func _pending() -> Dictionary:
+	var raw_decisions = _view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		var raw_first = (raw_decisions as Array)[0]
+		if raw_first is Dictionary:
+			return raw_first
 	var raw = _view.get("pending_decision", {})
 	return raw if raw is Dictionary else {}
 
@@ -536,10 +541,21 @@ func _add_action_buttons(actions: Array, view_for_labels: Dictionary) -> void:
 func _sync_decision_modal(human_legal: Array) -> void:
 	var required := false
 	if _engine != null and not _setup_open and not bool(_view.get("game_over", false)):
+		var canonical := UiActionView.pending_decision_for_view(_view)
+		if (
+			not canonical.is_empty()
+			and canonical.has("kind")
+			and not canonical.has("type")
+			and int(canonical.get("seat", -1)) == _human_seat
+		):
+			required = true
+			if not _decision_minimized:
+				UiChoiceModals.open_generic_decision(self)
 		var pending := _pending()
 		var pending_type := str(pending.get("type", ""))
 		if (
-			pending_type in ["operation_trigger", "ability_trigger", "trigger_order"]
+			not required
+			and pending_type in ["operation_trigger", "ability_trigger", "trigger_order"]
 			and UiActionView.deciding_seat_for_view(_view) == _human_seat
 		):
 			var choices: Array = []
