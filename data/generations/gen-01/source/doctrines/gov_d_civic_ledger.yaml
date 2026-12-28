@@ -1,7 +1,7 @@
 id: gov_d_civic_ledger
 name: Civic Ledger
 set: core
-status: experimental
+status: accepted
 faction: government
 abilities:
 - kind: static

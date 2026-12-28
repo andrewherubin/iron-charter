@@ -1,7 +1,7 @@
 id: gov_l_magistrate_aldous
 name: Magistrate Aldous
 set: core
-status: experimental
+status: accepted
 faction: government
 stats:
   power: 2

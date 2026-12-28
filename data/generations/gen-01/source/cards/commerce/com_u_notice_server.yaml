@@ -1,7 +1,7 @@
 id: com_u_notice_server
 name: Notice Server
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: unit
 tier: tier_1

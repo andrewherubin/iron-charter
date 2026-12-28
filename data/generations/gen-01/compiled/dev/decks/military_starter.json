@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Military Starter (Reset Alpha)",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "military",
   "secondary_faction": null,
   "leader": "mil_l_intendant_harrow",
@@ -31,7 +31,7 @@
   ],
   "tags": [
     "starter",
-    "solo_starter_reset",
+    "solo_starter",
     "military",
     "gen01",
     "reset_alpha"

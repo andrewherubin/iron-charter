@@ -25,7 +25,7 @@ func test_bounded_slice_smoke_harness_and_drills() -> void:
 	)
 	assert_true(bool(result.get("fixture", {}).get("proxy_only", false)), "fixture is labeled proxy-only")
 	assert_true(bool(result.get("fixture", {}).get("not_production", false)), "fixture labeled not production")
-	assert_eq(str(result.get("fixture", {}).get("deck_format", "")), "standard_reset")
+	assert_eq(str(result.get("fixture", {}).get("deck_format", "")), "standard")
 	assert_eq(int(result.get("games_completed", 0)), 1, "one bounded AI smoke game")
 	var outcomes: Dictionary = result.get("outcomes", {})
 	assert_eq(int(outcomes.get("engine_setup_errors", -1)), 0, "0 setup errors")

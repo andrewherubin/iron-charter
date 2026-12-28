@@ -1,7 +1,7 @@
 id: citizen_token
 name: Citizen
 set: core
-status: experimental
+status: accepted
 factions: []
 power: 1
 toughness: 1

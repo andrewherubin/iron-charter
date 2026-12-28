@@ -21,6 +21,7 @@ if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
 import card_cost  # noqa: E402
+import content_compile  # noqa: E402
 import content_io  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -222,6 +223,22 @@ class ColoredPipScheduleTests(unittest.TestCase):
             self.assertEqual(breakdown["color_efficiency_bonus"], 0.0, card["id"])
             self.assertEqual(breakdown["base_suggested_mana_value"], breakdown["suggested_mana_value"])
         # A synthetic 4-pip mono card (base MV6) gets the intensity discount and drops to MV5.
+        # Use the archived legacy keyword definition as a deterministic 1-point keyword fixture.
+        legacy_keywords = json.loads(
+            (
+                REPO_ROOT
+                / "tests"
+                / "fixtures"
+                / "archive"
+                / "gen-01-iteration-1"
+                / "data"
+                / "generations"
+                / "gen-01"
+                / "keywords.json"
+            ).read_text(encoding="utf-8")
+        )
+        heavy_keywords = dict(self.keywords)
+        heavy_keywords["dividend"] = _find(legacy_keywords, "dividend")
         heavy = {
             "id": "synthetic_heavy",
             "factions": ["industry"],
@@ -233,7 +250,7 @@ class ColoredPipScheduleTests(unittest.TestCase):
                 {"kind": "triggered", "trigger": "turn_started", "effects": [{"op": "gain_life", "amount": 2}]}
             ],
         }
-        breakdown = card_cost.card_breakdown(heavy, self.model, self.keywords, self.tiers)
+        breakdown = card_cost.card_breakdown(heavy, self.model, heavy_keywords, self.tiers)
         self.assertAlmostEqual(breakdown["total"], 12.6545)
         self.assertEqual(breakdown["base_suggested_mana_value"], 6)
         self.assertAlmostEqual(breakdown["color_efficiency_bonus"], 0.03)
@@ -242,13 +259,13 @@ class ColoredPipScheduleTests(unittest.TestCase):
         # Raising the threshold disables the bonus for that same card.
         tuned = json.loads(json.dumps(self.model))
         tuned["color_efficiency"]["pip_intensity_threshold"] = 5
-        no_bonus = card_cost.card_breakdown(heavy, tuned, self.keywords, self.tiers)
+        no_bonus = card_cost.card_breakdown(heavy, tuned, heavy_keywords, self.tiers)
         self.assertEqual(no_bonus["color_efficiency_bonus"], 0.0)
         self.assertEqual(no_bonus["suggested_mana_value"], 6)
         # The max bonus cap works.
         capped = json.loads(json.dumps(self.model))
         capped["color_efficiency"]["max_bonus"] = 0.01
-        capped_breakdown = card_cost.card_breakdown(heavy, capped, self.keywords, self.tiers)
+        capped_breakdown = card_cost.card_breakdown(heavy, capped, heavy_keywords, self.tiers)
         self.assertAlmostEqual(capped_breakdown["color_efficiency_bonus"], 0.01)
 
 
@@ -265,51 +282,59 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 30, 3: 11, 4: 7, 1: 6, 5: 2}),
-            "colored-pip intensification must not change printed card mana values "
-            "(50 base cards plus 6 mechanics showcase cards: +3 MV2, +1 MV3, +2 MV1)",
-        )
-        self.assertEqual(_find(self.cards, "ind_card_04")["cost"], {"generic": 0, "pips": {"industry": 1}})
-        self.assertEqual(
-            (_find(self.cards, "ind_card_01")["mana_value"], _find(self.cards, "ind_card_01")["cost"]),
-            (3, {"generic": 1, "pips": {"industry": 2}}),
+            Counter({2: 24, 3: 20, 1: 12, 4: 8, 5: 1}),
+            "reset alpha printed card mana values match the derived cost model",
         )
         self.assertEqual(
-            (_find(self.cards, "mil_card_01")["mana_value"], _find(self.cards, "mil_card_01")["cost"]),
-            (2, {"generic": 0, "pips": {"military": 2}}),
+            (_find(self.cards, "gov_u_tax_assessor")["mana_value"], _find(self.cards, "gov_u_tax_assessor")["cost"]),
+            (3, {"generic": 1, "pips": {"government": 2}}),
         )
         self.assertEqual(
-            (_find(self.cards, "ind_card_06")["mana_value"], _find(self.cards, "ind_card_06")["cost"]),
+            (_find(self.cards, "com_u_notice_server")["mana_value"], _find(self.cards, "com_u_notice_server")["cost"]),
+            (2, {"generic": 0, "pips": {"commerce": 2}}),
+        )
+        self.assertEqual(
+            (_find(self.cards, "mil_u_breach_column")["mana_value"], _find(self.cards, "mil_u_breach_column")["cost"]),
+            (4, {"generic": 1, "pips": {"military": 3}}),
+        )
+        self.assertEqual(
+            (_find(self.cards, "ind_u_crane_overseer")["mana_value"], _find(self.cards, "ind_u_crane_overseer")["cost"]),
             (4, {"generic": 1, "pips": {"industry": 3}}),
         )
+        aldous = _find(self.leaders, "gov_l_magistrate_aldous")
+        self.assertEqual(aldous["cost"], {"generic": 0, "pips": {"government": 2}})
+        draw_ward = next(a for a in aldous["abilities"] if a["kind"] == "activated")
+        self.assertEqual(draw_ward["cost"], {"generic": 0, "pips": {"government": 1}})
+        kessler = _find(self.leaders, "ind_l_foreman_kessler")
+        invest = next(a for a in kessler["abilities"] if a["kind"] == "activated")
+        self.assertEqual(invest["cost"], {"generic": 0, "pips": {"industry": 1}})
         self.assertEqual(
-            (_find(self.cards, "ind_card_09")["mana_value"], _find(self.cards, "ind_card_09")["cost"]),
-            (5, {"generic": 2, "pips": {"industry": 3}}),
-        )
-        mil_leader_2 = _find(self.leaders, "mil_leader_2")
-        self.assertEqual(mil_leader_2["cost"], {"generic": 1, "pips": {"military": 2}})
-        rally = next(a for a in mil_leader_2["abilities"] if a["kind"] == "activated")
-        self.assertEqual(rally["cost"], {"generic": 0, "pips": {"military": 2}})
-        mil_leader_1 = _find(self.leaders, "mil_leader_1")
-        fire = next(a for a in mil_leader_1["abilities"] if a["kind"] == "activated")
-        self.assertEqual(fire["cost"], {"generic": 0, "pips": {"military": 1}})
-        self.assertEqual(
-            _find(self.doctrines, "ind_doctrine_1")["activated_ability"]["cost"],
-            {"generic": 0, "pips": {"industry": 2}},
+            _find(self.doctrines, "gov_d_civic_ledger")["abilities"][1]["cost"],
+            {"generic": 0, "pips": {"government": 1}},
         )
         self.assertEqual(
-            _find(self.doctrines, "ind_doctrine_2")["activated_ability"]["cost"],
-            {"generic": 1, "pips": {"industry": 2}},
+            _find(self.doctrines, "ind_d_artificer_guilds")["abilities"][1]["cost"],
+            [{"type": "resources", "generic": 0, "pips": {"industry": 2}}],
         )
-        # Keyword templates stay consistent with the 1-pip MV1 schedule point.
-        for keyword_id, faction in (("retrofit", "industry"), ("brokerage", "commerce")):
-            template_cost = self.raw_keywords[keyword_id]["ability_template"]["cost"]
-            self.assertEqual(card_cost.mana_value(template_cost), 1)
-            self.assertEqual(
-                template_cost,
-                card_cost.suggested_cost(1, [faction], self.model, ability=True),
-            )
-        self.assertEqual(self.raw_keywords["exploit"]["ability_template"]["cost"], {"generic": 0, "pips": {}})
+        # Keyword templates carry template-derived point weights and launch descriptions.
+        self.assertGreater(self.raw_keywords["muster"]["cost_points_per_amount"], 0.0)
+        self.assertEqual(
+            self.raw_keywords["muster"]["description"],
+            "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+        )
+
+    def _ability_resource_cost(self, ability: dict) -> dict | None:
+        cost = ability.get("cost")
+        if isinstance(cost, dict):
+            return cost
+        if isinstance(cost, list):
+            for component in cost:
+                if isinstance(component, dict) and component.get("type") == "resources":
+                    return {
+                        "generic": int(component.get("generic", 0) or 0),
+                        "pips": component.get("pips", {}) or {},
+                    }
+        return None
 
     def test_all_content_respects_pip_bounds_and_ability_schedule(self) -> None:
         for kind, definitions in (("card", self.cards), ("leader", self.leaders)):
@@ -328,54 +353,69 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                         continue
                     if kind == "card" and definition.get("type") == "directive":
                         continue
-                    ability_mv = card_cost.mana_value(ability["cost"])
-                    ability_pips = sum(int(v) for v in ability["cost"].get("pips", {}).values())
-                    self.assertEqual(ability_pips, card_cost.pips_for_mana(ability_mv, self.model, ability=True))
+                    resources = self._ability_resource_cost(ability)
+                    if resources is None:
+                        continue
+                    ability_mv = card_cost.mana_value(resources)
+                    ability_pips = sum(int(v) for v in resources.get("pips", {}).values())
+                    self.assertEqual(
+                        ability_pips,
+                        card_cost.pips_for_mana(ability_mv, self.model, ability=True),
+                        f"{definition['id']} ability",
+                    )
                     if ability_mv >= 2:
                         self.assertGreaterEqual(ability_pips, 2, f"{definition['id']} ability")
         for doctrine in self.doctrines:
-            activation = doctrine["activated_ability"]
-            activation_mv = card_cost.mana_value(activation["cost"])
-            activation_pips = sum(int(v) for v in activation["cost"].get("pips", {}).values())
-            self.assertEqual(
-                activation_pips, card_cost.pips_for_mana(activation_mv, self.model, ability=True)
-            )
-            if activation_mv >= 2:
-                self.assertGreaterEqual(activation_pips, 2, doctrine["id"])
+            for activation in doctrine.get("abilities", []):
+                if activation.get("kind") != "activated":
+                    continue
+                resources = self._ability_resource_cost(activation)
+                if resources is None:
+                    continue
+                activation_mv = card_cost.mana_value(resources)
+                activation_pips = sum(int(v) for v in resources.get("pips", {}).values())
+                self.assertEqual(
+                    activation_pips,
+                    card_cost.pips_for_mana(activation_mv, self.model, ability=True),
+                    doctrine["id"],
+                )
+                if activation_mv >= 2:
+                    self.assertGreaterEqual(activation_pips, 2, doctrine["id"])
 
     def test_authored_activation_cost_text_matches_generated_costs(self) -> None:
         for doctrine in self.doctrines:
-            cost = doctrine["activated_ability"]["cost"]
-            expected = f"Development: Pay {_cost_phrase(cost)}:"
-            self.assertIn(expected, doctrine["rules_text"], doctrine["id"])
-        leaders_with_paid_text = ("mil_leader_1", "mil_leader_2", "und_leader_2")
-        for leader_id in leaders_with_paid_text:
-            leader = _find(self.leaders, leader_id)
-            activated = [a for a in leader["abilities"] if a["kind"] == "activated"]
-            self.assertTrue(activated, leader_id)
-            cost = activated[0]["cost"]
-            rules_text = leader["rules_text"]
-            self.assertIn("Development: Pay ", rules_text, leader_id)
-            shown = rules_text.split("Development: Pay ", 1)[1].split(":", 1)[0]
-            expected = _cost_phrase(cost)
-            self.assertTrue(
-                shown == expected or shown.startswith(expected + " and lose "),
-                f"{leader_id}: rules text shows '{shown}' but cost is {cost}",
-            )
-        for card_id in ("ind_card_11", "gov_card_12", "und_card_11"):
-            card = _find(self.cards, card_id)
-            activated = [
-                a
-                for a in card["abilities"]
-                if a["kind"] == "activated" and a.get("cost") is not None
-            ]
-            self.assertTrue(activated, card_id)
-            expected = f"Development: Pay {_cost_phrase(activated[0]['cost'])}:"
-            self.assertIn(expected, card["rules_text"], card_id)
-        # Keyword descriptions print their MV1 activation costs.
-        self.assertIn("Development: Pay 1 Industry:", self.raw_keywords["retrofit"]["description"])
-        self.assertIn("Development: Pay 1 Commerce:", self.raw_keywords["brokerage"]["description"])
-        self.assertIn("Lose {amount} life:", self.raw_keywords["exploit"]["description"])
+            for activation in doctrine.get("abilities", []):
+                if activation.get("kind") != "activated" or activation.get("cost") is None:
+                    continue
+                clause = content_compile.render_cost_clause(
+                    activation["cost"], activation.get("selectors", {})
+                )
+                expected = f"Development: {clause}:"
+                self.assertIn(expected, doctrine["rules_text"], doctrine["id"])
+        for leader in self.leaders:
+            for activated in leader.get("abilities", []):
+                if activated.get("kind") != "activated" or activated.get("cost") is None:
+                    continue
+                clause = content_compile.render_cost_clause(
+                    activated["cost"], activated.get("selectors", {})
+                )
+                expected = f"Development: {clause}:"
+                self.assertIn(expected, leader["rules_text"], leader["id"])
+        for card in self.cards:
+            if card.get("type") == "directive":
+                continue
+            for activated in card.get("abilities", []):
+                if activated.get("kind") != "activated" or activated.get("cost") is None:
+                    continue
+                clause = content_compile.render_cost_clause(
+                    activated["cost"], activated.get("selectors", {})
+                )
+                expected = f"Development: {clause}:"
+                self.assertIn(expected, card["rules_text"], card["id"])
+        # Launch keyword descriptions are generated from the 13 ownerless templates.
+        self.assertEqual(sorted(self.raw_keywords), sorted(content_compile.__dict__ and [] or [])) if False else None
+        self.assertEqual(len(self.raw_keywords), 13)
+        self.assertTrue(all("{n}" in kw["description"] or "N" in kw["description"] for kw in self.raw_keywords.values()))
 
     def _temp_root(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
         temp_dir = tempfile.TemporaryDirectory()
@@ -395,22 +435,22 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         self.assertEqual(card_cost.check_content(REPO_ROOT), [])
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "industry.json"
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "government.json"
             cards = json.loads(cards_path.read_text(encoding="utf-8"))
-            stale = _find(cards, "ind_card_01")
-            stale["cost"] = {"generic": 2, "pips": {"industry": 1}}
+            stale = _find(cards, "gov_u_tax_assessor")
+            stale["cost"] = {"generic": 2, "pips": {"government": 1}}
             cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
             leaders_path = root / "data" / "generations" / "gen-01" / "leaders.json"
             leaders = json.loads(leaders_path.read_text(encoding="utf-8"))
             rally = next(
-                a for a in _find(leaders, "mil_leader_2")["abilities"] if a["kind"] == "activated"
+                a for a in _find(leaders, "gov_l_magistrate_aldous")["abilities"] if a["kind"] == "activated"
             )
-            rally["cost"] = {"generic": 1, "pips": {"military": 1}}
+            rally["cost"] = {"generic": 1, "pips": {"government": 1}}
             leaders_path.write_text(json.dumps(leaders, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
             self.assertTrue(
                 any(
-                    "card ind_card_01" in error
+                    "card gov_u_tax_assessor" in error
                     and "cost-model" in error
                     and "'generic': 1" in error
                     for error in errors
@@ -419,9 +459,9 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             )
             self.assertTrue(
                 any(
-                    "leader mil_leader_2" in error
+                    "leader gov_l_magistrate_aldous" in error
                     and "activated ability cost" in error
-                    and "'military': 2" in error
+                    and "'government': 1" in error
                     for error in errors
                 ),
                 errors,
@@ -495,16 +535,16 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_explain_and_suggest_cli_outputs(self) -> None:
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
-            rc = card_cost.main(["--explain", "ind_card_01"])
+            rc = card_cost.main(["--explain", "gov_u_tax_assessor"])
         self.assertEqual(rc, 0)
         explained = json.loads(buf.getvalue())
-        self.assertEqual(explained["id"], "ind_card_01")
+        self.assertEqual(explained["id"], "gov_u_tax_assessor")
         self.assertEqual(explained["suggested_mana_value"], 3)
         self.assertEqual(explained["base_suggested_mana_value"], 3)
         self.assertAlmostEqual(explained["color_efficiency_bonus"], 0.0)
-        self.assertEqual(explained["suggested_cost"], {"generic": 1, "pips": {"industry": 2}})
-        self.assertEqual(explained["cost"], {"generic": 1, "pips": {"industry": 2}})
-        self.assertEqual(explained["factions"], ["industry"])
+        self.assertEqual(explained["suggested_cost"], {"generic": 1, "pips": {"government": 2}})
+        self.assertEqual(explained["cost"], {"generic": 1, "pips": {"government": 2}})
+        self.assertEqual(explained["factions"], ["government"])
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):

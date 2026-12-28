@@ -1,7 +1,7 @@
 id: com_u_bond_enforcer
 name: Bond Enforcer
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: unit
 tier: tier_1

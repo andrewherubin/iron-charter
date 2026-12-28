@@ -1,7 +1,7 @@
 id: gov_u_grand_assessor
 name: Grand Assessor
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_3

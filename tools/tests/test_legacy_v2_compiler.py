@@ -21,6 +21,7 @@ import legacy_v2_compiler as compiler  # noqa: E402
 from validate_content import ContentValidator  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+LEGACY_FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "archive" / "gen-01-iteration-1"
 DEFINITION_KINDS = ("cards", "leaders", "doctrines", "keywords", "tokens")
 
 
@@ -37,7 +38,7 @@ def _walk(value: object):
 class LegacyV2CompilerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.bundle = compiler.compile_legacy_bundle(REPO_ROOT)
+        cls.bundle = compiler.compile_legacy_bundle(LEGACY_FIXTURE_ROOT)
         cls.validator = ContentValidator(REPO_ROOT)
 
     def test_compile_counts_and_determinism(self) -> None:
@@ -46,7 +47,7 @@ class LegacyV2CompilerTests(unittest.TestCase):
         self.assertEqual(self.bundle["manifest"]["counts"]["doctrines"], 10)
         self.assertEqual(self.bundle["manifest"]["counts"]["keywords"], 15)
         self.assertEqual(self.bundle["manifest"]["counts"]["tokens"], 2)
-        again = compiler.compile_legacy_bundle(REPO_ROOT)
+        again = compiler.compile_legacy_bundle(LEGACY_FIXTURE_ROOT)
         self.assertEqual(
             json.dumps(self.bundle, sort_keys=True),
             json.dumps(again, sort_keys=True),
@@ -125,11 +126,11 @@ class LegacyV2CompilerTests(unittest.TestCase):
                             self.assertIn(effect["selector"], selectors, definition.get("id"))
 
     def test_compiled_artifacts_are_checked_and_stale_detection_works(self) -> None:
-        self.assertEqual(compiler.check_compiled(REPO_ROOT), [])
+        self.assertEqual(compiler.check_compiled(LEGACY_FIXTURE_ROOT), [])
         temp_dir = tempfile.TemporaryDirectory()
         root = Path(temp_dir.name)
         try:
-            shutil.copytree(REPO_ROOT / "data" / "generations", root / "data" / "generations")
+            shutil.copytree(LEGACY_FIXTURE_ROOT / "data" / "generations", root / "data" / "generations")
             target = compiler.write_compiled(root)
             self.assertEqual(compiler.check_compiled(root), [])
             cards_path = target / "cards.json"

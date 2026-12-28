@@ -1,7 +1,7 @@
 id: extort
 name: Extort
 set: core
-status: experimental
+status: accepted
 origin: underworld
 params:
   n:

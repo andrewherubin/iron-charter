@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "name": "Military Standard (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": null,
+  "leader": "mil_l_marshal_vane",
+  "doctrine": "mil_d_officer_cadre",
+  "cards": [
+    {
+      "card": "mil_u_checkpoint_guard",
+      "count": 4
+    },
+    {
+      "card": "mil_u_ramshead_sapper",
+      "count": 3
+    },
+    {
+      "card": "mil_u_standard_bearer",
+      "count": 3
+    },
+    {
+      "card": "mil_u_ration_runner",
+      "count": 2
+    },
+    {
+      "card": "mil_u_breach_column",
+      "count": 4
+    },
+    {
+      "card": "mil_u_field_adjutant",
+      "count": 3
+    },
+    {
+      "card": "mil_u_supply_sergeant",
+      "count": 2
+    },
+    {
+      "card": "mil_u_rampart_captain",
+      "count": 3
+    },
+    {
+      "card": "mil_u_siege_bombard",
+      "count": 3
+    },
+    {
+      "card": "mil_i_signal_relay",
+      "count": 4
+    },
+    {
+      "card": "mil_x_fire_mission",
+      "count": 3
+    },
+    {
+      "card": "mil_x_conscription_drive",
+      "count": 4
+    },
+    {
+      "card": "mil_o_killing_ground",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "standard",
+    "military",
+    "gen01",
+    "reset_alpha"
+  ]
+}

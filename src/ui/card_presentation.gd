@@ -45,21 +45,6 @@ const KEYWORD_NAMES := {
 	"buyout": "Buyout",
 	"extort": "Extort",
 	"fallback": "Fallback",
-	"overclock": "Overclock",
-	"retrofit": "Retrofit",
-	"salvage": "Salvage",
-	"formation": "Formation",
-	"ambush": "Ambush",
-	"barrage": "Barrage",
-	"dividend": "Dividend",
-	"brokerage": "Brokerage",
-	"tariff": "Tariff",
-	"levy": "Levy",
-	"garrison": "Garrison",
-	"fortify": "Fortify",
-	"exploit": "Exploit",
-	"hit": "Hit",
-	"poison": "Poison",
 }
 const MAX_PIPS_PER_FACTION := 8
 const TOKEN_PROFILES := {

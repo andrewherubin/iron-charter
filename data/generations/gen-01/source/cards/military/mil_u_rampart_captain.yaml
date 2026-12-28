@@ -1,7 +1,7 @@
 id: mil_u_rampart_captain
 name: Rampart Captain
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_3

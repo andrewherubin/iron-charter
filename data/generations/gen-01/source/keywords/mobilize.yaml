@@ -1,7 +1,7 @@
 id: mobilize
 name: Mobilize
 set: core
-status: experimental
+status: accepted
 origin: military
 params:
   n:

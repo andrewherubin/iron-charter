@@ -1,7 +1,7 @@
 id: mil_l_intendant_harrow
 name: Intendant Harrow
 set: core
-status: experimental
+status: accepted
 faction: military
 stats:
   power: 2

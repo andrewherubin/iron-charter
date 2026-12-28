@@ -1,7 +1,7 @@
 id: mil_u_ration_runner
 name: Ration Runner
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_1

@@ -17,10 +17,9 @@ Output: ``data/generations/<generation>/manifest.json``.
 Manifest contract (version 1):
 - ``manifest_version``: layout version of this file (1).
 - ``schema_version``: content schema version shared by the compiled definitions
-  (1 for the current schema; bumps with schema v2, RESET-10).
-- ``rules_version``: normative rules version for the active content. The live
-  legacy set remains governed by GAME_RULES v0.1 until the reset cutover; the
-  reset cutover flips this to ``0.2-reset``.
+  (2 for the live reset alpha schema-v2 content; formats/decks remain schema v1).
+- ``rules_version``: normative rules version for the active content
+  (``0.2-reset`` for the live reset alpha; legacy v0.1 is archived).
 - ``active_set``: declares the generation whose entries are compiled and the
   statuses that make up the active runtime pool (default ``["accepted"]``).
 - ``content_hash``: sha256 over the canonical compiled content files (generation
@@ -54,7 +53,7 @@ import content_io
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_GENERATION = "gen-01"
 MANIFEST_VERSION = 1
-RULES_VERSION = "0.1"
+RULES_VERSION = "0.2-reset"
 DEFAULT_ENTRY_STATUS = "accepted"
 ACTIVE_STATUSES = ("accepted",)
 CONTENT_KINDS = ("cards", "leaders", "doctrines", "keywords", "tokens")
@@ -523,8 +522,20 @@ def compose_manifest(
         *formats,
         *decks,
     ]
+    versioned_definitions = [
+        generation,
+        *factions,
+        *leaders,
+        *doctrines,
+        *keywords,
+        *tiers,
+        *tokens,
+        *cards,
+    ]
     resolved_schema_version = (
-        int(schema_version) if schema_version is not None else _schema_version(all_definitions)
+        int(schema_version)
+        if schema_version is not None
+        else _schema_version(versioned_definitions)
     )
 
     entries: dict[str, list[dict[str, Any]]] = {

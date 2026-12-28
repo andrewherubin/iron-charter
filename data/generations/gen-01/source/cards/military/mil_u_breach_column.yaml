@@ -1,7 +1,7 @@
 id: mil_u_breach_column
 name: Breach Column
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_2

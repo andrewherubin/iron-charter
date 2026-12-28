@@ -50,7 +50,7 @@ func test_proxy_fixture_never_written_to_live_formats_decks_or_site() -> void:
 			for file_name in faction_dir.get_files():
 				assert_false(str(file_name).contains("slice_proxy"), "source cards contain no proxy fixture files")
 	var site_text := _read_file("res://site/cards.html")
-	assert_false(site_text.contains("gov_u_tax_assessor"), "live site card list has no slice cards")
+	assert_true(site_text.contains("gov_u_tax_assessor"), "live reset site lists the live 65-card pool")
 	assert_false(site_text.contains("slice_proxy"), "live site has no proxy fixture")
 	var manifest := _read_file("res://data/generations/gen-01/manifest.json")
 	assert_false(manifest.contains("slice_proxy_filler_"), "live legacy manifest has no proxy fillers")
@@ -70,7 +70,7 @@ func test_core_does_not_reference_slice_fixture_or_harness() -> void:
 			assert_false(text.contains(forbidden), "%s must not reference %s" % [path, forbidden])
 
 
-func test_dev_boot_switch_is_ui_only_and_leaves_default_legacy_content() -> void:
+func test_dev_boot_switch_is_ui_only_and_default_boot_loads_live_reset_content() -> void:
 	var boot_text := _read_file("res://src/ui/boot.gd")
 	assert_true(boot_text.contains("UiDevBootContentScript.content_for_args"), "boot uses dev content helper")
 	assert_true(boot_text.contains("UiDevBootContentScript.seat_entry_for_selection"), "boot uses dev seat helper")
@@ -99,9 +99,12 @@ func test_dev_boot_switch_is_ui_only_and_leaves_default_legacy_content() -> void
 	assert_eq(int((slice_content.get("cards", []) as Array).size()), 65, "dev flag loads the 65-card alpha dev bundle")
 	assert_eq(int((slice_content.get("leaders", []) as Array).size()), 10, "dev flag loads 10 alpha Leaders")
 	assert_eq(int((slice_content.get("doctrines", []) as Array).size()), 10, "dev flag loads 10 alpha Doctrines")
-	var legacy_content: Dictionary = helper.content_for_args(PackedStringArray([]))
-	assert_eq(int((legacy_content.get("cards", []) as Array).size()), 56, "default boot stays legacy 56 cards")
-	assert_false(legacy_content.has("proxy_fixture"))
+	var live_content: Dictionary = helper.content_for_args(PackedStringArray([]))
+	assert_eq(int((live_content.get("cards", []) as Array).size()), 65, "default boot loads live reset 65 cards")
+	assert_eq(int((live_content.get("leaders", []) as Array).size()), 10, "default boot loads 10 Leaders")
+	assert_eq(int((live_content.get("doctrines", []) as Array).size()), 10, "default boot loads 10 Doctrines")
+	assert_eq(str(live_content.get("rules_version", "")), "0.2-reset", "default boot uses 0.2-reset")
+	assert_false(live_content.has("proxy_fixture"))
 
 
 func _collect_gd_files(path: String) -> Array[String]:

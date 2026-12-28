@@ -190,7 +190,7 @@ static func _summary(
 			"proxy_only": true,
 			"not_production": true,
 			"dev_bundle": "data/generations/gen-01/compiled/dev",
-			"deck_format": "standard_reset",
+			"deck_format": "standard",
 			"compiled_dev_decks": true,
 			"filler_cards_in_memory_only": false,
 		},

@@ -2,10 +2,9 @@ class_name SliceProxy
 extends RefCounted
 ## TEST/DEV-ONLY access to the compiled Gen-1 reset alpha dev bundle
 ## (`data/generations/gen-01/compiled/dev`: 65 cards, 10 Leaders, 10 Doctrines,
-## 13 keyword templates, 2 tokens, 10 experimental decks) and its compiled
-## experimental preset decks. Never loaded by the live ContentDB path, never
-## written to `data/formats`, `data/decks`, or the site. The historical
-## `--slice-proxy` flag is retained as a dev preview alias for `--dev-alpha`.
+## 13 keyword templates, 2 tokens, 10 preset decks). After cutover the same
+## reset alpha content is also the live accepted pool; this dev path stays as
+## an isolated preview/alias for `--slice-proxy` / `--dev-alpha` and dev tests.
 
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const MatchSetupScript = preload("res://src/content/match_setup.gd")
@@ -13,7 +12,7 @@ const MatchSetupScript = preload("res://src/content/match_setup.gd")
 const SLICE_FACTIONS: Array[String] = ["government", "military", "industry", "commerce", "underworld"]
 const DEV_DIR := "res://data/generations/gen-01/compiled/dev"
 const DEV_DECKS_DIR := DEV_DIR + "/decks"
-const DEV_FORMAT_ID := "standard_reset"
+const DEV_FORMAT_ID := "standard"
 const FILLER_CARD_PREFIX := "slice_proxy_filler_"
 
 static var _cached_content: Dictionary = {}

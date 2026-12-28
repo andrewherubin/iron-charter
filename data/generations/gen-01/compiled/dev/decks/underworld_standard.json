@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Underworld Standard (Reset Alpha)",
   "generation": "gen-01",
-  "format": "standard_reset",
+  "format": "standard",
   "primary_faction": "underworld",
   "secondary_faction": null,
   "leader": "und_l_broker_vex",
@@ -63,7 +63,6 @@
   ],
   "tags": [
     "standard",
-    "standard_reset",
     "underworld",
     "gen01",
     "reset_alpha"

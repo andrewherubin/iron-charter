@@ -1,7 +1,7 @@
 id: gov_x_enforcement_order
 name: Enforcement Order
 set: core
-status: experimental
+status: accepted
 faction: government
 type: directive
 tier: tier_2

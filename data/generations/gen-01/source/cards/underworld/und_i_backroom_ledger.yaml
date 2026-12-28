@@ -1,7 +1,7 @@
 id: und_i_backroom_ledger
 name: Backroom Ledger
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: infrastructure
 tier: tier_1

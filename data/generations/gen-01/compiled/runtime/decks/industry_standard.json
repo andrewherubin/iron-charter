@@ -1,0 +1,70 @@
+{
+  "schema_version": 1,
+  "name": "Industry Standard (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_u_line_crew",
+      "count": 4
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 3
+    },
+    {
+      "card": "ind_u_rivet_fitters",
+      "count": 3
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_charterworks_crew",
+      "count": 4
+    },
+    {
+      "card": "ind_u_demolition_frame",
+      "count": 3
+    },
+    {
+      "card": "ind_u_acquisition_broker",
+      "count": 3
+    },
+    {
+      "card": "ind_u_cogwork_leviathan",
+      "count": 3
+    },
+    {
+      "card": "ind_u_crane_overseer",
+      "count": 2
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 4
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 3
+    },
+    {
+      "card": "ind_i_assembly_jig",
+      "count": 4
+    },
+    {
+      "card": "ind_x_rolling_line",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "standard",
+    "industry",
+    "gen01",
+    "reset_alpha"
+  ]
+}

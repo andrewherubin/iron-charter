@@ -1,7 +1,7 @@
 id: mil_l_marshal_vane
 name: Marshal Vane
 set: core
-status: experimental
+status: accepted
 faction: military
 stats:
   power: 3

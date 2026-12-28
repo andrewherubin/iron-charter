@@ -1,19 +1,19 @@
 #!/usr/bin/env python3
-"""Compile the live legacy (schema v1) Gen-1 content into schema v2.
+"""Compile archived legacy v1 Gen-1 fixture content into schema v2.
 
 Schema v2 (RESET-10) uses one uniform ``abilities: [AbilitySpec]`` array for
 every definition (cards, Leaders, Doctrines, keywords, tokens), named
 ``selectors`` maps instead of positional ``targets``/``target`` fields, typed
-keyword params, and no card-type flattening.  The live legacy files under
-``data/generations/gen-01/`` remain the active v1 content while the reset is
-built (strangler migration); this compiler deterministically emits the v2
-representation to ``data/compiled/<generation>-v2/`` so the schema v2
-validator, the Godot ContentRuntime adapter, and parity tests can exercise it.
+keyword params, and no card-type flattening. After the RESET-50 cutover the
+live game loads schema-v2 reset content directly from
+``data/generations/gen-01/``; this compiler is now fixture-only. It compiles the
+archived legacy fixture content under
+``tests/fixtures/archive/gen-01-iteration-1/`` and is exercised by the legacy
+compiler regression tests. It is no longer a live CI staleness gate.
 
 Usage:
-    python tools/legacy_v2_compiler.py --write
-    python tools/legacy_v2_compiler.py --check
-    python tools/legacy_v2_compiler.py --root path/to/repo --check
+    python tools/legacy_v2_compiler.py --root tests/fixtures/archive/gen-01-iteration-1 --write
+    python tools/legacy_v2_compiler.py --root tests/fixtures/archive/gen-01-iteration-1 --check
 """
 
 from __future__ import annotations

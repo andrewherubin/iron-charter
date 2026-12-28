@@ -1,7 +1,7 @@
 id: gov_l_master_of_works
 name: Master of Works
 set: core
-status: experimental
+status: accepted
 faction: government
 stats:
   power: 2

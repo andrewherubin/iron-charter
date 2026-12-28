@@ -1,7 +1,7 @@
 id: gov_u_pound_warden
 name: Pound Warden
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_1

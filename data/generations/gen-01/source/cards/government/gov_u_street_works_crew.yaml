@@ -1,7 +1,7 @@
 id: gov_u_street_works_crew
 name: Street Works Crew
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_1

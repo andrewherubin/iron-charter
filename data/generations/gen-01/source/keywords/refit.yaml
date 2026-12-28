@@ -1,7 +1,7 @@
 id: refit
 name: Refit
 set: core
-status: experimental
+status: accepted
 origin: industry
 params:
   n:

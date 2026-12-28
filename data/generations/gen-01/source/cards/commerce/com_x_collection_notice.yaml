@@ -1,7 +1,7 @@
 id: com_x_collection_notice
 name: Collection Notice
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: directive
 tier: tier_1

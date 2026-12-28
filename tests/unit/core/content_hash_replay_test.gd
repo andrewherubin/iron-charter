@@ -17,7 +17,7 @@ func test_content_hash_is_deterministic_and_changes_with_content() -> void:
 	assert_eq(hash_first, hash_second, "content_hash must be deterministic")
 	var modified: Dictionary = first.duplicate(true)
 	for raw_card in modified.get("cards", []):
-		if raw_card is Dictionary and str((raw_card as Dictionary).get("id", "")) == "ind_card_01":
+		if raw_card is Dictionary and str((raw_card as Dictionary).get("id", "")) == "gov_u_tax_assessor":
 			(raw_card as Dictionary)["rules_text"] = "Changed rules text."
 			break
 	var changed_hash := ContentRuntimeScript.content_hash(modified)
@@ -102,9 +102,9 @@ func test_definition_registry_resolves_card_id_references() -> void:
 	var content := ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false))
 	var registry: Dictionary = ContentRuntimeScript.runtime_definition_registry(content)
-	assert_true(registry.has("ind_card_02"), "runtime registry keyed by card id")
+	assert_true(registry.has("ind_u_line_crew"), "runtime registry keyed by card id")
 	var materialized: Dictionary = ContentRuntimeScript.card_def_to_runtime(
-		(content["cards_by_id"] as Dictionary)["ind_card_02"], content.get("keywords_by_id", {})
+		(content["cards_by_id"] as Dictionary)["ind_u_line_crew"], content.get("keywords_by_id", {})
 	)
 	var config_refs := {
 		"match_id": "refs",
@@ -115,12 +115,12 @@ func test_definition_registry_resolves_card_id_references() -> void:
 			{
 				"name": "P1",
 				"primary_faction": "industry",
-				"deck_config": [ContentRuntimeScript.reference_config("ind_card_02")],
+				"deck_config": [ContentRuntimeScript.reference_config("ind_u_line_crew")],
 			},
 			{
 				"name": "P2",
 				"primary_faction": "military",
-				"deck_config": [ContentRuntimeScript.reference_config("mil_card_02")],
+				"deck_config": [ContentRuntimeScript.reference_config("mil_u_checkpoint_guard")],
 			},
 		],
 	}
@@ -136,7 +136,8 @@ func test_definition_registry_resolves_card_id_references() -> void:
 				"deck_config":
 				[
 					ContentRuntimeScript.card_def_to_runtime(
-						(content["cards_by_id"] as Dictionary)["mil_card_02"], content.get("keywords_by_id", {})
+						(content["cards_by_id"] as Dictionary)["mil_u_checkpoint_guard"],
+						content.get("keywords_by_id", {})
 					)
 				],
 			},

@@ -1,7 +1,7 @@
 id: und_u_sootline_lookout
 name: Sootline Lookout
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: unit
 tier: tier_1

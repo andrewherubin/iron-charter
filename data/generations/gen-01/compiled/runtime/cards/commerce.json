@@ -1,1 +1,1233 @@
-[]
+[
+  {
+    "schema_version": 2,
+    "id": "com_i_collection_office",
+    "name": "Collection Office",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Commerce: Target opponent gains 1 Debt. (once each turn)",
+    "flavor_text": "One clerk, one stamp, and a standing stack of arrears.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Serve Notice",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "com_i_counting_house",
+    "name": "Counting House",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, if an opponent has Debt, create a 1/1 Citizen token.",
+    "flavor_text": "The clerks arrive before the creditors and count what is left.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Collect the Day's Book",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "count",
+            "selector": {
+              "controller": "opposing",
+              "kinds": [
+                "player"
+              ],
+              "filters": [
+                {
+                  "id": "player_counter_gte",
+                  "params": {
+                    "player": "controller",
+                    "counter": "debt",
+                    "n": 1
+                  }
+                }
+              ]
+            }
+          },
+          "right": 1
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_arrears_adjudicator",
+    "name": "Arrears Adjudicator",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Development: Pay 2 Commerce: If each opponent has 3 or more Debt, destroy target opposing unit. (once each turn)",
+    "flavor_text": "The docket is short when the debtor cannot answer the summons.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Order Seizure",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "commerce": 2
+            }
+          }
+        ],
+        "effects": [
+          {
+            "op": "if",
+            "then": [
+              {
+                "op": "destroy_permanent",
+                "selector": "target_unit"
+              }
+            ],
+            "condition": {
+              "op": "all",
+              "args": [
+                {
+                  "op": "gte",
+                  "left": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ]
+                    }
+                  },
+                  "right": 1
+                },
+                {
+                  "op": "eq",
+                  "left": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ],
+                      "filters": [
+                        {
+                          "id": "player_counter_gte",
+                          "params": {
+                            "player": "controller",
+                            "counter": "debt",
+                            "n": 3
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "right": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_bond_enforcer",
+    "name": "Bond Enforcer",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)",
+    "flavor_text": "Bonds are signed in ink and collected in leverage.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Extort 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "extort"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "extort",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_collection_agent",
+    "name": "Collection Agent",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Collect 1 (Whenever this unit attacks, if the defending player has Debt, this unit gets +1/+0 until end of turn.)\nBuyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
+    "flavor_text": "Collateral is collected politely first.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Collect 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "ref",
+            "path": "player.defending_player.debt"
+          },
+          "right": 1
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "collect"
+      },
+      {
+        "kind": "triggered",
+        "name": "Buyout 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_counter",
+                "selector": "self_unit",
+                "amount": 1,
+                "counter": "+1/+1"
+              }
+            ],
+            "cost": [
+              {
+                "type": "sacrifice",
+                "target": "other_unit"
+              }
+            ],
+            "prompt": "Sacrifice another friendly unit to put 1 +1/+1 counters on this unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "buyout"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "collect",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "buyout",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_consolidator",
+    "name": "Consolidator",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Buyout 2 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 2 +1/+1 counters on this unit.)",
+    "flavor_text": "One ledger absorbs the rest; the survivors answer to it.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Buyout 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_counter",
+                "selector": "self_unit",
+                "amount": 2,
+                "counter": "+1/+1"
+              }
+            ],
+            "cost": [
+              {
+                "type": "sacrifice",
+                "target": "other_unit"
+              }
+            ],
+            "prompt": "Sacrifice another friendly unit to put 2 +1/+1 counters on this unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "buyout"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "buyout",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_ledger_auditor",
+    "name": "Ledger Auditor",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Whenever you give an opponent Debt, put a +1/+1 counter on this unit.",
+    "flavor_text": "Every overdue account is another line in the auditor's favor.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mark the Arrears",
+        "trigger": "debt_added",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "actor_seat"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.controller"
+              }
+            },
+            {
+              "op": "neq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.controller"
+              }
+            }
+          ]
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "self_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_ledger_runner",
+    "name": "Ledger Runner",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Collect 1 (Whenever this unit attacks, if the defending player has Debt, this unit gets +1/+0 until end of turn.)",
+    "flavor_text": "A satchel of accounts and a head start on the arrears.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Collect 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "ref",
+            "path": "player.defending_player.debt"
+          },
+          "right": 1
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "collect"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "collect",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_notice_server",
+    "name": "Notice Server",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
+    "flavor_text": "When the ledger turns red, the notice is served in person.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_principal_receiver",
+    "name": "Principal Receiver",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "Assess 2 (Whenever this unit attacks, the defending player gains 2 Debt.)\nCollect 2 (Whenever this unit attacks, if the defending player has Debt, this unit gets +2/+0 until end of turn.)",
+    "flavor_text": "The receiver signs for what others owe and collects on what they signed.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess 2",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 2,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
+      },
+      {
+        "kind": "triggered",
+        "name": "Collect 2",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "ref",
+            "path": "player.defending_player.debt"
+          },
+          "right": 1
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "collect"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "params": {
+          "n": 2
+        }
+      },
+      {
+        "id": "collect",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "com_u_repossession_crew",
+    "name": "Repossession Crew",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Buyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
+    "flavor_text": "They take the stock, the shutters, and whatever still stands in the yard.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Buyout 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_counter",
+                "selector": "self_unit",
+                "amount": 1,
+                "counter": "+1/+1"
+              }
+            ],
+            "cost": [
+              {
+                "type": "sacrifice",
+                "target": "other_unit"
+              }
+            ],
+            "prompt": "Sacrifice another friendly unit to put 1 +1/+1 counters on this unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "buyout"
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "buyout",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_x_collection_notice",
+    "name": "Collection Notice",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Target opponent gains 1 Debt. Draw a card.",
+    "flavor_text": "One sheet of paper starts the clock and another keeps the clerks moving.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Collection Notice",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "com_x_receivership_order",
+    "name": "Receivership Order",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: If each opponent has 3 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.",
+    "flavor_text": "The court does not ask whether the debt is fair, only whether it is owed.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Receivership Order",
+        "effects": [
+          {
+            "op": "if",
+            "then": [
+              {
+                "op": "destroy_permanent",
+                "selector": "target_unit"
+              }
+            ],
+            "condition": {
+              "op": "all",
+              "args": [
+                {
+                  "op": "gte",
+                  "left": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ]
+                    }
+                  },
+                  "right": 1
+                },
+                {
+                  "op": "eq",
+                  "left": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ],
+                      "filters": [
+                        {
+                          "id": "player_counter_gte",
+                          "params": {
+                            "player": "controller",
+                            "counter": "debt",
+                            "n": 3
+                          }
+                        }
+                      ]
+                    }
+                  },
+                  "right": {
+                    "op": "count",
+                    "selector": {
+                      "controller": "opposing",
+                      "kinds": [
+                        "player"
+                      ]
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  }
+]

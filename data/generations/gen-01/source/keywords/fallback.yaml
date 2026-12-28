@@ -1,7 +1,7 @@
 id: fallback
 name: Fallback
 set: core
-status: experimental
+status: accepted
 origin: underworld
 params:
   n:

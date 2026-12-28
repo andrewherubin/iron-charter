@@ -1,59 +1,70 @@
 {
   "schema_version": 1,
-  "name": "Ledger Standard",
+  "name": "Commerce Standard (Reset Alpha)",
   "generation": "gen-01",
   "format": "standard",
   "primary_faction": "commerce",
   "secondary_faction": null,
-  "leader": "com_leader_1",
-  "doctrine": "com_doctrine_1",
+  "leader": "com_l_guildmaster_orla_vey",
+  "doctrine": "com_d_creditors_docket",
   "cards": [
     {
-      "card": "com_card_01",
+      "card": "com_u_notice_server",
       "count": 4
     },
     {
-      "card": "com_card_02",
+      "card": "com_u_ledger_runner",
       "count": 4
     },
     {
-      "card": "com_card_03",
+      "card": "com_u_repossession_crew",
+      "count": 3
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 2
+    },
+    {
+      "card": "com_u_collection_agent",
       "count": 4
     },
     {
-      "card": "com_card_04",
+      "card": "com_u_consolidator",
+      "count": 3
+    },
+    {
+      "card": "com_u_ledger_auditor",
+      "count": 3
+    },
+    {
+      "card": "com_u_principal_receiver",
+      "count": 2
+    },
+    {
+      "card": "com_u_arrears_adjudicator",
+      "count": 2
+    },
+    {
+      "card": "com_i_counting_house",
       "count": 4
     },
     {
-      "card": "com_card_05",
+      "card": "com_x_collection_notice",
+      "count": 2
+    },
+    {
+      "card": "com_i_collection_office",
       "count": 4
     },
     {
-      "card": "com_card_06",
-      "count": 4
-    },
-    {
-      "card": "com_card_07",
-      "count": 4
-    },
-    {
-      "card": "com_card_08",
-      "count": 4
-    },
-    {
-      "card": "com_card_09",
-      "count": 4
-    },
-    {
-      "card": "com_card_10",
-      "count": 4
+      "card": "com_x_receivership_order",
+      "count": 3
     }
   ],
   "tags": [
     "standard",
-    "preset",
     "commerce",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

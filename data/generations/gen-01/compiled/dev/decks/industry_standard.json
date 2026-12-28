@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Industry Standard (Reset Alpha)",
   "generation": "gen-01",
-  "format": "standard_reset",
+  "format": "standard",
   "primary_faction": "industry",
   "secondary_faction": null,
   "leader": "ind_l_director_maren_holt",
@@ -63,7 +63,6 @@
   ],
   "tags": [
     "standard",
-    "standard_reset",
     "industry",
     "gen01",
     "reset_alpha"

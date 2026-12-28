@@ -1,7 +1,7 @@
 id: mil_u_supply_sergeant
 name: Supply Sergeant
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_2

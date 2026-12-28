@@ -314,9 +314,10 @@ func test_initiative_indicator_config_active_and_legacy_hidden() -> void:
 	var formats := {
 		"formats":
 		{
-			"standard_reset":
+			"standard":
 			{
-				"id": "standard_reset",
+				"id": "standard",
+				"tags": ["standard", "reset", "gen01"],
 				"second_player_bonus_capacity_turns": 2,
 				"second_player_first_turn_extra_draw": 0,
 			},
@@ -781,9 +782,10 @@ func test_arena_reset_badges_initiative_elimination_and_legacy_safe() -> void:
 	var content := {
 		"formats":
 		{
-			"standard_reset":
+			"standard":
 			{
-				"id": "standard_reset",
+				"id": "standard",
+				"tags": ["standard", "reset", "gen01"],
 				"second_player_bonus_capacity_turns": 2,
 				"second_player_first_turn_extra_draw": 0,
 			},

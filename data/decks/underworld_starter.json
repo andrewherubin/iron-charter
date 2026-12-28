@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "name": "Shadow Starter",
+  "name": "Underworld Starter (Reset Alpha)",
   "generation": "gen-01",
   "format": "solo_starter",
   "primary_faction": "underworld",
   "secondary_faction": null,
-  "leader": "und_leader_2",
-  "doctrine": "und_doctrine_1",
+  "leader": "und_l_dockboss_sable",
+  "doctrine": "und_d_long_ledger",
   "cards": [
     {
-      "card": "und_card_01",
+      "card": "und_u_grave_runner",
       "count": 8
     },
     {
-      "card": "und_card_02",
+      "card": "und_u_wharf_tallyman",
       "count": 8
     },
     {
-      "card": "und_card_03",
+      "card": "und_u_lantern_row_recruiter",
       "count": 8
     },
     {
-      "card": "und_card_04",
+      "card": "und_i_backroom_ledger",
       "count": 8
     },
     {
-      "card": "und_card_05",
+      "card": "und_o_quiet_knock",
       "count": 8
     }
   ],
@@ -34,6 +34,6 @@
     "solo_starter",
     "underworld",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

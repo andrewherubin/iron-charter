@@ -1,7 +1,7 @@
 id: mil_u_standard_bearer
 name: Standard Bearer
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_1

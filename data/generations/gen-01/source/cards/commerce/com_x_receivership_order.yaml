@@ -1,7 +1,7 @@
 id: com_x_receivership_order
 name: Receivership Order
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: directive
 tier: tier_3

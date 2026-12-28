@@ -1,7 +1,7 @@
 id: ind_i_assembly_jig
 name: Assembly Jig
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: infrastructure
 tier: tier_2

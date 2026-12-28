@@ -1,7 +1,7 @@
 id: com_l_guildmaster_orla_vey
 name: Guildmaster Orla Vey
 set: core
-status: experimental
+status: accepted
 faction: commerce
 stats:
   power: 2

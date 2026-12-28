@@ -41,22 +41,30 @@ func _fixture_manifest() -> Array:
 	return (manifest as Dictionary).get("fixtures", []) as Array
 
 
-func test_reset_format_fields_and_legacy_formats_unchanged() -> void:
+func test_reset_format_fields_and_live_formats() -> void:
 	var content := ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false), "content should load")
 	var formats: Dictionary = content["formats"]
-	assert_true(formats.has("standard_reset"), "standard_reset format should load")
-	assert_true(formats.has("solo_starter_reset"), "solo_starter_reset format should load")
-	for format_id in ["standard_reset", "solo_starter_reset"]:
+	assert_true(formats.has("standard"), "standard format should load")
+	assert_true(formats.has("solo_starter"), "solo_starter format should load")
+	assert_eq(formats.size(), 2, "only live reset formats are loaded")
+	for format_id in ["standard", "solo_starter"]:
 		var fmt: Dictionary = formats[format_id]
 		assert_eq(int(fmt.get("starting_life", 0)), 24)
 		assert_eq(int(fmt.get("second_player_bonus_capacity_turns", -1)), 2)
 		assert_eq(int(fmt.get("second_player_first_turn_extra_draw", -1)), 0)
 		var rules: Dictionary = fmt.get("deck", {})
 		assert_eq(int((rules.get("min_type_counts", {}) as Dictionary).get("unit", 0)), 24)
-	var standard_reset: Dictionary = formats["standard_reset"]
+		assert_eq(str(fmt.get("status", "")), "active")
+		assert_true((fmt.get("tags", []) as Array).has("reset"))
+	var standard_reset: Dictionary = formats["standard"]
 	var standard_rules: Dictionary = standard_reset["deck"]
 	var tier_copy_limits: Dictionary = standard_rules.get("tier_copy_limits", {})
+	assert_eq(
+		int((standard_rules.get("min_type_counts", {}) as Dictionary).get("unit", -1)),
+		24,
+		"standard unit floor is 24",
+	)
 	assert_eq(int(tier_copy_limits.get("tier_1", 0)), 24)
 	assert_eq(int(tier_copy_limits.get("tier_2", 0)), 16)
 	assert_eq(int(tier_copy_limits.get("tier_3", 0)), 12)
@@ -64,20 +72,13 @@ func test_reset_format_fields_and_legacy_formats_unchanged() -> void:
 	assert_eq(int(coalition.get("min_secondary_dual_units", 0)), 8)
 	assert_eq(int(coalition.get("secondary_only_non_unit_max_pips", 0)), 1)
 	assert_eq(int(coalition.get("secondary_pip_cap_relax_units", 0)), 10)
-	var starter_rules: Dictionary = (formats["solo_starter_reset"] as Dictionary)["deck"]
+	var starter_rules: Dictionary = (formats["solo_starter"] as Dictionary)["deck"]
 	assert_eq(starter_rules.get("allowed_tiers", []), ["tier_1"])
 	assert_eq(int(starter_rules.get("max_copies", 0)), 8)
 	assert_true(bool(starter_rules.get("mono_faction", false)))
-	# Legacy formats remain live and unchanged until cutover.
-	var legacy_standard: Dictionary = formats["standard"]
-	var legacy_starter: Dictionary = formats["solo_starter"]
-	assert_eq(int(legacy_standard.get("starting_life", 0)), 30)
-	assert_false((legacy_standard["deck"] as Dictionary).has("min_type_counts"))
-	assert_eq(int(legacy_starter.get("starting_life", 0)), 30)
-	assert_false(legacy_starter.has("second_player_bonus_capacity_turns"))
 
 
-func test_legacy_decks_remain_valid_under_legacy_formats() -> void:
+func test_live_reset_decks_remain_valid_under_live_formats() -> void:
 	var content := ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false), "content should load")
 	for faction in ["industry", "military", "commerce", "government", "underworld"]:
@@ -95,7 +96,7 @@ func test_legacy_decks_remain_valid_under_legacy_formats() -> void:
 			var validation := DeckValidationScript.validate_deck(deck as Dictionary, content, fmt)
 			assert_true(
 				validation.get("ok", false),
-				"%s %s legacy deck should stay valid: %s" % [faction, kind, str(validation)]
+				"%s %s live reset deck should stay valid: %s" % [faction, kind, str(validation)]
 			)
 
 
@@ -154,7 +155,7 @@ func _pair_card(card_id: String, faction: String, tier: String, ctype: String) -
 func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 	var content := _content_with_synthetic_cards()
 	var formats: Dictionary = content["formats"]
-	var fmt: Dictionary = formats["standard_reset"]
+	var fmt: Dictionary = formats["standard"]
 	var cards: Array = content["cards"]
 	var by_id: Dictionary = content["cards_by_id"]
 	var factions := ["industry", "military", "commerce", "government", "underworld"]
@@ -194,7 +195,7 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 			var ss := str(secondary).substr(0, 3)
 			var deck_def := {
 				"generation": "gen-01",
-				"format": "standard_reset",
+				"format": "standard",
 				"primary_faction": primary,
 				"secondary_faction": secondary,
 				"leader": leaders_by_faction[primary],
@@ -224,14 +225,14 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 
 func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 	var content := _content_with_synthetic_cards()
-	var fmt: Dictionary = content["formats"]["standard_reset"]
+	var fmt: Dictionary = content["formats"]["standard"]
 	var deck_def := {
 		"generation": "gen-01",
-		"format": "standard_reset",
+		"format": "standard",
 		"primary_faction": "industry",
 		"secondary_faction": "military",
-		"leader": "ind_leader_1",
-		"doctrine": "ind_doctrine_1",
+		"leader": "ind_l_foreman_kessler",
+		"doctrine": "ind_d_output_quota",
 		"cards":
 		[
 			{"card": "syn_ind_u_t1_a", "count": 4},

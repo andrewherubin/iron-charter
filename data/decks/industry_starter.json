@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "name": "Forge Starter",
+  "name": "Industry Starter (Reset Alpha)",
   "generation": "gen-01",
   "format": "solo_starter",
   "primary_faction": "industry",
   "secondary_faction": null,
-  "leader": "ind_leader_1",
-  "doctrine": "ind_doctrine_1",
+  "leader": "ind_l_foreman_kessler",
+  "doctrine": "ind_d_output_quota",
   "cards": [
     {
-      "card": "ind_card_01",
+      "card": "ind_u_line_crew",
       "count": 8
     },
     {
-      "card": "ind_card_02",
+      "card": "ind_u_boiler_tender",
       "count": 8
     },
     {
-      "card": "ind_card_03",
+      "card": "ind_u_shift_bell_crew",
       "count": 8
     },
     {
-      "card": "ind_card_04",
+      "card": "ind_i_treadle_mill",
       "count": 8
     },
     {
-      "card": "ind_card_05",
+      "card": "ind_x_pressure_release",
       "count": 8
     }
   ],
@@ -34,6 +34,6 @@
     "solo_starter",
     "industry",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

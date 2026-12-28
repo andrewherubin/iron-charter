@@ -1,7 +1,7 @@
 id: ind_d_artificer_guilds
 name: Artificer Guilds
 set: core
-status: experimental
+status: accepted
 faction: industry
 abilities:
 - kind: static

@@ -1,0 +1,18 @@
+{
+  "schema_version": 2,
+  "id": "gen-01",
+  "name": "Generation 01",
+  "description": "The first Iron Charter Generation: five competing factions and the reset alpha card pool (65 cards, 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, 10 legal decks).",
+  "factions": [
+    "industry",
+    "military",
+    "commerce",
+    "government",
+    "underworld"
+  ],
+  "status": "active",
+  "tags": [
+    "first_generation",
+    "reset_alpha"
+  ]
+}

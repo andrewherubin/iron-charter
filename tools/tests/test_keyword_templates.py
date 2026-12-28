@@ -86,7 +86,7 @@ class KeywordSourceTests(unittest.TestCase):
         for keyword_id in LAUNCH_IDS:
             raw = content_compile.load_yaml_file(keywords_dir / f"{keyword_id}.yaml")
             self.assertEqual(raw["id"], keyword_id)
-            self.assertEqual(raw["status"], "experimental")
+            self.assertEqual(raw["status"], "accepted")
             self.assertEqual(raw["set"], "core")
             self.assertNotIn("faction", raw, "keywords are ownerless; no faction field is allowed")
             self.assertEqual(raw.get("origin"), ORIGINS[keyword_id])

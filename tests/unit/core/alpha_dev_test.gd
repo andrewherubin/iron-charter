@@ -296,17 +296,20 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	assert_eq(int(manifest["counts"]["doctrines"]), EXPECTED_DOCTRINES, "manifest records 10 dev Doctrines")
 	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 10 dev decks")
 	var active_counts: Dictionary = manifest["counts"]["active_by_kind"]
-	for kind in ["cards", "leaders", "doctrines", "keywords", "tokens"]:
-		assert_eq(int(active_counts[kind]), 0, "runtime accepted pool stays empty for %s" % kind)
+	assert_eq(int(active_counts["cards"]), EXPECTED_CARDS, "all 65 cards accepted in runtime pool")
+	assert_eq(int(active_counts["leaders"]), EXPECTED_LEADERS, "all 10 Leaders accepted in runtime pool")
+	assert_eq(int(active_counts["doctrines"]), EXPECTED_DOCTRINES, "all 10 Doctrines accepted in runtime pool")
+	assert_eq(int(active_counts["keywords"]), 13, "all 13 keywords accepted in runtime pool")
+	assert_eq(int(active_counts["tokens"]), 2, "both tokens accepted in runtime pool")
 	var entries: Dictionary = manifest["entries"]
 	for raw_entry in entries["cards"]:
-		assert_eq(str((raw_entry as Dictionary).get("status", "")), "experimental", "card is experimental")
+		assert_eq(str((raw_entry as Dictionary).get("status", "")), "accepted", "card is accepted")
 	for raw_entry2 in entries["leaders"]:
-		assert_eq(str((raw_entry2 as Dictionary).get("status", "")), "experimental", "Leader is experimental")
+		assert_eq(str((raw_entry2 as Dictionary).get("status", "")), "accepted", "Leader is accepted")
 	for raw_entry3 in entries["doctrines"]:
-		assert_eq(str((raw_entry3 as Dictionary).get("status", "")), "experimental", "Doctrine is experimental")
+		assert_eq(str((raw_entry3 as Dictionary).get("status", "")), "accepted", "Doctrine is accepted")
 	for raw_entry4 in entries["decks"]:
-		assert_eq(str((raw_entry4 as Dictionary).get("status", "")), "experimental", "deck is experimental")
+		assert_eq(str((raw_entry4 as Dictionary).get("status", "")), "accepted", "deck is accepted")
 
 	# Every launch keyword is now printed literally on at least one alpha Unit;
 	# the 7 cross-exemplar keywords are tracked by content lint.

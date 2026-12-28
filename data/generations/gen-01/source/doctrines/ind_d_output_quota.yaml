@@ -1,7 +1,7 @@
 id: ind_d_output_quota
 name: Output Quota
 set: core
-status: experimental
+status: accepted
 faction: industry
 abilities:
 - kind: static

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Government Starter (Reset Alpha)",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "government",
   "secondary_faction": null,
   "leader": "gov_l_magistrate_aldous",
@@ -31,7 +31,7 @@
   ],
   "tags": [
     "starter",
-    "solo_starter_reset",
+    "solo_starter",
     "government",
     "gen01",
     "reset_alpha"

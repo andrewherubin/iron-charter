@@ -127,8 +127,8 @@ func test_manifest_counts_entries_and_content_match() -> void:
 func test_manifest_version_and_hash_fields() -> void:
 	var manifest := _manifest()
 	assert_eq(int(manifest.get("manifest_version", 0)), 1, "manifest layout version")
-	assert_true(int(manifest.get("schema_version", 0)) >= 1, "content schema version")
-	assert_true(not str(manifest.get("rules_version", "")).is_empty(), "rules version is recorded")
+	assert_eq(int(manifest.get("schema_version", 0)), 2, "content schema version")
+	assert_eq(str(manifest.get("rules_version", "")), "0.2-reset", "rules version is recorded")
 	var content_hash := str(manifest.get("content_hash", ""))
 	var fingerprint := str(manifest.get("content_fingerprint", ""))
 	assert_true(content_hash.begins_with("sha256:"), "content_hash is a sha256 value")
@@ -272,18 +272,32 @@ func test_tier_graph_and_reference_integrity() -> void:
 		var doctrine_id := str(doctrine.get("id", ""))
 		assert_true(faction_ids.has(str(doctrine.get("faction", ""))), "%s faction exists" % doctrine_id)
 		assert_false(str(doctrine.get("rules_text", "")).is_empty(), "%s has rules text" % doctrine_id)
-		var persistent: Dictionary = doctrine.get("persistent_effect", {})
-		assert_true(not (persistent.get("effects", []) as Array).is_empty(), "%s has persistent effects" % doctrine_id)
-		var activated: Dictionary = doctrine.get("activated_ability", {})
-		assert_eq(str(activated.get("kind", "")), "activated", "%s activated ability kind" % doctrine_id)
+		var doctrine_abilities: Array = doctrine.get("abilities", [])
+		assert_true(not doctrine_abilities.is_empty(), "%s has abilities" % doctrine_id)
+		var activated: Dictionary = {}
+		for raw_doctrine_ability in doctrine_abilities:
+			if (
+				raw_doctrine_ability is Dictionary
+				and str((raw_doctrine_ability as Dictionary).get("kind", "")) == "activated"
+			):
+				activated = raw_doctrine_ability
+				break
+		assert_false(activated.is_empty(), "%s has an activated ability" % doctrine_id)
 		assert_eq(str(activated.get("timing", "")), "development", "%s activated timing" % doctrine_id)
 		assert_true(bool(activated.get("once_per_turn", false)), "%s activated is once per turn" % doctrine_id)
-		assert_true(activated.get("cost", null) is Dictionary, "%s activated has a cost" % doctrine_id)
+		assert_true(
+			activated.get("cost", null) is Dictionary or activated.get("cost", null) is Array,
+			"%s activated has a cost" % doctrine_id,
+		)
 		assert_true(not (activated.get("effects", []) as Array).is_empty(), "%s has activated effects" % doctrine_id)
 	for raw_keyword in content["keywords"]:
 		var keyword: Dictionary = raw_keyword
 		var keyword_id := str(keyword.get("id", ""))
 		assert_false(str(keyword.get("name", "")).is_empty(), "%s has a name" % keyword_id)
 		assert_false(str(keyword.get("description", "")).is_empty(), "%s has a description" % keyword_id)
-		assert_true(keyword.get("ability_template", null) is Dictionary, "%s has an ability template" % keyword_id)
+		assert_true(
+			keyword.get("abilities", null) is Array and not (keyword.get("abilities", []) as Array).is_empty(),
+			"%s has abilities" % keyword_id,
+		)
+		assert_true(keyword.get("params", null) is Dictionary, "%s has typed params" % keyword_id)
 		assert_true(float(keyword.get("cost_points_per_amount", -1.0)) >= 0.0, "%s cost weight valid" % keyword_id)

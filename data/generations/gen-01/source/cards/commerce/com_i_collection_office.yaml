@@ -1,7 +1,7 @@
 id: com_i_collection_office
 name: Collection Office
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: infrastructure
 tier: tier_2

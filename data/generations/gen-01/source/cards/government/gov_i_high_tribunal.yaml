@@ -1,7 +1,7 @@
 id: gov_i_high_tribunal
 name: High Tribunal
 set: core
-status: experimental
+status: accepted
 faction: government
 type: infrastructure
 tier: tier_3

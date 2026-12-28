@@ -896,10 +896,76 @@ def _cost_errors(
     return errors
 
 
+def _resolved_ability_cost(ability: dict[str, Any], factions: list[str], model: dict[str, Any]) -> dict[str, Any]:
+    resolved = _resolve_ability_selectors(ability)
+    return suggested_ability_cost(resolved.get("effects", []), factions, model)
+
+
+def _resources_component(cost: list[dict[str, Any]]) -> dict[str, Any] | None:
+    for component in cost:
+        if isinstance(component, dict) and str(component.get("type", "")) == "resources":
+            return {
+                "generic": int(component.get("generic", 0) or 0),
+                "pips": component.get("pips", {}) if isinstance(component.get("pips", {}), dict) else {},
+            }
+    return None
+
+
+def _check_v2_ability_costs(
+    root: Path,
+    kind: str,
+    definition: dict[str, Any],
+    factions: list[str],
+    model: dict[str, Any],
+    overrides: dict[str, Any],
+    errors: list[str],
+) -> None:
+    def_id = str(definition.get("id", "?"))
+    where = f"{kind} {def_id}"
+    for ability in definition.get("abilities", []) or []:
+        if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
+            continue
+        if kind == "card" and str(definition.get("type", "")) == "directive":
+            if ability.get("cost") is not None:
+                errors.append(f"{where}: directive ability must not author an activation cost")
+            continue
+        expected = _resolved_ability_cost(ability, factions, model)
+        override = overrides.get(def_id) if isinstance(overrides, dict) else None
+        actual = ability.get("cost", None)
+        if isinstance(override, dict):
+            if actual != override.get("cost"):
+                errors.append(
+                    f"{where}: reviewed ability cost override for '{override.get('ability', '')}' is stale "
+                    f"({actual!r} != {override.get('cost')!r})"
+                )
+                continue
+            continue
+        if actual is None:
+            errors.append(f"{where}: activated ability is missing a cost")
+        elif isinstance(actual, dict):
+            errors.extend(_cost_errors(actual, expected, where, "activated ability cost", factions))
+        elif isinstance(actual, list):
+            if not actual:
+                errors.append(f"{where}: activated ability cost component list must not be empty")
+                continue
+            resources = _resources_component(actual)
+            if resources is not None:
+                errors.extend(
+                    _cost_errors(resources, expected, where, "activated ability resource component", factions)
+                )
+            # Non-resource component costs (Exert/commit, counter spends) are
+            # author-chosen cost verbs and are validated by schema/compiler rather
+            # than derived into a resource cost.
+        else:
+            errors.append(f"{where}: activated ability cost must be a cost map or component list")
+
+
 def check_content(root: Path = REPO_ROOT) -> list[str]:
     errors: list[str] = []
     model = load_json(root / "data" / "sim" / "card-cost-model.json")
     generation_dir = root / "data" / "generations" / "gen-01"
+    generation = load_json(generation_dir / "generation.json")
+    schema_v2 = int(generation.get("schema_version", 1)) >= 2
     keywords = load_json(generation_dir / "keywords.json")
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
     tiers = load_json(generation_dir / "tiers.json")
@@ -907,6 +973,11 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
     cards = content_io.load_cards(generation_dir)
     leaders = load_json(generation_dir / "leaders.json")
     doctrines = load_json(generation_dir / "doctrines.json")
+    overrides = (
+        model.get("reviewed_ability_cost_overrides", {})
+        if isinstance(model.get("reviewed_ability_cost_overrides", {}), dict)
+        else {}
+    )
 
     for kind, definitions in (("card", cards), ("leader", leaders)):
         for definition in definitions:
@@ -922,27 +993,30 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
             elif kind == "card" and tier_id == "leader":
                 errors.append(f"{where}: only Leaders may use the 'leader' tier")
 
-            for ability in definition.get("abilities", []):
-                if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
-                    continue
-                if kind == "card" and str(definition.get("type", "")) == "directive":
-                    continue
-                expected_ability_cost = suggested_ability_cost(
-                    ability.get("effects", []), factions, model
-                )
-                actual_ability_cost = ability.get("cost", None)
-                if not isinstance(actual_ability_cost, dict):
-                    errors.append(f"{where}: activated ability is missing a cost")
-                else:
-                    errors.extend(
-                        _cost_errors(
-                            actual_ability_cost,
-                            expected_ability_cost,
-                            where,
-                            "activated ability cost",
-                            factions,
-                        )
+            if schema_v2:
+                _check_v2_ability_costs(root, kind, definition, factions, model, overrides, errors)
+            else:
+                for ability in definition.get("abilities", []):
+                    if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
+                        continue
+                    if kind == "card" and str(definition.get("type", "")) == "directive":
+                        continue
+                    expected_ability_cost = suggested_ability_cost(
+                        ability.get("effects", []), factions, model
                     )
+                    actual_ability_cost = ability.get("cost", None)
+                    if not isinstance(actual_ability_cost, dict):
+                        errors.append(f"{where}: activated ability is missing a cost")
+                    else:
+                        errors.extend(
+                            _cost_errors(
+                                actual_ability_cost,
+                                expected_ability_cost,
+                                where,
+                                "activated ability cost",
+                                factions,
+                            )
+                        )
 
             breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             expected_mv = int(breakdown["suggested_mana_value"])
@@ -966,6 +1040,40 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
         doc_id = str(doctrine.get("id", "?"))
         where = f"doctrine {doc_id}"
         faction = str(doctrine.get("faction", "?"))
+        if schema_v2:
+            activated_abilities = [
+                ability
+                for ability in doctrine.get("abilities", []) or []
+                if isinstance(ability, dict) and str(ability.get("kind", "")) == "activated"
+            ]
+            if not activated_abilities:
+                errors.append(f"{where}: missing activated ability")
+                continue
+            for activated_ability in activated_abilities:
+                expected = _resolved_ability_cost(activated_ability, [faction], model)
+                override = overrides.get(doc_id) if isinstance(overrides, dict) else None
+                actual = activated_ability.get("cost", None)
+                if isinstance(override, dict):
+                    if actual != override.get("cost"):
+                        errors.append(
+                            f"{where}: reviewed ability cost override for '{override.get('ability', '')}' is stale"
+                        )
+                    continue
+                if actual is None:
+                    errors.append(f"{where}: activated cost missing")
+                elif isinstance(actual, dict):
+                    errors.extend(_cost_errors(actual, expected, where, "activated cost", [faction]))
+                elif isinstance(actual, list):
+                    resources = _resources_component(actual)
+                    if resources is None:
+                        errors.append(f"{where}: activated cost has no resources component to validate")
+                    else:
+                        errors.extend(
+                            _cost_errors(resources, expected, where, "activated resource cost", [faction])
+                        )
+                else:
+                    errors.append(f"{where}: activated cost must be a cost map or component list")
+            continue
         activated = doctrine.get("activated_ability", {})
         if not isinstance(activated, dict):
             errors.append(f"{where}: missing activated ability")
@@ -980,9 +1088,16 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
 
 
 def apply_costs(root: Path = REPO_ROOT) -> int:
-    """Rewrite all printed card/Leader costs and Doctrine ability costs from the model."""
+    """Rewrite all printed card/Leader costs and Doctrine ability costs from the model.
+
+    For schema-v2 reset content this updates compiled JSON costs from the cost
+    model; the YAML source/compiler remains the authoring source of truth (run
+    ``content_compile.py compile`` after retuning source costs).
+    """
     model = load_json(root / "data" / "sim" / "card-cost-model.json")
     generation_dir = root / "data" / "generations" / "gen-01"
+    generation = load_json(generation_dir / "generation.json")
+    schema_v2 = int(generation.get("schema_version", 1)) >= 2
     keywords = load_json(generation_dir / "keywords.json")
     keywords_by_id = {str(kw["id"]): kw for kw in keywords}
     tiers = load_json(generation_dir / "tiers.json")
@@ -993,22 +1108,55 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
     doctrines_path = generation_dir / "doctrines.json"
     leaders = load_json(leaders_path)
     doctrines = load_json(doctrines_path)
+    overrides = (
+        model.get("reviewed_ability_cost_overrides", {})
+        if isinstance(model.get("reviewed_ability_cost_overrides", {}), dict)
+        else {}
+    )
     changed = 0
 
     for kind, definitions in (("card", cards), ("leader", leaders)):
         for definition in definitions:
             factions = _definition_factions(definition)
-            for ability in definition.get("abilities", []):
-                if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
-                    continue
-                if kind == "card" and str(definition.get("type", "")) == "directive":
-                    continue
-                new_ability_cost = suggested_ability_cost(
-                    ability.get("effects", []), factions, model
-                )
-                if not _same_dict(ability.get("cost"), new_ability_cost):
-                    changed += 1
-                ability["cost"] = new_ability_cost
+            if schema_v2:
+                def_id = str(definition.get("id", ""))
+                override = overrides.get(def_id) if isinstance(overrides, dict) else None
+                for ability in definition.get("abilities", []):
+                    if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
+                        continue
+                    if kind == "card" and str(definition.get("type", "")) == "directive":
+                        continue
+                    if isinstance(override, dict) and ability.get("cost") is not None:
+                        continue
+                    new_ability_cost = _resolved_ability_cost(ability, factions, model)
+                    if isinstance(ability.get("cost"), list):
+                        resources = _resources_component(ability["cost"])
+                        if resources is None:
+                            continue
+                        for component in ability["cost"]:
+                            if isinstance(component, dict) and str(component.get("type", "")) == "resources":
+                                before = dict(component)
+                                component.clear()
+                                component.update({"type": "resources", **new_ability_cost})
+                                if before != component:
+                                    changed += 1
+                                break
+                    else:
+                        if not _same_dict(ability.get("cost"), new_ability_cost):
+                            changed += 1
+                        ability["cost"] = new_ability_cost
+            else:
+                for ability in definition.get("abilities", []):
+                    if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
+                        continue
+                    if kind == "card" and str(definition.get("type", "")) == "directive":
+                        continue
+                    new_ability_cost = suggested_ability_cost(
+                        ability.get("effects", []), factions, model
+                    )
+                    if not _same_dict(ability.get("cost"), new_ability_cost):
+                        changed += 1
+                    ability["cost"] = new_ability_cost
             breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             mana = int(breakdown["suggested_mana_value"])
             new_cost = suggested_cost(mana, factions, model)
@@ -1021,6 +1169,33 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
 
     for doctrine in doctrines:
         faction = str(doctrine.get("faction", ""))
+        doc_id = str(doctrine.get("id", ""))
+        if schema_v2:
+            override = overrides.get(doc_id) if isinstance(overrides, dict) else None
+            if isinstance(override, dict):
+                continue
+            for ability in doctrine.get("abilities", []) or []:
+                if not isinstance(ability, dict) or str(ability.get("kind", "")) != "activated":
+                    continue
+                if isinstance(ability.get("cost"), list):
+                    resources = _resources_component(ability["cost"])
+                    if resources is None:
+                        continue
+                    new_cost = _resolved_ability_cost(ability, [faction], model)
+                    for component in ability["cost"]:
+                        if isinstance(component, dict) and str(component.get("type", "")) == "resources":
+                            before = dict(component)
+                            component.clear()
+                            component.update({"type": "resources", **new_cost})
+                            if before != component:
+                                changed += 1
+                            break
+                    continue
+                new_cost = _resolved_ability_cost(ability, [faction], model)
+                if not _same_dict(ability.get("cost"), new_cost):
+                    changed += 1
+                ability["cost"] = new_cost
+            continue
         activated = doctrine.get("activated_ability", {})
         if isinstance(activated, dict):
             new_cost = suggested_ability_cost(activated.get("effects", []), [faction], model)
@@ -1033,7 +1208,6 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
     save_json(leaders_path, leaders)
     save_json(doctrines_path, doctrines)
     return changed
-
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)

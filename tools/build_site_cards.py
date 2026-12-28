@@ -26,11 +26,11 @@ DECKS_DIR = REPO_ROOT / "data" / "decks"
 OUTPUT_PATH = REPO_ROOT / "site" / "cards.html"
 
 FACTIONS = [
-    ("industry", "Industry", "Overclock"),
-    ("military", "Military", "Formation"),
-    ("commerce", "Commerce", "Dividend"),
-    ("government", "Government", "Levy"),
-    ("underworld", "Underworld", "Exploit"),
+    ("industry", "Industry", "Assemble"),
+    ("military", "Military", "Command"),
+    ("commerce", "Commerce", "Collect"),
+    ("government", "Government", "Muster"),
+    ("underworld", "Underworld", "Extort"),
 ]
 CARD_TYPES = ["unit", "infrastructure", "directive", "operation"]
 STARTER_DECKS = [
@@ -90,7 +90,8 @@ def _keywords_for(definition: dict[str, Any], keywords_by_id: dict[str, dict[str
         keyword_def = keywords_by_id.get(str(ref.get("id", "")))
         if keyword_def is None:
             continue
-        amount = int(ref.get("amount", 1) or 1)
+        params = ref.get("params", {}) if isinstance(ref.get("params", {}), dict) else {}
+        amount = int(params.get("n", ref.get("amount", 1)) or 1)
         out.append(f"{keyword_def['name']} {amount}")
     return out
 
@@ -232,7 +233,9 @@ def _render_tier(tier: dict[str, Any]) -> str:
 
 
 def _render_keyword(keyword: dict[str, Any]) -> str:
-    description = str(keyword.get("description", "")).replace("{amount}", "N")
+    description = (
+        str(keyword.get("description", "")).replace("{amount}", "N").replace("{n}", "N")
+    )
     return f"""
           <article class="keyword-card">
             <div class="card-head">
@@ -380,15 +383,15 @@ def render_site(root: Path = REPO_ROOT) -> str:
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Iron Charter - Gen-1 Alpha Card List</title>
+    <title>Iron Charter - Gen-1 Reset Alpha Card List</title>
     <meta
       name="description"
-      content="Browse every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck for Iron Charter, the dark-industrial strategy card game."
+      content="Browse every Gen-1 reset alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck for Iron Charter, the dark-industrial strategy card game."
     />
-    <meta property="og:title" content="Iron Charter - Gen-1 Alpha Card List" />
+    <meta property="og:title" content="Iron Charter - Gen-1 Reset Alpha Card List" />
     <meta
       property="og:description"
-      content="Every card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in the playable Iron Charter alpha."
+      content="Every card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in the live Iron Charter reset alpha."
     />
     <meta property="og:url" content="https://andrewherubin.github.io/iron-charter/cards.html" />
     <meta property="og:image" content="https://andrewherubin.github.io/iron-charter/gameplay.png" />
@@ -605,11 +608,11 @@ def render_site(root: Path = REPO_ROOT) -> str:
 
     <main class="wrap" id="top">
       <section class="hero">
-        <span class="eyebrow">Gen-1 Alpha &middot; Full Content List</span>
+        <span class="eyebrow">Gen-1 Reset Alpha &middot; Live Content List</span>
         <h1>Card List</h1>
         <p class="lead">
-          Every Gen-1 alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in one place.
-          Use the filters to browse by content kind, faction, card type, or rules text.
+          Every live Gen-1 reset alpha card, Leader, Doctrine, keyword, starter deck, and Standard preset deck in one place.
+          Use the filters to browse by content kind, faction, card type, or rules text. Alpha card numbers are playtest-provisional.
         </p>
         <div class="stat-strip" aria-label="Content summary">
           <div class="stat"><strong>5</strong><span>Factions</span></div>
@@ -646,7 +649,7 @@ def render_site(root: Path = REPO_ROOT) -> str:
 
       <section data-section="cards">
         <h2>Cards <span class="count" data-count-for="card">{len(cards)}</span></h2>
-        <p class="lead">Mono-faction Gen-1 cards with printed costs derived from the deterministic card cost model.</p>
+        <p class="lead">All 65 mono-faction Gen-1 reset alpha cards with printed costs derived from the deterministic card cost model.</p>
         <div class="card-grid">{card_html}
         </div>
       </section>
@@ -667,28 +670,28 @@ def render_site(root: Path = REPO_ROOT) -> str:
 
       <section id="keywords">
         <h2>Keyword Glossary <span class="count">{len(keywords)}</span></h2>
-        <p class="lead">Keywords are schema-validated, reusable closed-vocabulary templates expanded at runtime. <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/CARD_SYSTEM.md">Read the card system notes</a>.</p>
+        <p class="lead">The 13 ownerless launch keywords are schema-validated, reusable closed-vocabulary templates expanded at compile time. <a href="https://github.com/andrewherubin/iron-charter/blob/main/docs/CARD_SYSTEM.md">Read the card system notes</a>.</p>
         <div class="keyword-grid">{keyword_html}
         </div>
       </section>
 
       <section id="tiers">
         <h2>Tiers <span class="count">{len(tiers)}</span></h2>
-        <p class="lead">Tiers set both the shared copy limit across every card of that tier in a deck and the mana-worth-to-cost ratio used by the deterministic cost model. The highest tier is Leader.</p>
+        <p class="lead">Tiers set the mana-worth-to-cost ratio used by the deterministic cost model and default shared copy limits; live reset formats use Standard ceilings 24/16/12 and Solo Starter tier_1-only decks. The highest tier is Leader.</p>
         <div class="keyword-grid">{tier_html}
         </div>
       </section>
 
       <section id="starter-decks">
         <h2>Starter Decks <span class="count">{len(STARTER_DECKS)}</span></h2>
-        <p class="lead">Each faction's proposed Solo Starter deck is 40 cards of only <code>tier_1</code> cards: 8 copies of each of the faction's five <code>tier_1</code> cards, legal under the <code>solo_starter</code> format.</p>
+        <p class="lead">Each faction's reset Solo Starter deck is 40 cards of only <code>tier_1</code> cards: 3 Unit designs + 1 Infrastructure + 1 Directive/Operation at 8 copies each (24 Units / 8 Infrastructure / 8 other), legal under the live <code>solo_starter</code> format (24 life, second-player initiative).</p>
         <div class="deck-grid">{deck_html}
         </div>
       </section>
 
       <section id="standard-decks">
         <h2>Standard Preset Decks <span class="count">{len(STANDARD_DECKS)}</span></h2>
-        <p class="lead">The old 4&times;10 faction lists are preserved as Standard-legal presets: 40 cards with 4 copies of each of the faction's 10 cards under the <code>standard</code> format.</p>
+        <p class="lead">Each faction's reset Standard preset uses all 13 faction pool cards: 40 cards, up to 4 copies per card, 27 Units, and tier totals within the live <code>standard</code> ceilings 24/16/12 (24 life, second-player initiative).</p>
         <div class="deck-grid">{standard_deck_html}
         </div>
       </section>

@@ -1,8 +1,8 @@
 id: underworld_starter
 name: Underworld Starter (Reset Alpha)
 set: core
-status: experimental
-format: solo_starter_reset
+status: accepted
+format: solo_starter
 primary_faction: underworld
 leader: und_l_dockboss_sable
 doctrine: und_d_long_ledger
@@ -19,7 +19,7 @@ cards:
   count: 8
 tags:
 - starter
-- solo_starter_reset
+- solo_starter
 - underworld
 - gen01
 - reset_alpha

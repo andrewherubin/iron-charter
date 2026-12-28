@@ -1,7 +1,7 @@
 id: ind_u_charterworks_crew
 name: Charterworks Crew
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_2

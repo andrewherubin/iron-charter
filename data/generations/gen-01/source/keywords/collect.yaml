@@ -1,7 +1,7 @@
 id: collect
 name: Collect
 set: core
-status: experimental
+status: accepted
 origin: commerce
 params:
   n:

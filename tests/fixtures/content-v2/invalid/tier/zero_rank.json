@@ -1,0 +1,13 @@
+{
+  "schema_version": 2,
+  "generation": "gen-01",
+  "id": "tier_1",
+  "name": "Line",
+  "rank": 0,
+  "shared_copy_limit": 20,
+  "mana_worth_ratio": 1.0,
+  "tags": [
+    "tier",
+    "gen01"
+  ]
+}

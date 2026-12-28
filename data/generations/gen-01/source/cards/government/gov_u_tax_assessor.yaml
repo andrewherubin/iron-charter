@@ -1,7 +1,7 @@
 id: gov_u_tax_assessor
 name: Tax Assessor
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_1

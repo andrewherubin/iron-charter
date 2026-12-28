@@ -4,7 +4,7 @@ extends RefCounted
 ## Deterministic seeded real-engine matches over the compiled 65-card dev
 ## bundle and its compiled experimental reset decks (not live content). Uses
 ## `ContentDB.load_dev_content("gen-01")` + compiled dev preset decks under
-## `standard_reset` / `solo_starter_reset` (24 life, 2-turn initiative) with
+## `standard` / `solo_starter` (24 life, 2-turn initiative) with
 ## the heuristic bot via `BatchRunner` / `MatchSetup` / `DeckValidation`.
 ## Observations are an initial screen, NOT certification or balance gates.
 
@@ -392,7 +392,7 @@ static func _summarize(
 			"dev_bundle": "data/generations/gen-01/compiled/dev",
 			"dev_decks": "data/generations/gen-01/compiled/dev/decks",
 			"content_hash": str((ctx["content"] as Dictionary).get("content_hash", "")),
-			"formats": ["solo_starter_reset", "standard_reset"],
+			"formats": ["solo_starter", "standard"],
 			"rules": "reset (24 starting life, 2-turn second-player bonus capacity)",
 			"bot": bot,
 			"max_actions": max_actions,

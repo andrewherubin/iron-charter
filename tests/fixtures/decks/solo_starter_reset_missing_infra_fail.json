@@ -2,11 +2,11 @@
   "schema_version": 1,
   "name": "Starter Reset Missing Infra Fail",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "industry",
   "secondary_faction": null,
-  "leader": "ind_leader_1",
-  "doctrine": "ind_doctrine_1",
+  "leader": "ind_l_foreman_kessler",
+  "doctrine": "ind_d_output_quota",
   "cards": [
     {
       "card": "syn_ind_u_t1_a",

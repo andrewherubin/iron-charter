@@ -1,7 +1,7 @@
 id: gov_x_notice_of_assessment
 name: Notice of Assessment
 set: core
-status: experimental
+status: accepted
 faction: government
 type: directive
 tier: tier_1

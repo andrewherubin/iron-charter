@@ -1,7 +1,7 @@
 id: ind_u_acquisition_broker
 name: Acquisition Broker
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_2

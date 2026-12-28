@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Industry Starter (Reset Alpha)",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "industry",
   "secondary_faction": null,
   "leader": "ind_l_foreman_kessler",
@@ -31,7 +31,7 @@
   ],
   "tags": [
     "starter",
-    "solo_starter_reset",
+    "solo_starter",
     "industry",
     "gen01",
     "reset_alpha"

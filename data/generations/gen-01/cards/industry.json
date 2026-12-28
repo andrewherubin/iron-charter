@@ -1,13 +1,118 @@
 [
   {
-    "schema_version": 1,
-    "id": "ind_card_01",
-    "name": "Foundry Apprentice",
+    "schema_version": 2,
+    "id": "ind_i_assembly_jig",
+    "name": "Assembly Jig",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Industry: Draw a card (once each turn).",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Run the Jig",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_i_treadle_mill",
+    "name": "Treadle Mill",
     "generation": "gen-01",
     "factions": [
       "industry"
     ],
     "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Exert a friendly unit: Put a +1/+1 counter on target friendly unit. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Tread the Wheel",
+        "cost": [
+          {
+            "type": "commit",
+            "target": "friendly_unit"
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_acquisition_broker",
+    "name": "Acquisition Broker",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
     "type": "unit",
     "cost": {
       "generic": 1,
@@ -17,29 +122,483 @@
     },
     "stats": {
       "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Buyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Buyout 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_counter",
+                "selector": "self_unit",
+                "amount": 1,
+                "counter": "+1/+1"
+              }
+            ],
+            "cost": [
+              {
+                "type": "sacrifice",
+                "target": "other_unit"
+              }
+            ],
+            "prompt": "Sacrifice another friendly unit to put 1 +1/+1 counters on this unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "buyout"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "buyout",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_boiler_tender",
+    "name": "Boiler Tender",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
       "toughness": 1
     },
-    "rules_text": "Overclock 1 (At the start of your turn, gain 1 generic capacity.)",
-    "flavor_text": "A first shift, and already ahead of quota.",
-    "abilities": [],
+    "rules_text": "Development: Exert this unit: Deal 1 damage to target opposing unit.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Stoke the Fire",
+        "cost": [
+          {
+            "type": "commit",
+            "target": "self"
+          }
+        ],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
     "tags": [
       "unit",
       "industry",
       "gen01",
       "tier_1"
     ],
-    "keywords": [
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_charterworks_crew",
+    "name": "Charterworks Crew",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Assemble 2 (At the start of your turn, you may exert this unit. If you do, create 2 1/1 Citizen tokens.)",
+    "abilities": [
       {
-        "id": "overclock",
-        "amount": 1
+        "kind": "triggered",
+        "name": "Assemble 2",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": 2,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": [
+              {
+                "type": "commit",
+                "target": "self_unit"
+              }
+            ],
+            "prompt": "Exert this unit to create 2 1/1 Citizen tokens?"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assemble"
       }
     ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "assemble",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
     "mana_value": 3
   },
   {
-    "schema_version": 1,
-    "id": "ind_card_02",
-    "name": "Assembly Worker",
+    "schema_version": 2,
+    "id": "ind_u_cogwork_leviathan",
+    "name": "Cogwork Leviathan",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Refit 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": 2,
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to 2 +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "refit"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "refit",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_crane_overseer",
+    "name": "Crane Overseer",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 3
+      }
+    },
+    "stats": {
+      "power": 5,
+      "toughness": 5
+    },
+    "rules_text": "Whenever you exert a friendly unit, put a +1/+1 counter on this unit. (once each turn)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "By the Sweat of the Crew",
+        "trigger": "unit_committed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "actor_seat"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.controller"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "reason"
+              },
+              "right": "exert"
+            }
+          ]
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "self_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_demolition_frame",
+    "name": "Demolition Frame",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 3
+    },
+    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough 1",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 1
+          }
+        ],
+        "keyword_id": "breakthrough"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_line_crew",
+    "name": "Line Crew",
     "generation": "gen-01",
     "factions": [
       "industry"
@@ -56,513 +615,461 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Other friendly units get +0/+1.",
-    "flavor_text": "Every bolt tightened keeps the whole line standing.",
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Assembly Line",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": [
-                "other"
-              ]
-            },
-            "power": 0,
-            "toughness": 1,
-            "duration": "while_source_on_battlefield"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 3
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_03",
-    "name": "Fabrication Yard",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_1",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Retrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)",
-    "flavor_text": "Raw steel in. Finished goods out.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "industry",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "retrofit",
-        "amount": 1
-      }
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_04",
-    "name": "Automated Turret",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "When you are attacked, deal 1 damage to each opposing unit.",
-    "flavor_text": "No union, no fatigue, no hesitation.",
+    "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)\nRefit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Sentry Guns",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage",
-            "amount": 1,
-            "target": {
-              "scope": "opposing_unit",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "industry",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 1
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_05",
-    "name": "Spare Parts",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Whenever one of your non-token units is destroyed, create a 1/1 Foundry Worker token.",
-    "flavor_text": "Nothing leaves the yard wasted.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Salvage Line",
-        "trigger": "unit_destroyed",
-        "condition": "destroyed_nontoken",
-        "cost": null,
-        "effects": [
-          {
-            "op": "create_token",
-            "token": "ind_worker_token",
-            "count": 1
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "industry",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 1
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_06",
-    "name": "Smelter Automaton",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 3
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Salvage 1 (Whenever another friendly unit is destroyed, gain 1 generic capacity and each opponent loses 1 life.)",
-    "flavor_text": "It eats ore and exhales capacity.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01",
-      "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "salvage",
-        "amount": 1
-      }
-    ],
-    "mana_value": 4
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_07",
-    "name": "Power Foundry",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Overclock 2 (At the start of your turn, gain 2 generic capacity.)",
-    "flavor_text": "The turbines never truly sleep.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "industry",
-      "gen01",
-      "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "overclock",
-        "amount": 2
-      }
-    ],
-    "mana_value": 3
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_08",
-    "name": "Rolling Overtime",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_2",
-    "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Gain 2 generic capacity. Create a 1/1 Foundry Worker token. You may process an additional Unit this turn.",
-    "flavor_text": "The line does not stop; it only changes shifts.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Work the Overtime",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "gain_resource_capacity",
-            "faction": "generic",
-            "amount": 2
+        "name": "Assemble 1",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
           },
-          {
-            "op": "create_token",
-            "token": "ind_worker_token",
-            "count": 1
-          },
-          {
-            "op": "extra_processing"
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_09",
-    "name": "Siege Engine",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_3",
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "industry": 3
-      }
-    },
-    "stats": {
-      "power": 5,
-      "toughness": 4
-    },
-    "rules_text": "Overclock 1 (At the start of your turn, gain 1 generic capacity.)\nRetrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)\nWhenever you attack, each opponent loses 1 life.",
-    "flavor_text": "It does not march. It arrives.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Siege Barrage",
-        "trigger": "attack_declared",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "unit",
-      "industry",
-      "gen01",
-      "tier_3"
-    ],
-    "keywords": [
-      {
-        "id": "overclock",
-        "amount": 1
-      },
-      {
-        "id": "retrofit",
-        "amount": 1
-      }
-    ],
-    "mana_value": 5
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_10",
-    "name": "Mass Production",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_3",
-    "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Give each friendly unit +1/+1 permanently. Choose a friendly unit; it gets an additional +1/+1 permanently. Draw a card.",
-    "flavor_text": "Double the shift, double the output.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Mass Refit",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "power": 1,
-            "toughness": 1,
-            "duration": "permanent",
-            "each": true
-          },
-          {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "power": 1,
-            "toughness": 1,
-            "duration": "permanent"
-          },
-          {
-            "op": "draw_cards",
-            "count": 1
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "industry",
-      "gen01",
-      "tier_3"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_card_11",
-    "name": "Reclamation Works",
-    "generation": "gen-01",
-    "factions": [
-      "industry"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "industry": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Whenever a card leaves your Processing Zone, draw a card (once each turn).\nDevelopment: Pay 1 generic and 2 Industry: Move a card in a Processing Zone to its owner's hand, then reclaim the top card of your Processing Zone to your hand. Draw a card (once each turn).\nA card leaving a Processing Zone removes 1 capacity of its processed faction.",
-    "flavor_text": "Nothing stays scrapped for long.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Scrap Recovery",
-        "trigger": "processing_left",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1
-          }
-        ],
-        "once_per_turn": true,
-        "timing": null
-      },
-      {
-        "kind": "activated",
-        "name": "Reclaim the Line",
-        "trigger": null,
-        "condition": null,
-        "cost": {
-          "generic": 1,
-          "pips": {
-            "industry": 2
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
           }
         },
         "effects": [
           {
-            "op": "move_from_processing",
-            "destination": "hand",
-            "target": {
-              "scope": "any_processed",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          },
-          {
-            "op": "reclaim_processed",
-            "count": 1,
-            "destination": "hand"
-          },
-          {
-            "op": "draw_cards",
-            "count": 1
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": [
+              {
+                "type": "commit",
+                "target": "self_unit"
+              }
+            ],
+            "prompt": "Exert this unit to create 1 1/1 Citizen tokens?"
           }
         ],
-        "once_per_turn": true,
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assemble"
+      },
+      {
+        "kind": "triggered",
+        "name": "Refit 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": 1,
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to 1 +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "refit"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "assemble",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "refit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_rivet_fitters",
+    "name": "Rivet Fitters",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Refit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Refit 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": 1,
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to 1 +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "refit"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "refit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_shift_bell_crew",
+    "name": "Shift Bell Crew",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assemble 1",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": [
+              {
+                "type": "commit",
+                "target": "self_unit"
+              }
+            ],
+            "prompt": "Exert this unit to create 1 1/1 Citizen tokens?"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assemble"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "assemble",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_x_pressure_release",
+    "name": "Pressure Release",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Create a 1/1 Citizen token. Deal 2 damage to target opposing unit.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Pressure Release",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          },
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "timing": "development"
       }
     ],
     "tags": [
-      "infrastructure",
+      "directive",
       "industry",
       "gen01",
-      "tier_2"
+      "tier_1"
     ],
-    "mana_value": 1
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_x_rolling_line",
+    "name": "Rolling Line",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Create two 1/1 Citizen tokens. Friendly units get +2/+1 until end of turn.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Rolling Line",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "controller"
+          },
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 2,
+            "toughness": 1,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
   }
 ]

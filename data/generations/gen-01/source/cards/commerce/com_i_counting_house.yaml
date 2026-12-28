@@ -1,7 +1,7 @@
 id: com_i_counting_house
 name: Counting House
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: infrastructure
 tier: tier_1

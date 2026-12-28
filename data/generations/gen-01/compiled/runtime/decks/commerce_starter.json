@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "name": "Commerce Starter (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "solo_starter",
+  "primary_faction": "commerce",
+  "secondary_faction": null,
+  "leader": "com_l_sera_quill",
+  "doctrine": "com_d_compound_ledger",
+  "cards": [
+    {
+      "card": "com_u_notice_server",
+      "count": 8
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 8
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 8
+    },
+    {
+      "card": "com_i_counting_house",
+      "count": 8
+    },
+    {
+      "card": "com_x_collection_notice",
+      "count": 8
+    }
+  ],
+  "tags": [
+    "starter",
+    "solo_starter",
+    "commerce",
+    "gen01",
+    "reset_alpha"
+  ]
+}

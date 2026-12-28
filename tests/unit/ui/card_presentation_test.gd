@@ -210,10 +210,20 @@ func test_card_type_colors_subtitles_and_keyword_labels() -> void:
 	assert_eq(UiCardPresentation.kind_subtitle("infrastructure"), "STRUCTURE")
 	assert_eq(UiCardPresentation.kind_subtitle("doctrine"), "PERSISTENT")
 	assert_eq(UiCardPresentation.kind_subtitle("unit"), "")
-	var labels := UiCardPresentation.keyword_labels(
-		{"keywords": [{"id": "overclock", "amount": 1}, {"id": "retrofit", "amount": 2}, {"id": "custom", "amount": 1}]}
+	var labels := (
+		UiCardPresentation
+		. keyword_labels(
+			{
+				"keywords":
+				[
+					{"id": "muster", "params": {"n": 1}},
+					{"id": "assess", "params": {"n": 2}},
+					{"id": "custom", "amount": 1},
+				]
+			}
+		)
 	)
-	assert_eq(labels, ["Overclock 1", "Retrofit 2", "Custom 1"])
+	assert_eq(labels, ["Muster 1", "Assess 2", "Custom 1"])
 	assert_eq(UiCardPresentation.keyword_labels({}), [])
 	assert_eq(UiCardPresentation.keyword_labels({"keywords": "not-an-array"}), [])
 	assert_eq(UiCardPresentation.first_ability_name({}, {"abilities": [{"name": "Vanguard Lead"}]}), "Vanguard Lead")

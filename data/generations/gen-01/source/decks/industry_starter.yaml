@@ -1,8 +1,8 @@
 id: industry_starter
 name: Industry Starter (Reset Alpha)
 set: core
-status: experimental
-format: solo_starter_reset
+status: accepted
+format: solo_starter
 primary_faction: industry
 leader: ind_l_foreman_kessler
 doctrine: ind_d_output_quota
@@ -19,7 +19,7 @@ cards:
   count: 8
 tags:
 - starter
-- solo_starter_reset
+- solo_starter
 - industry
 - gen01
 - reset_alpha

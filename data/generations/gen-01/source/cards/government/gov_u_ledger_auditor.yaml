@@ -1,7 +1,7 @@
 id: gov_u_ledger_auditor
 name: Assessment Auditor
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_2

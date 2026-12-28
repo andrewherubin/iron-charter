@@ -10,17 +10,20 @@ const GameEngineScript = preload("res://src/core/engine.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
 const DEV_DECKS_DIR := "res://data/generations/gen-01/compiled/dev/decks"
+const LIVE_DECKS_DIR := "res://data/decks"
 
 
 func _content() -> Dictionary:
-	var content: Dictionary = ContentDBScript.load_dev_content("gen-01")
-	assert_true(content.get("ok", false), "dev content should load: %s" % str(content.get("error", "")))
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false), "live reset content should load: %s" % str(content.get("error", "")))
 	return content
 
 
 func _load_deck(faction: String, kind: String) -> Dictionary:
-	var loaded = ContentDBScript.load_deck_file("%s/%s_%s.json" % [DEV_DECKS_DIR, faction, kind])
-	assert_true(loaded is Dictionary, "%s %s dev deck should load" % [faction, kind])
+	var loaded = ContentDBScript.load_deck_file("%s/%s_%s.json" % [LIVE_DECKS_DIR, faction, kind])
+	assert_true(loaded is Dictionary, "%s %s live deck should load" % [faction, kind])
+	var dev_deck = ContentDBScript.load_deck_file("%s/%s_%s.json" % [DEV_DECKS_DIR, faction, kind])
+	assert_eq(dev_deck, loaded, "%s %s compiled dev deck mirrors live deck" % [faction, kind])
 	return loaded as Dictionary if loaded is Dictionary else {}
 
 
@@ -50,17 +53,17 @@ func _tier_counts(deck: Dictionary, content: Dictionary) -> Dictionary:
 
 func test_reset_alpha_solo_starters_are_legal_40_card_recipes() -> void:
 	var content := _content()
-	var format_def: Dictionary = (content.get("formats", {}) as Dictionary).get("solo_starter_reset", {})
-	assert_false(format_def.is_empty(), "solo_starter_reset format loads")
+	var format_def: Dictionary = (content.get("formats", {}) as Dictionary).get("solo_starter", {})
+	assert_false(format_def.is_empty(), "solo_starter format loads")
 	for faction in FACTIONS:
 		var deck := _load_deck(faction, "starter")
-		assert_eq(str(deck.get("format", "")), "solo_starter_reset", "%s starter format" % faction)
+		assert_eq(str(deck.get("format", "")), "solo_starter", "%s starter format" % faction)
 		assert_eq(str(deck.get("primary_faction", "")), faction, "%s starter primary faction" % faction)
 		assert_true(deck.get("secondary_faction", null) == null, "%s starter is mono" % faction)
 		var validation: Dictionary = DeckValidationScript.validate_deck(deck, content, format_def)
 		assert_true(
 			bool(validation.get("ok", false)),
-			"%s starter is legal under solo_starter_reset: %s" % [faction, str(validation)],
+			"%s starter is legal under solo_starter: %s" % [faction, str(validation)],
 		)
 		var total := 0
 		var copies_by_design: Dictionary = {}
@@ -100,17 +103,17 @@ func test_reset_alpha_solo_starters_are_legal_40_card_recipes() -> void:
 
 func test_reset_alpha_standard_presets_are_legal_40_card_presets() -> void:
 	var content := _content()
-	var format_def: Dictionary = (content.get("formats", {}) as Dictionary).get("standard_reset", {})
-	assert_false(format_def.is_empty(), "standard_reset format loads")
+	var format_def: Dictionary = (content.get("formats", {}) as Dictionary).get("standard", {})
+	assert_false(format_def.is_empty(), "standard format loads")
 	for faction in FACTIONS:
 		var deck := _load_deck(faction, "standard")
-		assert_eq(str(deck.get("format", "")), "standard_reset", "%s standard format" % faction)
+		assert_eq(str(deck.get("format", "")), "standard", "%s standard format" % faction)
 		assert_eq(str(deck.get("primary_faction", "")), faction, "%s standard primary faction" % faction)
 		assert_true(deck.get("secondary_faction", null) == null, "%s standard is mono" % faction)
 		var validation: Dictionary = DeckValidationScript.validate_deck(deck, content, format_def)
 		assert_true(
 			bool(validation.get("ok", false)),
-			"%s standard is legal under standard_reset: %s" % [faction, str(validation)],
+			"%s standard is legal under standard: %s" % [faction, str(validation)],
 		)
 		var total := 0
 		var designs := 0

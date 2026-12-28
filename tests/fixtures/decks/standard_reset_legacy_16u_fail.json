@@ -2,50 +2,50 @@
   "schema_version": 1,
   "name": "Legacy Standard 16U Under Reset",
   "generation": "gen-01",
-  "format": "standard_reset",
+  "format": "standard",
   "primary_faction": "industry",
   "secondary_faction": null,
-  "leader": "ind_leader_1",
-  "doctrine": "ind_doctrine_1",
+  "leader": "ind_l_foreman_kessler",
+  "doctrine": "ind_d_output_quota",
   "cards": [
     {
-      "card": "ind_card_01",
+      "card": "syn_ind_u_t1_a",
       "count": 4
     },
     {
-      "card": "ind_card_02",
+      "card": "syn_ind_u_t1_b",
       "count": 4
     },
     {
-      "card": "ind_card_03",
+      "card": "syn_ind_u_t1_c",
       "count": 4
     },
     {
-      "card": "ind_card_04",
+      "card": "syn_ind_u_t1_d",
       "count": 4
     },
     {
-      "card": "ind_card_05",
+      "card": "syn_ind_i_t1_a",
       "count": 4
     },
     {
-      "card": "ind_card_06",
+      "card": "syn_ind_x_t1_a",
       "count": 4
     },
     {
-      "card": "ind_card_07",
+      "card": "syn_ind_i_t2_a",
       "count": 4
     },
     {
-      "card": "ind_card_08",
+      "card": "syn_ind_x_t2_a",
       "count": 4
     },
     {
-      "card": "ind_card_09",
+      "card": "syn_ind_x_t2_b",
       "count": 4
     },
     {
-      "card": "ind_card_10",
+      "card": "syn_ind_i_t3_a",
       "count": 4
     }
   ],

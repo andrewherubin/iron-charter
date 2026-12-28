@@ -911,7 +911,11 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
 
 
 def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
-    """Scan current compiled legacy content for every vocabulary name it uses."""
+    """Scan live compiled content for every vocabulary name it uses.
+
+    Supports both the live schema-v2 reset alpha content (uniform abilities,
+    named selectors, typed keyword params) and legacy schema-v1 fixture roots.
+    """
     root = Path(root)
     gen = root / "data" / "generations" / "gen-01"
     cards = content_io.load_cards(gen)
@@ -919,6 +923,8 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
     doctrines = _load_json(gen / "doctrines.json")
     keywords = _load_json(gen / "keywords.json")
     tokens = _load_json(gen / "tokens.json")
+    generation = _load_json(gen / "generation.json")
+    is_v2 = isinstance(generation, dict) and int(generation.get("schema_version", 1)) >= 2
 
     collected: dict[str, set[str]] = {
         "ops": set(),
@@ -940,6 +946,19 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
         "keyword_param_types": set(),
         "cost_components": set(),
     }
+    valid_scopes = frozenset(
+        {
+            "self", "friendly_unit", "friendly_leader", "friendly_permanent",
+            "opposing_unit", "any_unit", "friendly_infrastructure",
+            "opposing_infrastructure", "any_infrastructure", "any_permanent",
+            "own_graveyard_card", "opponent_graveyard_card", "any_graveyard_card",
+            "own_exile_card", "opponent_exile_card", "any_exile_card",
+            "any_player", "any_opponent", "specific_opponent", "teammate",
+            "defending_player", "active_player", "own_operation",
+            "opponent_operation", "own_processed", "opposing_processed",
+            "any_processed",
+        }
+    )
 
     def scan_cost(cost: Any) -> None:
         if isinstance(cost, dict):
@@ -952,13 +971,19 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
     def scan_effect(effect: Any) -> None:
         if not isinstance(effect, dict):
             return
-        if "op" in effect:
-            collected["ops"].add(str(effect["op"]))
+        op_name = str(effect.get("op", ""))
+        if op_name and op_name not in ("if", "may", "choose_one", "for_each", "choose"):
+            collected["ops"].add(op_name)
         if "token" in effect:
             collected["tokens"].add(str(effect["token"]))
         if "duration" in effect and effect["duration"] is not None:
             collected["durations"].add(str(effect["duration"]))
-        if "destination" in effect and effect["destination"] is not None:
+        if (
+            op_name in ("reclaim_processed", "move_from_processing")
+            and "destination" in effect
+            and effect["destination"] is not None
+            and isinstance(effect["destination"], str)
+        ):
             collected["destinations"].add(str(effect["destination"]))
         target = effect.get("target")
         if isinstance(target, dict):
@@ -966,6 +991,42 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
                 collected["scopes"].add(str(target["scope"]))
             for restriction in target.get("restrictions", []) or []:
                 collected["restrictions"].add(str(restriction))
+        selector = effect.get("selector")
+        if isinstance(selector, dict):
+            scan_v2_selector(selector)
+        if "cost" in effect and effect.get("cost") is not None:
+            scan_cost(effect.get("cost"))
+        for key in ("then", "else", "body"):
+            nested = effect.get(key)
+            if isinstance(nested, list):
+                for child in nested:
+                    scan_effect(child)
+        modes = effect.get("modes")
+        if isinstance(modes, list):
+            for mode in modes:
+                if isinstance(mode, dict):
+                    for child in mode.get("effects", []) or []:
+                        scan_effect(child)
+                elif isinstance(mode, list):
+                    for child in mode:
+                        scan_effect(child)
+        condition = effect.get("condition")
+        if isinstance(condition, dict):
+            scan_expression(condition)
+
+    def scan_expression(expr: Any) -> None:
+        if not isinstance(expr, dict):
+            return
+        selector = expr.get("selector")
+        if isinstance(selector, dict):
+            scan_v2_selector(selector)
+        for value in expr.values():
+            if isinstance(value, dict):
+                scan_expression(value)
+            elif isinstance(value, list):
+                for child in value:
+                    if isinstance(child, dict):
+                        scan_expression(child)
 
     def scan_ability(ability: Any) -> None:
         if not isinstance(ability, dict):
@@ -974,8 +1035,11 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
             collected["ability_kinds"].add(str(ability["kind"]))
         if ability.get("trigger") is not None:
             collected["triggers"].add(str(ability["trigger"]))
-        if ability.get("condition") is not None:
-            collected["conditions"].add(str(ability["condition"]))
+        condition = ability.get("condition")
+        if isinstance(condition, str) and condition:
+            collected["conditions"].add(condition)
+        elif isinstance(condition, dict):
+            scan_expression(condition)
         if ability.get("timing") is not None:
             collected["timings"].add(str(ability["timing"]))
         if ability.get("source_zone") is not None:
@@ -985,93 +1049,148 @@ def scan_content_vocabulary(root: Path = REPO_ROOT) -> dict[str, Any]:
         for effect in ability.get("effects", []) or []:
             scan_effect(effect)
 
-    for definition in cards + leaders:
-        if definition.get("cost") is not None:
-            scan_cost(definition.get("cost"))
-        for ability in definition.get("abilities", []) or []:
-            scan_ability(ability)
-        for ref in definition.get("keywords", []) or []:
-            if isinstance(ref, dict) and "id" in ref:
-                collected["keywords"].add(str(ref["id"]))
-    for doctrine in doctrines:
-        scan_ability(doctrine.get("activated_ability"))
-        persistent = doctrine.get("persistent_effect", {})
-        if isinstance(persistent, dict):
-            for effect in persistent.get("effects", []) or []:
-                scan_effect(effect)
-    for keyword in keywords:
-        collected["keyword_ids"].add(str(keyword.get("id", "")))
-        template = keyword.get("ability_template")
-        if isinstance(template, dict):
-            scan_ability(template)
-    for token in tokens:
-        collected["token_ids"].add(str(token.get("id", "")))
-        for ability in token.get("abilities", []) or []:
-            scan_ability(ability)
+    def selector_scope(selector: dict[str, Any]) -> str:
+        controller = str(selector.get("controller", "any"))
+        kinds = [str(kind) for kind in selector.get("kinds", []) or []]
+        zone = str(selector.get("zone", "") or "")
+        if "player" in kinds:
+            if controller in ("self", "friendly", "owner"):
+                return "any_player"
+            if controller in ("opposing", "target_opponent", "each_opponent", "attacking_player"):
+                return "any_opponent"
+            if controller == "target_player":
+                return "specific_opponent"
+            if controller in ("defending_player", "active_player"):
+                return controller
+            return "any_player"
+        if zone == "processing_zone":
+            if controller == "friendly":
+                return "own_processed"
+            if controller == "opposing":
+                return "opposing_processed"
+            return "any_processed"
+        if zone == "graveyard":
+            if controller == "friendly":
+                return "own_graveyard_card"
+            if controller == "opposing":
+                return "opponent_graveyard_card"
+            return "any_graveyard_card"
+        if zone == "exile":
+            if controller == "friendly":
+                return "own_exile_card"
+            if controller == "opposing":
+                return "opponent_exile_card"
+            return "any_exile_card"
+        if zone == "operation_zone":
+            if controller == "friendly":
+                return "own_operation"
+            if controller == "opposing":
+                return "opponent_operation"
+        if controller == "self":
+            return "self"
+        if "infrastructure" in kinds:
+            if controller == "friendly":
+                return "friendly_infrastructure"
+            if controller == "opposing":
+                return "opposing_infrastructure"
+            return "any_infrastructure"
+        if "leader" in kinds:
+            return "friendly_leader" if controller == "friendly" else "any_unit"
+        if "permanent" in kinds:
+            if controller == "friendly":
+                return "friendly_permanent"
+            return "any_permanent"
+        if controller == "friendly":
+            return "friendly_unit"
+        if controller == "opposing":
+            return "opposing_unit"
+        return "any_unit"
 
-    # Schema v2 compiled content (legacy compiler output) uses the same closed
-    # vocabulary plus named selectors and typed keyword params.
-    compiled_dir = root / "data" / "compiled" / "gen-01-v2"
-    if compiled_dir.is_dir():
-        v2_cards = _load_json(compiled_dir / "cards.json")
-        v2_leaders = _load_json(compiled_dir / "leaders.json")
-        v2_doctrines = _load_json(compiled_dir / "doctrines.json")
-        v2_keywords = _load_json(compiled_dir / "keywords.json")
-        v2_tokens = _load_json(compiled_dir / "tokens.json")
+    def scan_v2_selector(selector: Any) -> None:
+        if not isinstance(selector, dict):
+            return
+        if selector.get("controller") is not None:
+            collected["selector_relations"].add(str(selector["controller"]))
+        if selector.get("zone") is not None:
+            collected["selector_zones"].add(str(selector["zone"]))
+        for flt in selector.get("filters", []) or []:
+            if isinstance(flt, str):
+                collected["restrictions"].add(flt)
+            elif isinstance(flt, dict) and flt.get("id") is not None:
+                collected["restrictions"].add(str(flt["id"]))
+        scope = selector_scope(selector)
+        if scope in valid_scopes:
+            collected["scopes"].add(scope)
 
-        def scan_v2_selector(selector: Any) -> None:
-            if not isinstance(selector, dict):
-                return
-            if selector.get("controller") is not None:
-                collected["selector_relations"].add(str(selector["controller"]))
-            if selector.get("zone") is not None:
-                collected["selector_zones"].add(str(selector["zone"]))
-            for flt in selector.get("filters", []) or []:
-                if isinstance(flt, str):
-                    collected["restrictions"].add(flt)
-                elif isinstance(flt, dict) and flt.get("id") is not None:
-                    collected["restrictions"].add(str(flt["id"]))
+    def scan_v2_ability(ability: Any) -> None:
+        if not isinstance(ability, dict):
+            return
+        if ability.get("kind") is not None:
+            collected["ability_kinds"].add(str(ability["kind"]))
+        if ability.get("trigger") is not None:
+            collected["triggers"].add(str(ability["trigger"]))
+        condition = ability.get("condition")
+        if isinstance(condition, str) and condition:
+            collected["conditions"].add(condition)
+        elif isinstance(condition, dict):
+            scan_expression(condition)
+        if isinstance(ability.get("event_filter"), dict):
+            scan_expression(ability.get("event_filter"))
+        if ability.get("timing") is not None:
+            collected["timings"].add(str(ability["timing"]))
+        if ability.get("source_zone") is not None:
+            collected["source_zones"].add(str(ability["source_zone"]))
+        if ability.get("cost") is not None:
+            scan_cost(ability.get("cost"))
+        for selector in (ability.get("selectors") or {}).values():
+            scan_v2_selector(selector)
+        for effect in ability.get("effects", []) or []:
+            scan_effect(effect)
 
-        def scan_v2_ability(ability: Any) -> None:
-            if not isinstance(ability, dict):
-                return
-            if ability.get("kind") is not None:
-                collected["ability_kinds"].add(str(ability["kind"]))
-            if ability.get("trigger") is not None:
-                collected["triggers"].add(str(ability["trigger"]))
-            if ability.get("condition") is not None:
-                collected["conditions"].add(str(ability["condition"]))
-            if ability.get("timing") is not None:
-                collected["timings"].add(str(ability["timing"]))
-            if ability.get("source_zone") is not None:
-                collected["source_zones"].add(str(ability["source_zone"]))
-            if ability.get("cost") is not None:
-                scan_cost(ability.get("cost"))
-            for selector in (ability.get("selectors") or {}).values():
-                scan_v2_selector(selector)
-            for effect in ability.get("effects", []) or []:
-                scan_effect(effect)
-
-        for definition in v2_cards + v2_leaders + v2_doctrines + v2_tokens:
+    if is_v2:
+        for definition in cards + leaders + doctrines + tokens:
             if definition.get("cost") is not None:
                 scan_cost(definition.get("cost"))
             for ability in definition.get("abilities", []) or []:
                 scan_v2_ability(ability)
             for ref in definition.get("keywords", []) or []:
-                if isinstance(ref, dict) and "id" in ref:
+                if isinstance(ref, dict) and ref.get("id") is not None:
                     collected["keywords"].add(str(ref["id"]))
-        for keyword in v2_keywords:
+        for keyword in keywords:
             collected["keyword_ids"].add(str(keyword.get("id", "")))
             for spec in (keyword.get("params") or {}).values():
                 if isinstance(spec, dict) and spec.get("type") is not None:
                     collected["keyword_param_types"].add(str(spec["type"]))
             for ability in keyword.get("abilities", []) or []:
                 scan_v2_ability(ability)
-        for token in v2_tokens:
+        for token in tokens:
             collected["token_ids"].add(str(token.get("id", "")))
+    else:
+        for definition in cards + leaders:
+            if definition.get("cost") is not None:
+                scan_cost(definition.get("cost"))
+            for ability in definition.get("abilities", []) or []:
+                scan_ability(ability)
+            for ref in definition.get("keywords", []) or []:
+                if isinstance(ref, dict) and "id" in ref:
+                    collected["keywords"].add(str(ref["id"]))
+        for doctrine in doctrines:
+            scan_ability(doctrine.get("activated_ability"))
+            persistent = doctrine.get("persistent_effect", {})
+            if isinstance(persistent, dict):
+                for effect in persistent.get("effects", []) or []:
+                    scan_effect(effect)
+        for keyword in keywords:
+            collected["keyword_ids"].add(str(keyword.get("id", "")))
+            template = keyword.get("ability_template")
+            if isinstance(template, dict):
+                scan_ability(template)
+        for token in tokens:
+            collected["token_ids"].add(str(token.get("id", "")))
+            for ability in token.get("abilities", []) or []:
+                scan_ability(ability)
 
     return {key: sorted(value) for key, value in collected.items()}
-
 
 if __name__ == "__main__":
     import sys

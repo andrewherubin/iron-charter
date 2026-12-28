@@ -1,8 +1,8 @@
 # Reset Alpha Pool — 65 Cards, 10 Leaders, 10 Doctrines
 
-**Status:** **Integrated reset alpha content** authored as YAML source under `data/generations/gen-01/source/` and compiled into `data/generations/gen-01/compiled/dev/` (dev-only bundle; compiled artifacts committed). All entries and all ten preset decks are `status: experimental` and remain subject to **designer batch acceptance / freeze (RESET-49 / D-13)**. The live legacy 56-card content, live formats (`standard`, `solo_starter`), live decks under `data/decks/`, `site/cards.html`, and the legacy golden replay hash remain **untouched** until the separate RESET-50 cutover. This document is a pool reference, not a balance certification; initial screen observations live in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md).
+**Status:** **Live Gen-1 reset alpha content** (cutover 2026-12-28, RESET-50). Authored as YAML source under `data/generations/gen-01/source/` and compiled to schema-v2 runtime (`data/generations/gen-01/` and `compiled/runtime/`), dev bundle (`compiled/dev/`), and live decks (`data/decks/`). All source entries and all ten preset decks are `status: accepted`; generation/set status is `active`; manifest `rules_version` is `0.2-reset`. Legacy 56-card content remains untouched in `archive/gen-01-iteration-1/` and is not live. This document is a pool reference, not a balance certification; balance confirmation remains RESET-46/47/51 and initial screen observations live in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md).
 
-**Classification:** Pool shape follows accepted `DECISIONS.md` §4 **D-01..D-16** (13 ownerless keywords, 4 public player counters, 2 token profiles, ≥8 Unit + ≥4 non-Unit designs/faction, 2 Leaders + 2 Doctrines/faction, alpha 65–70 cards; Edicts deferred by **D-11**). Individual card numbers and costs are **experimental / coding-agent authored** under delegated design authority; they are not Established or accepted content yet.
+**Classification:** Pool shape follows accepted `DECISIONS.md` §4 **D-01..D-16** (13 ownerless keywords, 4 public player counters, 2 token profiles, ≥8 Unit + ≥4 non-Unit designs/faction, 2 Leaders + 2 Doctrines/faction, alpha 65-70 cards; Edicts deferred by **D-11**). Individual card numbers and costs are **coding-agent authored tuning values** under delegated design authority; they are **not Established and not balance-certified**.
 
 ---
 
@@ -22,9 +22,9 @@
 | Tokens | **2** (`citizen_token`, `conscript_token`) |
 | Public counters | `debt`, `ward`, `command`, `leverage` (+ card counter `+1/+1`, status `pinned`) |
 | Two-keyword approved cards | 6 cards: Tax Assessor, Breach Column, Line Crew, Collection Agent, Principal Receiver, Grave Runner (≤2/faction) |
-| Compiled abilities | **118** compiled dev abilities including keyword expansions; ScenarioProbe measures 118/118 |
-| Compiled dev decks | **10** experimental presets (5 Solo Starter + 5 Standard) |
-| Runtime accepted pool | **0** (active_by_kind all zero; nothing live until cutover) |
+| Compiled abilities | **118** compiled live abilities including keyword expansions; ScenarioProbe measures 118/118 |
+| Live/compiled decks | **10** accepted presets (5 Solo Starter + 5 Standard) mirrored in `compiled/runtime/decks`, `compiled/dev/decks`, and `data/decks/` |
+| Runtime accepted pool | **65 cards / 10 Leaders / 10 Doctrines / 13 keywords / 2 tokens** live (`active_by_kind`); live formats `standard` and `solo_starter` active |
 
 Per-faction type/type-by-tier composition (all 13 cards/faction = 9 Units + 4 non-Units):
 
@@ -189,9 +189,9 @@ Counter/currency sinks (D-04 requires ≥4 sinks each, ≥2 non-Leader/Doctrine)
 
 ## 4. Deck presets (source: `data/generations/gen-01/source/decks/`)
 
-All ten decks are explicit `status: experimental` YAML source, compiled into `data/generations/gen-01/compiled/dev/decks/*.json`. Each faction's starter and standard split its two Leaders and two Doctrines. All are validated by `DeckValidation` (`tests/unit/core/reset_alpha_decks_test.gd`, `tools/tests/test_reset45_alpha_decks.py`).
+All ten decks are explicit `status: accepted` YAML source, compiled into `data/generations/gen-01/compiled/runtime/decks/*.json`, `compiled/dev/decks/*.json`, and live `data/decks/*.json`. Each faction's starter and standard split its two Leaders and two Doctrines. All are validated by `DeckValidation` (`tests/unit/core/reset_alpha_decks_test.gd`, `tests/unit/core/live_reset_cutover_test.gd`, `tools/tests/test_reset45_alpha_decks.py`).
 
-### Solo Starters (`solo_starter_reset`; 40 cards, 8 copies each, `tier_1` only, 24U/8I/8X)
+### Solo Starters (`solo_starter`; 40 cards, 8 copies each, `tier_1` only, 24U/8I/8X)
 
 | Faction | Units ×8 (3 designs) | Infrastructure ×8 | Directive/Operation ×8 | Leader | Doctrine |
 | --- | --- | --- | --- | --- | --- |
@@ -201,7 +201,7 @@ All ten decks are explicit `status: experimental` YAML source, compiled into `da
 | Commerce | Notice Server, Ledger Runner, Repossession Crew | Counting House | Collection Notice (Directive) | Bailiff Sera Quill | Compound Ledger |
 | Underworld | Grave Runner, Wharf Tallyman, Lantern Row Recruiter | Backroom Ledger | Quiet Knock (Operation) | Dockboss Sable | The Long Ledger |
 
-### Standard Presets (`standard_reset`; 40 cards, max 4 copies, 27 Units each, all 13 pool cards)
+### Standard Presets (`standard`; 40 cards, max 4 copies, 27 Units each, all 13 pool cards)
 
 | Faction | Units (27) | Non-Units (13) | Tier totals (t1/t2/t3) | Leader | Doctrine |
 | --- | --- | --- | --- | --- | --- |
@@ -229,8 +229,8 @@ Printed costs and `mana_value` are generated by `tools/card_cost.py` (`data/sim/
 
 ## 6. Known concerns / follow-ups
 
-- **Experimental only:** no designer batch acceptance/freeze (RESET-49) yet; no content promoted to `accepted`, no live cutover. All ten decks remain dev-only compiled artifacts under `compiled/dev/`.
-- **Initial screen (RESET-47 later):** small-sample initial smoke results, outliers, starter deck-out/stall observations, and heuristic-bot caveats are recorded in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md). That report is a triage input, not a certification.
-- **Cost model:** artifacts listed in §5 remain open for RESET-46 calibration / reviewed overrides; printed costs must be regenerated via `content_compile.py compile`, never hand-edited.
+- **Live but not balance-certified:** content cut over 2026-12-28 as `accepted`/`active` with schema-v2 manifest `rules_version: 0.2-reset`; no designer balance freeze/certification (RESET-47/51) yet. All 65 cards, 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, and 10 decks are live.
+- **Initial screen (RESET-47/51 follow-up):** small-sample initial smoke results, outliers, starter deck-out/stall observations, and heuristic-bot caveats are recorded in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md). That report is triage input, not a certification; known observations include Military underperformance, Industry/Government strength, and starter deck-out/stall risk.
+- **Cost model:** artifacts listed in §5 remain open for RESET-46 calibration; three authored Doctrine activation costs are tracked as `reviewed_ability_cost_overrides` in `data/sim/card-cost-model.json` (`com_d_creditors_docket`, `gov_d_schedule_of_fines`, `mil_d_officer_cadre`) and flagged for re-evaluation. Printed costs must be regenerated via `content_compile.py compile`, never hand-edited.
 - **Bot/UI coverage of newer constructs:** optional `may` costs (`Fire Mission`, `Quiet Knock`, `Call in Favors`), Leverage-gated start triggers (`Cipher Wire`), Debt-conditioned start trigger (`Counting House`), Foreclosure/Arrears gates (`Arrears Adjudicator`, `Receivership Order`), and token-only aura (`Dockboss Sable`) are covered by `ScenarioProbe` 100% ability coverage and curated `tests/unit/core/alpha_mechanics_test.gd` tests. The heuristic bot may underuse some optional lines; that is a bot-policy tuning item, not a rules gap.
-- **Legacy untouched:** legacy 56-card content, legacy manifest/site/golden replay, and live `data/decks/` remain as-is; cutover is the separate RESET-50 step.
+- **Legacy archived:** legacy 56-card content remains untouched under `archive/gen-01-iteration-1/`; legacy fixtures/tests live under `tests/fixtures/archive/gen-01-iteration-1/` and `tests/archive/gen-01-iteration-1/` and are not loaded by live runtime/CI default paths.

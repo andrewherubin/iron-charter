@@ -1,7 +1,7 @@
 id: ind_u_line_crew
 name: Line Crew
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_1
