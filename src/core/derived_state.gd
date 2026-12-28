@@ -2,7 +2,8 @@ class_name DerivedState
 extends RefCounted
 ## Derived state, counters, statuses, and capability flags (RESET-12).
 ## Base stats are never mutated by reset content: effective stats are layered as
-## base -> card counters -> temporary modifiers -> static abilities -> doctrine auras.
+## base -> card counters -> temporary modifiers -> continuous static effects
+## (capability grants -> stat modifiers) from cards and Doctrine sources.
 ## Legacy scalar player counters (debt/shield) remain compatibility aliases.
 
 const DerivedStaticAura = preload("res://src/core/derived_state_doctrine.gd")
@@ -781,45 +782,10 @@ static func recompute(engine) -> void:
 			continue
 		power_by_id[tid] = int(power_by_id[tid]) + int((eff as Dictionary).get("power", 0))
 		toughness_by_id[tid] = int(toughness_by_id[tid]) + int((eff as Dictionary).get("toughness", 0))
-	# Layer 3: static abilities of cards currently on the battlefield (including
-	# bounded granted static abilities, capped at one grant layer). Static
-	# abilities may carry a closed expression/condition evaluated on recompute.
-	for player in state.players:
-		for raw_iid in player.get("zones", {}).get("battlefield", []):
-			var src: Dictionary = state.card_instances.get(str(int(raw_iid)), {})
-			if src.is_empty():
-				continue
-			var abilities: Array = _abilities_for(engine, src)
-			for ab in abilities:
-				if not (ab is Dictionary) or str((ab as Dictionary).get("kind", "")) != "static":
-					continue
-				var controller := int(src.get("controller_seat", -1))
-				if not DerivedStaticAura.condition_passes(state, controller, src, ab.get("condition", null)):
-					continue
-				for eff in (ab as Dictionary).get("effects", []):
-					if not (eff is Dictionary) or str((eff as Dictionary).get("op", "")) != "modify_stats":
-						continue
-					if not DerivedStaticAura.condition_passes(
-						state, controller, src, (eff as Dictionary).get("condition", null)
-					):
-						continue
-					var target_spec: Dictionary = (
-						(eff as Dictionary).get("target", {})
-						if (eff as Dictionary).get("target", {}) is Dictionary
-						else {}
-					)
-					var scope := str(target_spec.get("scope", "self"))
-					var restrictions: Array = target_spec.get("restrictions", [])
-					for tid in ids:
-						var target: Dictionary = state.card_instances[str(tid)]
-						if str(target.get("zone", "")) != "battlefield":
-							continue
-						if not scope_matches_static(state, controller, src, target, scope, restrictions):
-							continue
-						power_by_id[tid] = int(power_by_id[tid]) + int((eff as Dictionary).get("power", 0))
-						toughness_by_id[tid] = int(toughness_by_id[tid]) + int((eff as Dictionary).get("toughness", 0))
-	# Layer 4: persistent Doctrine stat auras (static abilities may be conditional).
-	DerivedStaticAura.apply_doctrine_auras(state, ids, power_by_id, toughness_by_id)
+	# Layer 3+: unified continuous static effects from battlefield cards (including
+	# bounded granted static abilities) and persistent Doctrine sources, applied in
+	# deterministic layers for capability grants and stat modifiers.
+	ContinuousEffects.apply_static_layers(engine, ids, power_by_id, toughness_by_id)
 	for iid in ids:
 		var card: Dictionary = state.card_instances[str(iid)]
 		card["power"] = int(power_by_id[iid])

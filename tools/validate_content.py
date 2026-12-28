@@ -76,6 +76,7 @@ TARGET_REQUIRING_OPS = frozenset(
         "add_counter",
         "remove_counter",
         "add_status",
+        "grant_capability",
     }
 )
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")

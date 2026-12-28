@@ -299,6 +299,8 @@ static func on_leave_zone(
 	result["removed_counters"] = DerivedState._clear_card_counters(engine, card, events, status_reason)
 	card.erase("pinned")
 	card.erase("granted_abilities")
+	card.erase("granted_capability_flags")
+	card.erase("continuous_capability_flags")
 	if zone_name == "processing_zone":
 		var processed_faction := processed_faction_for_card(card)
 		var lost := remove_processing_capacity(engine, player, instance_id, processed_faction, card, events)

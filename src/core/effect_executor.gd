@@ -74,6 +74,13 @@ static func _validate_single_effect(
 			result = EffectHookOps.validate_card_target_effect(
 				engine, actor, op, scope, restrictions, context, target, is_each, has_explicit_target, effect
 			)
+	elif op == "grant_capability":
+		if not CapabilityRules.is_known(str(effect.get("capability", ""))):
+			result = {"ok": false, "error": "INVALID_CAPABILITY"}
+		else:
+			result = EffectHookOps.validate_card_target_effect(
+				engine, actor, op, scope, restrictions, context, target, is_each, has_explicit_target, effect
+			)
 	elif (
 		op in EffectTargeting.TARGET_PLAYER_OPS
 		or ((op == "lose_life" or op == "gain_life") and target_kind == "player")
@@ -187,6 +194,8 @@ static func apply_effect(
 			result = _return_to_hand(engine, actor, effect, events, target, source, context)
 		"modify_stats":
 			result = _modify_stats(engine, actor, effect, events, target, source, context)
+		"grant_capability":
+			result = _grant_capability(engine, actor, effect, events, target, source, context)
 		"create_token":
 			result = _create_token(engine, actor, effect, events, source)
 		"gain_shield":
@@ -901,6 +910,63 @@ static func _modify_stats(
 			{"target_instance_id": iid, "power": power, "toughness": toughness, "duration": duration},
 		)
 	)
+	engine._run_checkpoint(events)
+	return {"ok": true}
+
+
+static func _grant_capability(
+	engine: GameEngine,
+	actor: int,
+	effect: Dictionary,
+	events: Array,
+	target: Dictionary,
+	source: Dictionary,
+	context: Dictionary
+) -> Dictionary:
+	var capability := str(effect.get("capability", ""))
+	if not CapabilityRules.is_known(capability):
+		return {"ok": false, "error": "INVALID_CAPABILITY"}
+	var iid := int(target.get("instance_id", -1))
+	var card: Dictionary = engine.state.card_instances.get(str(iid), {})
+	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
+	var scope := str(target_spec.get("scope", "self"))
+	var raw_restrictions = target_spec.get("restrictions", [])
+	var restrictions: Array = raw_restrictions if raw_restrictions is Array else []
+	if (
+		card.is_empty()
+		or not EffectTargeting.is_valid_card_target(
+			engine, actor, iid, scope, restrictions, EffectTargeting.with_source(context, source)
+		)
+		or str(card.get("zone", "")) != "battlefield"
+		or str(card.get("kind", "")) not in EffectTargeting.UNIT_LIKE_KINDS
+	):
+		return {"ok": false, "error": "INVALID_TARGET"}
+	var duration := normalize_duration(effect.get("duration", "until_end_of_turn"))
+	if duration == "permanent":
+		var raw_existing = card.get("granted_capability_flags", [])
+		var flags: Array = raw_existing if raw_existing is Array else []
+		if not flags.has(capability):
+			flags.append(capability)
+			flags.sort()
+		card["granted_capability_flags"] = flags
+	else:
+		var source_id := int(source.get("instance_id", context.get("source_instance_id", -1)))
+		(
+			engine
+			. state
+			. temporary_effects
+			. append(
+				{
+					"type": "grant_capability",
+					"source_instance_id": source_id,
+					"target_instance_id": iid,
+					"capability": capability,
+					"duration": duration,
+					"op": "grant_capability",
+				}
+			)
+		)
+	StatEffects.recompute(engine)
 	engine._run_checkpoint(events)
 	return {"ok": true}
 

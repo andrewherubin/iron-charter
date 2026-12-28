@@ -155,7 +155,7 @@ func test_scenario_probe_covers_compiled_dev_content_and_launch_coverage_manifes
 		"launch coverage manifest should be complete: %s" % str(coverage.get("missing", []))
 	)
 	assert_eq((coverage.get("missing", []) as Array).size(), 0, "launch coverage has no gaps")
-	assert_eq((coverage.get("launch_ops", []) as Array).size(), 16, "all 16 launch ops in manifest")
+	assert_eq((coverage.get("launch_ops", []) as Array).size(), 17, "all 17 launch ops in manifest")
 	for raw_op in coverage.get("launch_ops", []):
 		assert_true(bool((raw_op as Dictionary).get("covered", false)), "launch op covered: %s" % str(raw_op))
 	for raw_event in coverage.get("launch_events", []):

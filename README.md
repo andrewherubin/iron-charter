@@ -117,7 +117,7 @@ The highest design priority is gameplay. Factions and lore support play; they do
 | [`src/ui/`](src/ui/) | Godot Arena UI: match setup, board mats, card widgets, piles, feedback motion, modals/help, updater |
 | [`data/schemas/`](data/schemas/) | JSON Schema draft 2020-12 definitions for content |
 | [`data/generations/gen-01/`](data/generations/gen-01/) | Generation 1 reset alpha content: accepted YAML source (`source/`) compiled to schema-v2 `compiled/runtime` + `compiled/dev`; 65 cards (45 Unit/9 Infrastructure/9 Directive/2 Operation), 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, 4 tiers, 2 active reset formats, 10 legal decks; legacy 56-card snapshot archived in `archive/gen-01-iteration-1/` |
-| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (709 default tests + 1 deep nightly balance simulation test across 115 default test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
+| [`tests/`](tests/) | Headless test runner, framework, default unit/sim/UI/architecture suites (715 default tests + 1 deep nightly balance simulation test across 116 default test files), legacy opt-in archive tests/fixtures (`tests/archive/`, `tests/fixtures/archive/`) |
 | [`tools/`](tools/) | Content validator, quality-gate runner, installer builder, simulation/balance scripts, smoke check, Python tests |
 | [`site/`](site/) | Customer-facing GitHub Pages site, generated full card list (`cards.html`), gameplay screenshot, icon, and Windows bootstrap installer |
 | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | CI workflow (`quality-gate`) and `pages.yml` deployment |

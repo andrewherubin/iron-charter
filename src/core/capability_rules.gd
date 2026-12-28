@@ -28,8 +28,9 @@ extends RefCounted
 ##   4. consume it through CapabilityRules/DerivedState from combat validation,
 ##      legal actions, AI scoring, UI badges/preview, and probes.
 ## Flags are evaluated from intrinsic card/Leader/token `capability_flags`
-## (array or dictionary) plus runtime-granted `granted_capability_flags`
-## (extension seam for future grant_capability effects/static auras).
+## (array or dictionary), runtime-permanent `granted_capability_flags`, and the
+## derived `continuous_capability_flags` field recomputed by ContinuousEffects
+## from static `grant_capability` records and temporary grant effects.
 
 const DEFINITIONS := {
 	"cannot_block":
@@ -101,6 +102,7 @@ static func flags(card: Dictionary) -> Array:
 		return out
 	_collect_flag_list(card.get("capability_flags", null), out)
 	_collect_flag_list(card.get("granted_capability_flags", null), out)
+	_collect_flag_list(card.get("continuous_capability_flags", null), out)
 	return out
 
 
