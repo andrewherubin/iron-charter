@@ -712,6 +712,76 @@ func test_vigil_keyword_metadata_alone_triggers_in_block_window() -> void:
 	assert_eq(int(engine.state.card_instances["901"].get("damage", 0)), 3)
 
 
+func _read_json_file(path: String) -> Variant:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var text := file.get_as_text()
+	file.close()
+	return JSON.parse_string(text)
+
+
+func test_reset16_vigil_and_breakthrough_templates_execute_in_combat() -> void:
+	var parsed = _read_json_file("res://data/generations/gen-01/compiled/dev/keywords.json")
+	assert_true(parsed is Array, "compiled dev keywords should load")
+	var by_id: Dictionary = {}
+	for raw in parsed as Array:
+		if raw is Dictionary:
+			by_id[str((raw as Dictionary).get("id", ""))] = raw
+	assert_true(by_id.has("vigil") and by_id.has("breakthrough"))
+	var vigil_v2: Dictionary = ContentRuntimeScript.expand_v2_keyword_template(by_id["vigil"], {"n": 2})[0]
+	var breakthrough_v2: Dictionary = (
+		ContentRuntimeScript.expand_v2_keyword_template(by_id["breakthrough"], {"n": 2})[0]
+	)
+	var vigil_runtime: Dictionary = (
+		ContentRuntimeScript
+		. card_def_to_runtime(
+			{
+				"schema_version": 2,
+				"id": "vigil_probe",
+				"name": "Vigil Probe",
+				"type": "unit",
+				"factions": ["military"],
+				"cost": {"generic": 0, "pips": {}},
+				"stats": {"power": 1, "toughness": 3},
+				"abilities": [vigil_v2],
+				"keyword_expansion": "literal",
+				"keywords": [{"id": "vigil", "params": {"n": 2}}],
+			}
+		)
+	)
+	var breakthrough_runtime: Dictionary = (
+		ContentRuntimeScript
+		. card_def_to_runtime(
+			{
+				"schema_version": 2,
+				"id": "breakthrough_probe",
+				"name": "Breakthrough Probe",
+				"type": "unit",
+				"factions": ["industry"],
+				"cost": {"generic": 0, "pips": {}},
+				"stats": {"power": 6, "toughness": 5},
+				"abilities": [breakthrough_v2],
+				"keyword_expansion": "literal",
+				"keywords": [{"id": "breakthrough", "params": {"n": 2}}],
+			}
+		)
+	)
+	var engine = _start()
+	_spawn_unit(engine, 0, 900, 6, 5, {"abilities": breakthrough_runtime["abilities"]})
+	_spawn_unit(engine, 1, 901, 1, 3, {"abilities": vigil_runtime["abilities"]})
+	_to_combat(engine)
+	assert_true(_declare_attackers(engine, 0, [{"instance_id": 900, "target_seat": 1}]).get("ok", false))
+	assert_true(
+		_assign_blockers(engine, 1, [{"blocker_instance_id": 901, "attacker_instance_id": 900}]).get("ok", false)
+	)
+	assert_eq(int(engine.state.card_instances["900"].get("power", 0)), 4, "RESET-16 Vigil 2 template reduces power")
+	assert_true(_resolve_combat(engine).get("ok", false))
+	# Final power 4 vs lethal 3 -> X=1; RESET-16 Breakthrough 2 gives 1 to player.
+	assert_eq(int(engine.state.get_player(1)["life"]), 29, "RESET-16 Breakthrough template deals capped excess")
+	assert_true(engine.state.get_player(1)["zones"]["graveyard"].has(901), "blocker takes lethal 3")
+
+
 func test_content_keyword_refs_normalize_for_combat_extension() -> void:
 	var legacy_def := {
 		"id": "legacy_bt",

@@ -88,31 +88,53 @@ static func _amount_from_keyword_entry(entry: Variant, keyword_id: String) -> in
 	return explicit if explicit >= 0 else 1
 
 
+static func _breakthrough_effect_amount(ability: Dictionary) -> int:
+	var raw_static_effects = ability.get("effects", [])
+	if not (raw_static_effects is Array):
+		return 0
+	for raw_effect in raw_static_effects as Array:
+		if not (raw_effect is Dictionary):
+			continue
+		var effect: Dictionary = raw_effect
+		if str(effect.get("op", "")) != "breakthrough":
+			continue
+		var raw_amount = effect.get("amount", 1)
+		if (raw_amount is int or raw_amount is float) and not (raw_amount is bool):
+			return maxi(0, int(raw_amount))
+		if raw_amount is String and str(raw_amount).is_valid_int():
+			return maxi(0, int(str(raw_amount)))
+		return 1
+	return 0
+
+
 static func _amount_from_ability(ability: Variant, keyword_id: String) -> int:
-	if not (ability is Dictionary):
-		return 0
-	var ab: Dictionary = ability
-	var marker := str(ab.get("keyword", ab.get("keyword_id", "")))
-	var id_match := marker == keyword_id or str(ab.get("id", "")) == keyword_id
-	var ability_name := str(ab.get("name", ""))
-	var name_match := false
-	if not id_match and ability_name != "":
-		var lower_name := ability_name.to_lower()
-		name_match = lower_name == keyword_id or lower_name.begins_with(keyword_id + " ")
-		if not name_match:
-			return 0
-	elif not id_match:
-		return 0
-	var explicit := _amount_from_mapping(ab)
-	if explicit >= 0:
-		return explicit
-	if name_match:
-		# Parse a trailing integer from a template name such as "Vigil 2".
-		var lower_name2 := ability_name.to_lower()
-		var remainder := lower_name2.substr(keyword_id.length()).strip_edges()
-		if remainder.is_valid_int():
-			return maxi(0, int(remainder))
-	return 1
+	var resolved := -1
+	if ability is Dictionary:
+		var ab: Dictionary = ability
+		if keyword_id == BREAKTHROUGH_KEYWORD:
+			var op_amount := _breakthrough_effect_amount(ab)
+			if op_amount > 0:
+				resolved = op_amount
+		if resolved < 0:
+			var marker := str(ab.get("keyword", ab.get("keyword_id", "")))
+			var id_match := marker == keyword_id or str(ab.get("id", "")) == keyword_id
+			var ability_name := str(ab.get("name", ""))
+			var name_match := false
+			if not id_match and ability_name != "":
+				var lower_name := ability_name.to_lower()
+				name_match = lower_name == keyword_id or lower_name.begins_with(keyword_id + " ")
+			if id_match or name_match:
+				var explicit := _amount_from_mapping(ab)
+				if explicit >= 0:
+					resolved = explicit
+				elif name_match:
+					# Parse a trailing integer from a template name such as "Vigil 2".
+					var lower_name2 := ability_name.to_lower()
+					var remainder := lower_name2.substr(keyword_id.length()).strip_edges()
+					resolved = maxi(0, int(remainder)) if remainder.is_valid_int() else 1
+				else:
+					resolved = 1
+	return maxi(0, resolved)
 
 
 static func keyword_amount(card: Dictionary, keyword_id: String) -> int:
@@ -185,19 +207,21 @@ static func vigil_amount(card: Dictionary) -> int:
 
 
 static func has_implicit_event_target(effect: Dictionary) -> bool:
-	var target_from := str(effect.get("target_from", ""))
-	if IMPLICIT_EVENT_TARGETS.has(target_from):
-		return true
+	var result := (
+		IMPLICIT_EVENT_TARGETS.has(str(effect.get("target_from", "")))
+		or IMPLICIT_EVENT_TARGETS.has(str(effect.get("event_binding", "")))
+	)
 	var raw_target = effect.get("target", null)
-	if raw_target is String:
-		return IMPLICIT_EVENT_TARGETS.has(str(raw_target))
-	if raw_target is Dictionary:
+	if not result and raw_target is String:
+		result = IMPLICIT_EVENT_TARGETS.has(str(raw_target))
+	elif not result and raw_target is Dictionary:
 		var target: Dictionary = raw_target
-		if IMPLICIT_EVENT_TARGETS.has(str(target.get("scope", ""))):
-			return true
-		if IMPLICIT_EVENT_TARGETS.has(str(target.get("path", ""))):
-			return true
-	return false
+		result = (
+			IMPLICIT_EVENT_TARGETS.has(str(target.get("scope", "")))
+			or IMPLICIT_EVENT_TARGETS.has(str(target.get("path", "")))
+			or IMPLICIT_EVENT_TARGETS.has(str(target.get("event_binding", "")))
+		)
+	return result
 
 
 static func event_attacker_id(context: Dictionary) -> int:

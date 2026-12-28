@@ -1,0 +1,52 @@
+id: collect
+name: Collect
+set: core
+status: experimental
+origin: commerce
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 3
+    default: 1
+reminder: Whenever this unit attacks, if the defending player has Debt, this unit gets +{n}/+0 until end of turn.
+abilities:
+- kind: triggered
+  name: Collect {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  condition:
+    op: gte
+    left:
+      op: ref
+      path: player.defending_player.debt
+    right: 1
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: self_unit
+    power: '{n}'
+    toughness: 0
+    duration: until_end_of_turn
+design:
+  intent: 'Ownerless Debt-payoff keyword template: unit_attacks gets +N/+0 if the defending player has Debt at resolution.'
+  role:
+  - keyword_template
+  - attack_payoff
+  assumptions:
+  - Condition is evaluated at trigger resolution; Assess ordering can enable Collect in the same combat.
+  - Collect is Commerce-only in name; keywords stay ownerless and may appear on any faction's card.
+  source_decision: reset-r16-keyword-templates

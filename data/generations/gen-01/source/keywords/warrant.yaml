@@ -1,0 +1,51 @@
+id: warrant
+name: Warrant
+set: core
+status: experimental
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 3
+    default: 1
+reminder: Whenever this unit attacks, you may pin target opposing unit with power {n} or less.
+abilities:
+- kind: triggered
+  name: Warrant {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    target:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: power_lte
+        params:
+          n: '{n}'
+      count: 1
+  effects:
+  - op: may
+    prompt: Pin target opposing unit with power {n} or less?
+    then:
+    - op: add_status
+      status: pinned
+      selector: target
+design:
+  intent: 'Ownerless pin keyword template: optional unit_attacks pin on an opposing unit with power N or less.'
+  role:
+  - keyword_template
+  - removal
+  assumptions:
+  - Optional may auto-skips when no legal target exists (no prompt).
+  - Power is effective power at resolution; pin clears at victim's next Start S5 (RESET-17A).
+  source_decision: reset-r16-keyword-templates

@@ -1,0 +1,46 @@
+id: mobilize
+name: Mobilize
+set: core
+status: experimental
+origin: military
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: Whenever you process a Unit card, this unit gets +{n}/+0 until end of turn.
+abilities:
+- kind: triggered
+  name: Mobilize {n}
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: self_unit
+    power: '{n}'
+    toughness: 0
+    duration: until_end_of_turn
+design:
+  intent: 'Ownerless processing payoff keyword template: controller''s unit_processed gives this unit +N/+0 until end of turn.'
+  role:
+  - keyword_template
+  - processing_payoff
+  assumptions:
+  - unit_processed fires only for process actions/extra processing, never reclaim/recall/return (RESET-13).
+  - Multiple Mobilize units each trigger on each processed card; bonus expires at End E2.
+  source_decision: reset-r16-keyword-templates

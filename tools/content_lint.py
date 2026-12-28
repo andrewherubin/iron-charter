@@ -343,7 +343,9 @@ class ContentLinter:
         if isinstance(value, dict):
             if isinstance(value.get("op"), str):
                 yield value
-            for child in value.values():
+            for key, child in value.items():
+                if str(key) in ("event_filter", "condition"):
+                    continue
                 yield from ContentLinter._iter_effects(child)
         elif isinstance(value, list):
             for child in value:
@@ -355,12 +357,17 @@ class ContentLinter:
                 key_str = str(key)
                 child_path = f"{trail}.{key_str}" if trail else key_str
                 if key_str in COST_MODIFIER_KEYS:
-                    self.add(
-                        "COST_MODIFIER_NOT_ALLOWED",
-                        path,
-                        f"cost modifier field '{child_path}' is not allowed in reset source",
-                        definition_id,
+                    allowed_ast_cost = key_str == "cost" and (
+                        isinstance(value, dict)
+                        and str(value.get("op", "")) in ("may", "if", "choose_one", "for_each")
                     )
+                    if not allowed_ast_cost:
+                        self.add(
+                            "COST_MODIFIER_NOT_ALLOWED",
+                            path,
+                            f"cost modifier field '{child_path}' is not allowed in reset source",
+                            definition_id,
+                        )
                 self._scan_cost_modifier_keys(child, path, definition_id, child_path)
         elif isinstance(value, list):
             for index, child in enumerate(value):
@@ -462,8 +469,11 @@ class ContentLinter:
 
     def _scan_raw_vocabulary(self, raw: dict[str, Any], path: str, definition_id: str) -> None:
         """Closed-vocabulary checks on raw (even schema-invalid) source items."""
+        ast_node_ids = {"if", "may", "choose_one", "for_each", "choose"}
         for effect in self._iter_effects(raw):
             op = str(effect.get("op", ""))
+            if op in ast_node_ids:
+                continue
             entry = self.ops.get(op)
             if entry is None:
                 self.add("UNKNOWN_OP", path, f"unknown effect op '{op}'", definition_id)
@@ -905,7 +915,11 @@ class ContentLinter:
                 continue
             definition_id = str(definition["id"])
             path = self.bundle.path_by_id.get(definition_id, "")
-            abilities = self._abilities_for(definition)
+            abilities = [
+                ability
+                for ability in self._abilities_for(definition)
+                if not (isinstance(ability, dict) and ability.get("keyword_id"))
+            ]
             keywords = definition.get("keywords", []) or []
             slots = len(abilities) + len(keywords)
             if slots > MAX_ABILITIES_PER_CARD:

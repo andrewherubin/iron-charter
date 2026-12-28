@@ -167,7 +167,7 @@ static func _collect_ability_triggers(
 			continue
 		if EventContext.canonical_event_name(str(ab.get("trigger", ""))) != trigger_name:
 			continue
-		if not _ability_conditions_pass(ab, trigger_name, ctx, iid, engine, seat):
+		if not _ability_trigger_passes(engine, ab, trigger_name, ctx, iid, seat):
 			continue
 		if LimitsLedger.has_limits(ab):
 			if not LimitsLedger.is_available(engine, seat, source, idx, ab):
@@ -207,7 +207,7 @@ static func _collect_snapshot_ability_triggers(
 			continue
 		if EventContext.canonical_event_name(str(ab.get("trigger", ""))) != trigger_name:
 			continue
-		if not _condition_passes(ab.get("condition", null), trigger_name, ctx, source_instance_id, engine, seat):
+		if not _ability_trigger_passes(engine, ab, trigger_name, ctx, source_instance_id, seat):
 			continue
 		var entry := {
 			"seat": seat,
@@ -231,17 +231,16 @@ static func _ability_source_zone(ability: Dictionary) -> String:
 	return "battlefield" if zone == "" else zone
 
 
-static func _ability_conditions_pass(
-	ability: Dictionary, trigger_name: String, context: Dictionary, source_instance_id: int, engine, seat: int
+static func _ability_trigger_passes(
+	engine, ability: Dictionary, trigger_name: String, context: Dictionary, source_instance_id: int, seat: int
 ) -> bool:
-	if not _condition_passes(ability.get("condition", null), trigger_name, context, source_instance_id, engine, seat):
-		return false
-	if ability.has("event_filter"):
-		var event_filter = ability.get("event_filter", null)
-		if event_filter != null:
-			if not _condition_passes(event_filter, trigger_name, context, source_instance_id, engine, seat):
-				return false
-	return true
+	# LEX 4 event_filter (subject == source / actor_seat == controller / active_seat == controller)
+	# is evaluated as an expression in addition to the optional resolution condition.
+	var event_filter = ability.get("event_filter", null)
+	if event_filter != null:
+		if not _condition_passes(event_filter, trigger_name, context, source_instance_id, engine, seat):
+			return false
+	return _condition_passes(ability.get("condition", null), trigger_name, context, source_instance_id, engine, seat)
 
 
 static func _condition_passes(

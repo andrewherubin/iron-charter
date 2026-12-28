@@ -1,0 +1,44 @@
+id: extort
+name: Extort
+set: core
+status: experimental
+origin: underworld
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: Whenever this unit attacks, gain {n} Leverage.
+abilities:
+- kind: triggered
+  name: Extort {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: leverage
+    amount: '{n}'
+    selector: controller_player
+design:
+  intent: 'Ownerless banked-currency keyword template: unit_attacks self trigger gains N Leverage.'
+  role:
+  - keyword_template
+  - resource_gain
+  assumptions:
+  - Leverage cap 6; excess ignored and logged (RESET-17A/B).
+  - Triggers on declaration and resolves even if the attacker is later blocked or destroyed.
+  source_decision: reset-r16-keyword-templates
