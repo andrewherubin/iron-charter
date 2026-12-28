@@ -1,0 +1,56 @@
+{
+  "schema_version": 1,
+  "name": "Standard Reset 24U Pass",
+  "generation": "gen-01",
+  "format": "standard_reset",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_leader_1",
+  "doctrine": "ind_doctrine_1",
+  "cards": [
+    {
+      "card": "syn_ind_u_t1_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t1_b",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t1_c",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t2_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t2_b",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_u_t3_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_i_t1_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_i_t1_b",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_x_t2_a",
+      "count": 4
+    },
+    {
+      "card": "syn_ind_i_t3_a",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "fixture",
+    "reset"
+  ]
+}

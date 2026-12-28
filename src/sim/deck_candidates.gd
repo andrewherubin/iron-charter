@@ -160,9 +160,9 @@ static func generate_seed_candidates(
 		var preset_for_ld: Dictionary = {}
 		if sources.has("preset") or true:
 			var kinds: Array[String] = []
-			if format_id == "solo_starter":
+			if format_id == "solo_starter" or format_id == "solo_starter_reset":
 				kinds = ["starter"]
-			elif format_id == "standard":
+			elif format_id == "standard" or format_id == "standard_reset":
 				kinds = ["standard"]
 			else:
 				kinds = ["standard", "starter"]

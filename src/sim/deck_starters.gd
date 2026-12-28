@@ -121,9 +121,9 @@ static func starter_candidates(
 		# Preset baselines for this faction.
 		var presets: Array = []
 		var preset_name_candidates: Array[String] = []
-		if format_id == "standard":
+		if format_id == "standard" or format_id == "standard_reset":
 			preset_name_candidates.append("standard")
-		elif format_id == "solo_starter":
+		elif format_id == "solo_starter" or format_id == "solo_starter_reset":
 			preset_name_candidates.append("starter")
 		else:
 			preset_name_candidates.append("starter")

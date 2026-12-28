@@ -399,6 +399,8 @@ static func features(deck_def: Dictionary, content: Dictionary) -> Dictionary:
 	var primary_only := 0
 	var secondary_only := 0
 	var dual_count := 0
+	var secondary_dual_units := 0
+	var secondary_only_non_unit_cards := 0
 	var keyword_present_by_card: Dictionary = {}
 	for card_id in counts_by_id.keys():
 		var cid := str(card_id)
@@ -448,8 +450,14 @@ static func features(deck_def: Dictionary, content: Dictionary) -> Dictionary:
 					primary_only += count
 				elif str(factions[0]) == secondary:
 					secondary_only += count
+					if card_type == "unit":
+						secondary_dual_units += count
+					else:
+						secondary_only_non_unit_cards += count
 			elif factions.size() == 2:
 				dual_count += count
+				if card_type == "unit":
+					secondary_dual_units += count
 	# Leader and Doctrine mechanics.
 	var leaders_by_id := DeckCommonScript._by_id(content.get("leaders", []))
 	var doctrines_by_id := DeckCommonScript._by_id(content.get("doctrines", []))
@@ -564,6 +572,8 @@ static func features(deck_def: Dictionary, content: Dictionary) -> Dictionary:
 		"primary_only": primary_only,
 		"secondary_only": secondary_only,
 		"dual_count": dual_count,
+		"secondary_dual_units": secondary_dual_units,
+		"secondary_only_non_unit_cards": secondary_only_non_unit_cards,
 		"max_copies_single_card": max_copies_single,
 		"singleton_cards": singleton_cards,
 		"herfindahl": herfindahl,

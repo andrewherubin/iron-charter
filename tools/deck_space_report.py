@@ -172,6 +172,8 @@ def render_features_markdown(report: dict[str, Any]) -> str:
         "primary_only",
         "secondary_only",
         "dual_count",
+        "secondary_dual_units",
+        "secondary_only_non_unit_cards",
     ]:
         rows.append([key, feats.get(key)])
     for key in [

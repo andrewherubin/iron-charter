@@ -1,0 +1,65 @@
+{
+  "cards": "synthetic_cards.json",
+  "fixtures": [
+    {
+      "id": "standard_reset_24u_pass",
+      "file": "standard_reset_24u_pass.json",
+      "expected_error": ""
+    },
+    {
+      "id": "standard_reset_legacy_16u_fail",
+      "file": "standard_reset_legacy_16u_fail.json",
+      "expected_error": "UNIT_MAJORITY_MIN"
+    },
+    {
+      "id": "solo_starter_reset_3u_1i_1x_pass",
+      "file": "solo_starter_reset_3u_1i_1x_pass.json",
+      "expected_error": ""
+    },
+    {
+      "id": "solo_starter_reset_3u_1i_1o_pass",
+      "file": "solo_starter_reset_3u_1i_1o_pass.json",
+      "expected_error": ""
+    },
+    {
+      "id": "solo_starter_reset_legacy_16u_fail",
+      "file": "solo_starter_reset_legacy_16u_fail.json",
+      "expected_error": "UNIT_MAJORITY_MIN"
+    },
+    {
+      "id": "solo_starter_reset_wrong_type_fail",
+      "file": "solo_starter_reset_wrong_type_fail.json",
+      "expected_error": "TYPE_COUNT_MAX"
+    },
+    {
+      "id": "solo_starter_reset_missing_infra_fail",
+      "file": "solo_starter_reset_missing_infra_fail.json",
+      "expected_error": "TYPE_COUNT_MIN"
+    },
+    {
+      "id": "solo_starter_reset_tier2_fail",
+      "file": "solo_starter_reset_tier2_fail.json",
+      "expected_error": "CARD_TIER_NOT_ALLOWED"
+    },
+    {
+      "id": "standard_reset_tier_cap_fail",
+      "file": "standard_reset_tier_cap_fail.json",
+      "expected_error": "TIER_COPY_LIMIT"
+    },
+    {
+      "id": "standard_reset_coalition_units_fail",
+      "file": "standard_reset_coalition_units_fail.json",
+      "expected_error": "COALITION_SECONDARY_UNITS_MIN"
+    },
+    {
+      "id": "standard_reset_coalition_pip_fail",
+      "file": "standard_reset_coalition_pip_fail.json",
+      "expected_error": "COALITION_SECONDARY_PIP"
+    },
+    {
+      "id": "standard_reset_coalition_pip_relax_pass",
+      "file": "standard_reset_coalition_pip_relax_pass.json",
+      "expected_error": ""
+    }
+  ]
+}

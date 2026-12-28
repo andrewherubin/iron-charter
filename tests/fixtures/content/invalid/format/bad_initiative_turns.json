@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "standard_reset",
+  "name": "Standard (Reset)",
+  "generation": "gen-01",
+  "status": "draft",
+  "deck": {
+    "size": 40,
+    "max_copies": 4,
+    "min_primary_only": 20,
+    "max_secondary_only": 12,
+    "max_dual_faction": 8,
+    "min_type_counts": {
+      "unit": 24
+    }
+  },
+  "starting_life": 24,
+  "opening_hand": 5,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "second_player_bonus_capacity_turns": 3,
+  "banned_cards": [],
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}

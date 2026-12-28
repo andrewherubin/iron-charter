@@ -72,9 +72,14 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 	var total := 0
 	var copies_by_name: Dictionary = {}
 	var copies_by_tier: Dictionary = {}
+	var type_counts: Dictionary = {}
 	var primary_only := 0
 	var secondary_only := 0
 	var dual_count := 0
+	var secondary_dual_units := 0
+	var has_secondary_pip_violation := false
+	var coalition: Dictionary = fmt_deck.get("coalition", {}) if fmt_deck.get("coalition", {}) is Dictionary else {}
+	var coalition_pip_cap := int(coalition.get("secondary_only_non_unit_max_pips", 1))
 	var code := ""
 	if not (entries is Array):
 		code = "INVALID_DECK"
@@ -124,6 +129,8 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 		if factions.size() < 1 or factions.size() > 2:
 			code = "ILLEGAL_FACTION"
 			continue
+		var card_type := str(card_def.get("type", ""))
+		var category := "primary"
 		if secondary == "":
 			if factions.size() != 1 or str(factions[0]) != primary:
 				code = "ILLEGAL_FACTION"
@@ -134,14 +141,22 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 				primary_only += count
 			elif str(factions[0]) == secondary:
 				secondary_only += count
+				category = "secondary"
 			else:
 				code = "ILLEGAL_FACTION"
 				continue
 		elif factions.has(primary) and factions.has(secondary):
 			dual_count += count
+			category = "dual"
 		else:
 			code = "ILLEGAL_FACTION"
 			continue
+		type_counts[card_type] = int(type_counts.get(card_type, 0)) + count
+		if card_type == "unit" and (category == "secondary" or category == "dual"):
+			secondary_dual_units += count
+		if secondary != "" and category == "secondary" and card_type != "unit":
+			if _secondary_pip_count(card_def, secondary) > coalition_pip_cap:
+				has_secondary_pip_violation = true
 		total += count
 	if code == "":
 		if total != int(fmt_deck.get("size", 40)):
@@ -152,7 +167,50 @@ static func _validate_cards(deck_def: Dictionary, content: Dictionary, format_de
 			code = "SECONDARY_ONLY_MAX"
 		elif dual_count > int(fmt_deck.get("max_dual_faction", 8)):
 			code = "DUAL_FACTION_MAX"
+		else:
+			code = _validate_type_counts(type_counts, fmt_deck)
+	if code == "" and secondary != "" and not coalition.is_empty():
+		var min_sec_units := int(coalition.get("min_secondary_dual_units", 0))
+		if secondary_dual_units < min_sec_units:
+			code = "COALITION_SECONDARY_UNITS_MIN"
+		else:
+			var relax_units := int(coalition.get("secondary_pip_cap_relax_units", 10))
+			if has_secondary_pip_violation and secondary_dual_units < relax_units:
+				code = "COALITION_SECONDARY_PIP"
 	return code
+
+
+static func _secondary_pip_count(card_def: Dictionary, secondary: String) -> int:
+	var cost = card_def.get("cost", {})
+	if not (cost is Dictionary):
+		return 0
+	var pips = (cost as Dictionary).get("pips", {})
+	if not (pips is Dictionary):
+		return 0
+	return int((pips as Dictionary).get(secondary, 0))
+
+
+static func _validate_type_counts(type_counts: Dictionary, fmt_deck: Dictionary) -> String:
+	var min_types = fmt_deck.get("min_type_counts", {})
+	if min_types is Dictionary and (min_types as Dictionary).size() > 0:
+		var min_raw = int((min_types as Dictionary).get("unit", 0))
+		if min_raw > 0 and int(type_counts.get("unit", 0)) < min_raw:
+			return "UNIT_MAJORITY_MIN"
+		for raw_type in (min_types as Dictionary).keys():
+			var card_type := str(raw_type)
+			if card_type == "unit":
+				continue
+			if int(type_counts.get(card_type, 0)) < int((min_types as Dictionary)[raw_type]):
+				return "TYPE_COUNT_MIN"
+	var max_types = fmt_deck.get("max_type_counts", {})
+	if max_types is Dictionary:
+		var sorted_max: Array = (max_types as Dictionary).keys()
+		sorted_max.sort()
+		for raw_type2 in sorted_max:
+			var card_type2 := str(raw_type2)
+			if int(type_counts.get(card_type2, 0)) > int((max_types as Dictionary)[raw_type2]):
+				return "TYPE_COUNT_MAX"
+	return ""
 
 
 static func _by_id(items) -> Dictionary:
