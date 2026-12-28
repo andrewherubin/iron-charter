@@ -307,7 +307,11 @@ def _format_yaml_error(exc: yaml.YAMLError) -> str:
     return str(exc)
 
 
-class _StrictLoader(yaml.SafeLoader):
+# Prefer libyaml's C parser when available (same safe semantics, ~10x faster).
+_BASE_SAFE_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
+
+class _StrictLoader(_BASE_SAFE_LOADER):
     """SafeLoader that rejects duplicate mapping keys."""
 
 
@@ -339,7 +343,7 @@ _StrictLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _c
 def load_yaml_text(text: str) -> Any:
     """Parse YAML text strictly (no aliases/anchors, no duplicate keys)."""
     try:
-        for event in yaml.parse(text, Loader=yaml.SafeLoader):
+        for event in yaml.parse(text, Loader=_BASE_SAFE_LOADER):
             if isinstance(event, yaml.AliasEvent):
                 raise SourceYamlError(
                     "YAML anchors/aliases are not allowed in source files",
@@ -393,16 +397,18 @@ _COMPILED_VALIDATOR_CACHE: dict[str, validate_content.ContentValidator] = {}
 
 
 def _dir_content_key(directory: Path) -> str:
+    """Content-only cache key (shared across temp copies with identical schemas)."""
     digest = hashlib.sha256()
     if directory.is_dir():
         for path in sorted(
-            (p for p in directory.rglob("*") if p.is_file()), key=lambda p: p.as_posix()
+            (p for p in directory.rglob("*") if p.is_file()),
+            key=lambda p: p.relative_to(directory).as_posix(),
         ):
             digest.update(path.relative_to(directory).as_posix().encode("utf-8"))
             digest.update(b"\0")
             digest.update(path.read_bytes())
             digest.update(b"\0")
-    return f"{directory.resolve()}:{digest.hexdigest()}"
+    return digest.hexdigest()
 
 
 def load_source_schemas(root: Path) -> tuple[dict[str, Draft202012Validator], list[str]]:
@@ -3383,7 +3389,9 @@ def main(argv: list[str] | None = None) -> int:
         if target is not None and not relevant:
             import content_lint
 
-            lint_issues = content_lint.lint_source(root, generation, card_id=card_id)
+            lint_issues = content_lint.lint_source(
+                root, generation, card_id=card_id, bundle=bundle
+            )
             if lint_issues:
                 for issue in lint_issues:
                     print(f"ERROR {issue.render()}", file=sys.stderr)
@@ -3414,7 +3422,9 @@ def main(argv: list[str] | None = None) -> int:
         problems = check_compiled_outputs(root, generation, files)
         import content_lint
 
-        lint_issues = content_lint.lint_source(root, generation, text_only=True)
+        lint_issues = content_lint.lint_source(
+            root, generation, text_only=True, bundle=bundle
+        )
         if lint_issues:
             for issue in lint_issues:
                 print(f"ERROR {issue.render()}", file=sys.stderr)

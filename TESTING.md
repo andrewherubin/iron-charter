@@ -1,6 +1,6 @@
 # Iron Charter — Testing and Simulation
 
-Status: **Verified for the live Gen-1 reset alpha (cutover 2026-12-28).** Commands in section 3.1 are implemented and run locally and in CI; legacy archive suites are opt-in.
+Status: **Verified for the live Gen-1 reset alpha (cutover 2026-12-28).** Commands in section 3.1 are implemented and run locally and in CI; legacy archive suites are opt-in. **Test-loop speed Phase 0** adds tiered local commands (`--fast`, `--since`, `--step`), `--jobs` parallelism and timings to `tools/ci.py`, `--file`/`--shard`/`--timings`/`--deep` to the Godot runner, parallel split CI jobs with the required `quality-gate` aggregate check, and a scheduled/manual deep workflow that keeps full 7-format balance simulation coverage out of the default PR gate.
 
 ---
 
@@ -33,6 +33,37 @@ Test file naming: `*_test.gd` under the relevant `tests/` subfolder; test names 
 ---
 
 ## 3. Commands
+
+### 3.0 Test-loop tiers (Phase 0)
+
+Use the smallest tier that gives confidence, and run the full Tier 2 gate once per coherent branch/PR before pushing (plus CI). The required GitHub check remains **`quality-gate`** and still runs the full default coverage on every PR and `main` push; the selector is advisory for local work only.
+
+| Tier | When | Command(s) | Target (local) |
+| --- | --- | --- | --- |
+| **0 — fast** | While editing / before each commit | `python tools/ci.py --fast` (working tree changes) · `python tools/ci.py --fast --staged` · `python tools/ci.py --fast --files src/foo.gd,tools/bar.py` · `godot --headless --path . --script res://tests/run_tests.gd -- --file res://tests/unit/ai/heuristic_bot_test.gd` | < 30 s |
+| **1 — focused** | Before push / after rebase / small changes | `python tools/ci.py --since origin/main` · `python tools/ci.py --files a.gd,data/generations/gen-01/source/cards/...` · `python tools/ci.py --step content python --jobs 4` | 1–2 min |
+| **2 — full gate** | Once per coherent PR before opening/merging (CI runs it every PR/main push) | `python tools/ci.py` (full default gate, parallel by default; `--jobs 1` for sequential streaming) | ~2–4 min on a quiet host; CI target ~2–3 min |
+| **3 — deep / nightly / release** | Scheduled nightly, manual deep run, release tags | `python tools/ci.py --step import deep --jobs 1` · `godot --headless --path . --script res://tests/run_tests.gd -- --deep` · `python tools/balance_gate.py --profile release --out-dir reports/balance-release` | Minutes to tens of minutes; never part of PR gate |
+
+Tier 0 `--fast` checks:
+- changed `.gd` files with `gdformat --check` and `gdlint` (changed files only);
+- changed content/schema/tool paths via the impact mapper: content compile/format/lint/manifest/cost/site checks, targeted Python test module(s), and `py_compile` for changed tools;
+- optionally one Godot test file via `--file <res://path-or-substring>` (repeatable) and/or `--godot-filter <text>`; reuses an existing `.godot` import if present, otherwise imports first;
+- skips full Python/Godot suites and full-tree format/lint unless the changed path is unknown/global (which forces the full gate). Docs-only changes select no checks.
+
+Tier 1 `--since REF`/`--files` uses the deterministic impact mapper in `tools/test_select.py`: source/data/tool/test paths map to content checks, Python test modules, changed-file format/lint, and Godot test files/directories; unknown, config, framework, workflow, and `tools/ci.py`/`tools/test_select.py` paths force the full Tier 2 gate. The mapper is advisory; CI always runs the full gate.
+
+`tools/ci.py` options:
+- `--step <names>` / repeated `--step` (or comma-separated) selects logical steps: `validate`, `compile`, `content_format`, `content_lint`, `manifest`, `cost`, `site`, `import`, `py_compile`, `python`, `format`, `lint`, `godot`, `smoke`, `deep`; aliases `content`, `lint-format`, `all`; `--list-steps` prints the registry. Godot test/smoke/deep steps automatically add the `import` dependency (unless `--fast` reuses an existing `.godot` directory).
+- `--jobs N` runs independent steps/subprocesses in parallel (default `min(12, max(2, CPU-2))`; use `--jobs 1` for sequential streaming, or lower `--jobs` when sharing the host). Format/lint file lists are chunked deterministically; the Python suite runs per module; Godot processes are serialized through an exclusive `.godot` resource and always run after `--import`. Results print in deterministic plan order; failures skip dependents and exit 1.
+- `--timings` prints a per-step timing summary; `--timings-json PATH` writes machine-readable timings (not committed).
+- `--shard i/n` (1-based) selects a deterministic shard of sorted files/modules for `python`, `format`, `lint`, and passes `--shard i/n` to the Godot runner for `godot`/`deep`.
+- `--godot-filter <text>` passes `--filter` to the Godot runner; `--file`/`--godot-file <path-or-substring>` (repeatable) passes `--file` to select files without loading the rest.
+- Default no-argument invocation is still the full default gate (all content checks, Python suite, format/lint, headless Godot import + default suite, smoke check). Content format check (`content_format`) is included in the content group. `deep` is opt-in only.
+
+Coverage preservation: the full 7-format `BalanceSuite.run_all` test now lives in `tests/deep/sim/balance_suite_full_test.gd` and is not discovered by the default runner directories; the default unit suite keeps the 1v1 faction-matrix determinism test, all format/pod planning checks, and a slimmer `BalanceSuite.run_all` contract on the `2v2` + `ffa3` subset. The full test is run by `.github/workflows/deep.yml` (nightly schedule + `workflow_dispatch`) together with the release balance gate; `.github/workflows/balance-gate.yml` remains the release-tag gate. Locally run `--deep` (only `tests/deep` when no `--dir`/`--file` is given; adds `tests/deep` when combined with explicit dirs/files) or `python tools/ci.py --step import deep --jobs 1`.
+
+Current counts after Phase 0: default Godot suite **104 files / 638 tests** (includes 7 new file-selection/sharding/timing framework tests, 4 new runner CLI tests, and 1 ScenarioProbe cache test; the moved full balance test is replaced in the default file by the `2v2`+`ffa3` contract test); deep suite **1 file / 1 test** (`tests/deep/sim/balance_suite_full_test.gd::test_balance_suite_run_all_covers_factions_leaders_and_doctrines`); Python suite **24 modules / 309 tests** (adds `test_ci.py`, `test_test_select.py`, and two cached-bundle/content-lint reuse tests).
 
 ### 3.1 Available now (verified in M1)
 
@@ -111,8 +142,23 @@ gdlint src tests tools
 godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 
-# Filtered run (case-insensitive substring of test path + method)
+# Filtered run (case-insensitive substring of test path + method; still loads all default scripts)
 godot --headless --path . --script res://tests/run_tests.gd -- --filter rng
+
+# Fast single-file run: exact res:// path or path substring; skips all other scripts
+godot --headless --path . --script res://tests/run_tests.gd -- --file res://tests/unit/ai/heuristic_bot_test.gd
+godot --headless --path . --script res://tests/run_tests.gd -- --file heuristic_bot_test
+godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests/unit/ai --filter heuristic
+
+# Deterministic shard (1-based over sorted files) and per-test/file timings
+godot --headless --path . --script res://tests/run_tests.gd -- --shard 1/2
+godot --headless --path . --script res://tests/run_tests.gd -- --file res://tests/unit/ai/heuristic_bot_test.gd --timings
+
+# Deep suite (full 7-format BalanceSuite.run_all; also run by .github/workflows/deep.yml nightly)
+godot --headless --path . --import
+godot --headless --path . --script res://tests/run_tests.gd -- --deep
+# or via the gate runner:
+python tools/ci.py --step import deep --jobs 1
 
 # Run one fixture directory (used by the runner self-tests)
 godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests/fixtures/runner/pass
@@ -120,8 +166,19 @@ godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests
 # Headless smoke check (no autoloads, RNG vectors, boot scene instantiation)
 godot --headless --path . --script res://tools/ci_smoke.gd
 
-# One-command local quality gate (runs all gates above in order)
+# One-command local quality gate (full default gate; parallel safe DAG, all checks included)
 python tools/ci.py
+
+# Tiers and focused/local options (see section 3.0)
+python tools/ci.py --fast
+python tools/ci.py --fast --files src/ai/heuristic_bot.gd,tools/card_new.py --file res://tests/unit/ai/heuristic_bot_test.gd
+python tools/ci.py --since origin/main
+python tools/ci.py --files src/core/engine.gd,data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml
+python tools/ci.py --step content python --jobs 4 --timings
+python tools/ci.py --step import godot smoke --jobs 1
+python tools/ci.py --step format lint --jobs 8 --timings --timings-json "$TEMP/ic-timings.json"
+python tools/ci.py --list-steps
+python tools/ci.py --jobs 1   # sequential streaming, same full gate coverage
 
 # RESET-31 slice verification (historical report docs/design-reset/slice-verification.md;
 # the dev bundle now contains the full 65-card alpha pool + 10 compiled dev decks)
@@ -223,14 +280,21 @@ python tools/sim.py --config data/sim/standard-smoke.json --jobs 4 --out reports
 ## 4. Test runner contract
 
 - `tests/run_tests.gd` runs via `--headless --script`; no display required.
-- Exit codes: `0` only when every selected test passes; `1` for test failures, no matching tests, engine errors captured during a test, or unloadable test scripts; `2` for invalid runner arguments.
-- Output lists each test (`PASS`/`FAIL`), failure details (expected vs actual where applicable), and a machine-readable summary: `SUMMARY passed=N failed=M total=T files=F`.
-- Test files are `*_test.gd` discovered recursively under `tests/unit/`, `tests/integration/`, `tests/regression/`, and `tests/e2e/`. Each test method starts with `test_` and runs on a fresh instance extending `res://tests/framework/test_case.gd`.
+- Exit codes: `0` only when every selected test passes; `1` for test failures, no matching tests, engine errors captured during a test, or unloadable test scripts; `2` for invalid runner arguments (unknown option, missing value, invalid `--shard i/n`).
+- Output lists each test (`PASS`/`FAIL`), failure details (expected vs actual where applicable), and a machine-readable summary: `SUMMARY passed=N failed=M total=T files=F`. `--timings` additionally prints `TIMING test <path>::<method> <seconds>` and `TIMING file <path> <seconds> tests=N` lines and includes a `timings` array in the runner summary.
+- Test files are `*_test.gd` discovered recursively under `tests/unit/`, `tests/integration/`, `tests/regression/`, and `tests/e2e/`. `tests/deep/` is opt-in only (`--deep` or `--dir res://tests/deep`) and is not part of the default PR gate. Each test method starts with `test_` and runs on a fresh instance extending `res://tests/framework/test_case.gd`.
 - A test must make at least one assertion. Zero-assertion tests fail. Engine errors emitted during a test fail that test, so a test cannot pass after aborting partway through.
-- `--filter <text>` matches a case-insensitive substring of the full test name (`res://...gd::test_method`). `--dir <res://path>` replaces the default discovery directories and may be repeated.
+- `--filter <text>` matches a case-insensitive substring of the full test name (`res://...gd::test_method`).
+- `--dir <res://path>` replaces the default discovery directories and may be repeated.
+- `--file <path-or-substring>` (repeatable; `--files` accepts a comma-separated list) selects explicit test files or path substrings. Exact existing `res://` paths skip directory discovery and only those scripts are loaded; substring selectors scan the configured/default dirs for matching paths. A selector that matches nothing fails the run with `No test files matched`.
+- `--shard i/n` (1-based, `1 <= i <= n`) deterministically restricts the sorted selected file list to indices where `index % n == i - 1`. Empty shards are not silently treated as passing; combine with the runner's no-tests error handling. `tools/ci.py` passes `--shard` through for Godot steps.
+- `--deep` selects `tests/deep/` only when no `--dir`/`--file` is given; with explicit dirs/files it adds `tests/deep/`.
+- `tools/ci.py --step import deep` runs the dedicated deep suite after headless import. Nightly/manual workflow `.github/workflows/deep.yml` runs it plus the release balance gate.
+- Runner framework tests cover file selection, substring matching, sharding, timing records, and argument validation in `tests/unit/framework/test_runner_test.gd` and `tests/integration/framework/run_tests_cli_test.gd`.
+- ScenarioProbe default results are cached per Godot process by the test-only helper `tests/framework/probe_cache.gd` (`run_all({})` returns isolated deep copies); this removes duplicate probe runs across `scenario_probe_test.gd`, `alpha_dev_probe_test.gd`, and `scenario_probe_mechanics_test.gd` without changing production probe behavior.
 - Fixtures/builders produce deterministic states; tests may set seeds explicitly.
 - No rules test depends on scene nodes, input events, rendering, or real time.
-- The M1 runner has no skip feature: every selected test runs. Do not add silent skips; if skip support is introduced later, skipped tests must be reported separately and never counted as passed.
+- The runner has no skip feature: every selected test runs. Do not add silent skips; if skip support is introduced later, skipped tests must be reported separately and never counted as passed. Tests moved to `tests/deep` still run nightly/on demand and in release balance gates, not silently skipped.
 
 ### Test helpers to build early
 
@@ -363,27 +427,27 @@ The release profile is configured in `data/sim/release-requirements.json` (curre
 
 ## 9. CI quality gates
 
-### 9.1 Current workflow (Milestone 1)
+### 9.1 Current workflow (split parallel jobs + aggregate `quality-gate`)
 
-`.github/workflows/ci.yml` runs one job named `quality-gate` on pushes to `main`, pull requests targeting `main`, and manual dispatch. It sets up Python 3.13, installs the pinned Python tooling, downloads/caches Godot **4.8 stable** for Linux with SHA-512 verification, and runs `python tools/ci.py`. The job timeout is 45 minutes to accommodate the richer reset-alpha content simulation suite (allow ~20-30 minutes locally depending on host load; the verified cutover run took ~26 minutes on a loaded host: Python suites ~6.6 minutes, plus compile/format/lint/import, the 626-test GDScript suite, and smoke check).
+`.github/workflows/ci.yml` triggers on pushes to `main`, pull requests targeting `main`, and manual dispatch (no workflow-level `paths:` filter; docs-only fast path is deferred). It runs four independent jobs in parallel and a small aggregate job named **`quality-gate`**:
 
-Current checks in `quality-gate` (see `tools/ci.py` for the authoritative ordered step list):
+- **`content`** — checks out repo, sets up Python 3.13 with pip cache, installs `tools/requirements-dev.txt`, runs `python tools/ci.py --step content --jobs 4`: content validator + fixtures, YAML source compile check, canonical YAML source format check, YAML source lint, generation manifest check, card/keyword cost check, and GitHub Pages card-list check.
+- **`python`** — Python 3.13 + pip cache + requirements, runs `python tools/ci.py --step python --jobs 4`: per-module sharded unittest suite (validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema/CI/impact-mapper suites).
+- **`lint-format`** — Python 3.13 + pip cache + requirements, runs `python tools/ci.py --step format lint --jobs 4`: deterministic file chunks of `gdformat --check` and `gdlint` over `src`, `tests`, `tools` (including `tests/deep`).
+- **`godot`** — Python 3.13 (no pip tooling needed), restores the pinned Godot 4.8 stable binary cache (SHA-512 verified download on cache miss), runs `python tools/ci.py --step import godot smoke --jobs 1`: headless `--import` must complete before the default GDScript suite (`res://tests/run_tests.gd`, 638 default tests across 104 files; excludes `tests/deep`) and `tools/ci_smoke.gd`.
+- **`quality-gate`** — `needs: [content, python, lint-format, godot]`, `if: always()`, checks every needed job result is `success` via `toJSON(needs)`; fails if any job failed/cancelled/skipped. It is the only required check context name; do not rename it, add `continue-on-error`, or add a workflow-level path filter. Timeouts are 45 minutes per job (5 for aggregate); concurrency cancels stale PR runs.
 
-- content validator against current data plus expected-failure schema fixtures (`python tools/validate_content.py --fixtures`, covering v1/v2 schemas, compiled v2 bundle, reset formats and deck fixtures);
-- YAML source compilation check (`python tools/content_compile.py --check`: deterministic output current, stale/edited output, text drift);
-- YAML source content lint (`python tools/content_lint.py`, including reset complexity/pool-shape/banned-vocabulary rules);
-- schema-v2 content/manifest validation (`validate_content.py --fixtures`), generation manifest check (`python tools/build_manifest.py --check`), card/keyword cost check (`python tools/card_cost.py --check`), and site card-list check (`python tools/build_site_cards.py --check`);
-- Python tests (`python -m unittest discover -s tools/tests -v`: validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema suites);
-- headless Godot import (`--import`);
-- `gdformat --check src tests tools` and `gdlint src tests tools`;
-- headless Godot test suite (`res://tests/run_tests.gd`: unit and runner CLI integration tests, including reset hooks/costs/decisions/keywords/decks/events/ZoneMover, RESET-17B token/flag/counter ops, RESET-17C combat extension, and pass/fail/exit-code/filter behavior);
-- headless smoke check (`tools/ci_smoke.gd`: no autoloads, RNG reference vectors, boot scene instantiation).
+The local no-argument `python tools/ci.py` still runs the full default gate (now parallel by default through a safe DAG; `--jobs 1` restores sequential streaming and its full coverage). The gate's ordered step list and names are authoritative in `tools/ci.py`; the default gate checks content validation/fixtures, YAML compilation + canonical format + lint, manifest, card/keyword costs, site card list, headless Godot import, Python tests, chunked `gdformat --check` + `gdlint`, default headless GDScript tests, and smoke.
+
+Content tooling optimizations (coverage preserved):
+- `content_compile --check` reuses its compiled `SourceBundle` for the text-only lint pass instead of loading/compiling the YAML source twice; `ContentLinter`/`lint_source` accept an optional cached bundle.
+- YAML strict loading uses libyaml's `CSafeLoader` when available (same strict alias/duplicate-key checks).
+- `validate_content.ContentValidator` caches compiled schema validators by schema content hash across temp copies; `content_compile` schema/validator caches are content-keyed (not path-keyed).
+- Compiler/linter/scaffolder rule tests use a tiny fixture (`tools/tests/content_fixtures.py`: minimal set + launch keywords/tokens + two cards) while dedicated full-pool/repository tests keep asserting the 65-card live pool, compiled-output currentness, and determinism (`tools/tests/repo_snapshot.py` caches the read-only repo compile bundle/lint snapshot per test process).
 
 Reset validation/format suites and traceability are documented in section 3.1 ("Gen-1 reset validation, cutover, and test docs") and `docs/rules-traceability.md` (reset section is the live map). All launch hooks and the RESET-50 cutover (2026-12-28) are live and tested; the legacy compiler is fixture-only and `legacy_v2_compiler.py --check` is no longer a live CI step. Remaining follow-ups are RESET-46 cost calibration, RESET-47/51 balance confirmation/tuning, and designer balance review (not rule gaps).
 
-CI check context name: `quality-gate`. Keep this check green on `main` after every direct push and on every pull request.
-
-Not yet in the workflow (arrive with later milestones): architecture import tests, determinism/replay checks, fuzz, simulation, and docs link checks.
+CI check context name: `quality-gate`. Keep this check green on `main` after every direct push and on every pull request. Remote workflow syntax/behavior is verified when the PR runs in GitHub Actions.
 
 ### 9.2 Planned gates
 
@@ -399,6 +463,20 @@ CI setup notes:
 - `.github/workflows/ci.yml` downloads/caches Godot **4.8 stable** (SHA-512 pinned) and uses Python 3.13; installs pinned `gdtoolkit` and `jsonschema` from `tools/requirements-dev.txt`.
 - Coverage instrumentation is not a day-one requirement. Once the test suite is substantial (M2+), add line/branch coverage measurement for `src/core/` and `src/content/` if the tooling is reliable; set ratchets rather than arbitrary high thresholds. High-risk rules (resources, combat, elimination, hidden-info projection) must be directly asserted regardless of coverage numbers.
 - CI failures are actionable: the failing command and test name appear in the summary.
+
+### 9.3 Deep / nightly workflow (Tier 3)
+
+`.github/workflows/deep.yml` runs on a nightly `schedule` (`0 6 * * *` UTC) and `workflow_dispatch` (no PR trigger; does not replace the required PR `quality-gate`). It runs two parallel jobs:
+
+- **`deep-suite`** — restores the verified Godot 4.8 cache, runs `python tools/ci.py --step import deep --jobs 1 --timings --timings-json "$RUNNER_TEMP/deep-timings.json"`, executing `tests/deep/sim/balance_suite_full_test.gd` (full 7-format `BalanceSuite.run_all` over 1v1/2v2/3v3/ffa3-ffa6 with faction/Leader/Doctrine matrices; 150 seeded matches) and uploading timings.
+- **`release-balance-gate`** — runs `python tools/balance_gate.py --profile release --out-dir reports/balance-release` and uploads reports.
+
+`.github/workflows/balance-gate.yml` remains the release/tag/manual release balance gate. Deep failures are triaged next working session; they never weaken the required PR gate. Local deep commands: `python tools/ci.py --step import deep --jobs 1` or `godot --headless --path . --script res://tests/run_tests.gd -- --deep` after `--import`; release gate: `python tools/balance_gate.py --profile release --out-dir reports/balance-release`.
+
+Deep/archive suite coverage preserved: `tests/deep/sim/balance_suite_full_test.gd` keeps the original assertions (`test_balance_suite_run_all_covers_factions_leaders_and_doctrines`) verbatim; default `tests/unit/sim/balance_suite_test.gd` keeps all smaller format/matrix tests plus `test_balance_suite_run_all_contract_on_2v2_and_ffa3_subset`. Legacy archive tests remain opt-in under `tests/archive/gen-01-iteration-1` (not default discovery; still formatted/linted), and can be run with `--dir res://tests/archive/gen-01-iteration-1`.
+
+Not yet in the PR workflow (arrive with later milestones): docs-only CI fast path, architecture import tests beyond current core-boundary suites, extra cross-platform smoke, and docs link checks.
+
 
 ---
 

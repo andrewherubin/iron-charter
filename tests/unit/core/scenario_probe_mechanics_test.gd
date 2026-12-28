@@ -1,11 +1,11 @@
 extends "res://tests/framework/test_case.gd"
 ## Scenario probe mechanics coverage for the live reset alpha vocabulary.
 
-const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
+const ProbeCache = preload("res://tests/framework/probe_cache.gd")
 
 
 func test_scenario_probe_records_new_core_mechanics() -> void:
-	var result: Dictionary = ScenarioProbeScript.run_all({})
+	var result: Dictionary = ProbeCache.run_all_default()
 	var errors: Array = result.get("errors", [])
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 4)))
 	var mechanics: Dictionary = result.get("mechanics", {})

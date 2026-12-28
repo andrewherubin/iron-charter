@@ -266,13 +266,21 @@ class ContentLinter:
         card_id: str | None = None,
         text_only: bool = False,
         pool_shape: bool | None = None,
+        bundle: content_compile.SourceBundle | None = None,
     ) -> None:
         self.root = Path(root).resolve()
         self.generation_id = generation_id
         self.card_id = card_id
         self.text_only = text_only
         self.pool_shape_override = pool_shape
-        self.bundle = content_compile.load_source_bundle(self.root, self.generation_id)
+        # Callers that already compiled the source (for example
+        # `content_compile --check` or cached test snapshots) can pass the
+        # bundle to avoid a second YAML parse/compile pass.
+        self.bundle = (
+            bundle
+            if bundle is not None
+            else content_compile.load_source_bundle(self.root, self.generation_id)
+        )
         self.issues: list[LintIssue] = []
         self.pool_shape_report: dict[str, Any] = {"checked": False, "reason": "disabled"}
         registry_path = self.root / "data" / "content" / "effect-vocabulary.json"
@@ -1770,10 +1778,16 @@ def lint_source(
     card_id: str | None = None,
     text_only: bool = False,
     pool_shape: bool | None = None,
+    bundle: content_compile.SourceBundle | None = None,
 ) -> list[LintIssue]:
     """Return deterministic sorted lint issues for the YAML source tree."""
     linter = ContentLinter(
-        root, generation_id, card_id=card_id, text_only=text_only, pool_shape=pool_shape
+        root,
+        generation_id,
+        card_id=card_id,
+        text_only=text_only,
+        pool_shape=pool_shape,
+        bundle=bundle,
     )
     return linter.run()
 
