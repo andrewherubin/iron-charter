@@ -1,0 +1,24 @@
+id: gov_u_circuit_reeve
+name: Circuit Reeve
+set: core
+status: experimental
+faction: government
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+keywords:
+- id: warrant
+  n: 2
+flavor: The circuit is long, and the docket follows it.
+design:
+  intent: Tier 2 Government reeve; Warrant 2 lets an attack pin a moderately sized blocker so the rest of the board can push through.
+  role:
+  - attacker
+  - pin_control
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Warrant 2 pins an opposing unit (or deployed Leader) with effective power 2 or less at attack-trigger resolution; optional and auto-skips with no legal target.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov

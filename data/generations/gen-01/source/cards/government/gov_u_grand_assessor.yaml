@@ -1,0 +1,25 @@
+id: gov_u_grand_assessor
+name: Grand Assessor
+set: core
+status: experimental
+faction: government
+type: unit
+tier: tier_3
+stats:
+  power: 4
+  toughness: 5
+keywords:
+- id: assess
+  n: 2
+flavor: 'Property, income, breath: all of it is assessed.'
+design:
+  intent: Tier 3 Government elite; Assess 2 fills the defending player's Debt track quickly and forces hard payment choices at Start S7.
+  role:
+  - attacker
+  - debt_source
+  - elite
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 3 and unpaid Debt costs 1 life per point at Start S7.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov

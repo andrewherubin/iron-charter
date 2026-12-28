@@ -48,12 +48,12 @@ rules_text: 'Whenever this Leader attacks, the defending player gains 1 Debt.
 
   Development: Pay 1 Government: You gain 2 Ward. (once each turn)'
 design:
-  intent: Government vertical slice Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.
+  intent: Government reset alpha Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.
   role:
   - leader
   - attack_payoff
   - defense
   assumptions:
-  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
-  - Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing Assess-style tax and Ward prevention.
-  source_decision: reset-r30-vertical-slice
+  - Retained from the RESET-30 Government vertical slice; stats, abilities, and derived cost are unchanged for the reset alpha pool.
+  - Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing the attack Debt tax and Ward prevention.
+  source_decision: reset-alpha-gov

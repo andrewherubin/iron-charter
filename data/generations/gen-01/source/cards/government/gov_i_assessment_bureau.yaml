@@ -1,0 +1,36 @@
+id: gov_i_assessment_bureau
+name: Assessment Bureau
+set: core
+status: experimental
+faction: government
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Send the Assessor
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: target_opponent
+rules_text: 'Development: Pay 1 Government: Target opponent gains 1 Debt. (once each turn)'
+flavor: A clerk, a stamp, and a figure that follows you home.
+design:
+  intent: Tier 1 Government Infrastructure; a once-per-turn Debt source that lets the starter keep the tax clock running without attacking.
+  role:
+  - infrastructure
+  - debt_source
+  - proactive_engine
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Activation cost is derived by the deterministic cost model and checked against rules text.
+  - Debt is a public player counter capped at 3; excess gains are ignored and logged.
+  source_decision: reset-alpha-gov

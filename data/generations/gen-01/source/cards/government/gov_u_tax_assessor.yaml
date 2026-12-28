@@ -14,13 +14,13 @@ keywords:
 - id: assess
   n: 1
 design:
-  intent: Government vertical slice unit; Muster creates Citizen bodies and Assess taxes the defending player on attack.
+  intent: Government reset alpha core Unit; Muster 2 creates Citizen bodies and Assess 1 taxes the defending player on attack.
   role:
   - token_maker
   - attack_payoff
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Government).
-  - Printed costs are derived by the deterministic cost model.
+  - Retained from the RESET-30 Government vertical slice; stats, keyword pair, and derived cost are unchanged for the reset alpha pool.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (Government, one of up to two per faction).
+  - Printed cost is derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Government, one of up to two per faction)
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-gov

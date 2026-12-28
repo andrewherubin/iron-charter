@@ -1,0 +1,24 @@
+id: gov_u_census_clerk
+name: Census Clerk
+set: core
+status: experimental
+faction: government
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 1
+keywords:
+- id: muster
+  n: 1
+flavor: Every signature is a name; every name is a body on the rolls.
+design:
+  intent: Low-curve Government clerk; Muster 1 adds a Citizen body on deployment to staff the tax rolls.
+  role:
+  - token_maker
+  - low_curve_unit
+  assumptions:
+  - Experimental reset alpha Government card; not part of the live legacy pool.
+  - Muster 1 creates one 1/1 Citizen token on entry from hand only; tokens never trigger Muster.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov

@@ -1,0 +1,24 @@
+id: gov_u_street_works_crew
+name: Street Works Crew
+set: core
+status: experimental
+faction: government
+type: unit
+tier: tier_1
+stats:
+  power: 1
+  toughness: 2
+keywords:
+- id: mobilize
+  n: 1
+flavor: Rubble is cleared before the ink dries.
+design:
+  intent: Government public-works unit; carries the single Government Mobilize cross-exemplar so processing a Unit card turns paperwork into labor.
+  role:
+  - processing_payoff
+  - low_curve_unit
+  assumptions:
+  - Experimental reset alpha Government card; off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).
+  - Mobilize 1 triggers only when its controller processes a Unit card, giving +1/+0 until end of turn.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-gov
