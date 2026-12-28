@@ -9,6 +9,7 @@ extends RefCounted
 
 const BREAKTHROUGH_KEYWORD := "breakthrough"
 const VIGIL_KEYWORD := "vigil"
+const IMPLEMENTED_STATIC_OPS := ["breakthrough"]
 const IMPLICIT_EVENT_TARGETS: Array[String] = [
 	"event_attacker",
 	"event.attacker",

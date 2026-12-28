@@ -87,7 +87,12 @@ class CardCostModelTests(unittest.TestCase):
             op_id = add_weight_op(key)
             if op_id in implemented_ops:
                 model_ops.add(op_id)
-        self.assertEqual(model_ops, set(effect_ops))
+        static_ops = set(vr.scan_engine(REPO_ROOT).get("implemented_static_ops", []))
+        self.assertEqual(
+            model_ops,
+            set(effect_ops) | static_ops,
+            "cost-model ops must match legacy EffectExecutor schema ops plus schema-v2 static combat ops",
+        )
 
     def test_breakdown_includes_stats_keywords_and_abilities(self) -> None:
         model = card_cost.load_model()

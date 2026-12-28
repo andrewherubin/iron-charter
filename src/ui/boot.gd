@@ -19,6 +19,7 @@ const UiArenaViewScript = preload("res://src/ui/arena_view.gd")
 const UiCardWidget = preload("res://src/ui/card_widget.gd")
 const UiChoiceModals = preload("res://src/ui/choice_modals.gd")
 const UiUpdatePanelScript = preload("res://src/ui/update_panel.gd")
+const UiDevBootContentScript = preload("res://src/ui/dev_boot_content.gd")
 
 const AI_STEP_DELAY := 0.38
 const AUTO_PHASE_DELAY := 0.24
@@ -40,6 +41,7 @@ var _selected_doctrine_seat := -1
 var _attack_selection := {}
 var _block_selection := {}
 var _setup_open := true
+var _slice_proxy_mode := false
 var _auto_phase_scheduled := false
 var _decision_minimized := false
 var _choice: Dictionary = {}
@@ -66,6 +68,7 @@ var _log_lines: Array[String] = []
 func _ready() -> void:
 	UiTheme.apply(self)
 	_build_ui()
+	_slice_proxy_mode = UiDevBootContentScript.slice_proxy_requested()
 	_init_content()
 	_setup_open = true
 	_setup_screen.open_setup(false)
@@ -244,7 +247,7 @@ func _build_modal_layer() -> void:
 
 
 func _init_content() -> void:
-	_content = UiSetupView.load_content()
+	_content = UiDevBootContentScript.content_for_args(OS.get_cmdline_user_args())
 	_content_ok = bool(_content.get("ok", false))
 	_setup_screen.configure(_content)
 	if not _content_ok:
@@ -290,11 +293,21 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	var seed_value := int(parsed.get("seed", 1))
 	var p1_faction := str(selection.get("p1_faction", ""))
 	var p2_faction := str(selection.get("p2_faction", ""))
-	var p1 := UiSetupView.seat_entry_for_selection(
-		_content, "You", p1_faction, str(selection.get("p1_leader", "")), str(selection.get("p1_doctrine", ""))
+	var p1 := UiDevBootContentScript.seat_entry_for_selection(
+		_slice_proxy_mode,
+		_content,
+		"You",
+		p1_faction,
+		str(selection.get("p1_leader", "")),
+		str(selection.get("p1_doctrine", ""))
 	)
-	var p2 := UiSetupView.seat_entry_for_selection(
-		_content, "AI", p2_faction, str(selection.get("p2_leader", "")), str(selection.get("p2_doctrine", ""))
+	var p2 := UiDevBootContentScript.seat_entry_for_selection(
+		_slice_proxy_mode,
+		_content,
+		"AI",
+		p2_faction,
+		str(selection.get("p2_leader", "")),
+		str(selection.get("p2_doctrine", ""))
 	)
 	var built := UiSetupView.build_match_config(p1, p2, _content, seed_value)
 	if not bool(built.get("ok", false)):

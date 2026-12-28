@@ -124,19 +124,35 @@ def build_drift_report(
     # --- engine: ops -------------------------------------------------------
     stats["engine.ops"] = {"checked": len(engine["implemented_ops"])}
     engine_ops = set(engine["implemented_ops"])
+    static_ops = set(engine.get("implemented_static_ops", []))
     for op_id in engine["implemented_ops"]:
         if op_id not in ops_map:
             findings.append(_finding("engine.ops.unregistered", op_id, "EffectExecutor handles op not in registry"))
+    for op_id in sorted(static_ops):
+        if op_id not in ops_map:
+            findings.append(_finding("engine.ops.unregistered", op_id, "static combat handler op not in registry"))
     for op_id in engine["targeting_ops"]:
         if op_id not in ops_map:
             findings.append(_finding("engine.ops.unregistered", op_id, "EffectTargeting references op not in registry"))
     for op_id, entry in ops_map.items():
         handler_status = entry.get("handler_status")
-        in_engine = op_id in engine_ops
+        in_engine = op_id in engine_ops or op_id in static_ops
         if handler_status == "implemented" and not in_engine:
-            findings.append(_finding("engine.ops.handler_mismatch", op_id, "registry says implemented but no EffectExecutor dispatch"))
+            findings.append(
+                _finding(
+                    "engine.ops.handler_mismatch",
+                    op_id,
+                    "registry says implemented but no EffectExecutor/static combat handler dispatch",
+                )
+            )
         elif handler_status in ("planned", "dead", "reserved") and in_engine:
-            findings.append(_finding("engine.ops.handler_mismatch", op_id, f"registry says {handler_status} but engine dispatches op"))
+            findings.append(
+                _finding(
+                    "engine.ops.handler_mismatch",
+                    op_id,
+                    f"registry says {handler_status} but engine dispatches/handles op",
+                )
+            )
         elif handler_status == "planned":
             pending.append({"area": "engine.ops", "item": op_id, "detail": f"awaiting {entry.get('follow_up_wp')}"})
         # cost-weight placeholder tracking (launch vocabulary only)
@@ -791,6 +807,7 @@ class VocabularyDriftTests(unittest.TestCase):
         cost = vr.scan_cost_model(REPO_ROOT)
         schema_ops = set(schema["enums"]["effect_op"])
         engine_ops = set(engine["implemented_ops"])
+        static_ops = set(engine.get("implemented_static_ops", []))
         registry_implemented_ops = {
             op_id
             for op_id, entry in vr.entry_map(self.registry, "ops").items()
@@ -802,11 +819,20 @@ class VocabularyDriftTests(unittest.TestCase):
             if op_id in registry_implemented_ops
         }
         self.assertEqual(schema_ops, engine_ops, "schema effect_op must match EffectExecutor dispatch")
-        self.assertEqual(schema_ops, cost_ops, "schema effect_op must match cost-model effect_points")
+        self.assertEqual(static_ops, {"breakthrough"}, "static combat capability op set")
+        self.assertTrue(
+            static_ops.issubset(set(schema["v2_enums"]["effect_op"])),
+            "static combat ops must be declared in schema v2 effect_op",
+        )
         self.assertEqual(
-            schema_ops,
+            schema_ops | static_ops,
+            cost_ops,
+            "schema+v2-static effect_op must match implemented cost-model effect_points",
+        )
+        self.assertEqual(
+            schema_ops | static_ops,
             registry_implemented_ops,
-            "schema effect_op must match registry implemented ops",
+            "schema+v2-static effect_op must match registry implemented ops",
         )
 
     def test_cost_model_scope_multipliers_cover_schema_target_scopes(self) -> None:

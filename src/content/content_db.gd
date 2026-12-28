@@ -113,6 +113,53 @@ static func load_compiled_v2(generation_id: String = "gen-01") -> Dictionary:
 	return content
 
 
+static func load_dev_content(generation_id: String = "gen-01") -> Dictionary:
+	## Load the YAML-compiled dev bundle (`compiled/dev`) used by RESET-30 slice
+	## content, probes, and dev/test-only harnesses. Never the live accepted pool.
+	var base := "res://data/generations/%s/compiled/dev/" % generation_id
+	var generation = _load_json(base + "generation.json")
+	var factions = _load_json(base + "factions.json")
+	var leaders = _load_json(base + "leaders.json")
+	var doctrines = _load_json(base + "doctrines.json")
+	var keywords = _load_json(base + "keywords.json")
+	var tiers = _load_json(base + "tiers.json")
+	var tokens = _load_json(base + "tokens.json")
+	var cards_result := load_cards_dir(base + "cards")
+	if not bool(cards_result.get("ok", false)):
+		return {"ok": false, "error": str(cards_result.get("error", "CONTENT_DEV_LOAD_FAILED"))}
+	var cards: Array = cards_result.get("cards", [])
+	var formats := _load_formats()
+	if formats.is_empty():
+		return {"ok": false, "error": "CONTENT_DEV_LOAD_FAILED"}
+	var format = formats.get("standard", {})
+	if (
+		not (generation is Dictionary)
+		or not (factions is Array)
+		or not (leaders is Array)
+		or not (doctrines is Array)
+		or not (keywords is Array)
+		or not (tiers is Array)
+		or not (tokens is Array)
+		or not (cards is Array)
+		or not (format is Dictionary)
+	):
+		return {"ok": false, "error": "CONTENT_DEV_LOAD_FAILED"}
+	var content := _build_content_dict(
+		generation,
+		factions,
+		leaders,
+		doctrines,
+		keywords,
+		tiers,
+		tokens,
+		cards,
+		formats,
+		{"schema_version": 2, "rules_version": "0.2-reset"}
+	)
+	content["content_hash"] = ContentRuntime.content_hash(content)
+	return content
+
+
 static func _load_formats() -> Dictionary:
 	var formats: Dictionary = {}
 	for format_id in _format_ids():
