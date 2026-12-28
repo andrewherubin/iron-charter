@@ -634,7 +634,7 @@
       "description": "A phase begins; context phase id.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.phase_started",
       "probe": "scenario_probe:event:phase_started",
       "follow_up_wp": "RESET-13"
     },
@@ -644,7 +644,7 @@
       "description": "A phase ends; context phase id.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.phase_ended",
       "probe": "scenario_probe:event:phase_ended",
       "follow_up_wp": "RESET-13"
     },
@@ -684,7 +684,7 @@
       "description": "Any permanent (card or token) enters the battlefield; reason in deploy_from_hand/token/reanimate/blink/return/play_infrastructure/leader_deploy.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.permanent_entered_battlefield",
       "probe": "scenario_probe:event:permanent_entered_battlefield",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -699,7 +699,7 @@
       "description": "Token(s) created; context token_profile, count, controller.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.token_created",
       "probe": "scenario_probe:event:token_created",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -712,7 +712,7 @@
       "description": "A card is played; must actually emit when in registry.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.card_played",
       "probe": "scenario_probe:event:card_played",
       "follow_up_wp": "RESET-13"
     },
@@ -722,7 +722,7 @@
       "description": "An activated ability resolves/activates.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.ability_activated",
       "probe": "scenario_probe:event:ability_activated",
       "follow_up_wp": "RESET-13"
     },
@@ -732,7 +732,7 @@
       "description": "A card is drawn (non-token card moves deck -> hand).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.card_drawn",
       "probe": "scenario_probe:event:card_drawn",
       "follow_up_wp": "RESET-13"
     },
@@ -742,7 +742,7 @@
       "description": "A card is discarded from hand to Graveyard.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.card_discarded",
       "probe": "scenario_probe:event:card_discarded",
       "follow_up_wp": "RESET-13"
     },
@@ -762,7 +762,7 @@
       "description": "A card moves to exile.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.card_exiled",
       "probe": "scenario_probe:event:card_exiled",
       "follow_up_wp": "RESET-13"
     },
@@ -772,7 +772,7 @@
       "description": "A Unit card moves from hand to Processing Zone via process action or explicit extra-processing effect only.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_processed",
       "probe": "scenario_probe:event:unit_processed",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -828,7 +828,7 @@
       "description": "Once per declared attacker (subject = attacker, defending_player).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_attacks",
       "probe": "scenario_probe:event:unit_attacks",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -851,7 +851,7 @@
       "description": "Once per blocker after block declaration (subject = blocker, context attacker).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_blocks",
       "probe": "scenario_probe:event:unit_blocks",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -865,7 +865,7 @@
       "description": "Once per attacker with >=1 blocker; emit only if a launch card uses it.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_blocked",
       "probe": "scenario_probe:event:unit_blocked",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -879,7 +879,7 @@
       "description": "Any damage dealt; context source, target, amount, kind combat/effect.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.damage_dealt",
       "probe": "scenario_probe:event:damage_dealt",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -895,7 +895,7 @@
       "description": "Life total decreases; context seat, amount, cause (debt/effect/cost; edict reserved only for deferred Edicts module, never emitted at launch).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.life_lost",
       "probe": "scenario_probe:event:life_lost",
       "follow_up_wp": "RESET-13",
       "aliases": [
@@ -909,7 +909,7 @@
       "description": "Life total increases; context seat, amount, cause.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.life_gained",
       "probe": "scenario_probe:event:life_gained",
       "follow_up_wp": "RESET-13"
     },
@@ -919,7 +919,7 @@
       "description": "Ward absorbs damage 1-for-1; context seat, amount, source. shield_absorbed alias is legacy only.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.ward_absorbed",
       "probe": "scenario_probe:event:ward_absorbed",
       "follow_up_wp": "RESET-17A",
       "aliases": [
@@ -932,7 +932,7 @@
       "description": "All Ward on a player expires at Start S6; context seat, amount.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.ward_expired",
       "probe": "scenario_probe:event:ward_expired",
       "follow_up_wp": "RESET-17A",
       "aliases": [
@@ -945,7 +945,7 @@
       "description": "Card or player counter added; context target, counter_id, amount, reason.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.counter_added",
       "probe": "scenario_probe:event:counter_added",
       "follow_up_wp": "RESET-17B",
       "aliases": [
@@ -962,7 +962,7 @@
       "description": "Card or player counter removed; context target, counter_id, amount, reason.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.counter_removed",
       "probe": "scenario_probe:event:counter_removed",
       "follow_up_wp": "RESET-17B",
       "aliases": [
@@ -978,7 +978,7 @@
       "description": "Counters moved between cards; never also emits counter_added/counter_removed.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.counter_moved",
       "probe": "scenario_probe:event:counter_moved",
       "follow_up_wp": "RESET-13"
     },
@@ -988,7 +988,7 @@
       "description": "Named status applied; context target, status_id (launch: pinned).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.status_added",
       "probe": "scenario_probe:event:status_added",
       "follow_up_wp": "RESET-17A",
       "aliases": [
@@ -1002,7 +1002,7 @@
       "description": "Named status removed/cleared; context target, status_id, reason.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.status_removed",
       "probe": "scenario_probe:event:status_removed",
       "follow_up_wp": "RESET-17A"
     },
@@ -1012,7 +1012,7 @@
       "description": "A card becomes committed; reason attack/block/exert/effect. Exert emits reason=exert; unit_exerted is alias only and never emitted.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_committed",
       "probe": "scenario_probe:event:unit_committed",
       "follow_up_wp": "RESET-14",
       "aliases": [
@@ -1026,7 +1026,7 @@
       "description": "A committed card becomes ready (committed -> ready transition only).",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.unit_ready",
       "probe": "scenario_probe:event:unit_ready",
       "follow_up_wp": "RESET-17A"
     },
@@ -1036,7 +1036,7 @@
       "description": "Resource pool capacity increased (processing, initiative, effects); context seat, resource, amount, source.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.resource_capacity_gained",
       "probe": "scenario_probe:event:resource_capacity_gained",
       "follow_up_wp": "RESET-13"
     },
@@ -1046,7 +1046,7 @@
       "description": "Resource pool availability spent; context seat, resource, amount, source.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.resource_spent",
       "probe": "scenario_probe:event:resource_spent",
       "follow_up_wp": "RESET-13"
     },
@@ -1056,7 +1056,7 @@
       "description": "Debt gained up to cap 3 once per effect resolution; context seat, amount added, cause.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.debt_added",
       "probe": "scenario_probe:event:debt_added",
       "follow_up_wp": "RESET-17A"
     },
@@ -1066,7 +1066,7 @@
       "description": "Debt paid (Start S7 at most once per payer, or card-driven payment); context seat, amount, cause.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.debt_paid",
       "probe": "scenario_probe:event:debt_paid",
       "follow_up_wp": "RESET-17A",
       "aliases": [
@@ -1079,7 +1079,7 @@
       "description": "Unpaid Debt at Start S7; each unpaid point causes 1 life loss via life_lost cause=debt; context seat, amount.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.debt_unpaid",
       "probe": "scenario_probe:event:debt_unpaid",
       "follow_up_wp": "RESET-17A",
       "aliases": [
@@ -1122,7 +1122,7 @@
       "description": "Non-unit permanent destroyed by lethal damage/destroy effect.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.permanent_destroyed",
       "probe": "scenario_probe:event:permanent_destroyed",
       "follow_up_wp": "RESET-13"
     },
@@ -1172,7 +1172,7 @@
       "description": "Operation triggered; must actually emit when in registry.",
       "emitter_status": "emitted",
       "triggerable": true,
-      "cost_weight": "TBD:RESET-46",
+      "cost_weight": "trigger_multipliers.operation_triggered",
       "probe": "scenario_probe:event:operation_triggered",
       "follow_up_wp": "RESET-13"
     },

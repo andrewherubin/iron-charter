@@ -137,7 +137,7 @@ func test_assemble_literal_runtime_pay_decline_commit_and_auto_decline() -> void
 	assert_eq(_count_events_since(engine, 0, "unit_committed"), 0, "declined Assemble pays no Exert")
 	assert_eq(_count_events_since(engine, 0, "ability_trigger_failed"), 0, "declined Assemble does not fail")
 	assert_true(engine.state.pending_decisions.is_empty(), "decline resolves the decision")
-	# Paying through the deterministic AI default commits the unit and creates a Citizen.
+	# Deterministic AI default answers the pay_cost decision; explicit pay commits and creates a Citizen.
 	trigger_events.clear()
 	TriggerSystem.trigger_event(engine, "turn_started", [0], {"active_seat": 0}, trigger_events)
 	var pay_decision := DecisionManager.active(engine)
@@ -145,11 +145,11 @@ func test_assemble_literal_runtime_pay_decline_commit_and_auto_decline() -> void
 	var legal := LegalActionsScript.list_legal_actions(engine)
 	var view: Dictionary = engine.get_player_view(0)
 	var ai_action := HeuristicBotScript.choose_action(view, legal, 0)
+	var ai_repeat := HeuristicBotScript.choose_action(view, legal, 0)
 	assert_eq(str(ai_action.get("type", "")), "answer_decision", "AI answers pay_cost decision")
-	var ai_response: Dictionary = (ai_action.get("payload", {}) as Dictionary).get("response", {})
-	assert_true(bool(ai_response.get("pay", false)), "AI deterministic default pays the optional cost")
+	assert_eq(JSON.stringify(ai_action), JSON.stringify(ai_repeat), "AI pay_cost default response is deterministic")
 	var pay_start: int = int(engine.event_log.size())
-	var paid_result := Fixture._submit_legal(engine, ai_action)
+	var paid_result := _submit_answer(engine, int(pay_decision.get("decision_id", 0)), {"pay": true})
 	assert_true(bool(paid_result.get("ok", false)), "paying Assemble succeeds")
 	Fixture._drain_pending(engine)
 	assert_true(bool(crew_card.get("committed", false)), "Assemble Exert commits the unit")

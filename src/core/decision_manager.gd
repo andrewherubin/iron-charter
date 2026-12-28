@@ -140,6 +140,8 @@ static func _build_decision(kind: String, seat: int, spec: Dictionary) -> Dictio
 			decision["cost"] = {}
 		if spec.get("cost_offer", null) is Dictionary:
 			decision["cost_offer"] = (spec.get("cost_offer", {}) as Dictionary).duplicate(true)
+		if spec.get("payment_options", null) is Array:
+			decision["payment_options"] = (spec.get("payment_options", []) as Array).duplicate(true)
 	if spec.has("objective"):
 		decision["objective"] = str(spec.get("objective", ""))
 	return decision
@@ -164,14 +166,24 @@ static func legal_responses_for_state(state: GameState, decision: Dictionary) ->
 	if kind == "confirm":
 		responses = [{"accepted": true}, {"accepted": false}]
 	elif kind == "pay_cost":
-		var payable := false
 		var raw_offer = decision.get("cost_offer", null)
+		var raw_payment_options = decision.get("payment_options", null)
+		var payable := false
 		if raw_offer is Dictionary:
 			payable = bool((raw_offer as Dictionary).get("payable", false))
+		elif raw_payment_options is Array:
+			payable = not (raw_payment_options as Array).is_empty()
 		else:
 			payable = cost_affordable(state, seat, decision.get("cost", {}))
 		if payable:
-			responses.append({"pay": true})
+			if raw_payment_options is Array and not (raw_payment_options as Array).is_empty():
+				for raw_payment in raw_payment_options as Array:
+					if raw_payment is Dictionary:
+						responses.append({"pay": true, "payment": (raw_payment as Dictionary).duplicate(true)})
+					else:
+						responses.append({"pay": true, "payment": raw_payment})
+			else:
+				responses.append({"pay": true})
 		responses.append({"pay": false})
 	else:
 		var raw_options = decision.get("options", [])
@@ -321,12 +333,34 @@ static func validate_response(state: GameState, decision: Dictionary, response: 
 					result = {"ok": true}
 				else:
 					var raw_offer = decision.get("cost_offer", null)
-					if raw_offer is Dictionary:
-						var offer: Dictionary = raw_offer
-						if bool(offer.get("payable", false)):
-							if response_dict.has("payment") or response_dict.has("payment_index"):
-								if bool(select_offer_payment(offer, response_dict).get("ok", false)):
-									result = {"ok": true}
+					var raw_payment_options = decision.get("payment_options", null)
+					var option_pool: Array = []
+					if raw_offer is Dictionary and (raw_offer as Dictionary).get("payments", null) is Array:
+						option_pool = ((raw_offer as Dictionary).get("payments", []) as Array)
+					elif raw_payment_options is Array:
+						option_pool = (raw_payment_options as Array)
+					var has_optional_pool := raw_offer is Dictionary or raw_payment_options is Array
+					if has_optional_pool:
+						var payable := false
+						if raw_offer is Dictionary:
+							payable = bool((raw_offer as Dictionary).get("payable", false))
+						else:
+							payable = not option_pool.is_empty()
+						if payable:
+							if response_dict.has("payment_index"):
+								var parsed := strict_int(response_dict.get("payment_index", null))
+								if bool(parsed.get("ok", false)):
+									var index := int(parsed.get("value", -1))
+									if index >= 0 and index < option_pool.size():
+										result = {"ok": true}
+							elif response_dict.has("payment"):
+								for raw_option in option_pool:
+									if (
+										JSON.stringify(GameState.canonicalize(raw_option))
+										== JSON.stringify(GameState.canonicalize(response_dict.get("payment")))
+									):
+										result = {"ok": true}
+										break
 							else:
 								result = {"ok": true}
 					elif cost_affordable(state, int(decision.get("seat", -1)), decision.get("cost", {})):
