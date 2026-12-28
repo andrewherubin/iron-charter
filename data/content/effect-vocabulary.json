@@ -1,5 +1,5 @@
 {
-  "registry_version": "0.3.0",
+  "registry_version": "0.4.0",
   "rules_version": "0.2-reset",
   "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
   "classification": "Accepted",
@@ -1700,7 +1700,7 @@
       "params": {
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:power_lte"
     },
@@ -1712,7 +1712,7 @@
       "params": {
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:power_gte"
     },
@@ -1724,7 +1724,7 @@
       "params": {
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:toughness_lte"
     },
@@ -1736,7 +1736,7 @@
       "params": {
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:toughness_gte"
     },
@@ -1749,7 +1749,7 @@
         "counter": "counter_ref",
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:has_counter"
     },
@@ -1763,7 +1763,7 @@
         "counter": "counter_ref",
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:player_counter_gte"
     },
@@ -1775,7 +1775,7 @@
       "params": {
         "n": "int"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:unit_count_gte"
     },
@@ -1785,7 +1785,7 @@
       "description": "Card is a token permanent.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_token"
     },
@@ -1795,7 +1795,7 @@
       "description": "Card is ready (not committed).",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_ready"
     },
@@ -1805,7 +1805,7 @@
       "description": "Card is committed.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_committed"
     },
@@ -1815,7 +1815,7 @@
       "description": "Card is summoning sick.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_summoning_sick"
     },
@@ -1825,7 +1825,7 @@
       "description": "Card is attacking in the current combat.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_attacking"
     },
@@ -1835,7 +1835,7 @@
       "description": "Card is blocking in the current combat.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:is_blocking"
     },
@@ -1847,7 +1847,7 @@
       "params": {
         "status": "status_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:has_status"
     },
@@ -1859,7 +1859,7 @@
       "params": {
         "keyword": "keyword_ref"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:has_keyword"
     },
@@ -1869,7 +1869,7 @@
       "description": "Card entered the battlefield this turn.",
       "follow_up_wp": "RESET-11",
       "params": {},
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:entered_this_turn"
     },
@@ -1881,7 +1881,7 @@
       "params": {
         "factions": "faction_list"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:faction_any"
     },
@@ -1893,7 +1893,7 @@
       "params": {
         "subtypes": "string_list"
       },
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:filter:subtype_any"
     },
@@ -1928,7 +1928,7 @@
       "follow_up_wp": "RESET-11",
       "category": "logical",
       "arity": "1..n",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:all"
     },
@@ -1939,7 +1939,7 @@
       "follow_up_wp": "RESET-11",
       "category": "logical",
       "arity": "1..n",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:any"
     },
@@ -1950,7 +1950,7 @@
       "follow_up_wp": "RESET-11",
       "category": "logical",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:not"
     },
@@ -1961,7 +1961,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:eq"
     },
@@ -1972,7 +1972,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:neq"
     },
@@ -1983,7 +1983,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:lt"
     },
@@ -1994,7 +1994,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:lte"
     },
@@ -2005,7 +2005,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:gt"
     },
@@ -2016,7 +2016,7 @@
       "follow_up_wp": "RESET-11",
       "category": "comparison",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:gte"
     },
@@ -2027,7 +2027,7 @@
       "follow_up_wp": "RESET-11",
       "category": "aggregate",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:count"
     },
@@ -2038,7 +2038,7 @@
       "follow_up_wp": "RESET-11",
       "category": "accessor",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:ref"
     },
@@ -2049,7 +2049,7 @@
       "follow_up_wp": "RESET-11",
       "category": "predicate",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:card_kind"
     },
@@ -2060,7 +2060,7 @@
       "follow_up_wp": "RESET-11",
       "category": "accessor",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:event_field"
     },
@@ -2071,7 +2071,7 @@
       "follow_up_wp": "RESET-11",
       "category": "predicate",
       "arity": 2,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:has_status"
     },
@@ -2082,7 +2082,7 @@
       "follow_up_wp": "RESET-11",
       "category": "predicate",
       "arity": 3,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:has_counter"
     },
@@ -2093,7 +2093,7 @@
       "follow_up_wp": "RESET-11",
       "category": "predicate",
       "arity": 1,
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:expr:is_token"
     }
@@ -4234,7 +4234,7 @@
       "description": "The ability source / self.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:self"
     },
@@ -4244,7 +4244,7 @@
       "description": "Cards controlled by the ability controller at resolution.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:friendly"
     },
@@ -4254,7 +4254,7 @@
       "description": "Cards controlled by an opponent of the ability controller at resolution.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:opposing"
     },
@@ -4264,7 +4264,7 @@
       "description": "Any matching card regardless of controller.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:any"
     },
@@ -4274,7 +4274,7 @@
       "description": "Card owner (distinct from controller for stolen/permanent relations).",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:owner"
     },
@@ -4284,7 +4284,7 @@
       "description": "The event subject card/player of the triggering event.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:event_subject"
     },
@@ -4294,7 +4294,7 @@
       "description": "A player selected by a decision/selector.",
       "follow_up_wp": "RESET-11",
       "category": "controller_relation",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:target_player"
     },
@@ -4304,7 +4304,7 @@
       "description": "The player targeted by this attacker/attack (default Debt/drain scope).",
       "follow_up_wp": "RESET-11",
       "category": "player_scope",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:defending_player"
     },
@@ -4314,7 +4314,7 @@
       "description": "The opponent who declared the attack/triggering attacker.",
       "follow_up_wp": "RESET-11",
       "category": "player_scope",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:attacking_player"
     },
@@ -4324,7 +4324,7 @@
       "description": "The active player.",
       "follow_up_wp": "RESET-11",
       "category": "player_scope",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:active_player"
     },
@@ -4334,7 +4334,7 @@
       "description": "A chosen opposing player (explicit target).",
       "follow_up_wp": "RESET-11",
       "category": "player_scope",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:target_opponent"
     },
@@ -4344,7 +4344,7 @@
       "description": "All opposing players; only explicit bounded fixed/once-per-turn/one-shot effects, never per-attack triggers.",
       "follow_up_wp": "RESET-11",
       "category": "player_scope",
-      "handler_status": "planned",
+      "handler_status": "implemented",
       "cost_weight": "TBD:RESET-46",
       "probe": "scenario_probe:relation:each_opponent"
     }

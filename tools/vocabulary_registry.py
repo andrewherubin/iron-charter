@@ -537,6 +537,20 @@ def _extract_match_labels(text: str, marker: str) -> list[str]:
     return sorted(set(out))
 
 
+def _extract_const_array(text: str, const_name: str) -> list[str]:
+    marker = f"const {const_name}"
+    marker_index = text.find(marker)
+    if marker_index < 0:
+        return []
+    start = text.find("[", marker_index)
+    if start < 0:
+        return []
+    end = text.find("]", start)
+    if end < 0:
+        return []
+    return sorted(set(re.findall(r'"([a-z0-9_+/]+)"', text[start:end])))
+
+
 def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
     """Scan Godot GDScript sources for the current engine vocabulary surface."""
     root = Path(root)
@@ -611,10 +625,25 @@ def scan_engine(root: Path = REPO_ROOT) -> dict[str, Any]:
         block = executor_text[normalize_index:end_index if end_index > normalize_index else normalize_index + 800]
         duration_aliases = set(re.findall(r'text\s*==\s*"([a-z0-9_]+)"', block))
 
+    predicates_path = src / "core" / "selector_predicates.gd"
+    resolver_path = src / "core" / "selector_resolver.gd"
+    evaluator_path = src / "core" / "expression_evaluator.gd"
+    predicates_text = _read(predicates_path) if predicates_path.is_file() else ""
+    resolver_text = _read(resolver_path) if resolver_path.is_file() else ""
+    evaluator_text = _read(evaluator_path) if evaluator_path.is_file() else ""
+    implemented_filters = _extract_const_array(predicates_text, "IMPLEMENTED_FILTER_IDS")
+    implemented_relations = _extract_const_array(resolver_text, "IMPLEMENTED_RELATION_IDS")
+    implemented_operators = _extract_const_array(evaluator_text, "IMPLEMENTED_OPERATOR_IDS")
+    legacy_condition_ids = _extract_const_array(evaluator_text, "LEGACY_CONDITION_IDS")
+    conditions = sorted(set(conditions) | set(legacy_condition_ids))
+
     return {
         "implemented_ops": implemented_ops,
         "targeting_ops": sorted(targeting_ops),
         "restrictions": restrictions,
+        "implemented_filters": implemented_filters,
+        "implemented_relations": implemented_relations,
+        "implemented_operators": implemented_operators,
         "conditions": conditions,
         "decision_types": sorted(decision_types),
         "appended_events": sorted(appended),
@@ -745,9 +774,21 @@ def scan_probe(root: Path = REPO_ROOT) -> dict[str, Any]:
     vocab_text = _read(root / "src" / "sim" / "scenario_probe_vocab.gd")
     probe_text = _read(root / "src" / "sim" / "scenario_probe.gd")
     summary_fields = sorted(
-        set(re.findall(r'"(ops|triggers|scopes|durations|timings)_(?:defined|exercised)"', vocab_text))
+        set(
+            re.findall(
+                r'"(ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators)_(?:defined|exercised)"',
+                vocab_text,
+            )
+        )
     )
-    summary_keys = sorted(set(re.findall(r'"((?:ops|triggers|scopes|durations|timings)_(?:defined|exercised))"', vocab_text)))
+    summary_keys = sorted(
+        set(
+            re.findall(
+                r'"((?:ops|triggers|scopes|durations|timings|selector_relations|selector_filters|expression_operators)_(?:defined|exercised))"',
+                vocab_text,
+            )
+        )
+    )
     scanned_effects_fields = sorted(
         set(re.findall(r'\.get\("(op|trigger|timing|effects|target|scope|duration)"', vocab_text))
         | set(re.findall(r'\(raw as Dictionary\)\.get\("([a-z_]+)"', vocab_text))

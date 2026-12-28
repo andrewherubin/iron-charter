@@ -27,6 +27,12 @@ static func mechanics_summary(
 	var triggers_exercised: Array = []
 	var scopes_exercised: Array = []
 	var durations_exercised: Array = []
+	var selector_relations_defined: Array = []
+	var selector_relations_exercised: Array = []
+	var selector_filters_defined: Array = []
+	var selector_filters_exercised: Array = []
+	var expression_operators_defined: Array = []
+	var expression_operators_exercised: Array = []
 	for raw_ability in abilities.values():
 		if not (raw_ability is Dictionary):
 			continue
@@ -49,23 +55,32 @@ static func mechanics_summary(
 	for raw in content.get("cards", []):
 		if not (raw is Dictionary):
 			continue
+		var card_abilities: Array = ContentRuntimeScript.definition_abilities(raw, content.get("keywords_by_id", {}))
 		_scan_effect_vocab(
-			ContentRuntimeScript.definition_abilities(raw, content.get("keywords_by_id", {})),
-			ops_defined,
-			triggers_defined,
-			scopes_defined,
-			durations_defined,
-			timings_defined
+			card_abilities, ops_defined, triggers_defined, scopes_defined, durations_defined, timings_defined
+		)
+		_scan_selector_expression_vocab(
+			card_abilities, selector_relations_defined, selector_filters_defined, expression_operators_defined
+		)
+		_scan_selector_expression_vocab(
+			raw.get("abilities", []), selector_relations_defined, selector_filters_defined, expression_operators_defined
 		)
 	for raw2 in content.get("leaders", []):
 		if raw2 is Dictionary:
+			var leader_abilities: Array = ContentRuntimeScript.definition_abilities(
+				raw2, content.get("keywords_by_id", {})
+			)
 			_scan_effect_vocab(
-				ContentRuntimeScript.definition_abilities(raw2, content.get("keywords_by_id", {})),
-				ops_defined,
-				triggers_defined,
-				scopes_defined,
-				durations_defined,
-				timings_defined
+				leader_abilities, ops_defined, triggers_defined, scopes_defined, durations_defined, timings_defined
+			)
+			_scan_selector_expression_vocab(
+				leader_abilities, selector_relations_defined, selector_filters_defined, expression_operators_defined
+			)
+			_scan_selector_expression_vocab(
+				raw2.get("abilities", []),
+				selector_relations_defined,
+				selector_filters_defined,
+				expression_operators_defined
 			)
 	for raw3 in content.get("doctrines", []):
 		if not (raw3 is Dictionary):
@@ -74,9 +89,24 @@ static func mechanics_summary(
 		var activated = doctrine.get("activated_ability", {})
 		if activated is Dictionary:
 			_scan_ability(activated, ops_defined, triggers_defined, scopes_defined, durations_defined, timings_defined)
+			_scan_selector_expression_vocab(
+				[activated], selector_relations_defined, selector_filters_defined, expression_operators_defined
+			)
 		var persistent = doctrine.get("persistent_effect", {})
 		if persistent is Dictionary:
 			_scan_effects(persistent.get("effects", []), scopes_defined, durations_defined)
+			_scan_selector_expression_vocab(
+				[{"effects": persistent.get("effects", [])}],
+				selector_relations_defined,
+				selector_filters_defined,
+				expression_operators_defined
+			)
+		_scan_selector_expression_vocab(
+			doctrine.get("abilities", []),
+			selector_relations_defined,
+			selector_filters_defined,
+			expression_operators_defined
+		)
 	# Every successfully probed card/leader/doctrine contributes its ops to exercised coverage.
 	var measured_abilities := 0
 	for ability2 in abilities.values():
@@ -86,20 +116,40 @@ static func mechanics_summary(
 	for source_key in content.get("cards_by_id", {}).keys():
 		var source_def = content.get("cards_by_id", {})[source_key]
 		if source_def is Dictionary and _source_measured(str(source_key), "card", abilities):
-			_add_ability_list_vocab(
-				ContentRuntimeScript.definition_abilities(source_def, content.get("keywords_by_id", {})),
-				ops_exercised,
-				scopes_exercised,
-				durations_exercised
+			var measured_card_abilities: Array = ContentRuntimeScript.definition_abilities(
+				source_def, content.get("keywords_by_id", {})
+			)
+			_add_ability_list_vocab(measured_card_abilities, ops_exercised, scopes_exercised, durations_exercised)
+			_scan_selector_expression_vocab(
+				measured_card_abilities,
+				selector_relations_exercised,
+				selector_filters_exercised,
+				expression_operators_exercised
+			)
+			_scan_selector_expression_vocab(
+				source_def.get("abilities", []),
+				selector_relations_exercised,
+				selector_filters_exercised,
+				expression_operators_exercised
 			)
 	for source_key2 in content.get("leaders_by_id", {}).keys():
 		var leader_def = content.get("leaders_by_id", {})[source_key2]
 		if leader_def is Dictionary and _source_measured(str(source_key2), "leader", abilities):
-			_add_ability_list_vocab(
-				ContentRuntimeScript.definition_abilities(leader_def, content.get("keywords_by_id", {})),
-				ops_exercised,
-				scopes_exercised,
-				durations_exercised
+			var measured_leader_abilities: Array = ContentRuntimeScript.definition_abilities(
+				leader_def, content.get("keywords_by_id", {})
+			)
+			_add_ability_list_vocab(measured_leader_abilities, ops_exercised, scopes_exercised, durations_exercised)
+			_scan_selector_expression_vocab(
+				measured_leader_abilities,
+				selector_relations_exercised,
+				selector_filters_exercised,
+				expression_operators_exercised
+			)
+			_scan_selector_expression_vocab(
+				leader_def.get("abilities", []),
+				selector_relations_exercised,
+				selector_filters_exercised,
+				expression_operators_exercised
 			)
 	for source_key3 in content.get("doctrines_by_id", {}).keys():
 		var doc_def = content.get("doctrines_by_id", {})[source_key3]
@@ -107,9 +157,24 @@ static func mechanics_summary(
 			var act = doc_def.get("activated_ability", {})
 			if act is Dictionary:
 				_add_ability_list_vocab([act], ops_exercised, scopes_exercised, durations_exercised)
+				_scan_selector_expression_vocab(
+					[act], selector_relations_exercised, selector_filters_exercised, expression_operators_exercised
+				)
 			var pers = doc_def.get("persistent_effect", {})
 			if pers is Dictionary:
 				_add_effects_vocab(pers.get("effects", []), ops_exercised, scopes_exercised, durations_exercised)
+				_scan_selector_expression_vocab(
+					[{"effects": pers.get("effects", [])}],
+					selector_relations_exercised,
+					selector_filters_exercised,
+					expression_operators_exercised
+				)
+			_scan_selector_expression_vocab(
+				doc_def.get("abilities", []),
+				selector_relations_exercised,
+				selector_filters_exercised,
+				expression_operators_exercised
+			)
 	ops_defined.sort()
 	triggers_defined.sort()
 	scopes_defined.sort()
@@ -119,6 +184,12 @@ static func mechanics_summary(
 	triggers_exercised.sort()
 	scopes_exercised.sort()
 	durations_exercised.sort()
+	selector_relations_defined.sort()
+	selector_relations_exercised.sort()
+	selector_filters_defined.sort()
+	selector_filters_exercised.sort()
+	expression_operators_defined.sort()
+	expression_operators_exercised.sort()
 	return {
 		"source": "scenario_probe",
 		"abilities_total": abilities.size(),
@@ -132,6 +203,12 @@ static func mechanics_summary(
 		"durations_defined": durations_defined,
 		"durations_exercised": durations_exercised,
 		"timings_defined": timings_defined,
+		"selector_relations_defined": selector_relations_defined,
+		"selector_relations_exercised": selector_relations_exercised,
+		"selector_filters_defined": selector_filters_defined,
+		"selector_filters_exercised": selector_filters_exercised,
+		"expression_operators_defined": expression_operators_defined,
+		"expression_operators_exercised": expression_operators_exercised,
 		"event_totals": event_totals,
 		"options": options.duplicate(true),
 	}
@@ -209,6 +286,78 @@ static func _add_effects_vocab(effects_raw, ops: Array, scopes: Array, durations
 			var op := str((raw as Dictionary).get("op", ""))
 			if op != "":
 				_add_unique(ops, op)
+
+
+static func _scan_selector_expression_vocab(abilities_raw, relations: Array, filters: Array, operators: Array) -> void:
+	if not (abilities_raw is Array):
+		return
+	for raw_ability in abilities_raw:
+		if not (raw_ability is Dictionary):
+			continue
+		var ability: Dictionary = raw_ability
+		var raw_selectors = ability.get("selectors", null)
+		if raw_selectors is Dictionary:
+			for selector_name in (raw_selectors as Dictionary).keys():
+				var raw_selector = (raw_selectors as Dictionary)[selector_name]
+				if raw_selector is Dictionary:
+					_collect_selector_vocab(raw_selector, relations, filters)
+		var raw_condition = ability.get("condition", null)
+		if raw_condition is Dictionary:
+			_collect_expression_vocab(raw_condition, relations, filters, operators)
+		var raw_effects = ability.get("effects", null)
+		if raw_effects is Array:
+			for raw_effect in raw_effects:
+				if not (raw_effect is Dictionary):
+					continue
+				var effect_dict: Dictionary = raw_effect
+				var raw_target = effect_dict.get("target", null)
+				if raw_target is Dictionary:
+					var target_dict: Dictionary = raw_target
+					if target_dict.has("controller") and not target_dict.has("scope"):
+						_collect_selector_vocab(target_dict, relations, filters)
+					elif target_dict.has("scope"):
+						var restrictions: Array = []
+						if target_dict.get("restrictions", []) is Array:
+							restrictions = target_dict.get("restrictions", [])
+						var normalized_selector := SelectorResolver.selector_from_legacy_scope(
+							str(target_dict.get("scope", "")), restrictions, target_dict
+						)
+						_collect_normalized_selector_vocab(normalized_selector, relations, filters)
+
+
+static func _collect_selector_vocab(raw_selector: Dictionary, relations: Array, filters: Array) -> void:
+	var normalized_selector := SelectorResolver.normalize_selector(raw_selector)
+	_collect_normalized_selector_vocab(normalized_selector, relations, filters)
+
+
+static func _collect_normalized_selector_vocab(
+	normalized_selector: Dictionary, relations: Array, filters: Array
+) -> void:
+	_add_unique(relations, str(normalized_selector.get("controller", "")))
+	var raw_filters = normalized_selector.get("filters", [])
+	if raw_filters is Array:
+		for raw_filter in raw_filters:
+			if raw_filter is Dictionary:
+				_add_unique(filters, str((raw_filter as Dictionary).get("id", "")))
+
+
+static func _collect_expression_vocab(expr: Variant, relations: Array, filters: Array, operators: Array) -> void:
+	if expr is Dictionary:
+		var expr_dict: Dictionary = expr
+		if expr_dict.has("op"):
+			_add_unique(operators, str(expr_dict.get("op", "")))
+		if expr_dict.has("selector"):
+			var raw_selector = expr_dict.get("selector", null)
+			if raw_selector is Dictionary and not (raw_selector as Dictionary).has("slot"):
+				_collect_selector_vocab(raw_selector, relations, filters)
+		for key in expr_dict.keys():
+			var value = expr_dict[key]
+			if value is Dictionary or value is Array:
+				_collect_expression_vocab(value, relations, filters, operators)
+	elif expr is Array:
+		for raw_item in expr:
+			if raw_item is Dictionary or raw_item is Array:
+				_collect_expression_vocab(raw_item, relations, filters, operators)
 
 
 static func _add_unique(arr: Array, value: String) -> void:

@@ -2,8 +2,8 @@
 
 **Status:** **Accepted** registry and drift-audit harness for the Gen-1 design reset (decisions D-01..D-16 accepted 2026-12-27 in `DECISIONS.md` §4; D-11 resolved to option B so Edicts are **reserved only / deferred to post-alpha expansion**; grounding review `docs/design-reset/grounding-review.md`). Registry version 0.3.0 updates metadata/classification and Edict descriptions to the accepted launch scope; vocabulary counts are unchanged.
 **Authority:** `docs/design-reset/CANONICAL_LEXICON.md` (names, dispositions; accepted launch scope per `DECISIONS.md` §4) plus the current pre-reset engine surface (`EffectExecutor`, `EffectTargeting`, `TriggerSystem`, schemas, cost model, scenario probe). Reserved/cut items remain outside accepted launch scope; this registry does not promote any reserved item.
-**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`; schema hygiene cleanup at registry 0.2.0 on `main` at `1228722` (RESET-06); accepted-decisions metadata update at registry 0.3.0 on `main` at `eb76ba6` (2026-12-27).
-**Scope:** RESET-04 was additive only (registry JSON, Python loader/validator, drift test, this document; no schema/engine/validator/cost/src changes). RESET-06 burns down the RESET-06 quarantine group by removing dead schema vocabulary and aligning the schema enums, `EffectExecutor` dispatch, cost-model keys, and registry entries.
+**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`; schema hygiene cleanup at registry 0.2.0 on `main` at `1228722` (RESET-06); accepted-decisions metadata update at registry 0.3.0 on `main` at `eb76ba6` (2026-12-27); selector/expression handlers implemented at registry 0.4.0 (RESET-11, `src/core/selector_resolver.gd`, `src/core/selector_predicates.gd`, `src/core/expression_evaluator.gd`).
+**Scope:** RESET-04 was additive only (registry JSON, Python loader/validator, drift test, this document; no schema/engine/validator/cost/src changes). RESET-06 burns down the RESET-06 quarantine group by removing dead schema vocabulary and aligning the schema enums, `EffectExecutor` dispatch, cost-model keys, and registry entries. RESET-11 implements the 19 launch selector filters (`other` included; reserved `cost_lte` stays fail-closed), 12 selector relations, all 16 expression operators, and legacy trigger condition ids in shared core modules; the drift audit scans those implemented sets and reports 0 drift.
 
 ## Files
 
@@ -27,7 +27,7 @@ python tools/ci.py
 
 Top-level metadata (required by the validator):
 
-- `registry_version` — registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events; `0.3.0` after the 2026-12-27 accepted-decisions metadata/description update).
+- `registry_version` — registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events; `0.3.0` after the 2026-12-27 accepted-decisions metadata/description update; `0.4.0` after RESET-11 implemented selector filters/relations/expression operators).
 - `rules_version` — label for the target rules baseline (`0.2-reset`, accepted reset delta 2026-12-27 per `DECISIONS.md` §4; normative `GAME_RULES.md` v0.2 text merges with cutover/RESET-23; legacy `GAME_RULES.md` v0.1 remains normative for live legacy content until cutover).
 - `rules_version_label`, `classification` (`Accepted`; validator allows `Proposed`/`Accepted`), `authority`, `registry_snapshot`, `status_values` (`launch`, `legacy`, `reserved`), `placeholder_policy`.
 
@@ -38,9 +38,9 @@ Tables (each entry has `id`, `status`, `description`, and `follow_up_wp`; table-
 | `ops` | Effect ops: `params`, `handler` placeholder, `handler_status` (`implemented`/`planned`/`reserved`/`dead`/`legacy`), `cost_weight`, `probe`. |
 | `ast_nodes` | Composite AST nodes (`if`, `may`, `choose_one`, `for_each`, `choose`; `schedule` reserved) with field/child metadata. |
 | `events` | Canonical events and legacy log events: `emitter_status` (`emitted`/`planned`/`emit_if_used`/`module_only`/`legacy`/`dead`), `triggerable`, `aliases` (compiler-only), `cost_weight`, `probe`. |
-| `selector_filters` | Parameterized selector predicates/filters (launch list from lexicon §3.10; `cost_lte` reserved; `other` legacy restriction compatibility). |
-| `expression_operators` | Condition/expression grammar operators (`all`/`any`/`not`, comparisons, `count`/`ref`/`card_kind`/`event_field`, shared predicates). |
-| `conditions` | Legacy named condition ids (`destroyed_nontoken`, `another_card`, `sacrificed_nontoken`) pending expression compilation (RESET-10/11). |
+| `selector_filters` | Parameterized selector predicates/filters (launch list from lexicon §3.10; `cost_lte` reserved; `other` legacy restriction compatibility). RESET-11 implements the launch entries in `src/core/selector_predicates.gd`. |
+| `expression_operators` | Condition/expression grammar operators (`all`/`any`/`not`, comparisons, `count`/`ref`/`card_kind`/`event_field`, shared predicates). RESET-11 implements all 16 in `src/core/expression_evaluator.gd`. |
+| `conditions` | Legacy named condition ids (`destroyed_nontoken`, `another_card`, `sacrificed_nontoken`), implemented in `ExpressionEvaluator` and delegated from `TriggerSystem` (RESET-11). |
 | `cost_components` | Launch cost components (`resources`, `commit`/`exert`, `sacrifice`, `discard`, `exile`, `lose_life`, `spend_counter`, `remove_counter`). |
 | `decision_kinds` | Launch `choose_cards`/`choose_mode`/`choose_targets`/`confirm`/`pay_cost`/`order_items`; legacy pending types; reserved kinds. |
 | `statuses` | Launch `pinned`; reserved/cut named statuses. |
@@ -51,7 +51,7 @@ Tables (each entry has `id`, `status`, `description`, and `follow_up_wp`; table-
 | `keywords` | 13 launch keywords with bounded `params.n`, `flagship`, `cross_status`, `cross_notes`, `allowed_card_types`, `trigger_event`, `handler_status`, `cost_weight`, `probe`; 15 legacy keywords; reserved names. |
 | `subsystems` | `core_launch_mechanics`, `processing`, `combat_extension` (D-10 accepted), `edicts` (reserved only — deferred by D-11 to post-alpha expansion; not launch). |
 | `target_scopes` | Legacy schema `target_scope` values (for drift audit; replaced by selector relations). |
-| `selector_relations` | Launch controller relations and player scope tokens (`self`, `friendly`, `opposing`, `any`, `owner`, `event_subject`, `target_player`, `defending_player`, `attacking_player`, `active_player`, `target_opponent`, `each_opponent`). |
+| `selector_relations` | Launch controller relations and player scope tokens (`self`, `friendly`, `opposing`, `any`, `owner`, `event_subject`, `target_player`, `defending_player`, `attacking_player`, `active_player`, `target_opponent`, `each_opponent`). RESET-11 implements all 12 in `src/core/selector_resolver.gd`. |
 | `durations`, `processing_destinations`, `timings`, `ability_kinds`, `card_types`, `zones` | Closed supporting tables used by content, probe vocab, schema enums, and cost-model keys. |
 
 Current entry counts (`python tools/vocabulary_registry.py`): **launch 184 / legacy 114 / reserved 62 / total 360** (RESET-06 removed 4 dead legacy ops and 1 dead legacy event; legacy ops 12, legacy events 46).
@@ -107,6 +107,8 @@ The report is deterministic (sorted findings, no timestamps/environment) and has
 RESET-04 baseline: **0 drift findings, 14 quarantined legacy gaps, 70 pending launch implementation/placeholder items.**
 
 RESET-06 result: **0 drift findings, 7 quarantined legacy gaps (RESET-13/17A only), 70 pending items.** RESET-06 burned down its 7 entries and removed the dead vocabulary from the schema/registry/cost model: 4 dead schema `effect_op` values (`custom`, `move_to_processing`, `search_deck`, `set_operation`), the duplicate `friendly_permanent` in `target_scope` (schema and cost model), the missing cost-model `scope_multipliers.none` key, and the dead schema `trigger_event` `block_declared`; also removed the dead `ability.targets`/`keyword_ability.targets` schema field (empty and unread in legacy content) and the `handler` field/`custom` schema condition. Schema `effect_op`, `EffectExecutor` dispatch, cost-model `effect_points`, and implemented registry ops now match exactly (25 ops), and cost-model `scope_multipliers` covers every schema `target_scope`.
+
+RESET-11 result: **0 drift findings, 7 quarantined legacy gaps (unchanged), 70 pending items.** Registry 0.4.0 marks the 19 launch selector filters (reserved `cost_lte` excluded), all 12 selector relations, and all 16 expression operators `handler_status: implemented`. The drift scanner extracts implemented filters from `SelectorPredicates.IMPLEMENTED_FILTER_IDS`, relations from `SelectorResolver.IMPLEMENTED_RELATION_IDS`, and operators/legacy condition ids from `ExpressionEvaluator`; engine implemented sets must match registry `handler_status` exactly. Scenario-probe vocabulary now reports selector relation/filter/expression-operator defined/exercised coverage alongside ops/triggers/scopes/durations/timings.
 
 Quarantine summary after RESET-06 (all `since 2026-12-27`; RESET-06 row burned down):
 
