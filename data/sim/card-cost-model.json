@@ -90,9 +90,6 @@
     "extra_processing": 1.0,
     "extra_activation": 1.0,
     "create_token": 1.5,
-    "add_counter": 0.8,
-    "remove_counter": 0.4,
-    "move_counter": 0.6,
     "gain_shield": 0.6,
     "add_debt": 0.9,
     "pin_unit": 2.0,
@@ -103,7 +100,10 @@
     "exile": 2.7,
     "blink": 2.0,
     "exile_on_death": 1.8,
-    "return_from_exile": 1.2
+    "return_from_exile": 1.2,
+    "add_counter_per_point": 0.55,
+    "remove_counter_per_point": -0.25,
+    "add_status": 2.0
   },
   "destination_multipliers": {
     "hand": 1.0,
@@ -175,5 +175,65 @@
   },
   "static_ability": {
     "multiplier": 3.0
+  },
+  "keyword_templates": {
+    "description": "Template-derived keyword pricing (RESET-16). Each keyword ability is expanded for its params and priced from reset_effect_points/effect_points/trigger_multipliers; by_keyword.cost_multiplier is the only per-keyword tuning knob.",
+    "optional_effect_multiplier": 0.85,
+    "by_keyword": {
+      "muster": {
+        "cost_multiplier": 1.0
+      },
+      "assess": {
+        "cost_multiplier": 1.0
+      },
+      "warrant": {
+        "cost_multiplier": 1.0
+      },
+      "command": {
+        "cost_multiplier": 1.0
+      },
+      "vigil": {
+        "cost_multiplier": 1.0
+      },
+      "breakthrough": {
+        "cost_multiplier": 1.0
+      },
+      "mobilize": {
+        "cost_multiplier": 1.0
+      },
+      "assemble": {
+        "cost_multiplier": 1.0
+      },
+      "refit": {
+        "cost_multiplier": 1.0
+      },
+      "collect": {
+        "cost_multiplier": 1.0
+      },
+      "buyout": {
+        "cost_multiplier": 1.0
+      },
+      "extort": {
+        "cost_multiplier": 1.0
+      },
+      "fallback": {
+        "cost_multiplier": 1.0
+      }
+    }
+  },
+  "reset_effect_points": {
+    "move_counter_per_counter": 0.35,
+    "breakthrough_per_point": 1.0
+  },
+  "cost_component_points": {
+    "resources_per_generic": 0.4,
+    "resources_per_pip": 0.6,
+    "commit": 1.0,
+    "sacrifice": 1.2,
+    "discard": 1.0,
+    "exile": 1.4,
+    "lose_life_per_point": 0.3,
+    "spend_counter_per_point": 0.5,
+    "remove_counter_per_counter": 0.4
   }
 }

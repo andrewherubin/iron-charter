@@ -75,6 +75,13 @@
     "tier": {
       "type": "string",
       "pattern": "^[a-z][a-z0-9_]*$"
+    },
+    "keyword_expansion": {
+      "type": "string",
+      "enum": [
+        "literal"
+      ],
+      "description": "Compiler expanded keyword refs into literal abilities in this definition; ContentRuntime consumes abilities literally."
     }
   },
   "allOf": [

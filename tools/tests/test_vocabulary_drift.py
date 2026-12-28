@@ -58,22 +58,7 @@ def _q(area: str, item: str, reason: str, follow_up_wp: str) -> dict[str, str]:
     }
 
 
-QUARANTINED: list[dict[str, str]] = [
-    # Legacy engine emission names that are compiler aliases of canonical launch events
-    # (Debt/Ward library hooks land in RESET-17A; RESET-13 burned down the event-contract group).
-    _q(
-        "engine.events.alias_emitted",
-        "debt_collected",
-        "legacy engine emits aggregate debt_collected log; canonical debt_paid/debt_unpaid split arrives with the Debt hook",
-        "RESET-17A",
-    ),
-    _q(
-        "engine.events.alias_emitted",
-        "shield_absorbed",
-        "legacy Shield absorb log name; Ward replaces Shield and canonical ward_absorbed arrives with the Ward hook",
-        "RESET-17A",
-    ),
-]
+QUARANTINED: list[dict[str, str]] = []
 
 
 # ---------------------------------------------------------------------------
@@ -406,15 +391,32 @@ def build_drift_report(
 
     # --- cost model --------------------------------------------------------
     stats["cost_model.effect_points"] = {"checked": len(cost["effect_points_keys"])}
-    for op_id, weight_key in cost["effect_points_op_map"].items():
-        if op_id not in ops_map:
-            findings.append(_finding("cost_model.ops.unregistered", op_id, f"effect_points key {weight_key} has no registry op"))
-    for op_id, entry in ops_map.items():
-        weight = entry.get("cost_weight")
-        if isinstance(weight, str) and weight.startswith("effect_points."):
-            key = weight.split(".", 1)[1]
-            if key not in cost["effect_points_keys"]:
-                findings.append(_finding("cost_model.ops.weight_missing", op_id, f"cost_weight {weight} not in card-cost-model"))
+    stats["cost_model.reset_effect_points"] = {"checked": len(cost["reset_effect_points_keys"])}
+    for table_name, op_map_key, weight_prefix, keys_field in (
+        ("effect_points", "effect_points_op_map", "effect_points.", "effect_points_keys"),
+        ("reset_effect_points", "reset_effect_points_op_map", "reset_effect_points.", "reset_effect_points_keys"),
+    ):
+        for op_id, weight_key in cost[op_map_key].items():
+            if op_id not in ops_map:
+                findings.append(
+                    _finding(
+                        "cost_model.ops.unregistered",
+                        op_id,
+                        f"{table_name} key {weight_key} has no registry op",
+                    )
+                )
+        for op_id, entry in ops_map.items():
+            weight = entry.get("cost_weight")
+            if isinstance(weight, str) and weight.startswith(weight_prefix):
+                key = weight.split(".", 1)[1]
+                if key not in cost[keys_field]:
+                    findings.append(
+                        _finding(
+                            "cost_model.ops.weight_missing",
+                            op_id,
+                            f"cost_weight {weight} not in card-cost-model",
+                        )
+                    )
     for key in cost["scope_multipliers_keys"]:
         if key not in target_scopes_map and key not in relations_map:
             findings.append(_finding("cost_model.scopes.unregistered", key, "scope_multipliers key not in registry"))
@@ -455,6 +457,7 @@ def build_drift_report(
         "cost_components",
         "decision_kinds",
         "ast_nodes",
+        "keywords",
     }
     if set(probe["vocab_summary_fields"]) != expected_summary_fields:
         findings.append(
@@ -788,11 +791,15 @@ class VocabularyDriftTests(unittest.TestCase):
         cost = vr.scan_cost_model(REPO_ROOT)
         schema_ops = set(schema["enums"]["effect_op"])
         engine_ops = set(engine["implemented_ops"])
-        cost_ops = set(cost["effect_points_op_map"])
         registry_implemented_ops = {
             op_id
             for op_id, entry in vr.entry_map(self.registry, "ops").items()
             if entry.get("handler_status") == "implemented"
+        }
+        cost_ops = set(cost["effect_points_op_map"]) | {
+            op_id
+            for op_id in cost["reset_effect_points_op_map"]
+            if op_id in registry_implemented_ops
         }
         self.assertEqual(schema_ops, engine_ops, "schema effect_op must match EffectExecutor dispatch")
         self.assertEqual(schema_ops, cost_ops, "schema effect_op must match cost-model effect_points")
@@ -861,16 +868,8 @@ class VocabularyDriftTests(unittest.TestCase):
         events = vr.entry_map(self.registry, "events")
         emitted = set(engine["emitted_events"])
         event_aliases = vr.alias_map(self.registry, "events")
-        # RESET-13 canonical emitters include every launch event except the
-        # RESET-17A Debt/Ward hook events (which stay planned until 17A).
-        deferred_17a = {
-            "debt_paid",
-            "debt_unpaid",
-            "debt_overflow",
-            "leverage_overflow",
-            "ward_absorbed",
-            "ward_expired",
-        }
+        # RESET-17A landed the Debt/Ward hook events; every launch event now emits.
+        deferred_17a: set[str] = set()
         decision_log_events = {"decision_requested", "decision_resolved"}
         for event_id, entry in events.items():
             if entry.get("status") != "launch":
@@ -887,9 +886,8 @@ class VocabularyDriftTests(unittest.TestCase):
             self.assertIn(event_id, emitted, f"launch event {event_id} must have an engine emitter")
             if event_id not in decision_log_events:
                 self.assertIn(event_id, probe["event_probe_ids"], f"launch event {event_id} must have a probe")
-        # Compiler aliases map to canonical launch events without emitting duplicate aliases
-        # (RESET-17A's quarantined Debt/Ward legacy log names remain until that hook lands).
-        quarantined_aliases = {"debt_collected", "shield_absorbed"}
+        # Compiler aliases map to canonical launch events without emitting duplicate aliases.
+        quarantined_aliases: set[str] = set()
         for alias, canonical in event_aliases.items():
             if alias in quarantined_aliases:
                 continue

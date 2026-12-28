@@ -209,9 +209,6 @@
         "spend_resource",
         "modify_stats",
         "create_token",
-        "add_counter",
-        "remove_counter",
-        "move_counter",
         "destroy_permanent",
         "sacrifice",
         "return_to_hand",
@@ -227,7 +224,11 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile"
+        "return_from_exile",
+        "add_counter",
+        "remove_counter",
+        "move_counter",
+        "add_status"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."
     },
@@ -285,7 +286,15 @@
         },
         "counter": {
           "type": "string",
-          "enum": ["+1/+1", "debt", "ward", "command", "leverage"]
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1
+        },
+        "cause": {
+          "type": "string",
+          "enum": ["debt", "effect", "cost"]
         },
         "source": {
           "anyOf": [
@@ -546,7 +555,7 @@
         },
         "counter": {
           "type": "string",
-          "enum": ["+1/+1", "debt", "ward", "command", "leverage"]
+          "minLength": 1
         },
         "source": {
           "anyOf": [

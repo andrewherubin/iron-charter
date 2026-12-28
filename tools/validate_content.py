@@ -51,7 +51,7 @@ SCHEMA_V2_NAMES: tuple[str, ...] = (
 )
 REQUIRED_FIXTURE_V2_SCHEMAS: tuple[str, ...] = SCHEMA_V2_NAMES
 
-PLACEHOLDER_RE = re.compile(r"^\{[a-z][a-z0-9_]*\}$")
+PLACEHOLDER_RE = re.compile(r"^-?\{[a-z][a-z0-9_]*\}$")
 TARGET_REQUIRING_OPS = frozenset(
     {
         "deal_damage",
@@ -60,8 +60,6 @@ TARGET_REQUIRING_OPS = frozenset(
         "return_to_hand",
         "modify_stats",
         "pin_unit",
-        "add_counter",
-        "remove_counter",
         "move_from_processing",
         "exile",
         "blink",
@@ -70,9 +68,13 @@ TARGET_REQUIRING_OPS = frozenset(
         "deal_damage_to_player",
         "discard_random",
         "add_debt",
+        "add_counter",
+        "remove_counter",
+        "add_status",
     }
 )
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
+ANY_PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 CARD_TYPES = ("unit", "infrastructure", "directive", "operation")
 
 
@@ -1163,22 +1165,34 @@ class ContentValidator:
         if not isinstance(selectors, dict):
             selectors = {}
         used_selectors: set[str] = set()
-        for effect in ability.get("effects", []) or []:
+
+        def collect_placeholders(value: Any) -> set[str]:
+            found: set[str] = set()
+            if isinstance(value, str):
+                for match in ANY_PLACEHOLDER_RE.finditer(value):
+                    found.add(match.group(1))
+            elif isinstance(value, list):
+                for item in value:
+                    found.update(collect_placeholders(item))
+            elif isinstance(value, dict):
+                for item in value.values():
+                    found.update(collect_placeholders(item))
+            return found
+
+        def visit_effect(effect: Any) -> None:
             if not isinstance(effect, dict):
-                continue
+                return
             op = str(effect.get("op", ""))
             selector_name = effect.get("selector")
-            if selector_name is not None:
-                selector_name = str(selector_name)
+            if isinstance(selector_name, str):
                 if selector_name not in selectors:
-                    errors.append(
-                        f"{where}: effect '{op}' references unknown selector '{selector_name}'"
-                    )
+                    errors.append(f"{where}: effect '{op}' references unknown selector '{selector_name}'")
                 used_selectors.add(selector_name)
+            elif isinstance(selector_name, dict):
+                # Inline selector object (choose/for_each).
+                pass
             elif op in TARGET_REQUIRING_OPS:
-                errors.append(
-                    f"{where}: target-requiring effect '{op}' must reference a named selector"
-                )
+                errors.append(f"{where}: target-requiring effect '{op}' must reference a named selector")
             if op == "move_counter":
                 for pair_field in ("source", "destination"):
                     pair_ref = effect.get(pair_field)
@@ -1189,27 +1203,43 @@ class ContentValidator:
                             )
                         used_selectors.add(pair_ref)
             if "each" in effect or "target" in effect:
-                errors.append(
-                    f"{where}: schema v2 effect '{op}' must not use legacy target/each fields"
-                )
-            if not allow_placeholder:
-                for field in PLACEHOLDER_VALUE_FIELDS:
-                    value = effect.get(field)
-                    if isinstance(value, str) and PLACEHOLDER_RE.match(value):
-                        errors.append(
-                            f"{where}: placeholder '{value}' is only valid in keyword abilities"
-                        )
-            elif effect.get("selector") is not None:
-                pass
+                errors.append(f"{where}: schema v2 effect '{op}' must not use legacy target/each fields")
+            found = collect_placeholders(effect)
             if allow_placeholder:
-                for field in PLACEHOLDER_VALUE_FIELDS:
-                    value = effect.get(field)
-                    if isinstance(value, str) and PLACEHOLDER_RE.match(value):
-                        param_name = value[1:-1]
-                        if param_name not in keyword_params:
-                            errors.append(
-                                f"{where}: placeholder '{value}' does not match a declared keyword param"
-                            )
+                for name in sorted(found):
+                    if name not in keyword_params:
+                        errors.append(
+                            f"{where}: placeholder '{{{name}}}' does not match a declared keyword param"
+                        )
+            elif found:
+                errors.append(f"{where}: placeholder is only valid in keyword abilities")
+            for key in ("then", "else", "body"):
+                if isinstance(effect.get(key), list):
+                    for child in effect[key]:
+                        visit_effect(child)
+            if isinstance(effect.get("modes"), list):
+                for mode in effect["modes"]:
+                    if isinstance(mode, dict) and isinstance(mode.get("effects"), list):
+                        for child in mode["effects"]:
+                            visit_effect(child)
+                    elif isinstance(mode, list):
+                        for child in mode:
+                            visit_effect(child)
+
+        for effect in ability.get("effects", []) or []:
+            visit_effect(effect)
+        # Ability-level expressions/selectors also cannot carry placeholders outside keywords.
+        ability_placeholders = set()
+        for extra in (ability.get("name"), ability.get("event_filter"), ability.get("condition"), selectors):
+            ability_placeholders.update(collect_placeholders(extra))
+        if allow_placeholder:
+            for name in sorted(ability_placeholders):
+                if name not in keyword_params:
+                    errors.append(
+                        f"{where}: placeholder '{{{name}}}' does not match a declared keyword param"
+                    )
+        elif ability_placeholders:
+            errors.append(f"{where}: placeholder is only valid in keyword abilities")
         for selector_name in selectors:
             if selector_name not in used_selectors:
                 errors.append(

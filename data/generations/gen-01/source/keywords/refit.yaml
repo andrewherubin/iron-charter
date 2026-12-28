@@ -1,0 +1,67 @@
+id: refit
+name: Refit
+set: core
+status: experimental
+origin: industry
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: When this unit enters from your hand, you may move up to {n} +1/+1 counters between this unit and one other friendly unit.
+abilities:
+- kind: triggered
+  name: Refit {n}
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    source_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+    other_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: other
+      count: 1
+      optional: true
+  effects:
+  - op: may
+    prompt: Move up to {n} +1/+1 counters between this unit and another friendly unit?
+    then:
+    - op: choose
+      selector: other_unit
+      min: 1
+      max: 1
+      optional: true
+      store: refit_other
+      purpose: refit
+    - op: move_counter
+      counter: +1/+1
+      amount: '{n}'
+      source: source_unit
+      destination: other_unit
+      up_to: true
+      direction: either
+design:
+  intent: 'Ownerless counter-movement keyword template: optional move up to N +1/+1 counters between this unit and one other friendly unit.'
+  role:
+  - keyword_template
+  - counter_mover
+  assumptions:
+  - One-direction move of 1..min(N, source counters); auto-skips when no pair or no +1/+1 counters (RESET-17B move_counter).
+  - Emits counter_moved only (never counter_added/counter_removed); tokens may hold counters until leaving play.
+  source_decision: reset-r16-keyword-templates

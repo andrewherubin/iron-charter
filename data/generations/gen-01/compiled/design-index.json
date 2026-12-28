@@ -2,6 +2,145 @@
   "schema_version": 1,
   "generation": "gen-01",
   "entries": {
+    "assemble": {
+      "id": "assemble",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/assemble.yaml",
+      "design": {
+        "intent": "Ownerless start-of-turn token keyword template: optional exert cost creates N Citizen tokens.",
+        "role": [
+          "keyword_template",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Fires at turn_started after Start S5 readying; optional commit(self) cost uses RESET-14 Exert.",
+          "Declining leaves the unit ready; exerting commits it; tokens enter ready with summoning sickness."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assemble {n}",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "assess": {
+      "id": "assess",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/assess.yaml",
+      "design": {
+        "intent": "Ownerless Debt keyword template: unit_attacks adds N Debt to the defending player.",
+        "role": [
+          "keyword_template",
+          "attack_payoff"
+        ],
+        "assumptions": [
+          "Debt is clamped at cap 3 with overflow logging (RESET-17A); N=3 only on approved tier_3 elite cards.",
+          "Multi-defender combat uses each attacker's own defending player; trigger resolves before blockers."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assess {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "breakthrough": {
+      "id": "breakthrough",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/breakthrough.yaml",
+      "design": {
+        "intent": "Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player.",
+        "role": [
+          "keyword_template",
+          "combat_capability"
+        ],
+        "assumptions": [
+          "Static damage-assignment capability evaluated by RESET-17C; no trigger and no prompt.",
+          "Only while blocked; uses final effective power after Vigil/temporary modifiers; N=3 only on approved tier_3 elite cards."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Breakthrough {n}",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
+    "buyout": {
+      "id": "buyout",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/buyout.yaml",
+      "design": {
+        "intent": "Ownerless sacrifice-payoff keyword template: optional sacrifice of another friendly unit adds N +1/+1 counters.",
+        "role": [
+          "keyword_template",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Optional may auto-skips when no other friendly unit exists (no prompt).",
+          "Sacrifice is not destruction (no destroy triggers); tokens sacrificed emit unit_sacrificed and vanish."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Buyout {n}",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
     "citizen_token": {
       "id": "citizen_token",
       "kind": "token",
@@ -19,6 +158,76 @@
         "source_decision": "reset-alpha-tokens"
       },
       "ability_summary": []
+    },
+    "collect": {
+      "id": "collect",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/collect.yaml",
+      "design": {
+        "intent": "Ownerless Debt-payoff keyword template: unit_attacks gets +N/+0 if the defending player has Debt at resolution.",
+        "role": [
+          "keyword_template",
+          "attack_payoff"
+        ],
+        "assumptions": [
+          "Condition is evaluated at trigger resolution; Assess ordering can enable Collect in the same combat.",
+          "Collect is Commerce-only in name; keywords stay ownerless and may appear on any faction's card."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Collect {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "command": {
+      "id": "command",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/command.yaml",
+      "design": {
+        "intent": "Ownerless banked-currency keyword template: unit_deployed self trigger gains N Command.",
+        "role": [
+          "keyword_template",
+          "resource_gain"
+        ],
+        "assumptions": [
+          "Command cap 5; excess ignored and logged (RESET-17A/B).",
+          "Tokens and Leader deployments never trigger Command."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Command {n}",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
     },
     "conscript_token": {
       "id": "conscript_token",
@@ -38,6 +247,41 @@
       },
       "ability_summary": []
     },
+    "extort": {
+      "id": "extort",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/extort.yaml",
+      "design": {
+        "intent": "Ownerless banked-currency keyword template: unit_attacks self trigger gains N Leverage.",
+        "role": [
+          "keyword_template",
+          "resource_gain"
+        ],
+        "assumptions": [
+          "Leverage cap 6; excess ignored and logged (RESET-17A/B).",
+          "Triggers on declaration and resolves even if the attacker is later blocked or destroyed."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Extort {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "fallback": {
       "id": "fallback",
       "kind": "keyword",
@@ -45,21 +289,22 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/fallback.yaml",
       "design": {
-        "intent": "Underworld launch keyword; sample keyword template exercising the YAML source compiler.",
+        "intent": "Ownerless destruction-payoff keyword template: destroyed non-token unit creates N Citizen tokens after leaving.",
         "role": [
           "keyword_template",
+          "resilience",
           "token_maker"
         ],
         "assumptions": [
-          "cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.",
-          "Full 13-keyword template set and probes are owned by RESET-16."
+          "Destroyed only (lethal damage/destroy effect), never sacrifice/exile/return/processing; tokens never have Fallback.",
+          "Snapshot-before-leave semantics (resolve_after_leave=true); tokens created enter ready with summoning sickness."
         ],
-        "source_decision": "reset-alpha-keywords"
+        "source_decision": "reset-r16-keyword-templates"
       },
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": null,
+          "name": "Fallback {n}",
           "trigger": "unit_destroyed",
           "timing": null,
           "once_per_turn": false,
@@ -214,7 +459,20 @@
           }
         }
       ],
-      "ability_summary": []
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Muster 2",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
     },
     "ind_i_assembly_jig": {
       "id": "ind_i_assembly_jig",
@@ -261,6 +519,41 @@
         }
       ]
     },
+    "mobilize": {
+      "id": "mobilize",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/mobilize.yaml",
+      "design": {
+        "intent": "Ownerless processing payoff keyword template: controller's unit_processed gives this unit +N/+0 until end of turn.",
+        "role": [
+          "keyword_template",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "unit_processed fires only for process actions/extra processing, never reclaim/recall/return (RESET-13).",
+          "Multiple Mobilize units each trigger on each processed card; bonus expires at End E2."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Mobilize {n}",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
     "muster": {
       "id": "muster",
       "kind": "keyword",
@@ -268,21 +561,21 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/muster.yaml",
       "design": {
-        "intent": "Government launch keyword; sample keyword template exercising the YAML source compiler.",
+        "intent": "Ownerless token keyword template: unit_deployed self trigger creates N Citizen tokens.",
         "role": [
           "keyword_template",
           "token_maker"
         ],
         "assumptions": [
-          "cost_points_per_amount is a provisional placeholder pending RESET-16 keyword templates and RESET-46 pricing.",
-          "Full 13-keyword template set and probes are owned by RESET-16."
+          "Tokens never trigger Muster themselves (unit_deployed is cards from hand only).",
+          "Reanimation/blink/return does not retrigger; N=2 only on higher-cost bodies."
         ],
-        "source_decision": "reset-alpha-keywords"
+        "source_decision": "reset-r16-keyword-templates"
       },
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": null,
+          "name": "Muster {n}",
           "trigger": "unit_deployed",
           "timing": null,
           "once_per_turn": false,
@@ -290,6 +583,42 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        }
+      ]
+    },
+    "refit": {
+      "id": "refit",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/refit.yaml",
+      "design": {
+        "intent": "Ownerless counter-movement keyword template: optional move up to N +1/+1 counters between this unit and one other friendly unit.",
+        "role": [
+          "keyword_template",
+          "counter_mover"
+        ],
+        "assumptions": [
+          "One-direction move of 1..min(N, source counters); auto-skips when no pair or no +1/+1 counters (RESET-17B move_counter).",
+          "Emits counter_moved only (never counter_added/counter_removed); tokens may hold counters until leaving play."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Refit {n}",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "source_unit"
+          ],
+          "effects": [
+            "may"
           ]
         }
       ]
@@ -312,12 +641,12 @@
         "source_decision": "reset-r19-yaml-compiler-sample"
       },
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
           "underworld": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "fallback",
@@ -326,7 +655,90 @@
           }
         }
       ],
-      "ability_summary": []
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Fallback 1",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "vigil": {
+      "id": "vigil",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/vigil.yaml",
+      "design": {
+        "intent": "Ownerless block-trigger keyword template: unit_blocks applies -N power to the blocked attacker until end of turn.",
+        "role": [
+          "keyword_template",
+          "combat_modifier"
+        ],
+        "assumptions": [
+          "Requires the RESET-17C block-trigger window and event_binding=attacker resolution; multiple Vigil triggers stack.",
+          "Modifier expires at End E2; if attacker is no longer in combat at resolution the effect does nothing."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Vigil {n}",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "warrant": {
+      "id": "warrant",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/warrant.yaml",
+      "design": {
+        "intent": "Ownerless pin keyword template: optional unit_attacks pin on an opposing unit with power N or less.",
+        "role": [
+          "keyword_template",
+          "removal"
+        ],
+        "assumptions": [
+          "Optional may auto-skips when no legal target exists (no prompt).",
+          "Power is effective power at resolution; pin clears at victim's next Start S5 (RESET-17A)."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      },
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Warrant {n}",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
     }
   },
   "archived": {}

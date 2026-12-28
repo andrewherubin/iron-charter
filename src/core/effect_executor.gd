@@ -55,9 +55,11 @@ static func _validate_single_effect(
 		if op == "reclaim_processed" and int(effect.get("count", 1)) < 0:
 			return {"ok": false, "error": "INVALID_EFFECT"}
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := EffectTargeting._effect_scope(engine, effect)
+	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
 	var restrictions: Array = target_spec.get("restrictions", [])
 	var is_each := bool(effect.get("each", false))
+	var target_kind := EffectTargeting.target_kind_for_effect(effect)
+	var has_explicit_target := not target_spec.is_empty()
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	if op in ["add_counter", "remove_counter", "move_counter"]:
 		if is_each and op in ["add_counter", "remove_counter"]:
@@ -65,31 +67,28 @@ static func _validate_single_effect(
 			result = {"ok": true} if str(shape.get("error", "")) != "INVALID_COUNTER" else shape
 		else:
 			result = CounterOps.validate_effect(engine, actor, effect, target, context, {})
-	elif EffectTargeting.TARGET_PLAYER_OPS.has(op):
-		result = {"ok": true}
-		if is_each:
-			if not EffectTargeting.has_any_player_target(engine.state, actor, scope, context):
-				result = {"ok": false, "error": "INVALID_TARGET"}
+	elif op == "add_status":
+		if not ["pinned"].has(str(effect.get("status", effect.get("status_id", "pinned")))):
+			result = {"ok": false, "error": "INVALID_STATUS"}
 		else:
-			var seat := int(target.get("seat", -1))
-			if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
-				result = {"ok": false, "error": "INVALID_TARGET"}
+			result = EffectHookOps.validate_card_target_effect(
+				engine, actor, op, scope, restrictions, context, target, is_each, has_explicit_target, effect
+			)
+	elif (
+		op in EffectTargeting.TARGET_PLAYER_OPS
+		or ((op == "lose_life" or op == "gain_life") and target_kind == "player")
+	):
+		result = EffectHookOps.validate_player_target_effect(
+			engine, actor, scope, context, target, is_each, has_explicit_target, effect
+		)
+	elif op == "deal_damage" and target_kind == "player":
+		result = EffectHookOps.validate_player_target_effect(
+			engine, actor, scope, context, target, is_each, has_explicit_target, effect
+		)
 	elif EffectTargeting.is_target_card_op(op):
-		result = {"ok": true}
-		var is_sacrifice := op == "sacrifice"
-		if is_each:
-			# `optional` each-effects declare that zero matching targets is a valid
-			# resolution (for example returning each own exiled card when Exile is empty).
-			var optional_each := bool(target_spec.get("optional", false))
-			if (
-				not optional_each
-				and not EffectTargeting.has_any_card_target(engine, actor, scope, restrictions, context, is_sacrifice)
-			):
-				result = {"ok": false, "error": "INVALID_TARGET"}
-		else:
-			var iid := int(target.get("instance_id", -1))
-			if not EffectTargeting.is_valid_card_target(engine, actor, iid, scope, restrictions, context, is_sacrifice):
-				result = {"ok": false, "error": "INVALID_TARGET"}
+		result = EffectHookOps.validate_card_target_effect(
+			engine, actor, op, scope, restrictions, context, target, is_each, has_explicit_target, effect
+		)
 	elif (
 		op
 		in [
@@ -144,16 +143,25 @@ static func apply_effect(
 	context: Dictionary = {}
 ) -> Dictionary:
 	var op := str(effect.get("op", ""))
-	if bool(effect.get("each", false)) and EffectTargeting._effect_target_kind(effect) in ["card", "player"]:
+	var target_kind := EffectTargeting.target_kind_for_effect(effect)
+	var each_capable := (
+		EffectTargeting.is_target_card_op(op)
+		or op in EffectTargeting.TARGET_PLAYER_OPS
+		or op in EffectTargeting.COUNTER_OPS
+		or op == "lose_life"
+		or (op == "gain_life" and target_kind == "player")
+		or (op == "deal_damage" and target_kind == "player")
+	)
+	if bool(effect.get("each", false)) and each_capable:
 		return _apply_each(engine, actor, effect, source, events, context)
 	var result := {"ok": false, "error": "UNSUPPORTED_EFFECT_OP"}
 	match op:
 		"draw_cards":
 			result = _draw_cards(engine, actor, effect, events, source)
 		"gain_life":
-			result = _gain_life(engine, actor, effect, events, source)
+			result = EffectHookOps.gain_life_effect(engine, actor, effect, events, target, context, source)
 		"lose_life":
-			result = _lose_life(engine, actor, effect, events, source)
+			result = EffectHookOps.lose_life_effect(engine, actor, effect, events, target, context, source)
 		"gain_resource_capacity":
 			result = _gain_resource_capacity(engine, actor, effect, events, source)
 		"spend_resource":
@@ -167,7 +175,10 @@ static func apply_effect(
 		"discard_random":
 			result = _discard_random(engine, actor, effect, events, target, context, source)
 		"deal_damage":
-			result = _deal_damage_to_unit(engine, actor, effect, events, target, source, context)
+			if target_kind == "player":
+				result = _deal_damage_to_player(engine, actor, effect, events, target, context, source)
+			else:
+				result = _deal_damage_to_unit(engine, actor, effect, events, target, source, context)
 		"destroy_permanent":
 			result = _destroy_permanent(engine, actor, effect, events, target, source, context)
 		"sacrifice":
@@ -178,18 +189,20 @@ static func apply_effect(
 			result = _modify_stats(engine, actor, effect, events, target, source, context)
 		"create_token":
 			result = _create_token(engine, actor, effect, events, source)
+		"gain_shield":
+			result = _gain_shield(engine, actor, effect, events)
+		"add_debt":
+			result = EffectHookOps.add_debt_effect(engine, actor, effect, events, target, context, source)
+		"pin_unit":
+			result = _pin_unit(engine, actor, effect, events, target, source, context)
 		"add_counter":
 			result = CounterOps.add_counter(engine, actor, effect, events, target, source, context)
 		"remove_counter":
 			result = CounterOps.remove_counter(engine, actor, effect, events, target, source, context)
 		"move_counter":
 			result = CounterOps.move_counter(engine, actor, effect, events, target, source, context)
-		"gain_shield":
-			result = _gain_shield(engine, actor, effect, events)
-		"add_debt":
-			result = _add_debt(engine, actor, effect, events, target, context, source)
-		"pin_unit":
-			result = _pin_unit(engine, actor, effect, events, target, source, context)
+		"add_status":
+			result = EffectHookOps.add_status_effect(engine, actor, effect, events, target, source, context)
 		"recover_unit":
 			result = _recover_unit(engine, actor, effect, events)
 		"reclaim_processed":
@@ -208,10 +221,17 @@ static func _apply_each(
 	var each_effect: Dictionary = effect.duplicate(true)
 	each_effect["each"] = false
 	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := EffectTargeting._effect_scope(engine, effect)
+	var scope := str(target_spec.get("scope", EffectTargeting.default_scope(engine, op)))
 	var restrictions: Array = target_spec.get("restrictions", [])
-	var target_kind := EffectTargeting._effect_target_kind(effect)
-	if target_kind == "player":
+	var target_kind := EffectTargeting.target_kind_for_effect(effect)
+	var player_each := (
+		op in EffectTargeting.TARGET_PLAYER_OPS
+		or op == "lose_life"
+		or (op == "gain_life" and target_kind == "player")
+		or (op == "deal_damage" and target_kind == "player")
+		or (op in EffectTargeting.COUNTER_OPS and target_kind == "player")
+	)
+	if player_each:
 		var seats := EffectTargeting.get_legal_player_targets(engine.state, actor, scope, context)
 		for seat in seats:
 			if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
@@ -275,32 +295,6 @@ static func _draw_cards(engine: GameEngine, actor: int, effect: Dictionary, even
 	return {"ok": true}
 
 
-static func _gain_life(engine: GameEngine, actor: int, effect: Dictionary, events: Array, source = null) -> Dictionary:
-	var amount := maxi(0, int(effect.get("amount", 0)))
-	var player := engine.state.get_player(actor)
-	var before := int(player.get("life", 0))
-	player["life"] = before + amount
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
-	EventEmittersCombat.emit_life_gained(engine, events, actor, amount, int(player["life"]), source_id)
-	return {"ok": true}
-
-
-static func _lose_life(engine: GameEngine, actor: int, effect: Dictionary, events: Array, source = null) -> Dictionary:
-	var amount := maxi(0, int(effect.get("amount", 0)))
-	var player := engine.state.get_player(actor)
-	var before := int(player.get("life", 0))
-	var after: int = maxi(0, before - amount)
-	player["life"] = after
-	var cause := str(effect.get("cause", "effect"))
-	if cause == "":
-		cause = "effect"
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
-	EventEmittersCombat.emit_life_lost(engine, events, actor, amount, cause, before, after, source_id)
-	if after <= 0:
-		engine._eliminate_player(actor, "life_zero", events)
-	return {"ok": true}
-
-
 static func _gain_resource_capacity(
 	engine: GameEngine, actor: int, effect: Dictionary, events: Array, source = null
 ) -> Dictionary:
@@ -356,36 +350,42 @@ static func _extra_activation(engine: GameEngine, actor: int, events: Array) -> 
 	return {"ok": true}
 
 
-static func apply_damage_to_player(engine: GameEngine, actor: int, seat: int, amount: int, events: Array) -> Dictionary:
+static func apply_damage_to_player(
+	engine: GameEngine, actor: int, seat: int, amount: int, events: Array, options: Dictionary = {}
+) -> Dictionary:
 	var player := engine.state.get_player(seat)
 	if player.is_empty():
-		return {"ok": false, "error": "INVALID_TARGET", "life_before": 0, "life_after": 0, "absorbed": 0, "damage": 0}
+		return {
+			"ok": false,
+			"error": "INVALID_TARGET",
+			"life_before": 0,
+			"life_after": 0,
+			"absorbed": 0,
+			"ward_absorbed": 0,
+			"shield_absorbed": 0,
+			"damage": 0
+		}
 	var before := int(player.get("life", 0))
-	var shield := DerivedState.get_player_counter(player, "shield")
-	var absorbed := mini(shield, maxi(0, amount))
-	if absorbed > 0:
-		DerivedState.set_player_counter(player, "shield", shield - absorbed)
-		(
-			engine
-			. _append_event(
-				events,
-				"shield_absorbed",
-				actor,
-				{
-					"target_seat": seat,
-					"amount": absorbed,
-					"shield_after": DerivedState.get_player_counter(player, "shield"),
-				},
-			)
-		)
-	var remaining := maxi(0, amount - absorbed)
-	var after := maxi(0, before - remaining)
+	var damage_amount := maxi(0, amount)
+	var absorbed_info := WardHook.absorb_damage(
+		engine,
+		actor,
+		seat,
+		damage_amount,
+		events,
+		{"kind": str(options.get("kind", "effect")), "source_id": int(options.get("source_id", -1))}
+	)
+	var absorbed := int(absorbed_info.get("absorbed", 0))
+	var remaining := maxi(0, damage_amount - absorbed)
+	var after: int = maxi(0, before - remaining)
 	player["life"] = after
 	return {
 		"ok": true,
 		"life_before": before,
 		"life_after": after,
 		"absorbed": absorbed,
+		"ward_absorbed": int(absorbed_info.get("ward_absorbed", 0)),
+		"shield_absorbed": int(absorbed_info.get("shield_absorbed", 0)),
 		"damage": remaining,
 	}
 
@@ -413,6 +413,9 @@ static func _create_token(
 
 
 static func _gain_shield(engine: GameEngine, actor: int, effect: Dictionary, events: Array) -> Dictionary:
+	# Legacy Shield is isolated legacy behavior; reset cards must use Ward.
+	if engine.state.rules_mode == "reset":
+		return {"ok": false, "error": "LEGACY_OP_IN_RESET"}
 	var amount := maxi(0, int(effect.get("amount", 0)))
 	if amount <= 0:
 		return {"ok": true}
@@ -422,34 +425,6 @@ static func _gain_shield(engine: GameEngine, actor: int, effect: Dictionary, eve
 	var shield_after := DerivedState.get_player_counter(player, "shield") + amount
 	DerivedState.set_player_counter(player, "shield", shield_after)
 	engine._append_event(events, "shield_gained", actor, {"amount": amount, "shield": shield_after})
-	return {"ok": true}
-
-
-static func _add_debt(
-	engine: GameEngine,
-	actor: int,
-	effect: Dictionary,
-	events: Array,
-	target: Dictionary,
-	context: Dictionary,
-	source = null
-) -> Dictionary:
-	var seat := int(target.get("seat", -1))
-	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", "any_opponent"))
-	if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
-		return {"ok": false, "error": "INVALID_TARGET"}
-	var amount := maxi(0, int(effect.get("amount", 0)))
-	if amount <= 0:
-		return {"ok": true}
-	var target_player := engine.state.get_player(seat)
-	# Legacy Debt remains uncapped/cleared at Start until the Debt hook (RESET-17A).
-	DerivedState.add_player_counter(
-		engine, target_player, "debt", amount, events, {"cap": -1, "emit_event": false, "reason": "legacy_debt"}
-	)
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
-	var debt_after := DerivedState.get_player_counter(target_player, "debt")
-	EventEmittersState.emit_debt_added(engine, events, actor, seat, amount, debt_after, source_id)
 	return {"ok": true}
 
 
@@ -596,15 +571,15 @@ static func _deal_damage_to_player(
 	source = null
 ) -> Dictionary:
 	var amount := maxi(0, int(effect.get("amount", 0)))
-	var seat := int(target.get("seat", -1))
-	var target_spec: Dictionary = effect.get("target", {}) if effect.get("target", {}) is Dictionary else {}
-	var scope := str(target_spec.get("scope", "any_opponent"))
-	if not EffectTargeting.is_valid_player_target(engine.state, actor, seat, scope, context):
+	var seat := EffectHookOps.resolve_player_target(engine, actor, effect, target, context)
+	if seat < 0:
 		return {"ok": false, "error": "INVALID_TARGET"}
-	var applied := apply_damage_to_player(engine, actor, seat, amount, events)
+	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
+	var applied := apply_damage_to_player(
+		engine, actor, seat, amount, events, {"kind": "effect", "source_id": source_id}
+	)
 	if not bool(applied.get("ok", false)):
 		return applied
-	var source_id := int(source.get("instance_id", -1)) if source is Dictionary else -1
 	(
 		EventEmittersCombat
 		. emit_damage_to_player(
@@ -618,6 +593,8 @@ static func _deal_damage_to_player(
 				"source_id": source_id,
 				"attacker_instance_id": -1,
 				"absorbed": int(applied.get("absorbed", 0)),
+				"ward_absorbed": int(applied.get("ward_absorbed", 0)),
+				"shield_absorbed": int(applied.get("shield_absorbed", 0)),
 				"life_before": int(applied.get("life_before", 0)),
 				"life_after": int(applied.get("life_after", 0)),
 				"remaining": int(applied.get("damage", 0)),
@@ -626,7 +603,7 @@ static func _deal_damage_to_player(
 	)
 	if int(applied.get("life_after", 0)) <= 0:
 		engine._eliminate_player(seat, "life_zero", events)
-	return {"ok": true}
+	return {"ok": true, "absorbed": int(applied.get("absorbed", 0))}
 
 
 static func _discard_random(

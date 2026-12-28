@@ -106,20 +106,42 @@ SOURCE_KIND_DIRS = {
 }
 EFFECT_FIELD_ORDER = (
     "op",
+    "node",
     "selector",
-    "counter",
-    "source",
     "amount",
     "count",
     "faction",
     "token",
+    "counter",
+    "status",
+    "cause",
     "power",
     "toughness",
     "duration",
     "destination",
+    "counter",
+    "status",
+    "source",
+    "controller",
+    "up_to",
+    "direction",
+    "then",
+    "else",
+    "body",
+    "modes",
+    "cost",
+    "condition",
+    "min",
+    "max",
+    "optional",
+    "prompt",
+    "purpose",
+    "store",
+    "as",
+    "target_from",
     "description",
 )
-PLACEHOLDER_RE = re.compile(r"^\{([a-z][a-z0-9_]*)\}$")
+PLACEHOLDER_RE = re.compile(r"^-?\{([a-z][a-z0-9_]*)\}$")
 ANY_PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
 
@@ -700,19 +722,6 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         token_id = str(effect.get("token", ""))
         info = {"name": token_id.replace("_token", "").replace("_", " ").title(), "power": 1, "toughness": 1}
         return f"create {count} {info['power']}/{info['toughness']} {info['name']} tokens"
-    if op == "add_counter":
-        counter = str(effect.get("counter", "counter"))
-        return f"put {amount} {counter} counter(s) on {target or 'target'}"
-    if op == "remove_counter":
-        counter = str(effect.get("counter", "counter"))
-        return f"remove {amount} {counter} counter(s) from {target or 'target'}"
-    if op == "move_counter":
-        counter = str(effect.get("counter", "counter"))
-        source_slot = str(effect.get("source", ""))
-        dest_slot = str(effect.get("destination", ""))
-        source_phrase = selector_phrase(selectors[source_slot]) if source_slot in selectors else "one unit"
-        dest_phrase = selector_phrase(selectors[dest_slot]) if dest_slot in selectors else "another unit"
-        return f"move up to {amount} {counter} counter(s) from {source_phrase} to {dest_phrase}"
     if op == "destroy_permanent":
         return f"destroy {target or 'target permanent'}"
     if op == "sacrifice":
@@ -736,6 +745,27 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         return f"pin {target or 'target unit'}"
     if op == "add_debt":
         return f"add {amount} Debt to {target or 'target opponent'}"
+    if op == "add_counter":
+        counter = str(effect.get("counter", ""))
+        if counter in ("debt", "ward", "command", "leverage"):
+            label = counter.capitalize()
+            if target and target not in ("you", "target player"):
+                return f"{target} gains {amount} {label}"
+            return f"gain {amount} {label}"
+        return f"put {amount} {counter} counters on {target or 'target unit'}"
+    if op == "remove_counter":
+        counter = str(effect.get("counter", ""))
+        if counter in ("debt", "ward", "command", "leverage"):
+            label = counter.capitalize()
+            if target and target not in ("you", "target player"):
+                return f"{target} pays {amount} {label}"
+            return f"pay {amount} {label}"
+        return f"remove {amount} {counter} counters from {target or 'target unit'}"
+    if op == "add_status":
+        status = str(effect.get("status", "pinned"))
+        if status == "pinned":
+            return f"pin {target or 'target unit'}"
+        return f"apply {status} to {target or 'target unit'}"
     if op == "gain_shield":
         return f"gain {amount} Shield"
     if op == "exile":
@@ -746,6 +776,29 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
         return f"if {target or 'a permanent'} would be destroyed, exile it instead"
     if op == "return_from_exile":
         return f"return {target or 'target card'} from exile to the battlefield"
+    if op == "add_counter":
+        counter = str(effect.get("counter", "counter"))
+        subject = target or "you"
+        verb = "gain" if counter in ("debt", "ward", "command", "leverage") else "get"
+        if subject in ("you",):
+            return f"gain {amount} {counter}" if counter in ("debt", "ward", "command", "leverage") else f"put {amount} {counter} counters on this unit"
+        return f"{subject} {verb}s {amount} {counter}"
+    if op == "remove_counter":
+        counter = str(effect.get("counter", "+1/+1"))
+        return f"remove {amount} {counter} counter(s) from {target or 'target unit'}"
+    if op == "move_counter":
+        counter = str(effect.get("counter", "+1/+1"))
+        return f"move up to {amount} {counter} counter(s) between friendly units"
+    if op == "add_status":
+        return f"{target or 'target unit'} is {str(effect.get('status', 'pinned'))}"
+    if op == "breakthrough":
+        return f"up to {amount} excess combat damage is dealt to the defending player"
+    if op == "may":
+        return "you may " + _join_phrases([render_effect_phrase(child, selectors) for child in effect.get("then", []) if isinstance(child, dict)]) if effect.get("then") else "you may do nothing"
+    if op == "choose":
+        return "choose a legal option"
+    if op == "if":
+        return render_effect_phrase(effect.get("then", [{}])[0], selectors) if effect.get("then") else "do nothing"
     raise KeyError(f"no renderer for op '{op}'")
 
 
@@ -832,6 +885,16 @@ def render_ability_line(ability: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _normalize_filter_value(value: Any) -> Any:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, int):
+        return int(value)
+    if isinstance(value, str):
+        return value
+    return value
+
+
 def _normalize_selector(selector: dict[str, Any]) -> dict[str, Any]:
     out: dict[str, Any] = {"controller": str(selector["controller"])}
     if "zone" in selector:
@@ -846,10 +909,11 @@ def _normalize_selector(selector: dict[str, Any]) -> dict[str, Any]:
             elif isinstance(flt, dict):
                 entry: dict[str, Any] = {"id": str(flt["id"])}
                 if "value" in flt:
-                    entry["value"] = int(flt["value"])
+                    entry["value"] = _normalize_filter_value(flt["value"])
                 if "params" in flt:
                     entry["params"] = {
-                        str(key): int(flt["params"][key]) for key in sorted(flt["params"])
+                        str(key): _normalize_filter_value(flt["params"][key])
+                        for key in sorted(flt["params"])
                     }
                 filters.append(entry)
         out["filters"] = filters
@@ -864,11 +928,17 @@ def _normalize_selector(selector: dict[str, Any]) -> dict[str, Any]:
         out["all"] = True
     if "chooser" in selector:
         out["chooser"] = str(selector["chooser"])
+    if "event_binding" in selector:
+        out["event_binding"] = str(selector["event_binding"])
     return out
 
 
 def _order_effect(effect: dict[str, Any]) -> dict[str, Any]:
-    return {key: effect[key] for key in EFFECT_FIELD_ORDER if key in effect}
+    ordered = {key: effect[key] for key in EFFECT_FIELD_ORDER if key in effect}
+    for key in sorted(effect):
+        if key not in ordered:
+            ordered[key] = effect[key]
+    return ordered
 
 
 def _order_ability(ability: dict[str, Any]) -> dict[str, Any]:
@@ -876,15 +946,23 @@ def _order_ability(ability: dict[str, Any]) -> dict[str, Any]:
         "kind",
         "name",
         "trigger",
+        "event_filter",
         "condition",
         "source_zone",
+        "resolve_after_leave",
         "cost",
         "effects",
         "selectors",
         "once_per_turn",
+        "limits",
         "timing",
+        "keyword_id",
     )
-    return {key: ability[key] for key in order if key in ability}
+    ordered = {key: ability[key] for key in order if key in ability}
+    for key in sorted(ability):
+        if key not in ordered:
+            ordered[key] = ability[key]
+    return ordered
 
 
 def _collect_placeholders(value: Any) -> set[str]:
@@ -899,6 +977,148 @@ def _collect_placeholders(value: Any) -> set[str]:
         for item in value.values():
             found.update(_collect_placeholders(item))
     return found
+
+
+def _normalize_effect_list(
+    raw_effects: Any,
+    bundle: SourceBundle,
+    rel_path: str,
+    owner_id: str,
+    *,
+    allow_placeholders: bool,
+    keyword_param_names: set[str],
+    selectors: dict[str, Any],
+    context_label: str,
+) -> tuple[list[dict[str, Any]], bool]:
+    effects: list[dict[str, Any]] = []
+    ok = True
+    if not isinstance(raw_effects, list):
+        return effects, True
+    for index, raw_effect in enumerate(raw_effects):
+        if not isinstance(raw_effect, dict):
+            continue
+        effect = copy.deepcopy(raw_effect)
+        label = f"{context_label}[{index}] effect '{effect.get('op')}'"
+        op = str(effect.get("op", ""))
+        # Recurse into nested AST lists / modes.
+        for key in ("then", "else", "body"):
+            if isinstance(effect.get(key), list):
+                nested, nested_ok = _normalize_effect_list(
+                    effect[key], bundle, rel_path, owner_id,
+                    allow_placeholders=allow_placeholders,
+                    keyword_param_names=keyword_param_names,
+                    selectors=selectors,
+                    context_label=f"{label}.{key}",
+                )
+                effect[key] = nested
+                ok = ok and nested_ok
+        if isinstance(effect.get("modes"), list):
+            modes = []
+            for mi, raw_mode in enumerate(effect["modes"]):
+                if isinstance(raw_mode, dict):
+                    mode = copy.deepcopy(raw_mode)
+                    if isinstance(mode.get("effects"), list):
+                        nested, nested_ok = _normalize_effect_list(
+                            mode["effects"], bundle, rel_path, owner_id,
+                            allow_placeholders=allow_placeholders,
+                            keyword_param_names=keyword_param_names,
+                            selectors=selectors,
+                            context_label=f"{label}.modes[{mi}]",
+                        )
+                        mode["effects"] = nested
+                        ok = ok and nested_ok
+                    modes.append(mode)
+                elif isinstance(raw_mode, list):
+                    nested, nested_ok = _normalize_effect_list(
+                        raw_mode, bundle, rel_path, owner_id,
+                        allow_placeholders=allow_placeholders,
+                        keyword_param_names=keyword_param_names,
+                        selectors=selectors,
+                        context_label=f"{label}.modes[{mi}]",
+                    )
+                    modes.append(nested)
+                    ok = ok and nested_ok
+                else:
+                    modes.append(raw_mode)
+            effect["modes"] = modes
+        # Selector references (atomic effect selector or AST choose/for_each selector slot).
+        slot = effect.get("selector")
+        if isinstance(slot, str) and op not in ("choose", "for_each"):
+            if slot not in selectors:
+                bundle.add(
+                    "UNKNOWN_SELECTOR",
+                    rel_path,
+                    f"{label} references unknown selector '{slot}'",
+                    owner_id,
+                )
+                ok = False
+        elif op in ("choose", "for_each") and isinstance(slot, str):
+            if slot not in selectors:
+                bundle.add(
+                    "UNKNOWN_SELECTOR",
+                    rel_path,
+                    f"{label} references unknown selector '{slot}'",
+                    owner_id,
+                )
+                ok = False
+        elif slot is None and op in TARGET_REQUIRING_OPS:
+            bundle.add(
+                "MISSING_SELECTOR",
+                rel_path,
+                f"{label} requires a named selector",
+                owner_id,
+            )
+            ok = False
+        for ref_field in ("source", "destination"):
+            if op == "move_counter" and ref_field in effect:
+                pair_value = effect.get(ref_field)
+                if isinstance(pair_value, str):
+                    if pair_value not in selectors:
+                        bundle.add(
+                            "UNKNOWN_SELECTOR",
+                            rel_path,
+                            f"{label} references unknown selector '{pair_value}' in '{ref_field}'",
+                            owner_id,
+                        )
+                        ok = False
+                elif isinstance(pair_value, dict):
+                    if "controller" in pair_value:
+                        effect[ref_field] = _normalize_selector(pair_value)
+        # Placeholder validation recursively for the whole effect object.
+        found = _collect_placeholders(effect)
+        if allow_placeholders:
+            for name in sorted(found):
+                if name not in keyword_param_names:
+                    bundle.add(
+                        "KEYWORD_PARAM_UNDECLARED",
+                        rel_path,
+                        f"{label} uses undeclared placeholder '{{{name}}}'",
+                        owner_id,
+                    )
+                    ok = False
+        else:
+            if found:
+                for field in PLACEHOLDER_VALUE_FIELDS:
+                    value = effect.get(field)
+                    if isinstance(value, str) and PLACEHOLDER_RE.match(value):
+                        bundle.add(
+                            "PLACEHOLDER_NOT_ALLOWED",
+                            rel_path,
+                            f"{label} uses placeholder '{value}' outside a keyword",
+                            owner_id,
+                        )
+                        ok = False
+                        break
+                else:
+                    bundle.add(
+                        "PLACEHOLDER_NOT_ALLOWED",
+                        rel_path,
+                        f"{label} uses placeholder outside a keyword",
+                        owner_id,
+                    )
+                    ok = False
+        effects.append(_order_effect(effect))
+    return effects, ok
 
 
 def _normalize_ability(
@@ -917,11 +1137,15 @@ def _normalize_ability(
         out["name"] = str(raw["name"])
     if kind == "triggered":
         out["trigger"] = _canonical_event_name(str(raw["trigger"]), subject_kind)
-    if "condition" in raw:
-        out["condition"] = str(raw["condition"])
+    if "event_filter" in raw and raw.get("event_filter") is not None:
+        out["event_filter"] = copy.deepcopy(raw["event_filter"])
+    if "condition" in raw and raw.get("condition") is not None:
+        out["condition"] = copy.deepcopy(raw["condition"])
     source_zone = raw.get("source_zone")
     if source_zone is not None and str(source_zone) != "battlefield":
         out["source_zone"] = str(source_zone)
+    if bool(raw.get("resolve_after_leave", False)):
+        out["resolve_after_leave"] = True
 
     selectors: dict[str, Any] = {}
     raw_selectors = raw.get("selectors")
@@ -931,81 +1155,43 @@ def _normalize_ability(
             for slot in sorted(raw_selectors)
         }
 
-    effects: list[dict[str, Any]] = []
-    ok = True
-    for index, raw_effect in enumerate(raw.get("effects", []) or []):
-        if not isinstance(raw_effect, dict):
-            continue
-        effect = dict(raw_effect)
-        slot = effect.get("selector")
-        if slot is not None:
-            slot_name = str(slot)
-            if slot_name not in selectors:
+    declared = keyword_param_names or set()
+    effects, ok = _normalize_effect_list(
+        raw.get("effects", []) or [],
+        bundle,
+        rel_path,
+        owner_id,
+        allow_placeholders=allow_placeholders,
+        keyword_param_names=declared,
+        selectors=selectors,
+        context_label="ability",
+    )
+    # Placeholders in ability-level fields (name / event_filter / condition / selectors).
+    if allow_placeholders:
+        ability_placeholders = set()
+        for extra in (out.get("name"), out.get("event_filter"), out.get("condition"), selectors):
+            ability_placeholders.update(_collect_placeholders(extra))
+        for name in sorted(ability_placeholders):
+            if name not in declared:
                 bundle.add(
-                    "UNKNOWN_SELECTOR",
+                    "KEYWORD_PARAM_UNDECLARED",
                     rel_path,
-                    f"ability[{index}] effect '{effect.get('op')}' references unknown selector '{slot_name}'",
+                    f"ability uses undeclared placeholder '{{{name}}}'",
                     owner_id,
                 )
                 ok = False
-        elif str(effect.get("op", "")) in TARGET_REQUIRING_OPS:
+    else:
+        ability_placeholders = set()
+        for extra in (out.get("name"), out.get("event_filter"), out.get("condition"), selectors):
+            ability_placeholders.update(_collect_placeholders(extra))
+        if ability_placeholders:
             bundle.add(
-                "MISSING_SELECTOR",
+                "PLACEHOLDER_NOT_ALLOWED",
                 rel_path,
-                f"ability[{index}] effect '{effect.get('op')}' requires a named selector",
+                "ability uses a keyword placeholder outside a keyword",
                 owner_id,
             )
             ok = False
-        if str(effect.get("op", "")) == "move_counter":
-            for pair_field in ("source", "destination"):
-                pair_value = effect.get(pair_field)
-                if isinstance(pair_value, str):
-                    if pair_value not in selectors:
-                        bundle.add(
-                            "UNKNOWN_SELECTOR",
-                            rel_path,
-                            f"ability[{index}] effect 'move_counter' references unknown selector '{pair_value}'",
-                            owner_id,
-                        )
-                        ok = False
-                elif isinstance(pair_value, dict):
-                    if "controller" in pair_value:
-                        effect[pair_field] = _normalize_selector(pair_value)
-        if allow_placeholders:
-            declared = keyword_param_names or set()
-            for field in PLACEHOLDER_VALUE_FIELDS:
-                value = effect.get(field)
-                if isinstance(value, str):
-                    match = PLACEHOLDER_RE.match(value)
-                    if match and match.group(1) not in declared:
-                        bundle.add(
-                            "KEYWORD_PARAM_UNDECLARED",
-                            rel_path,
-                            f"ability[{index}] effect '{effect.get('op')}' uses undeclared placeholder '{value}'",
-                            owner_id,
-                        )
-                        ok = False
-            for name in _collect_placeholders(effect):
-                if name not in declared:
-                    bundle.add(
-                        "KEYWORD_PARAM_UNDECLARED",
-                        rel_path,
-                        f"ability[{index}] effect '{effect.get('op')}' uses undeclared placeholder '{{{name}}}'",
-                        owner_id,
-                    )
-                    ok = False
-        else:
-            for field in PLACEHOLDER_VALUE_FIELDS:
-                value = effect.get(field)
-                if isinstance(value, str) and PLACEHOLDER_RE.match(value):
-                    bundle.add(
-                        "PLACEHOLDER_NOT_ALLOWED",
-                        rel_path,
-                        f"ability[{index}] effect '{effect.get('op')}' uses placeholder '{value}' outside a keyword",
-                        owner_id,
-                    )
-                    ok = False
-        effects.append(_order_effect(effect))
 
     if not ok:
         return None
@@ -1014,6 +1200,8 @@ def _normalize_ability(
         out["selectors"] = selectors
     if bool(raw.get("once_per_turn", False)):
         out["once_per_turn"] = True
+    if isinstance(raw.get("limits"), dict):
+        out["limits"] = copy.deepcopy(raw["limits"])
     if kind == "activated":
         out["timing"] = str(raw.get("timing", "development"))
     return _order_ability(out)
@@ -1070,7 +1258,7 @@ def _cost_view_ability(ability: dict[str, Any]) -> dict[str, Any]:
         "kind": ability.get("kind"),
         "effects": effects,
     }
-    for key in ("trigger", "source_zone", "once_per_turn", "cost"):
+    for key in ("trigger", "source_zone", "once_per_turn", "cost", "keyword_id"):
         if key in ability:
             out[key] = copy.deepcopy(ability[key])
     return out
@@ -1091,11 +1279,16 @@ def _cost_keywords_map(keywords: list[dict[str, Any]]) -> dict[str, dict[str, An
     result: dict[str, dict[str, Any]] = {}
     for keyword in keywords:
         abilities = keyword.get("abilities", []) or []
-        template = _cost_view_ability(abilities[0]) if abilities else {}
-        result[str(keyword["id"])] = {
+        entry: dict[str, Any] = {
             "cost_points_per_amount": keyword.get("cost_points_per_amount", 0.0),
-            "ability_template": template,
         }
+        if keyword.get("ability_template"):
+            entry["ability_template"] = keyword.get("ability_template")
+        if abilities:
+            entry["abilities"] = copy.deepcopy(abilities)
+        if isinstance(keyword.get("params"), dict):
+            entry["params"] = copy.deepcopy(keyword["params"])
+        result[str(keyword["id"])] = entry
     return result
 
 
@@ -1413,6 +1606,18 @@ def _compile_set(bundle: SourceBundle, root: Path) -> None:
     }
 
 
+def _registry_launch_keyword(keyword_id: str) -> dict[str, Any] | None:
+    try:
+        import vocabulary_registry as vr
+
+        entry = vr.lookup(vr.load_registry(), "keywords", keyword_id)
+    except Exception:
+        return None
+    if isinstance(entry, dict) and entry.get("status") == "launch":
+        return entry
+    return None
+
+
 def _compile_keyword(
     bundle: SourceBundle,
     rel_path: str,
@@ -1423,6 +1628,8 @@ def _compile_keyword(
     gen_tag = _generation_tag(gen_id)
     params: dict[str, Any] = {}
     ok = True
+    registry_entry = _registry_launch_keyword(keyword_id)
+    registry_params = registry_entry.get("params", {}) if isinstance(registry_entry, dict) else {}
     for name in sorted(raw["params"]):
         spec = raw["params"][name]
         minimum = int(spec["min"])
@@ -1438,6 +1645,34 @@ def _compile_keyword(
         if elite_max is not None and elite_max < maximum:
             bundle.add("KEYWORD_PARAM_BOUNDS", rel_path, f"param '{name}' elite_max below max", keyword_id)
             ok = False
+        if registry_entry is not None:
+            reg_spec = registry_params.get(name)
+            if not isinstance(reg_spec, dict):
+                bundle.add(
+                    "KEYWORD_PARAM_BOUNDS",
+                    rel_path,
+                    f"launch keyword '{keyword_id}' declares unknown param '{name}'",
+                    keyword_id,
+                )
+                ok = False
+            else:
+                if minimum < int(reg_spec.get("min", 1)) or maximum > int(reg_spec.get("max", 99)):
+                    bundle.add(
+                        "KEYWORD_PARAM_BOUNDS",
+                        rel_path,
+                        f"launch keyword '{keyword_id}' param '{name}' bounds {minimum}..{maximum} exceed launch bounds",
+                        keyword_id,
+                    )
+                    ok = False
+                reg_elite = reg_spec.get("elite_max")
+                if elite_max is not None and (reg_elite is None or elite_max > int(reg_elite)):
+                    bundle.add(
+                        "KEYWORD_PARAM_BOUNDS",
+                        rel_path,
+                        f"launch keyword '{keyword_id}' param '{name}' elite_max {elite_max} exceeds launch elite_max {reg_elite}",
+                        keyword_id,
+                    )
+                    ok = False
         param_def: dict[str, Any] = {
             "type": str(spec.get("type", "bounded_int")),
             "min": minimum,
@@ -1447,6 +1682,14 @@ def _compile_keyword(
         if elite_max is not None:
             param_def["elite_max"] = elite_max
         params[name] = param_def
+    if registry_entry is not None and set(params) != {"n"}:
+        bundle.add(
+            "KEYWORD_PARAM_BOUNDS",
+            rel_path,
+            f"launch keyword '{keyword_id}' must declare only param 'n'",
+            keyword_id,
+        )
+        ok = False
     if not ok:
         return None
     reminder = str(raw["reminder"])
@@ -1476,17 +1719,34 @@ def _compile_keyword(
         abilities.append(ability)
     if not ok:
         return None
-    compiled = {
+    derived_cost = float(raw.get("cost_points_per_amount", 0.0))
+    if "cost_points_per_amount" not in raw:
+        model_path = bundle.root / "data" / "sim" / "card-cost-model.json"
+        try:
+            model = json.loads(model_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            model = {}
+        default_params = {
+            name: int(spec.get("default", spec.get("min", 1))) for name, spec in params.items()
+        }
+        derived_cost = card_cost.keyword_template_base_points(keyword_id, abilities, default_params, model) if model else 0.0
+    compiled: dict[str, Any] = {
         "schema_version": 2,
         "id": keyword_id,
         "name": str(raw["name"]),
         "generation": gen_id,
         "description": render_keyword_description(reminder, params),
-        "cost_points_per_amount": float(raw["cost_points_per_amount"]),
-        "params": params,
-        "abilities": abilities,
-        "tags": ["keyword", gen_tag],
     }
+    if "origin" in raw:
+        compiled["origin"] = str(raw["origin"])
+    compiled.update(
+        {
+            "cost_points_per_amount": round(derived_cost, 4),
+            "params": params,
+            "abilities": abilities,
+            "tags": ["keyword", gen_tag],
+        }
+    )
     return compiled
 
 
@@ -1543,6 +1803,8 @@ def _compile_keyword_refs(
     rel_path: str,
     owner_id: str,
     raw_refs: Any,
+    *,
+    tier: str = "",
 ) -> list[dict[str, Any]] | None:
     refs: list[dict[str, Any]] = []
     ok = True
@@ -1585,8 +1847,36 @@ def _compile_keyword_refs(
                 )
                 ok = False
                 continue
+            minimum = int(spec.get("min", 1))
+            maximum = int(spec.get("max", 1))
+            elite_max = spec.get("elite_max")
+            if value < minimum:
+                bundle.add(
+                    "KEYWORD_PARAM_BOUNDS",
+                    rel_path,
+                    f"keyword '{keyword_id}' param '{name}'={value} below min {minimum}",
+                    owner_id,
+                )
+                ok = False
+                continue
+            if value > maximum:
+                allowed_elite = (
+                    isinstance(elite_max, int)
+                    and not isinstance(elite_max, bool)
+                    and value <= elite_max
+                    and tier == "tier_3"
+                )
+                if not allowed_elite:
+                    bundle.add(
+                        "KEYWORD_PARAM_BOUNDS",
+                        rel_path,
+                        f"keyword '{keyword_id}' param '{name}'={value} exceeds max {maximum}",
+                        owner_id,
+                    )
+                    ok = False
+                    continue
             params[name] = int(value)
-        for name in supplied:
+        for name in sorted(supplied):
             if name not in declared:
                 bundle.add(
                     "UNKNOWN_KEYWORD_PARAM",
@@ -1597,6 +1887,27 @@ def _compile_keyword_refs(
                 ok = False
         refs.append({"id": keyword_id, "params": params})
     return refs if ok else None
+
+
+def _expand_keyword_refs_for_definition(
+    keyword_refs: list[dict[str, Any]],
+    keywords_by_id: dict[str, dict[str, Any]],
+) -> list[dict[str, Any]]:
+    expanded: list[dict[str, Any]] = []
+    for ref in keyword_refs:
+        keyword_id = str(ref["id"])
+        keyword_def = keywords_by_id.get(keyword_id)
+        if not isinstance(keyword_def, dict):
+            continue
+        if isinstance(keyword_def.get("abilities"), list) and not keyword_def.get("ability_template"):
+            abilities = card_cost.expand_keyword_abilities(keyword_def, ref.get("params", {}))
+        else:
+            abilities = []
+        for ability in abilities:
+            if isinstance(ability, dict):
+                ability["keyword_id"] = keyword_id
+                expanded.append(_order_ability(ability))
+    return expanded
 
 
 def _compile_cards_and_abilities(
@@ -1685,7 +1996,7 @@ def _compile_cards_and_abilities(
                 else None
             )
             keyword_refs = _compile_keyword_refs(
-                bundle, rel_path, definition_id, raw.get("keywords")
+                bundle, rel_path, definition_id, raw.get("keywords"), tier=tier
             )
             if keyword_refs is None:
                 continue
@@ -1712,6 +2023,7 @@ def _compile_cards_and_abilities(
                 model,
                 directive=card_type == "directive",
             )
+            expanded_keyword_abilities = _expand_keyword_refs_for_definition(keyword_refs, keywords_by_id)
             rules_text = _build_rules_text(
                 keyword_refs=keyword_refs,
                 abilities=abilities,
@@ -1750,10 +2062,12 @@ def _compile_cards_and_abilities(
             }
             if "flavor" in raw:
                 compiled["flavor_text"] = str(raw["flavor"])
-            compiled["abilities"] = abilities
+            compiled["abilities"] = [*expanded_keyword_abilities, *abilities]
             compiled["tags"] = list(dict.fromkeys([card_type, *faction_values, gen_tag, tier]))
             if keyword_refs:
                 compiled["keywords"] = keyword_refs
+                if expanded_keyword_abilities:
+                    compiled["keyword_expansion"] = "literal"
             compiled["mana_value"] = mana_value
             bundle.cards.append(compiled)
             bundle.compiled_by_id[definition_id] = compiled
@@ -1774,7 +2088,7 @@ def _compile_cards_and_abilities(
                 continue
             stats = {"power": int(raw["stats"]["power"]), "toughness": int(raw["stats"]["toughness"])}
             keyword_refs = _compile_keyword_refs(
-                bundle, rel_path, definition_id, raw.get("keywords")
+                bundle, rel_path, definition_id, raw.get("keywords"), tier="leader"
             )
             if keyword_refs is None:
                 continue
@@ -1796,6 +2110,7 @@ def _compile_cards_and_abilities(
             if not ok:
                 continue
             abilities = _assign_activated_costs(abilities, [faction], model, directive=False)
+            expanded_keyword_abilities = _expand_keyword_refs_for_definition(keyword_refs, keywords_by_id)
             rules_text = _build_rules_text(
                 keyword_refs=keyword_refs,
                 abilities=abilities,
@@ -1831,10 +2146,12 @@ def _compile_cards_and_abilities(
             }
             if "flavor" in raw:
                 compiled["flavor_text"] = str(raw["flavor"])
-            compiled["abilities"] = abilities
+            compiled["abilities"] = [*expanded_keyword_abilities, *abilities]
             compiled["tags"] = ["leader", faction, gen_tag, "leader_tier"]
             if keyword_refs:
                 compiled["keywords"] = keyword_refs
+                if expanded_keyword_abilities:
+                    compiled["keyword_expansion"] = "literal"
             compiled["mana_value"] = mana_value
             compiled["tier"] = "leader"
             bundle.leaders.append(compiled)

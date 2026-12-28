@@ -211,24 +211,21 @@ static func add_counter(
 				elif amount <= 0:
 					result = {"ok": true, "error": "", "counter_id": counter_id, "added": 0}
 				else:
+					var seat := int(resolved_player.get("seat", actor))
 					var player: Dictionary = resolved_player.get("player", {})
-					result = (
-						DerivedState
-						. add_player_counter(
-							engine,
-							player,
-							counter_id,
-							amount,
-							events,
-							{
-								"seat": int(resolved_player.get("seat", actor)),
-								"reason": _reason(effect, context),
-								"source_instance_id": _source_id(source, context),
-							}
-						)
-					)
-					result["ok"] = true
-					result["error"] = ""
+					var options := {
+						"seat": seat,
+						"actor_seat": actor,
+						"reason": _reason(effect, context),
+						"cause": str(effect.get("cause", context.get("cause", "effect"))),
+						"source_instance_id": _source_id(source, context),
+					}
+					if counter_id == PlayerCounters.DEBT:
+						result = DebtHook.add_debt(engine, actor, seat, amount, events, options)
+					else:
+						result = PlayerCounters.add_counter(engine, player, counter_id, amount, events, options)
+					if bool(result.get("ok", false)):
+						result["error"] = ""
 	return result
 
 
@@ -284,24 +281,21 @@ static func remove_counter(
 				elif amount <= 0:
 					result = {"ok": true, "error": "", "counter_id": counter_id, "removed": 0}
 				else:
+					var seat := int(resolved_player.get("seat", actor))
 					var player: Dictionary = resolved_player.get("player", {})
-					result = (
-						DerivedState
-						. remove_player_counter(
-							engine,
-							player,
-							counter_id,
-							amount,
-							events,
-							{
-								"seat": int(resolved_player.get("seat", actor)),
-								"reason": _reason(effect, context),
-								"source_instance_id": _source_id(source, context),
-							}
-						)
-					)
-					result["ok"] = true
-					result["error"] = ""
+					var options := {
+						"seat": seat,
+						"actor_seat": actor,
+						"reason": _reason(effect, context),
+						"cause": str(effect.get("cause", context.get("cause", "effect"))),
+						"source_instance_id": _source_id(source, context),
+					}
+					if counter_id == PlayerCounters.DEBT:
+						result = DebtHook.pay_debt_card(engine, actor, seat, amount, events, options)
+					else:
+						result = PlayerCounters.remove_counter(engine, player, counter_id, amount, events, options)
+					if bool(result.get("ok", false)):
+						result["error"] = ""
 	return result
 
 

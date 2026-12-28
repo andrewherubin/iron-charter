@@ -19,6 +19,7 @@ if str(TOOLS_DIR) not in sys.path:
 
 import card_cost  # noqa: E402
 import content_io  # noqa: E402
+import vocabulary_registry as vr  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -64,13 +65,28 @@ class CardCostModelTests(unittest.TestCase):
 
         effect_ops = defs["effect_op"]["enum"]
         self.assertEqual(len(effect_ops), len(set(effect_ops)), "effect_op enum has duplicates")
+        registry = vr.load_registry()
+        implemented_ops = {
+            op_id
+            for op_id, entry in vr.entry_map(registry, "ops").items()
+            if entry.get("handler_status") == "implemented"
+        }
         model_ops = set()
-        for key in model["effect_points"]:
+
+        def add_weight_op(key: str) -> str:
             op_id = key
-            for suffix in ("_per_point", "_per_card"):
+            for suffix in ("_per_point", "_per_card", "_per_counter"):
                 if op_id.endswith(suffix):
                     op_id = op_id[: -len(suffix)]
-            model_ops.add(op_id)
+                    break
+            return op_id
+
+        for key in model["effect_points"]:
+            model_ops.add(add_weight_op(key))
+        for key in model.get("reset_effect_points", {}):
+            op_id = add_weight_op(key)
+            if op_id in implemented_ops:
+                model_ops.add(op_id)
         self.assertEqual(model_ops, set(effect_ops))
 
     def test_breakdown_includes_stats_keywords_and_abilities(self) -> None:

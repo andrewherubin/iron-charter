@@ -67,11 +67,16 @@ class Reset17BDataTests(unittest.TestCase):
 
     def test_registry_marks_token_flags_and_counter_ops_implemented(self) -> None:
         registry = vr.load_registry()
-        for op_id in ("add_counter", "remove_counter", "move_counter"):
+        expected_weights = {
+            "add_counter": "effect_points.add_counter_per_point",
+            "remove_counter": "effect_points.remove_counter_per_point",
+            "move_counter": "reset_effect_points.move_counter_per_counter",
+        }
+        for op_id, cost_weight in expected_weights.items():
             entry = vr.lookup(registry, "ops", op_id)
             self.assertIsNotNone(entry)
             self.assertEqual(entry["handler_status"], "implemented", op_id)
-            self.assertEqual(entry["cost_weight"], f"effect_points.{op_id}")
+            self.assertEqual(entry["cost_weight"], cost_weight)
         for token_id in ("citizen_token", "conscript_token"):
             entry = vr.lookup(registry, "tokens", token_id)
             self.assertEqual(entry["handler_status"], "implemented", token_id)
@@ -85,8 +90,9 @@ class Reset17BDataTests(unittest.TestCase):
         self.assertEqual(card_counter["probe"], "scenario_probe:counter:plus_one")
         # Cost-model keys exist for all three implemented ops.
         model = _read_json(REPO_ROOT / "data" / "sim" / "card-cost-model.json")
-        for op_id in ("add_counter", "remove_counter", "move_counter"):
-            self.assertIn(op_id, model["effect_points"])
+        self.assertIn("add_counter_per_point", model["effect_points"])
+        self.assertIn("remove_counter_per_point", model["effect_points"])
+        self.assertIn("move_counter_per_counter", model["reset_effect_points"])
 
     def test_compiler_accepts_counter_ops_and_token_flags(self) -> None:
         with tempfile.TemporaryDirectory() as temp_dir:

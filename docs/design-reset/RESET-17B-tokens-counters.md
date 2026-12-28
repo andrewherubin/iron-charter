@@ -2,7 +2,7 @@
 
 **Status:** Implementation record for accepted reset scope (`CANONICAL_LEXICON.md` §1.3–1.4, §3.3–3.4, §3.8, §3.12, §4; `ROADMAP.md` RESET-17B; D-04/D-10 context).
 **Modules:** `src/core/token_helper.gd`, `src/core/counter_ops.gd` (new), `src/core/derived_state.gd` (existing counter/flag implementation consumed), `src/core/combat_actions.gd`, `src/core/legal_actions.gd`, `src/core/engine.gd`, `src/core/effect_executor.gd`, `src/core/effect_targeting.gd`, `src/core/ast_nodes*.gd`, `src/core/content_runtime.gd`, `src/ai/heuristic_bot.gd`, `src/sim/reset_hook_probes.gd` (new), `src/sim/scenario_probe*.gd`.
-**Schema/content:** schema v2 and source token/common schemas add `capability_flags` and the `add_counter`/`remove_counter`/`move_counter` effect vocabulary (with `counter`, `source`, `destination` selector fields); YAML source defines neutral `citizen_token` (1/1, no flags) and `conscript_token` (1/1, `cannot_block` + `must_attack`); compiled dev outputs regenerate via `content_compile.py`. Legacy archived tokens (`ind_worker_token`, `mil_recruit_token`) and the legacy 56-card content are unchanged.
+**Schema/content:** schema v2 and source token/common schemas add `capability_flags` and the `add_counter`/`remove_counter`/`move_counter` effect vocabulary (with `counter`, `source`, `destination` selector slots/inline selectors, and required-field conditionals); YAML source defines neutral `citizen_token` (1/1, no flags) and `conscript_token` (1/1, `cannot_block` + `must_attack`); compiled dev outputs regenerate via `content_compile.py`. Legacy archived tokens (`ind_worker_token`, `mil_recruit_token`) and the legacy 56-card content are unchanged.
 
 ## Tokens
 
@@ -27,13 +27,13 @@
 
 ## Registry, probes, and tests
 
-- Registry 0.7.0 marks `add_counter`/`remove_counter`/`move_counter`, the two launch token profiles, both capability flags, and the `+1/+1` card counter implemented with scenario probes; cost-model keys exist for the three ops.
-- `ScenarioProbe.run_all` now runs `ResetHookProbes` (`scenario_probe:event:*` event surface remains; token/capability/op hook probes exposed via `ScenarioProbeVocab.hook_probe_summary()`).
+- Registry 0.9.0 marks `add_counter`/`remove_counter`/`move_counter`, the two launch token profiles, both capability flags, and the `+1/+1` card counter implemented with scenario probes; cost-model keys `effect_points.add_counter_per_point`, `effect_points.remove_counter_per_point`, and `reset_effect_points.move_counter_per_counter` back the three ops.
+- `ScenarioProbe.run_all` now runs `ResetHookProbes` under `reset_hook_probes` (alongside RESET-17A `hook_probes`; `scenario_probe:event:*` event surface remains; token/capability/op hook probes exposed via `ScenarioProbeVocab.hook_probe_summary()`).
 - Tests: `tests/unit/core/reset17b_tokens_counters_test.gd`, `tests/unit/architecture/reset17b_boundary_test.gd`, `tools/tests/test_reset17b_tokens_counters.py`, plus schema fixtures. Legacy `golden_replay_test.gd` hash remains `58ddd8f15b048859b4be98e08e9d08493606868850ec82af12d472ec455efabf` (unchanged).
 
 ## Follow-ups / out of scope
 
 - Keyword templates (Muster/Refit/Buyout/Conscript card text) land in RESET-16/RESET-40..44; this WP tests raw abilities only.
-- Debt/Ward lifecycle hooks and Start S1–S9 remain RESET-17A; generic player counter ops are shared and ready for that merge.
+- Debt/Ward lifecycle hooks and Start S1–S9 are owned by RESET-17A (merged); this branch routes player counter ops through the shared RESET-17A hooks (`DebtHook`/`PlayerCounters`) so caps/overflow and canonical Debt events stay single-sourced.
 - Breakthrough/Vigil combat extension remains RESET-17C; combat_actions edits here are flag/forced-attacker only.
 - UI token visuals, counter badges, and keyword tooltips remain RESET-22.

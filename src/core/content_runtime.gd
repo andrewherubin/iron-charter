@@ -93,8 +93,11 @@ static func _substitute_amount(value: Variant, amount: int) -> Variant:
 static func _substitute_params(value: Variant, params: Dictionary) -> Variant:
 	if value is String:
 		var text := str(value)
-		if text.begins_with("{") and text.ends_with("}") and params.has(text.substr(1, text.length() - 2)):
-			return int(params[text.substr(1, text.length() - 2)])
+		var negative := text.begins_with("-{") and text.ends_with("}")
+		var probe := text.substr(1) if negative else text
+		if probe.begins_with("{") and probe.ends_with("}") and params.has(probe.substr(1, probe.length() - 2)):
+			var number := int(params[probe.substr(1, probe.length() - 2)])
+			return -number if negative else number
 		var replaced := text
 		for key in params.keys():
 			replaced = replaced.replace("{" + str(key) + "}", str(int(params[key])))
@@ -112,15 +115,31 @@ static func _substitute_params(value: Variant, params: Dictionary) -> Variant:
 	return value
 
 
-static func _expand_v2_keyword_abilities(keyword_def: Dictionary, params: Dictionary) -> Array:
+static func expand_v2_keyword_template(keyword_def: Dictionary, params: Dictionary = {}) -> Array:
+	## Compiler-style expansion of a schema-v2 keyword template into literal AbilitySpecs.
 	var out: Array = []
+	var effective := params.duplicate(true)
+	var declared = keyword_def.get("params", {})
+	if declared is Dictionary:
+		for key in (declared as Dictionary).keys():
+			var spec = (declared as Dictionary)[key]
+			if not effective.has(str(key)) and spec is Dictionary and spec.has("default"):
+				effective[str(key)] = int(spec.get("default", 1))
 	var raw_abilities = keyword_def.get("abilities", [])
 	if not (raw_abilities is Array):
 		return out
 	for raw_ability in raw_abilities:
 		if not (raw_ability is Dictionary):
 			continue
-		var substituted = _substitute_params(raw_ability, params)
+		var substituted = _substitute_params(raw_ability, effective)
+		if substituted is Dictionary:
+			out.append((substituted as Dictionary).duplicate(true))
+	return out
+
+
+static func _expand_v2_keyword_abilities(keyword_def: Dictionary, params: Dictionary) -> Array:
+	var out: Array = []
+	for substituted in expand_v2_keyword_template(keyword_def, params):
 		if substituted is Dictionary:
 			out.append(_v2_ability_to_legacy_raw(substituted))
 	return out
@@ -128,6 +147,8 @@ static func _expand_v2_keyword_abilities(keyword_def: Dictionary, params: Dictio
 
 static func _keyword_raw_abilities(def: Dictionary, keywords_by_id: Dictionary) -> Array:
 	var out: Array = []
+	if str(def.get("keyword_expansion", "")) == "literal":
+		return out
 	var refs = def.get("keywords", [])
 	if not (refs is Array):
 		return out
@@ -598,16 +619,30 @@ static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
 		for raw_effect in raw_effects:
 			if raw_effect is Dictionary:
 				effects.append(_v2_effect_to_legacy(raw_effect, selectors))
+	var raw_condition = ab.get("condition", null)
+	var mapped_condition: Variant = null
+	if raw_condition is Dictionary:
+		mapped_condition = (raw_condition as Dictionary).duplicate(true)
+	elif raw_condition != null:
+		mapped_condition = str(raw_condition)
 	var out := {
 		"kind": str(ab.get("kind", "")),
 		"name": str(ab.get("name", "")),
 		"trigger": ab.get("trigger", null),
-		"condition": ab.get("condition", null),
+		"condition": mapped_condition,
 		"cost": ab.get("cost", null),
 		"effects": effects,
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": ab.get("timing", null),
 	}
+	if ab.get("event_filter", null) is Dictionary:
+		out["event_filter"] = (ab.get("event_filter", {}) as Dictionary).duplicate(true)
+	if bool(ab.get("resolve_after_leave", false)):
+		out["resolve_after_leave"] = true
+	if ab.has("keyword_id"):
+		out["keyword_id"] = str(ab.get("keyword_id", ""))
+		if not selectors.is_empty():
+			out["selectors"] = selectors.duplicate(true)
 	if ab.get("limits", null) is Dictionary and not (ab.get("limits", {}) as Dictionary).is_empty():
 		out["limits"] = (ab.get("limits", {}) as Dictionary).duplicate(true)
 	var raw_source_zone = ab.get("source_zone", null)
@@ -633,16 +668,29 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 	var timing := ""
 	if ab.get("timing", null) != null:
 		timing = str(ab.get("timing", ""))
+	var mapped_condition: Variant = ""
+	if ab.get("condition", null) is Dictionary:
+		mapped_condition = (ab.get("condition", {}) as Dictionary).duplicate(true)
+	elif ab.get("condition", null) != null:
+		mapped_condition = str(ab.get("condition", ""))
 	var mapped := {
 		"kind": str(ab.get("kind", "")),
 		"name": str(ab.get("name", "")),
 		"trigger": trigger,
-		"condition": str(ab.get("condition", "")) if ab.get("condition", null) != null else "",
+		"condition": mapped_condition,
 		"cost": cost,
 		"effects": _effects(ab.get("effects", [])),
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": timing,
 	}
+	if ab.get("event_filter", null) is Dictionary:
+		mapped["event_filter"] = (ab.get("event_filter", {}) as Dictionary).duplicate(true)
+	if bool(ab.get("resolve_after_leave", false)):
+		mapped["resolve_after_leave"] = true
+	if ab.has("keyword_id"):
+		mapped["keyword_id"] = str(ab.get("keyword_id", ""))
+		if ab.get("selectors", null) is Dictionary:
+			mapped["selectors"] = (ab.get("selectors", {}) as Dictionary).duplicate(true)
 	if not cost_components.is_empty():
 		mapped["cost_components"] = cost_components
 	# Default battlefield source abilities omit the key so existing runtime state

@@ -97,8 +97,72 @@ def expand_keyword(keyword_def: dict[str, Any], amount: int) -> dict[str, Any]:
     return substitute_amount(copy.deepcopy(keyword_def["ability_template"]), int(amount))
 
 
+def keyword_ref_params(keyword_def: dict[str, Any], keyword_ref: dict[str, Any]) -> dict[str, int]:
+    """Normalize legacy {amount} and schema-v2 typed {params} keyword refs to params."""
+    declared = keyword_def.get("params", {}) if isinstance(keyword_def.get("params"), dict) else {}
+    params: dict[str, int] = {}
+    raw_params = keyword_ref.get("params")
+    if isinstance(raw_params, dict):
+        for key, value in raw_params.items():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                params[str(key)] = int(value)
+    if not params:
+        amount = keyword_ref.get("amount", 1)
+        if isinstance(amount, (int, float)) and not isinstance(amount, bool):
+            if "n" in declared or not declared:
+                params["n"] = int(amount)
+            else:
+                params[str(next(iter(declared)))] = int(amount)
+    for name, spec in declared.items():
+        if name not in params and isinstance(spec, dict) and "default" in spec:
+            params[str(name)] = int(spec["default"])
+    return params
+
+
+def substitute_params(value: Any, params: dict[str, int]) -> Any:
+    """Substitute {param} / -{param} placeholders recursively (exact tokens become ints)."""
+    if isinstance(value, str):
+        text = value
+        stripped = text[1:] if text.startswith("-") and text.endswith("}") else text
+        if stripped.startswith("{") and stripped.endswith("}") and stripped[1:-1] in params:
+            number = int(params[stripped[1:-1]])
+            return -number if text.startswith("-") else number
+        replaced = text
+        for key, number in params.items():
+            replaced = replaced.replace("{" + str(key) + "}", str(int(number)))
+        return replaced
+    if isinstance(value, list):
+        return [substitute_params(item, params) for item in value]
+    if isinstance(value, dict):
+        return {key: substitute_params(item, params) for key, item in value.items()}
+    return value
+
+
+def expand_keyword_abilities(keyword_def: dict[str, Any], params: dict[str, int]) -> list[dict[str, Any]]:
+    """Expand a schema-v2 keyword template's abilities with param substitution (compile-time helper)."""
+    abilities = keyword_def.get("abilities", [])
+    if not isinstance(abilities, list):
+        return []
+    return [substitute_params(copy.deepcopy(ability), params) for ability in abilities if isinstance(ability, dict)]
+
+
+def keyword_template_multiplier(keyword_id: str, model: dict[str, Any] | None) -> float:
+    if not isinstance(model, dict):
+        return 1.0
+    templates = model.get("keyword_templates", {})
+    if not isinstance(templates, dict):
+        return 1.0
+    by_keyword = templates.get("by_keyword", {})
+    if isinstance(by_keyword, dict) and isinstance(by_keyword.get(keyword_id), dict):
+        return float(by_keyword[keyword_id].get("cost_multiplier", 1.0))
+    return 1.0
+
+
 def _template_gains_generic_capacity(keyword_def: dict[str, Any]) -> bool:
     template = keyword_def.get("ability_template", {})
+    if not isinstance(template, dict):
+        abilities = keyword_def.get("abilities", [])
+        template = abilities[0] if isinstance(abilities, list) and abilities else {}
     effects = template.get("effects", []) if isinstance(template, dict) else []
     if not isinstance(effects, list):
         return False
@@ -110,12 +174,32 @@ def _template_gains_generic_capacity(keyword_def: dict[str, Any]) -> bool:
     )
 
 
+def keyword_template_base_points(
+    keyword_id: str,
+    abilities: list[dict[str, Any]],
+    params: dict[str, int],
+    model: dict[str, Any],
+) -> float:
+    """Derive the compiled keyword base cost_points_per_amount from its expanded template."""
+    expanded = expand_keyword_abilities({"abilities": abilities}, params)
+    points = sum(ability_points(ability, model) for ability in expanded)
+    return points * keyword_template_multiplier(keyword_id, model)
+
+
 def keyword_points(
     keyword_ref: dict[str, Any],
     keywords_by_id: dict[str, dict[str, Any]],
     model: dict[str, Any] | None = None,
 ) -> float:
-    keyword_def = keywords_by_id[str(keyword_ref.get("id", ""))]
+    keyword_id = str(keyword_ref.get("id", ""))
+    keyword_def = keywords_by_id[keyword_id]
+    if isinstance(keyword_def.get("abilities"), list) and not keyword_def.get("ability_template"):
+        params = keyword_ref_params(keyword_def, keyword_ref)
+        expanded = expand_keyword_abilities(keyword_def, params)
+        active_model = model if isinstance(model, dict) else load_model()
+        points = sum(ability_points(ability, active_model) for ability in expanded)
+        points *= keyword_template_multiplier(keyword_id, active_model)
+        return points
     amount = int(keyword_ref.get("amount", 1) or 1)
     points = float(keyword_def.get("cost_points_per_amount", 0.0)) * amount
     if model is not None and _template_gains_generic_capacity(keyword_def):
@@ -163,6 +247,112 @@ def _destination_multiplier(effect: dict[str, Any], model: dict[str, Any]) -> fl
     return float(model.get("destination_multipliers", {}).get(destination, 1.0))
 
 
+def _cost_points(cost: Any, model: dict[str, Any]) -> float:
+    if cost is None:
+        return 0.0
+    weights = model.get("cost_component_points", {}) if isinstance(model.get("cost_component_points"), dict) else {}
+    total = 0.0
+    if isinstance(cost, dict):
+        generic = cost.get("generic", 0)
+        if isinstance(generic, (int, float)) and not isinstance(generic, bool):
+            total += float(generic) * float(weights.get("resources_per_generic", 0.4))
+        pips = cost.get("pips", {})
+        if isinstance(pips, dict):
+            for count in pips.values():
+                if isinstance(count, (int, float)) and not isinstance(count, bool):
+                    total += float(count) * float(weights.get("resources_per_pip", 0.6))
+        return total
+    if isinstance(cost, list):
+        for component in cost:
+            if not isinstance(component, dict):
+                continue
+            ctype = str(component.get("type", ""))
+            if ctype == "resources":
+                total += _cost_points(
+                    {"generic": component.get("generic", 0), "pips": component.get("pips", {})}, model
+                )
+            elif ctype == "commit":
+                total += float(weights.get("commit", 1.0))
+            elif ctype == "sacrifice":
+                total += float(weights.get("sacrifice", 1.2))
+            elif ctype == "discard":
+                total += float(weights.get("discard", 1.0))
+            elif ctype == "exile":
+                total += float(weights.get("exile", 1.4))
+            elif ctype == "lose_life":
+                total += float(component.get("amount", 0)) * float(weights.get("lose_life_per_point", 0.3))
+            elif ctype == "spend_counter":
+                total += float(component.get("amount", 0)) * float(weights.get("spend_counter_per_point", 0.5))
+            elif ctype == "remove_counter":
+                total += float(component.get("amount", 0)) * float(weights.get("remove_counter_per_counter", 0.4))
+    return total
+
+
+def _selector_scope_for_cost(selector: Any) -> str:
+    if not isinstance(selector, dict):
+        return "any_unit"
+    controller = str(selector.get("controller", "any"))
+    kinds = [str(kind) for kind in selector.get("kinds", []) or []]
+    if "player" in kinds:
+        if controller in ("self", "friendly", "owner"):
+            return "self"
+        if controller in ("opposing", "target_opponent", "each_opponent"):
+            return "any_opponent"
+        if controller in ("defending_player", "active_player", "target_player"):
+            return controller
+        return "any_player"
+    if controller == "self":
+        return "self"
+    if "infrastructure" in kinds:
+        return "friendly_infrastructure" if controller == "friendly" else "opposing_infrastructure"
+    if "leader" in kinds:
+        return "friendly_leader" if controller == "friendly" else "opposing_unit"
+    if "permanent" in kinds:
+        return "friendly_permanent" if controller == "friendly" else "any_permanent"
+    if controller == "friendly":
+        return "friendly_unit"
+    if controller == "opposing":
+        return "opposing_unit"
+    return "any_unit"
+
+
+def _resolve_effect_selectors(effect: Any, selectors: dict[str, Any]) -> Any:
+    if isinstance(effect, list):
+        return [_resolve_effect_selectors(item, selectors) for item in effect]
+    if not isinstance(effect, dict):
+        return effect
+    out = {key: copy.deepcopy(value) for key, value in effect.items()}
+    for key in ("then", "else", "body", "effects"):
+        if isinstance(out.get(key), list):
+            out[key] = _resolve_effect_selectors(out[key], selectors)
+    if isinstance(out.get("modes"), list):
+        modes = []
+        for mode in out["modes"]:
+            if isinstance(mode, dict):
+                resolved_mode = {k: copy.deepcopy(v) for k, v in mode.items()}
+                if isinstance(resolved_mode.get("effects"), list):
+                    resolved_mode["effects"] = _resolve_effect_selectors(resolved_mode["effects"], selectors)
+                modes.append(resolved_mode)
+            else:
+                modes.append(_resolve_effect_selectors(mode, selectors))
+        out["modes"] = modes
+    raw_selector = out.get("selector")
+    if isinstance(raw_selector, str) and raw_selector in selectors:
+        scope = _selector_scope_for_cost(selectors[raw_selector])
+        if not isinstance(out.get("target"), dict):
+            out["target"] = {"scope": scope}
+    return out
+
+
+def _resolve_ability_selectors(ability: dict[str, Any]) -> dict[str, Any]:
+    selectors = ability.get("selectors", {})
+    if not isinstance(selectors, dict) or not selectors:
+        return ability
+    resolved = copy.deepcopy(ability)
+    resolved["effects"] = _resolve_effect_selectors(ability.get("effects", []), selectors)
+    return resolved
+
+
 def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
     op = str(effect.get("op", ""))
     weights = model["effect_points"]
@@ -193,16 +383,14 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         points = raw * float(weights["modify_stats_per_point"]) * multiplier
     elif op == "create_token":
         points = float(effect.get("count", 1)) * float(weights["create_token"])
-    elif op == "add_counter":
-        points = float(effect.get("amount", 1)) * float(weights["add_counter"])
-    elif op == "remove_counter":
-        points = float(effect.get("amount", 1)) * float(weights["remove_counter"])
-    elif op == "move_counter":
-        points = float(effect.get("amount", 1)) * float(weights["move_counter"])
     elif op == "gain_shield":
         points = float(effect.get("amount", 0)) * float(weights["gain_shield"])
     elif op == "add_debt":
         points = float(effect.get("amount", 0)) * float(weights["add_debt"])
+    elif op == "add_counter":
+        points = float(effect.get("amount", 1)) * float(weights["add_counter_per_point"])
+    elif op == "remove_counter":
+        points = float(effect.get("amount", 1)) * float(weights["remove_counter_per_point"])
     elif op == "recover_unit":
         points = float(effect.get("count", 1)) * float(weights["recover_unit"])
     elif op == "reclaim_processed":
@@ -222,6 +410,36 @@ def effect_points(effect: dict[str, Any], model: dict[str, Any]) -> float:
         duration = str(effect.get("duration", "permanent"))
         multiplier = float(model["duration_multipliers"].get(duration, 1.0))
         points = float(weights["exile_on_death"]) * multiplier
+    elif op == "may":
+        then_effects = effect.get("then", effect.get("effects", []))
+        then_points = effects_points(then_effects if isinstance(then_effects, list) else [], model)
+        cost_points = _cost_points(effect.get("cost"), model) * 0.25
+        templates = model.get("keyword_templates", {}) if isinstance(model.get("keyword_templates"), dict) else {}
+        optional_multiplier = float(templates.get("optional_effect_multiplier", 1.0))
+        points = max(0.0, then_points - cost_points) * optional_multiplier
+        return points
+    elif op == "if":
+        then_points = effects_points(effect.get("then", []) if isinstance(effect.get("then"), list) else [], model)
+        else_points = effects_points(effect.get("else", []) if isinstance(effect.get("else"), list) else [], model)
+        return max(then_points, else_points)
+    elif op == "choose_one":
+        mode_points = []
+        for mode in effect.get("modes", []) if isinstance(effect.get("modes"), list) else []:
+            mode_effects = mode.get("effects", []) if isinstance(mode, dict) else mode
+            if isinstance(mode_effects, list):
+                mode_points.append(effects_points(mode_effects, model))
+        return max(mode_points) if mode_points else 0.0
+    elif op == "for_each":
+        return effects_points(effect.get("body", []) if isinstance(effect.get("body"), list) else [], model)
+    elif op == "choose":
+        return 0.0
+    elif op in ("move_counter", "breakthrough"):
+        reset_weights = model.get("reset_effect_points", {}) if isinstance(model.get("reset_effect_points"), dict) else {}
+        amount = effect.get("amount", 1)
+        if not isinstance(amount, (int, float)) or isinstance(amount, bool):
+            amount = 1
+        key = "move_counter_per_counter" if op == "move_counter" else "breakthrough_per_point"
+        points = float(amount) * float(reset_weights.get(key, 0.0))
     elif op in weights:
         points = float(weights[op])
     scope = _effect_scope(effect)
@@ -240,7 +458,8 @@ def effects_points(effects: list[Any], model: dict[str, Any]) -> float:
 
 
 def ability_points(ability: dict[str, Any], model: dict[str, Any]) -> float:
-    points = effects_points(ability.get("effects", []), model)
+    priced = _resolve_ability_selectors(ability)
+    points = effects_points(priced.get("effects", []), model)
     kind = str(ability.get("kind", ""))
     if kind == "static":
         return points * float(model["static_ability"]["multiplier"])
@@ -508,13 +727,37 @@ def card_breakdown(
         )
     points += stats_points
     keyword_points_total = 0.0
+    keyword_expansions: list[dict[str, Any]] = []
     for ref in definition.get("keywords", []):
         if isinstance(ref, dict) and str(ref.get("id", "")) in keywords_by_id:
-            keyword_points_total += keyword_points(ref, keywords_by_id, model)
+            keyword_id = str(ref.get("id", ""))
+            keyword_def = keywords_by_id[keyword_id]
+            keyword_pts = keyword_points(ref, keywords_by_id, model)
+            keyword_points_total += keyword_pts
+            params = keyword_ref_params(keyword_def, ref)
+            if isinstance(keyword_def.get("abilities"), list) and not keyword_def.get("ability_template"):
+                expanded = expand_keyword_abilities(keyword_def, params)
+            elif isinstance(keyword_def.get("ability_template"), dict):
+                amount = params.get("n", int(ref.get("amount", 1) or 1))
+                expanded = [substitute_amount(copy.deepcopy(keyword_def["ability_template"]), amount)]
+            else:
+                expanded = []
+            keyword_expansions.append(
+                {
+                    "id": keyword_id,
+                    "params": params,
+                    "points": keyword_pts,
+                    "multiplier": keyword_template_multiplier(keyword_id, model),
+                    "abilities": expanded,
+                }
+            )
     points += keyword_points_total
     raw_ability_points = 0.0
     for ability in definition.get("abilities", []):
         if isinstance(ability, dict):
+            if ability.get("keyword_id"):
+                # Expanded keyword abilities are priced by their keyword refs above.
+                continue
             raw_ability_points += ability_points(ability, model)
     points += raw_ability_points
     tier_id = str(definition.get("tier", ""))
@@ -530,6 +773,7 @@ def card_breakdown(
         "base": float(model["card_base_points"]),
         "stats": stats_points,
         "keywords": keyword_points_total,
+        "keyword_expansions": keyword_expansions,
         "abilities": raw_ability_points,
         "total": points,
         "factions": factions,
@@ -746,6 +990,12 @@ def main(argv: list[str] | None = None) -> int:
         "--apply", action="store_true", help="Rewrite content costs/mana values from the model."
     )
     parser.add_argument("--explain", default=None, help="Explain the point breakdown for a card/leader ID.")
+    parser.add_argument(
+        "--explain-keyword",
+        default=None,
+        help="Explain the template-derived cost and expansion for a keyword id (use --n for a boundary param).",
+    )
+    parser.add_argument("--n", type=int, default=None, help="Parameter N for --explain-keyword.")
     parser.add_argument("--suggest", type=float, default=None, help="Suggest a mana value for a point total.")
     parser.add_argument(
         "--factions",
@@ -778,14 +1028,73 @@ def main(argv: list[str] | None = None) -> int:
             plan = suggested_card_plan(args.suggest, factions, model)
         print(json.dumps({"points": args.suggest, "factions": factions, **plan}, indent=2))
         return 0
+    if args.explain_keyword is not None:
+        model = load_model()
+        keyword_id = str(args.explain_keyword)
+        keywords_by_id: dict[str, dict[str, Any]] = {}
+        for kw in load_keywords():
+            keywords_by_id[str(kw["id"])] = kw
+        dev_keywords_path = GENERATION_DIR / "compiled" / "dev" / "keywords.json"
+        if dev_keywords_path.is_file():
+            for kw in load_json(dev_keywords_path):
+                keywords_by_id.setdefault(str(kw["id"]), kw)
+        keyword_def = keywords_by_id.get(keyword_id)
+        if keyword_def is None:
+            print(f"ERROR: keyword not found: {args.explain_keyword}", file=sys.stderr)
+            return 1
+        params = keyword_ref_params(keyword_def, {"params": {"n": args.n}} if args.n is not None else {})
+        if args.n is None:
+            declared_n = (keyword_def.get("params") or {}).get("n")
+            if isinstance(declared_n, dict) and "default" in declared_n:
+                params["n"] = int(declared_n["default"])
+        ref = {"id": keyword_id, "params": params}
+        points = keyword_points(ref, keywords_by_id, model)
+        if isinstance(keyword_def.get("abilities"), list) and not keyword_def.get("ability_template"):
+            expanded = expand_keyword_abilities(keyword_def, params)
+        else:
+            expanded = [expand_keyword(keyword_def, int(params.get("n", 1)))]
+        print(
+            json.dumps(
+                {
+                    "id": keyword_id,
+                    "params": params,
+                    "points": points,
+                    "multiplier": keyword_template_multiplier(keyword_id, model),
+                    "abilities": expanded,
+                },
+                indent=2,
+            )
+        )
+        return 0
     if args.explain is not None:
         model = load_model()
         keywords = load_keywords()
         keywords_by_id = {str(kw["id"]): kw for kw in keywords}
+        dev_keywords_path = GENERATION_DIR / "compiled" / "dev" / "keywords.json"
+        if dev_keywords_path.is_file():
+            for kw in load_json(dev_keywords_path):
+                keywords_by_id.setdefault(str(kw["id"]), kw)
         tiers = load_tiers()
         tiers_by_id = {str(tier["id"]): tier for tier in tiers}
         defs = [*load_cards(), *load_json(LEADERS_PATH)]
         found = next((d for d in defs if str(d.get("id", "")) == args.explain), None)
+        if found is None:
+            dev_dir = GENERATION_DIR / "compiled" / "dev"
+            dev_defs: list[dict[str, Any]] = []
+            cards_dir = dev_dir / "cards"
+            if cards_dir.is_dir():
+                for path in sorted(cards_dir.glob("*.json")):
+                    loaded = load_json(path)
+                    if isinstance(loaded, list):
+                        dev_defs.extend(loaded)
+            leaders_path = dev_dir / "leaders.json"
+            if leaders_path.is_file():
+                loaded_leaders = load_json(leaders_path)
+                if isinstance(loaded_leaders, list):
+                    dev_defs.extend(loaded_leaders)
+            found = next(
+                (d for d in dev_defs if isinstance(d, dict) and str(d.get("id", "")) == args.explain), None
+            )
         if found is None:
             print(f"ERROR: card or leader not found: {args.explain}", file=sys.stderr)
             return 1

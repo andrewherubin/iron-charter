@@ -1,0 +1,51 @@
+id: assemble
+name: Assemble
+set: core
+status: experimental
+origin: industry
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: At the start of your turn, you may exert this unit. If you do, create {n} 1/1 Citizen tokens.
+abilities:
+- kind: triggered
+  name: Assemble {n}
+  trigger: turn_started
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: active_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: may
+    cost:
+    - type: commit
+      target: self_unit
+    prompt: Exert this unit to create {n} 1/1 Citizen tokens?
+    then:
+    - op: create_token
+      token: citizen_token
+      count: '{n}'
+      controller: controller
+design:
+  intent: 'Ownerless start-of-turn token keyword template: optional exert cost creates N Citizen tokens.'
+  role:
+  - keyword_template
+  - token_maker
+  assumptions:
+  - Fires at turn_started after Start S5 readying; optional commit(self) cost uses RESET-14 Exert.
+  - Declining leaves the unit ready; exerting commits it; tokens enter ready with summoning sickness.
+  source_decision: reset-r16-keyword-templates
