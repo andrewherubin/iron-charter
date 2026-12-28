@@ -20,17 +20,24 @@ abilities:
     toughness: 1
     duration: while_source_on_battlefield
 - kind: activated
-  name: Balance the Books
+  name: Call the Clerks
   timing: development
   once_per_turn: true
   effects:
-  - op: draw_cards
+  - op: create_token
+    token: citizen_token
     count: 1
+    controller: controller
+rules_text: 'Friendly units get +0/+1.
+
+  Development: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)'
 design:
-  intent: Sample Government Doctrine exercising static + activated abilities, derived Doctrine ability cost, and generated rules text.
+  intent: Government vertical slice Doctrine; defensive aura plus a repeatable Citizen body (Muster-style mechanic as plain text).
   role:
   - doctrine
-  - card_flow
+  - defense
+  - token_maker
   assumptions:
-  - Sample experimental Doctrine only; not part of any reset alpha batch.
-  source_decision: reset-r19-yaml-compiler-sample
+  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
+  - Uses player-level Ward elsewhere; this Doctrine supplies defensive aura and Citizen bodies.
+  source_decision: reset-r30-vertical-slice

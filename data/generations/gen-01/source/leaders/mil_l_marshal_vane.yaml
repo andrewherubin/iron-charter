@@ -1,0 +1,71 @@
+id: mil_l_marshal_vane
+name: Marshal Vane
+set: core
+status: experimental
+faction: military
+stats:
+  power: 3
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Hold the Line
+  trigger: unit_blocks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    attacker:
+      controller: event_subject
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+      event_binding: attacker
+  effects:
+  - op: modify_stats
+    selector: attacker
+    power: -1
+    toughness: 0
+    duration: until_end_of_turn
+- kind: triggered
+  name: Field Logistics
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: self_unit
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
+rules_text: 'When this Leader blocks, the blocked attacker gets -1 power until end of turn.
+
+  Whenever you process a Unit card, this Leader gets +1/+0 until end of turn.'
+design:
+  intent: Military vertical slice Leader; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.
+  role:
+  - leader
+  - defender
+  - processing_payoff
+  assumptions:
+  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities.
+  source_decision: reset-r30-vertical-slice

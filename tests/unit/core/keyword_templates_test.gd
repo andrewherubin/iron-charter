@@ -248,27 +248,35 @@ func test_compiled_keyword_cards_carry_expanded_abilities_and_reminder_text_snap
 	assert_eq(str(assessor.get("keyword_expansion", "")), "literal")
 	assert_eq(
 		str(assessor.get("rules_text", "")),
-		"Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)"
+		(
+			"Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\n"
+			+ "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)"
+		)
 	)
 	var abilities: Array = assessor.get("abilities", [])
-	assert_eq(abilities.size(), 1, "keyword expands at compile time into one literal ability")
+	assert_eq(abilities.size(), 2, "each keyword expands at compile time into a literal ability")
 	assert_eq(str((abilities[0] as Dictionary).get("keyword_id", "")), "muster")
 	assert_eq(str((abilities[0] as Dictionary).get("name", "")), "Muster 2")
+	assert_eq(str((abilities[1] as Dictionary).get("keyword_id", "")), "assess")
+	assert_eq(str((abilities[1] as Dictionary).get("name", "")), "Assess 1")
 	# ContentRuntime consumes literal compiled abilities once (no runtime keyword interpreter duplication).
 	var runtime: Dictionary = ContentRuntimeScript.card_def_to_runtime(assessor, keywords_by_id)
 	var runtime_abilities: Array = runtime.get("abilities", [])
-	assert_eq(runtime_abilities.size(), 1, "no duplicate expansion for literal compiled cards")
+	assert_eq(runtime_abilities.size(), 2, "no duplicate expansion for literal compiled cards")
 	assert_eq(str((runtime_abilities[0] as Dictionary).get("name", "")), "Muster 2")
 	assert_eq(str((runtime_abilities[0] as Dictionary).get("event_filter", {}).get("op", "")), "eq")
 	var runtime_effects: Array = (runtime_abilities[0] as Dictionary).get("effects", [])
 	assert_eq(str((runtime_effects[0] as Dictionary).get("op", "")), "create_token")
 	assert_eq(int((runtime_effects[0] as Dictionary).get("count", 0)), 2)
-	assert_eq(ContentRuntimeScript.definition_abilities(assessor, keywords_by_id).size(), 1)
+	assert_eq(ContentRuntimeScript.definition_abilities(assessor, keywords_by_id).size(), 2)
 	var grave_runner := _dev_card("und_u_grave_runner")
 	assert_false(grave_runner.is_empty())
 	assert_eq(
 		str(grave_runner.get("rules_text", "")),
-		"Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)"
+		(
+			"Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\n"
+			+ "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)"
+		)
 	)
 	# Legacy compiled v2 keyword refs (no literal expansion marker) still expand at runtime.
 	var legacy_v2_keywords: Variant = _read_json("res://data/compiled/gen-01-v2/keywords.json")

@@ -1,0 +1,26 @@
+id: ind_u_line_crew
+name: Line Crew
+set: core
+status: experimental
+faction: industry
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 2
+keywords:
+- id: assemble
+  n: 1
+- id: refit
+  n: 1
+design:
+  intent: Industry vertical slice unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.
+  role:
+  - token_maker
+  - counter_mover
+  assumptions:
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Industry).
+  - Printed costs are derived by the deterministic cost model.
+  keyword_pair_approval: RESET-30 vertical slice approved pair (Industry, one of up to two per faction)
+  source_decision: reset-r30-vertical-slice

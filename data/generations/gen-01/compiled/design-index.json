@@ -194,6 +194,232 @@
         }
       ]
     },
+    "com_d_compound_ledger": {
+      "id": "com_d_compound_ledger",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/com_d_compound_ledger.yaml",
+      "design": {
+        "intent": "Commerce vertical slice Doctrine; card flow attached to recurring Debt pressure rather than free repeatable draw.",
+        "role": [
+          "doctrine",
+          "card_flow",
+          "debt_source"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Bounded once-per-turn draw at resource cost; no life gain and no Shield vocabulary."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Compound the Interest",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 2
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "draw_cards",
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "com_i_collection_office": {
+      "id": "com_i_collection_office",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_i_collection_office.yaml",
+      "design": {
+        "intent": "Commerce vertical slice Infrastructure; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.",
+        "role": [
+          "infrastructure",
+          "debt_source"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Debt is a public player counter capped at 3; excess is ignored and logged."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Serve Notice",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "com_l_sera_quill": {
+      "id": "com_l_sera_quill",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/com_l_sera_quill.yaml",
+      "design": {
+        "intent": "Commerce vertical slice Leader; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.",
+        "role": [
+          "leader",
+          "debt_source",
+          "reach"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Leverage the Debt",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Call the Note",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        }
+      ]
+    },
+    "com_u_collection_agent": {
+      "id": "com_u_collection_agent",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/commerce/com_u_collection_agent.yaml",
+      "design": {
+        "intent": "Commerce vertical slice unit; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.",
+        "role": [
+          "attacker",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Commerce).",
+          "Printed costs are derived by the deterministic cost model."
+        ],
+        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Commerce, one of up to two per faction)",
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [
+        {
+          "id": "collect",
+          "params": {
+            "n": 1
+          }
+        },
+        {
+          "id": "buyout",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Collect 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Buyout 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
     "command": {
       "id": "command",
       "kind": "keyword",
@@ -323,15 +549,17 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_civic_ledger.yaml",
       "design": {
-        "intent": "Sample Government Doctrine exercising static + activated abilities, derived Doctrine ability cost, and generated rules text.",
+        "intent": "Government vertical slice Doctrine; defensive aura plus a repeatable Citizen body (Muster-style mechanic as plain text).",
         "role": [
           "doctrine",
-          "card_flow"
+          "defense",
+          "token_maker"
         ],
         "assumptions": [
-          "Sample experimental Doctrine only; not part of any reset alpha batch."
+          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Uses player-level Ward elsewhere; this Doctrine supplies defensive aura and Citizen bodies."
         ],
-        "source_decision": "reset-r19-yaml-compiler-sample"
+        "source_decision": "reset-r30-vertical-slice"
       },
       "ability_summary": [
         {
@@ -350,7 +578,7 @@
         },
         {
           "kind": "activated",
-          "name": "Balance the Books",
+          "name": "Call the Clerks",
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
@@ -362,7 +590,7 @@
           },
           "selectors": [],
           "effects": [
-            "draw_cards"
+            "create_token"
           ]
         }
       ]
@@ -374,43 +602,44 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/gov_l_magistrate_aldous.yaml",
       "design": {
-        "intent": "Sample Government Leader exercising static + activated ability compilation, generated rules text, and Leader cost derivation.",
+        "intent": "Government vertical slice Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.",
         "role": [
           "leader",
-          "card_flow"
+          "attack_payoff",
+          "defense"
         ],
         "assumptions": [
-          "Sample experimental Leader only; not part of any reset alpha batch.",
-          "Launch keywords are unit-only per registry allowed_card_types; Leader text uses plain abilities."
+          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing Assess-style tax and Ward prevention."
         ],
-        "source_decision": "reset-r19-yaml-compiler-sample"
+        "source_decision": "reset-r30-vertical-slice"
       },
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
           "government": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Rally the Ward",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Tax the Wary",
+          "trigger": "unit_attacks",
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "allies"
+            "defending_player"
           ],
           "effects": [
-            "modify_stats"
+            "add_counter"
           ]
         },
         {
           "kind": "activated",
-          "name": "Call the Levy",
+          "name": "Draw the Ward",
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
@@ -420,9 +649,11 @@
               "government": 1
             }
           },
-          "selectors": [],
+          "selectors": [
+            "ward_target"
+          ],
           "effects": [
-            "draw_cards"
+            "add_counter"
           ]
         }
       ]
@@ -434,15 +665,18 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml",
       "design": {
-        "intent": "Sample Government Muster carrier; generated keyword reminder rules text and model-derived cost.",
+        "intent": "Government vertical slice unit; Muster creates Citizen bodies and Assess taxes the defending player on attack.",
         "role": [
           "token_maker",
-          "enabler"
+          "attack_payoff"
         ],
         "assumptions": [
-          "Sample experimental card only; not part of the live legacy pool or reset alpha batch."
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Government).",
+          "Printed costs are derived by the deterministic cost model."
         ],
-        "source_decision": "reset-r19-yaml-compiler-sample"
+        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Government, one of up to two per faction)",
+        "source_decision": "reset-r30-vertical-slice"
       },
       "cost": {
         "generic": 1,
@@ -457,6 +691,12 @@
           "params": {
             "n": 2
           }
+        },
+        {
+          "id": "assess",
+          "params": {
+            "n": 1
+          }
         }
       ],
       "ability_summary": [
@@ -467,6 +707,116 @@
           "timing": null,
           "once_per_turn": false,
           "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Assess 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "gov_x_enforcement_order": {
+      "id": "gov_x_enforcement_order",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/government/gov_x_enforcement_order.yaml",
+      "design": {
+        "intent": "Government one-shot law Directive that pins an opposing unit (Warrant-style mechanic as plain card text) and creates a Citizen token.",
+        "role": [
+          "removal",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card; plain text pin has no power cap because source-authored selector filter parameters are not propagated by the current runtime (follow-up documented in slice review).",
+          "Directive keeps a single target-requiring effect so legal-action target enumeration works with the current engine."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Enforcement Order",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_status",
+            "create_token"
+          ]
+        }
+      ]
+    },
+    "ind_d_output_quota": {
+      "id": "ind_d_output_quota",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/ind_d_output_quota.yaml",
+      "design": {
+        "intent": "Industry vertical slice Doctrine; offensive production aura plus a repeatable Citizen body at a real resource cost.",
+        "role": [
+          "doctrine",
+          "token_maker"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "No printed capacity ramp or extra processing; the token engine costs resources each turn."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Quota Pressure",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Run Extra Shift",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "industry": 1
+            }
+          },
           "selectors": [],
           "effects": [
             "create_token"
@@ -515,6 +865,365 @@
           "selectors": [],
           "effects": [
             "draw_cards"
+          ]
+        }
+      ]
+    },
+    "ind_l_foreman_kessler": {
+      "id": "ind_l_foreman_kessler",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/ind_l_foreman_kessler.yaml",
+      "design": {
+        "intent": "Industry vertical slice Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.",
+        "role": [
+          "leader",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "+1/+1 is the only launch card counter; base stats are never mutated."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Line Discipline",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Invest in the Line",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "industry": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "ind_u_line_crew": {
+      "id": "ind_u_line_crew",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/industry/ind_u_line_crew.yaml",
+      "design": {
+        "intent": "Industry vertical slice unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.",
+        "role": [
+          "token_maker",
+          "counter_mover"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Industry).",
+          "Printed costs are derived by the deterministic cost model."
+        ],
+        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Industry, one of up to two per faction)",
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 2
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [
+        {
+          "id": "assemble",
+          "params": {
+            "n": 1
+          }
+        },
+        {
+          "id": "refit",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Assemble 1",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Refit 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "other_unit",
+            "source_unit"
+          ],
+          "effects": [
+            "may"
+          ]
+        }
+      ]
+    },
+    "mil_d_field_discipline": {
+      "id": "mil_d_field_discipline",
+      "kind": "doctrine",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
+      "design": {
+        "intent": "Military vertical slice Doctrine; offensive aura plus a Conscript engine with a temporary Command sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.",
+        "role": [
+          "doctrine",
+          "token_maker",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Source abilities cannot yet author spend_counter cost components; the Command sink is a temporary remove_counter effect and is flagged for replacement once cost components are authorable."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Drilled Ranks",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Press the Ranks",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "military": 2
+            }
+          },
+          "selectors": [
+            "self_player"
+          ],
+          "effects": [
+            "if"
+          ]
+        }
+      ]
+    },
+    "mil_l_marshal_vane": {
+      "id": "mil_l_marshal_vane",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/mil_l_marshal_vane.yaml",
+      "design": {
+        "intent": "Military vertical slice Leader; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.",
+        "role": [
+          "leader",
+          "defender",
+          "processing_payoff"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Hold the Line",
+          "trigger": "unit_blocks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "attacker"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        },
+        {
+          "kind": "triggered",
+          "name": "Field Logistics",
+          "trigger": "unit_processed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "mil_u_breach_column": {
+      "id": "mil_u_breach_column",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_u_breach_column.yaml",
+      "design": {
+        "intent": "Military vertical slice unit; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.",
+        "role": [
+          "attacker",
+          "currency_source"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Military).",
+          "Printed costs are derived by the deterministic cost model."
+        ],
+        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Military, one of up to two per faction)",
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 3
+        }
+      },
+      "mana_value": 4,
+      "keyword_refs": [
+        {
+          "id": "command",
+          "params": {
+            "n": 1
+          }
+        },
+        {
+          "id": "breakthrough",
+          "params": {
+            "n": 1
+          }
+        }
+      ],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Command 1",
+          "trigger": "unit_deployed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "static",
+          "name": "Breakthrough 1",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "breakthrough"
+          ]
+        }
+      ]
+    },
+    "mil_x_conscription_drive": {
+      "id": "mil_x_conscription_drive",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/military/mil_x_conscription_drive.yaml",
+      "design": {
+        "intent": "Military one-shot Directive using the card-text Conscript template to create two flagged Conscript tokens.",
+        "role": [
+          "token_maker",
+          "attack_pressure"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "military": 2
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Press Gangs",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "create_token"
           ]
         }
       ]
@@ -623,22 +1332,66 @@
         }
       ]
     },
-    "und_u_grave_runner": {
-      "id": "und_u_grave_runner",
-      "kind": "card",
+    "und_d_street_network": {
+      "id": "und_d_street_network",
+      "kind": "doctrine",
       "status": "experimental",
       "set": "core",
-      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_grave_runner.yaml",
+      "source_path": "data/generations/gen-01/source/doctrines/und_d_street_network.yaml",
       "design": {
-        "intent": "Sample Underworld Fallback carrier; generated keyword reminder and model-derived cost.",
+        "intent": "Underworld vertical slice Doctrine; a Leverage-threshold token engine (Standing Racket-like card text) with a temporary remove_counter Leverage sink stand-in pending source-authorable spend_counter costs.",
         "role": [
-          "resilience",
-          "token_maker"
+          "doctrine",
+          "token_maker",
+          "currency_sink"
         ],
         "assumptions": [
-          "Sample experimental card only; not part of the live legacy pool or reset alpha batch."
+          "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
+          "Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable."
         ],
-        "source_decision": "reset-r19-yaml-compiler-sample"
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Work the Network",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "underworld": 2
+            }
+          },
+          "selectors": [
+            "self_player"
+          ],
+          "effects": [
+            "if"
+          ]
+        }
+      ]
+    },
+    "und_l_broker_vex": {
+      "id": "und_l_broker_vex",
+      "kind": "leader",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/leaders/und_l_broker_vex.yaml",
+      "design": {
+        "intent": "Underworld vertical slice Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.",
+        "role": [
+          "leader",
+          "currency_source",
+          "reach"
+        ],
+        "assumptions": [
+          "Experimental vertical slice Leader only; not part of any accepted reset alpha batch.",
+          "Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.",
+          "Life loss uses lose_life so Ward never absorbs it."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
       },
       "cost": {
         "generic": 0,
@@ -647,7 +1400,78 @@
         }
       },
       "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Call in Debts",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Quiet Pressure",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": true,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "underworld": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        }
+      ]
+    },
+    "und_u_grave_runner": {
+      "id": "und_u_grave_runner",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_u_grave_runner.yaml",
+      "design": {
+        "intent": "Underworld vertical slice unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.",
+        "role": [
+          "attacker",
+          "currency_source",
+          "resilience"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Underworld).",
+          "Printed costs are derived by the deterministic cost model."
+        ],
+        "keyword_pair_approval": "RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)",
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 2
+        }
+      },
+      "mana_value": 3,
       "keyword_refs": [
+        {
+          "id": "extort",
+          "params": {
+            "n": 1
+          }
+        },
         {
           "id": "fallback",
           "params": {
@@ -658,6 +1482,20 @@
       "ability_summary": [
         {
           "kind": "triggered",
+          "name": "Extort 1",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "triggered",
           "name": "Fallback 1",
           "trigger": "unit_destroyed",
           "timing": null,
@@ -666,6 +1504,52 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        }
+      ]
+    },
+    "und_x_call_in_favors": {
+      "id": "und_x_call_in_favors",
+      "kind": "card",
+      "status": "experimental",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/underworld/und_x_call_in_favors.yaml",
+      "design": {
+        "intent": "Underworld one-shot Directive; reach via lose_life with a Leverage sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.",
+        "role": [
+          "removal",
+          "reach",
+          "currency_sink"
+        ],
+        "assumptions": [
+          "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
+          "Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable.",
+          "Life loss uses lose_life so Ward never absorbs it."
+        ],
+        "source_decision": "reset-r30-vertical-slice"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Call in Favors",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_player",
+            "target_opponent"
+          ],
+          "effects": [
+            "if"
           ]
         }
       ]
