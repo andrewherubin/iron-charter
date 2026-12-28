@@ -125,7 +125,13 @@ static func list_legal_actions(engine: GameEngine) -> Array:
 		if int(p.get("status", 0)) == GameState.PlayerStatus.ALIVE:
 			actions.append({"actor": int(p.get("seat", -1)), "type": GameEngine.ACTION_TYPES.CONCEDE, "payload": {}})
 	if state.pending_decision.is_empty():
-		actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
+		var forced_attackers_lock_combat := (
+			state.phase == GameState.Phase.COMBAT
+			and state.deferred_combat.is_empty()
+			and CombatActions.has_forced_attackers(state, actor)
+		)
+		if not forced_attackers_lock_combat:
+			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.END_PHASE, "payload": {}})
 		if state.phase == GameState.Phase.DEVELOPMENT:
 			_append_process_actions(engine, actor, actions)
 			_append_hand_play_actions(engine, actor, actions)
@@ -365,10 +371,11 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 			var card: Dictionary = state.card_instances.get(str(iid), {})
 			if _can_attack(card, actor):
 				ready_attackers.append(iid)
-		var targets := _legal_targets(state, actor)
+		var targets := CombatActions.legal_attack_targets(state, actor)
 		if ready_attackers.is_empty() or targets.is_empty():
 			return
-		_append_attack_declaration_options(actor, ready_attackers, targets, actions)
+		var forced_ids := CombatActions.forced_attacker_ids(state, actor)
+		_append_attack_declaration_options(actor, ready_attackers, targets, forced_ids, actions)
 		return
 
 	if str(pending.get("type", "")) != "combat":
@@ -396,26 +403,43 @@ static func _append_combat_actions(engine: GameEngine, actor: int, actions: Arra
 
 
 static func _append_attack_declaration_options(
-	actor: int, ready_attackers: Array, targets: Array, actions: Array
+	actor: int, ready_attackers: Array, targets: Array, forced_ids: Array, actions: Array
 ) -> void:
 	var seen: Dictionary = {}
-	# Always include single-attacker declarations.
-	for iid in ready_attackers:
-		for target in targets:
-			var payload := {"attackers": [{"instance_id": int(iid), "target_seat": int(target)}]}
-			var key := JSON.stringify(payload)
-			if seen.has(key):
-				continue
-			seen[key] = true
-			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload})
+	var forced: Array = []
+	for raw_forced in forced_ids:
+		var forced_id := int(raw_forced)
+		if ready_attackers.has(forced_id):
+			forced.append(forced_id)
+	forced.sort()
+	var optional_attackers: Array = []
+	for raw_iid in ready_attackers:
+		var iid := int(raw_iid)
+		if not forced.has(iid):
+			optional_attackers.append(iid)
+	# Single-attacker declarations stay available when no forced attacker restricts them.
+	if forced.is_empty():
+		for iid2 in ready_attackers:
+			for target in targets:
+				var payload := {"attackers": [{"instance_id": int(iid2), "target_seat": int(target)}]}
+				var key := JSON.stringify(payload)
+				if seen.has(key):
+					continue
+				seen[key] = true
+				actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload})
 	var total := 1
-	for _i in range(ready_attackers.size()):
-		total *= targets.size() + 1
+	for _i in range(forced.size()):
+		total *= targets.size()
 		if total > MAX_COMBAT_COMBOS:
 			break
 	if total <= MAX_COMBAT_COMBOS:
+		for _i in range(optional_attackers.size()):
+			total *= targets.size() + 1
+			if total > MAX_COMBAT_COMBOS:
+				break
+	if total <= MAX_COMBAT_COMBOS:
 		var combos: Array = []
-		_build_attack_combos(ready_attackers, targets, 0, [], combos, MAX_COMBAT_COMBOS)
+		_build_attack_combos(forced, optional_attackers, targets, 0, 0, [], combos, MAX_COMBAT_COMBOS)
 		for combo in combos:
 			if (combo as Array).is_empty():
 				continue
@@ -426,11 +450,11 @@ static func _append_attack_declaration_options(
 			seen[key2] = true
 			actions.append({"actor": actor, "type": GameEngine.ACTION_TYPES.DECLARE_ATTACKERS, "payload": payload2})
 	else:
-		# Large boards: add deterministic mass-attack presets per target.
+		# Large boards: mass-attack presets include every ready attacker, so forced attackers are never hidden.
 		for target in targets:
 			var all_attackers: Array = []
-			for iid in ready_attackers:
-				all_attackers.append({"instance_id": int(iid), "target_seat": int(target)})
+			for iid3 in ready_attackers:
+				all_attackers.append({"instance_id": int(iid3), "target_seat": int(target)})
 			var key3 := JSON.stringify({"attackers": all_attackers})
 			if seen.has(key3):
 				continue
@@ -445,22 +469,45 @@ static func _append_attack_declaration_options(
 
 
 static func _build_attack_combos(
-	ready_attackers: Array, targets: Array, index: int, current: Array, combos: Array, limit: int
+	forced_attackers: Array,
+	optional_attackers: Array,
+	targets: Array,
+	forced_index: int,
+	optional_index: int,
+	current: Array,
+	combos: Array,
+	limit: int
 ) -> void:
 	if combos.size() >= limit:
 		return
-	if index >= ready_attackers.size():
-		combos.append(current.duplicate(true))
+	if forced_index < forced_attackers.size():
+		var forced_iid := int(forced_attackers[forced_index])
+		for target in targets:
+			current.append({"instance_id": forced_iid, "target_seat": int(target)})
+			_build_attack_combos(
+				forced_attackers, optional_attackers, targets, forced_index + 1, optional_index, current, combos, limit
+			)
+			current.pop_back()
+			if combos.size() >= limit:
+				return
 		return
-	# Option: idle.
-	_build_attack_combos(ready_attackers, targets, index + 1, current, combos, limit)
-	var iid := int(ready_attackers[index])
-	for target in targets:
-		current.append({"instance_id": iid, "target_seat": int(target)})
-		_build_attack_combos(ready_attackers, targets, index + 1, current, combos, limit)
-		current.pop_back()
-		if combos.size() >= limit:
-			return
+	if optional_index < optional_attackers.size():
+		# Option: idle (only non-forced attackers may stay back).
+		_build_attack_combos(
+			forced_attackers, optional_attackers, targets, forced_index, optional_index + 1, current, combos, limit
+		)
+		var optional_iid := int(optional_attackers[optional_index])
+		for target in targets:
+			current.append({"instance_id": optional_iid, "target_seat": int(target)})
+			_build_attack_combos(
+				forced_attackers, optional_attackers, targets, forced_index, optional_index + 1, current, combos, limit
+			)
+			current.pop_back()
+			if combos.size() >= limit:
+				return
+		return
+	if not current.is_empty():
+		combos.append(current.duplicate(true))
 
 
 static func _append_blocker_assignment_options(

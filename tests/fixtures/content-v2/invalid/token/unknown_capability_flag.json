@@ -1,0 +1,19 @@
+{
+  "schema_version": 2,
+  "id": "conscript_token",
+  "name": "Conscript",
+  "generation": "gen-01",
+  "factions": [],
+  "power": 1,
+  "toughness": 1,
+  "rules_text": "",
+  "capability_flags": [
+    "flying"
+  ],
+  "abilities": [],
+  "tags": [
+    "token",
+    "v2",
+    "invalid"
+  ]
+}

@@ -425,9 +425,19 @@
           "$ref": "#/$defs/duration"
         },
         "destination": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
+          "anyOf": [
+            {
+              "$ref": "#/$defs/processing_destination"
+            },
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ],
+          "description": "Processing destination for move/reclaim ops; destination selector slot or inline selector for move_counter."
         },
         "description": {
           "type": "string",
@@ -437,7 +447,8 @@
         "counter": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 40
+          "maxLength": 40,
+          "description": "Registered counter id for add_counter/remove_counter/move_counter."
         },
         "status": {
           "type": "string",
@@ -445,9 +456,16 @@
           "maxLength": 40
         },
         "source": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 60
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]*$"
+            },
+            {
+              "$ref": "#/$defs/selector"
+            }
+          ],
+          "description": "Source selector slot or inline selector for move_counter."
         },
         "controller": {
           "type": "string",
@@ -593,7 +611,97 @@
             "cost"
           ]
         }
-      }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "add_counter",
+                  "remove_counter"
+                ]
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "counter"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "move_counter"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "required": [
+              "counter",
+              "source",
+              "destination"
+            ]
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "const": "move_counter"
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "properties": {
+              "destination": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9_]*$"
+                  },
+                  {
+                    "$ref": "#/$defs/selector"
+                  }
+                ]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "op": {
+                "enum": [
+                  "reclaim_processed",
+                  "move_from_processing"
+                ]
+              }
+            },
+            "required": [
+              "op"
+            ]
+          },
+          "then": {
+            "properties": {
+              "destination": {
+                "$ref": "#/$defs/processing_destination"
+              }
+            }
+          }
+        }
+      ]
     },
     "ability": {
       "type": "object",

@@ -63,6 +63,7 @@ const ERROR_CODES := {
 	"LEADER_NOT_AVAILABLE": "LEADER_NOT_AVAILABLE",
 	"CARD_NOT_DEPLOYABLE": "CARD_NOT_DEPLOYABLE",
 	"INVALID_ATTACKER": "INVALID_ATTACKER",
+	"MUST_ATTACK_REQUIRED": "MUST_ATTACK_REQUIRED",
 	"NOT_IN_COMBAT": "NOT_IN_COMBAT",
 	"COMBAT_ALREADY_DECLARED": "COMBAT_ALREADY_DECLARED",
 	"BLOCKS_NOT_RESOLVED": "BLOCKS_NOT_RESOLVED",
@@ -479,6 +480,14 @@ func _validate_end_phase(actor: int) -> Dictionary:
 		]
 	):
 		return _err(ERROR_CODES.WRONG_PHASE)
+	if (
+		state.phase == GameState.Phase.COMBAT
+		and state.pending_decision.is_empty()
+		and state.pending_decisions.is_empty()
+		and state.deferred_combat.is_empty()
+		and CombatActions.has_forced_attackers(state, actor)
+	):
+		return _err(ERROR_CODES.MUST_ATTACK_REQUIRED)
 	return {"ok": true}
 
 
@@ -718,6 +727,8 @@ func _validate_process_card(actor: int, action: Dictionary) -> Dictionary:
 		elif card.is_empty():
 			result = _err(ERROR_CODES.CARD_NOT_IN_HAND)
 		elif str(card.get("kind", "")) != "unit":
+			result = _err(ERROR_CODES.CARD_NOT_PROCESSABLE)
+		elif bool(card.get("is_token", false)):
 			result = _err(ERROR_CODES.CARD_NOT_PROCESSABLE)
 		elif factions.size() == 1:
 			if chosen != "" and chosen != str(factions[0]):

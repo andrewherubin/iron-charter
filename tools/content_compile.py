@@ -1071,15 +1071,19 @@ def _normalize_effect_list(
             ok = False
         for ref_field in ("source", "destination"):
             if op == "move_counter" and ref_field in effect:
-                slot_name = str(effect[ref_field])
-                if slot_name not in selectors:
-                    bundle.add(
-                        "UNKNOWN_SELECTOR",
-                        rel_path,
-                        f"{label} references unknown selector '{slot_name}' in '{ref_field}'",
-                        owner_id,
-                    )
-                    ok = False
+                pair_value = effect.get(ref_field)
+                if isinstance(pair_value, str):
+                    if pair_value not in selectors:
+                        bundle.add(
+                            "UNKNOWN_SELECTOR",
+                            rel_path,
+                            f"{label} references unknown selector '{pair_value}' in '{ref_field}'",
+                            owner_id,
+                        )
+                        ok = False
+                elif isinstance(pair_value, dict):
+                    if "controller" in pair_value:
+                        effect[ref_field] = _normalize_selector(pair_value)
         # Placeholder validation recursively for the whole effect object.
         found = _collect_placeholders(effect)
         if allow_placeholders:
@@ -1786,6 +1790,9 @@ def _compile_token(
     }
     if "rules_text" in raw:
         compiled["rules_text"] = str(raw["rules_text"])
+    raw_flags = raw.get("capability_flags", None)
+    if isinstance(raw_flags, list) and raw_flags:
+        compiled["capability_flags"] = sorted(str(flag) for flag in raw_flags)
     compiled["abilities"] = abilities
     compiled["tags"] = ["token", *factions, gen_tag]
     return compiled
