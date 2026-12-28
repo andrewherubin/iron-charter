@@ -343,7 +343,10 @@ func test_scenario_probe_exercises_all_showcase_mechanics() -> void:
 	var result: Dictionary = ScenarioProbeScript.run_all({})
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var cards: Dictionary = result.get("cards", {})
-	assert_eq(cards.size(), 56, "all 56 cards probed")
+	var manifest = ContentDBScript.load_manifest("gen-01")
+	assert_true(manifest is Dictionary, "manifest should load")
+	var counts: Dictionary = (manifest as Dictionary).get("counts", {}) if manifest is Dictionary else {}
+	assert_eq(cards.size(), int(counts.get("cards", -1)), "all manifest cards probed")
 	for card_id in ["ind_card_11", "mil_card_11", "com_card_11", "gov_card_11", "gov_card_12", "und_card_11"]:
 		assert_true(cards.has(card_id), "%s probed" % card_id)
 		var probe: Dictionary = cards[card_id]

@@ -54,7 +54,11 @@ python tools/card_cost.py --suggest 2.5
 python tools/build_site_cards.py
 python tools/build_site_cards.py --check
 
-# Python validator/cost-model tests (stdlib unittest)
+# Regenerate/check the deterministic generation manifest contract artifact
+python tools/build_manifest.py
+python tools/build_manifest.py --check
+
+# Python validator/cost-model/manifest/content-contract tests (stdlib unittest)
 python -m unittest discover -s tools/tests -v
 
 # Formatting / lint (gdtoolkit 4.8.0; configs in .gdformatrc and .gdlintrc)

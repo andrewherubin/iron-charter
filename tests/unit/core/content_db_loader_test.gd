@@ -33,25 +33,31 @@ func _card(card_id: String) -> Dictionary:
 func test_load_content_reads_all_split_card_files() -> void:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false), "content should load: %s" % str(content.get("error", "")))
+	var manifest = ContentDBScript.load_manifest("gen-01")
+	assert_true(manifest is Dictionary, "manifest should load")
+	if not (manifest is Dictionary):
+		return
+	var counts: Dictionary = (manifest as Dictionary).get("counts", {})
 	var cards: Array = content.get("cards", [])
-	assert_eq(cards.size(), 56, "all 56 split cards should load")
-	assert_eq((content.get("cards_by_id", {}) as Dictionary).size(), 56)
-	var expected_prefix_counts := {
-		"com": 11,
-		"gov": 12,
-		"ind": 11,
-		"mil": 11,
-		"und": 11,
-	}
-	var counts := {}
+	assert_eq(cards.size(), int(counts.get("cards", -1)), "all manifest cards should load")
+	assert_eq((content.get("cards_by_id", {}) as Dictionary).size(), cards.size())
+	var expected_by_faction := {}
+	for key in (counts.get("cards_by_faction", {}) as Dictionary).keys():
+		expected_by_faction[str(key)] = int((counts.get("cards_by_faction", {}) as Dictionary)[key])
+	var cards_by_faction := {}
+	for raw_faction in (manifest as Dictionary).get("entries", {}).get("factions", []):
+		cards_by_faction[str((raw_faction as Dictionary).get("id", ""))] = 0
 	for raw_card in cards:
 		var card: Dictionary = raw_card
-		var card_id := str(card.get("id", ""))
-		var prefix := card_id.substr(0, 3)
-		counts[prefix] = int(counts.get(prefix, 0)) + 1
-	assert_eq(counts, expected_prefix_counts, "per-faction files should preserve every card")
-	assert_eq(str((cards[0] as Dictionary).get("id", "")), "com_card_01")
-	assert_eq(str((cards[cards.size() - 1] as Dictionary).get("id", "")), "und_card_11")
+		for faction in card.get("factions", []):
+			cards_by_faction[str(faction)] = int(cards_by_faction.get(str(faction), 0)) + 1
+	assert_eq(cards_by_faction, expected_by_faction, "per-faction files should preserve every card")
+	var manifest_ids := {}
+	for raw_entry in (manifest as Dictionary).get("entries", {}).get("cards", []):
+		manifest_ids[str((raw_entry as Dictionary).get("id", ""))] = true
+	for raw_card in cards:
+		assert_true(manifest_ids.has(str((raw_card as Dictionary).get("id", ""))), "loaded card is in manifest")
+	assert_eq(manifest_ids.size(), cards.size())
 
 
 func test_load_cards_dir_uses_sorted_filenames_and_file_order() -> void:

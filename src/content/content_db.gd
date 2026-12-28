@@ -76,6 +76,11 @@ static func _format_ids() -> Array[String]:
 	return ids
 
 
+static func load_manifest(generation_id: String = "gen-01") -> Variant:
+	## Load the derived generation manifest contract artifact (RESET-07).
+	return _load_json("res://data/generations/%s/manifest.json" % generation_id)
+
+
 static func load_format(format_id: String) -> Variant:
 	return _load_json("res://data/formats/%s.json" % format_id)
 
