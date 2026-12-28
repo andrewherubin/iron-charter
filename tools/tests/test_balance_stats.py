@@ -206,5 +206,268 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(empty["histogram"], {})
 
 
+class TelemetrySummaryTests(unittest.TestCase):
+    def test_telemetry_summary_defaults_safely_for_missing_or_legacy_data(self) -> None:
+        for source in (None, {}, {"faction_matrix": {"games_completed": 4}}, []):
+            summary = stats.telemetry_summary(source)
+            self.assertFalse(summary["available"])
+            self.assertEqual(summary["actions_taken"], 0)
+            self.assertEqual(summary["player_turns"], 0)
+            self.assertEqual(summary["actions_per_player_turn"], 0.0)
+            self.assertEqual(summary["prompts_by_kind"], {})
+            self.assertEqual(summary["decisions_by_kind"], {})
+            self.assertEqual(summary["hidden_info_decisions"], 0)
+            self.assertEqual(summary["second_player_bonus_spent"], 0)
+            self.assertEqual(summary["life_lost_by_cause"], {})
+            self.assertEqual(
+                summary["cards_played_by_type"],
+                {"unit": 0, "infrastructure": 0, "directive": 0, "operation": 0, "leader": 0},
+            )
+            self.assertEqual(summary["combat_damage_share"], 0.0)
+            self.assertEqual(summary["stalled_turn_share"], 0.0)
+            self.assertEqual(summary["units_on_battlefield_at_turn5_stats"]["count"], 0)
+            self.assertEqual(summary["by_seat"], {})
+            self.assertEqual(summary["by_faction"], {})
+
+    def test_telemetry_summary_derives_rates_and_shares_from_counts(self) -> None:
+        source = {
+            "actions_taken": 100,
+            "player_turns": 20,
+            "prompts": 10,
+            "prompts_by_kind": {"ability_trigger": 6, "combat": 4},
+            "decisions": 12,
+            "decisions_by_kind": {"ability_trigger": 6, "combat": 6},
+            "hidden_info_decisions": 0,
+            "triggers_fired": 4,
+            "units_deployed": 24,
+            "cards_played_by_type": {"unit": 18, "infrastructure": 3},
+            "processed_count": 20,
+            "combat_damage_to_player": 60,
+            "effect_damage_to_player": 20,
+            "life_lost": 20,
+            "life_lost_by_cause": {"effect": 20},
+            "tokens_created": 3,
+            "turns_without_attack": 5,
+            "stalled_turns": 2,
+            "turns_after_turn4": 10,
+            "second_player_bonus_spent": 0,
+            "by_seat": {
+                "0": {
+                    "games": 5,
+                    "player_turns": 10,
+                    "actions_taken": 50,
+                    "prompts": 5,
+                    "decisions": 6,
+                    "units_deployed": 12,
+                    "processed_count": 10,
+                    "combat_damage_to_player": 30,
+                    "effect_damage_to_player": 10,
+                    "life_lost": 10,
+                },
+                "1": {
+                    "games": 5,
+                    "player_turns": 10,
+                    "actions_taken": 50,
+                    "prompts": 5,
+                    "decisions": 6,
+                    "units_deployed": 12,
+                    "processed_count": 10,
+                    "combat_damage_to_player": 30,
+                    "effect_damage_to_player": 10,
+                    "life_lost": 10,
+                },
+            },
+        }
+        summary = stats.telemetry_summary(source)
+        self.assertTrue(summary["available"])
+        self.assertEqual(summary["telemetry_schema"], stats.TELEMETRY_SCHEMA)
+        self.assertAlmostEqual(summary["actions_per_player_turn"], 5.0)
+        self.assertAlmostEqual(summary["prompt_rate_per_player_turn"], 0.5)
+        self.assertAlmostEqual(summary["decision_rate_per_player_turn"], 0.6)
+        self.assertAlmostEqual(summary["processing_rate_per_own_turn"], 1.0)
+        self.assertAlmostEqual(summary["units_deployed_per_player_game"], 2.4)
+        self.assertAlmostEqual(summary["combat_damage_share"], 0.6)
+        self.assertAlmostEqual(summary["effect_damage_share"], 0.2)
+        self.assertAlmostEqual(summary["life_loss_share"], 0.2)
+        self.assertAlmostEqual(summary["stalled_turn_share"], 0.2)
+        self.assertAlmostEqual(summary["turns_without_attack_share"], 0.25)
+        self.assertEqual(summary["life_lost_by_cause"], {"effect": 20})
+        self.assertEqual(summary["cards_played_by_type"]["unit"], 18)
+        self.assertAlmostEqual(summary["by_seat"]["0"]["units_deployed_per_player_game"], 2.4)
+        self.assertAlmostEqual(summary["by_seat"]["0"]["actions_per_player_turn"], 5.0)
+        self.assertAlmostEqual(summary["by_seat"]["0"]["combat_damage_share"], 0.6)
+        legacy = stats.telemetry_summary({"actions_taken": 4, "player_turns": 2, "by_seat": {"0": {}}})
+        self.assertTrue(legacy["available"])
+        self.assertEqual(legacy["prompts"], 0)
+        self.assertEqual(legacy["by_seat"]["0"]["games"], 0)
+        self.assertEqual(legacy["by_seat"]["0"]["actions_per_player_turn"], 0.0)
+        self.assertAlmostEqual(legacy["actions_per_player_turn"], 2.0)
+
+    def test_telemetry_records_aggregation_handles_version_drift(self) -> None:
+        record = {
+            "seed": 1,
+            "actions_taken": 10,
+            "player_turns": 4,
+            "actions_per_player_turn": 2.5,
+            "prompts": 2,
+            "prompts_by_kind": {"ability_trigger": 2},
+            "decisions": 2,
+            "decisions_by_kind": {"ability_trigger": 2},
+            "hidden_info_decisions": 0,
+            "triggers_fired": 1,
+            "units_deployed": 3,
+            "cards_played_by_type": {"unit": 2, "infrastructure": 1},
+            "processed_count": 2,
+            "combat_damage_to_player": 4,
+            "effect_damage_to_player": 1,
+            "life_lost": 5,
+            "life_lost_by_cause": {"effect": 5},
+            "tokens_created": 1,
+            "turns_without_attack": 1,
+            "stalled_turns": 0,
+            "turns_after_turn4": 1,
+            "units_on_battlefield_at_turn5": {"0": 2, "1": -1},
+            "board_units_by_turn_start": {"1": 0, "2": 2},
+            "board_unit_histogram": {"0": 1, "2": 1},
+            "peak_board_units": 3,
+            "first_elimination_round": 4,
+            "second_player_bonus_spent": 0,
+            "seat_telemetry": {
+                "0": {
+                    "turns_taken": 2,
+                    "actions_taken": 6,
+                    "prompts": 1,
+                    "decisions": 1,
+                    "units_deployed": 2,
+                    "processed_count": 1,
+                    "combat_damage_to_player": 3,
+                    "effect_damage_to_player": 1,
+                    "life_lost": 2,
+                    "peak_board_units": 3,
+                    "units_on_battlefield_at_turn5": 2,
+                }
+            },
+        }
+        legacy_record = {"seed": 2, "turns": 5, "actions": 3}
+        summary = stats.telemetry_summary([record, legacy_record])
+        self.assertTrue(summary["available"])
+        self.assertEqual(summary["games"], 2)
+        self.assertEqual(summary["actions_taken"], 10)
+        self.assertEqual(summary["player_turns"], 4)
+        self.assertEqual(summary["prompts_by_kind"], {"ability_trigger": 2})
+        self.assertEqual(summary["cards_played_by_type"]["unit"], 2)
+        self.assertAlmostEqual(summary["units_deployed_per_player_game"], 3.0)
+        self.assertAlmostEqual(summary["combat_damage_share"], 0.4)
+        self.assertAlmostEqual(summary["effect_damage_share"], 0.1)
+        self.assertAlmostEqual(summary["life_loss_share"], 0.5)
+        self.assertEqual(summary["units_on_battlefield_at_turn5_observed"], 1)
+        self.assertAlmostEqual(summary["units_on_battlefield_at_turn5_mean"], 2.0)
+        self.assertEqual(summary["board_units_by_turn_start"]["1"]["count"], 1)
+        self.assertAlmostEqual(summary["board_units_by_turn_start"]["2"]["mean"], 2.0)
+        self.assertEqual(summary["board_unit_histogram"], {"0": 1, "2": 1})
+        self.assertAlmostEqual(summary["first_elimination_round_mean"], 4.0)
+        self.assertEqual(summary["first_elimination_round_games"], 1)
+        self.assertAlmostEqual(summary["peak_board_units_mean"], 3.0)
+        self.assertEqual(summary["by_seat"]["0"]["games"], 1)
+        self.assertAlmostEqual(summary["by_seat"]["0"]["actions_per_player_turn"], 3.0)
+        legacy_only = stats.telemetry_summary([legacy_record])
+        self.assertFalse(legacy_only["available"])
+        self.assertEqual(legacy_only["actions_taken"], 0)
+
+    def test_report_telemetry_summary_and_renderer_version_tolerance(self) -> None:
+        import balance_report
+        import balance_report_render
+
+        matrix = {
+            "games_completed": 2,
+            "telemetry": {
+                "games": 2,
+                "actions_taken": 40,
+                "player_turns": 8,
+                "prompts": 4,
+                "prompts_by_kind": {"combat": 4},
+                "decisions": 4,
+                "decisions_by_kind": {"combat": 4},
+                "combat_damage_to_player": 12,
+                "effect_damage_to_player": 4,
+                "life_lost": 4,
+                "life_lost_by_cause": {"effect": 4},
+                "units_deployed": 12,
+                "processed_count": 8,
+                "tokens_created": 2,
+                "turns_without_attack": 2,
+                "stalled_turns": 1,
+                "turns_after_turn4": 4,
+                "stalled_turn_share": 0.25,
+                "units_on_battlefield_at_turn5": {"0": 2, "1": 1},
+                "board_units_by_turn_start": {"1": {"count": 2, "mean": 0.0}},
+                "board_unit_histogram": {"0": 1, "2": 1},
+                "peak_board_units": 2,
+                "first_elimination_round": 4,
+                "second_player_bonus_spent": 0,
+                "hidden_info_decisions": 0,
+                "by_seat": {
+                    "0": {
+                        "games": 2,
+                        "player_turns": 4,
+                        "actions_taken": 20,
+                        "prompts": 2,
+                        "decisions": 2,
+                        "units_deployed": 6,
+                        "processed_count": 4,
+                        "combat_damage_to_player": 6,
+                        "effect_damage_to_player": 2,
+                        "life_lost": 2,
+                    }
+                },
+                "units_on_battlefield_at_turn5_stats": {"count": 2, "mean": 1.5},
+                "first_elimination_round_stats": {"count": 2, "mean": 4.0},
+            },
+        }
+        report = {
+            "ok": True,
+            "schema_version": 2,
+            "bot": "heuristic",
+            "formats": {"1v1": {"format": "1v1", "faction_matrix": matrix}},
+        }
+        summary = stats.report_telemetry_summary(report)
+        self.assertIn("1v1", summary)
+        self.assertTrue(summary["1v1"]["available"])
+        self.assertAlmostEqual(summary["1v1"]["actions_per_player_turn"], 5.0)
+        self.assertAlmostEqual(summary["1v1"]["combat_damage_share"], 0.6)
+        report["telemetry_schema"] = stats.TELEMETRY_SCHEMA
+        report["telemetry_summary"] = summary
+        balance_report.augment_report_metadata(
+            report,
+            profile="quick",
+            seed=5,
+            bot="heuristic",
+            params={"games_per_pairing": 1, "formats": "1v1"},
+            bank_id="smoke",
+        )
+        self.assertEqual(report["telemetry_schema"], stats.TELEMETRY_SCHEMA)
+        self.assertIn("1v1", report["telemetry_summary"])
+        md = balance_report.build_markdown(
+            report, {"profile": "quick", "seed": 5, "bot": "heuristic", "formats": "1v1"}
+        )
+        self.assertIn("Reset pacing & interaction telemetry (1v1)", md)
+        self.assertIn("Per-seat telemetry (1v1)", md)
+        self.assertIn("Telemetry schema: `reset-telemetry/v1`", md)
+        # Legacy reports without telemetry render safely and omit the new section.
+        legacy_fm = {"games_completed": 2}
+        self.assertEqual(balance_report_render._telemetry_lines(legacy_fm, "1v1"), [])
+        legacy_report = {
+            "ok": True,
+            "schema_version": 2,
+            "bot": "heuristic",
+            "formats": {"1v1": {"format": "1v1", "faction_matrix": legacy_fm}},
+        }
+        legacy_md = balance_report.build_markdown(
+            legacy_report, {"profile": "quick", "seed": 5, "bot": "heuristic", "formats": "1v1"}
+        )
+        self.assertIn("## Format: 1v1", legacy_md)
+        self.assertNotIn("Reset pacing & interaction telemetry", legacy_md)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -42,7 +42,7 @@ static func make_game_record(context: Dictionary, res: Dictionary, seat_entries:
 					}
 				)
 			)
-	return {
+	var record := {
 		"seed": int(res.get("seed", -1)),
 		"format": str(context.get("format_id", "")),
 		"matrix": str(context.get("matrix_kind", "faction_matrix")),
@@ -68,6 +68,106 @@ static func make_game_record(context: Dictionary, res: Dictionary, seat_entries:
 		"state_hash": str(res.get("state_hash", "")),
 		"bot": str(res.get("bot", "")),
 	}
+	var telemetry_fields := _telemetry_record_fields(res)
+	for key in telemetry_fields.keys():
+		record[key] = telemetry_fields[key]
+	return record
+
+
+static func _telemetry_record_fields(res: Dictionary) -> Dictionary:
+	var raw_telemetry = res.get("telemetry", {})
+	var telemetry: Dictionary = raw_telemetry if raw_telemetry is Dictionary else {}
+	var raw_game = telemetry.get("game_telemetry", {})
+	var game: Dictionary = raw_game if raw_game is Dictionary else {}
+	var raw_seats = telemetry.get("seat_telemetry", {})
+	var seats: Dictionary = raw_seats if raw_seats is Dictionary else {}
+	var turns := int(res.get("turn_number", 0))
+	var actions := int(res.get("actions", int(game.get("actions_taken", 0))))
+	var player_turns := int(game.get("player_turns", turns))
+	var actions_taken := int(game.get("actions_taken", actions))
+	var actions_per_turn := float(game.get("actions_per_player_turn", 0.0))
+	if not game.has("actions_per_player_turn") and player_turns > 0:
+		actions_per_turn = float(actions_taken) / float(player_turns)
+	var prompts := int(game.get("prompts", 0))
+	var decisions := int(game.get("decisions", 0))
+	var cards_played: Dictionary = _default_cards_played()
+	var raw_cards = game.get("cards_played_by_type", {})
+	if raw_cards is Dictionary:
+		for key in (raw_cards as Dictionary).keys():
+			cards_played[str(key)] = int((raw_cards as Dictionary)[key])
+	var by_seat_actions := {}
+	var by_seat_units_deployed := {}
+	var by_seat_processed := {}
+	var sorted_seat_keys: Array = seats.keys()
+	sorted_seat_keys.sort_custom(_seat_key_less)
+	for seat_key in sorted_seat_keys:
+		var seat_entry = seats[seat_key]
+		if not (seat_entry is Dictionary):
+			continue
+		var seat_dict: Dictionary = seat_entry
+		var key_text := str(seat_key)
+		by_seat_actions[key_text] = int(seat_dict.get("actions_taken", 0))
+		by_seat_units_deployed[key_text] = int(seat_dict.get("units_deployed", 0))
+		by_seat_processed[key_text] = int(seat_dict.get("processed_count", 0))
+	return {
+		"telemetry_schema": str(game.get("telemetry_schema", "reset-telemetry/v1")),
+		"actions_taken": actions_taken,
+		"actions_by_type": game.get("actions_by_type", {}) if game.get("actions_by_type", {}) is Dictionary else {},
+		"actions_taken_by_seat": by_seat_actions,
+		"player_turns": player_turns,
+		"actions_per_player_turn": actions_per_turn,
+		"prompt_rate_per_player_turn": float(game.get("prompt_rate_per_player_turn", 0.0)),
+		"decision_rate_per_player_turn": float(game.get("decision_rate_per_player_turn", 0.0)),
+		"prompts": prompts,
+		"prompts_by_kind": game.get("prompts_by_kind", {}) if game.get("prompts_by_kind", {}) is Dictionary else {},
+		"decisions": decisions,
+		"decisions_by_kind":
+		game.get("decisions_by_kind", {}) if game.get("decisions_by_kind", {}) is Dictionary else {},
+		"hidden_info_decisions": int(game.get("hidden_info_decisions", 0)),
+		"triggers_fired": int(game.get("triggers_fired", 0)),
+		"units_deployed": int(game.get("units_deployed", 0)),
+		"units_deployed_by_seat": by_seat_units_deployed,
+		"cards_played_by_type": cards_played,
+		"processed_count": int(game.get("processed_count", 0)),
+		"processed_count_by_seat": by_seat_processed,
+		"combat_damage_to_player": int(game.get("combat_damage_to_player", 0)),
+		"effect_damage_to_player": int(game.get("effect_damage_to_player", 0)),
+		"life_lost": int(game.get("life_lost", 0)),
+		"life_lost_by_cause":
+		game.get("life_lost_by_cause", {}) if game.get("life_lost_by_cause", {}) is Dictionary else {},
+		"tokens_created": int(game.get("tokens_created", 0)),
+		"turns_without_attack": int(game.get("turns_without_attack", 0)),
+		"turns_without_attack_share": float(game.get("turns_without_attack_share", 0.0)),
+		"stalled_turns": int(game.get("stalled_turns", 0)),
+		"turns_after_turn4": int(game.get("turns_after_turn4", 0)),
+		"stalled_turn_share": float(game.get("stalled_turn_share", 0.0)),
+		"units_on_battlefield_at_turn5":
+		(
+			game.get("units_on_battlefield_at_turn5", {})
+			if game.get("units_on_battlefield_at_turn5", {}) is Dictionary
+			else {}
+		),
+		"board_units_by_turn_start":
+		game.get("board_units_by_turn_start", {}) if game.get("board_units_by_turn_start", {}) is Dictionary else {},
+		"board_unit_histogram":
+		game.get("board_unit_histogram", {}) if game.get("board_unit_histogram", {}) is Dictionary else {},
+		"peak_board_units": int(game.get("peak_board_units", 0)),
+		"first_elimination_round": int(game.get("first_elimination_round", -1)),
+		"second_player_bonus_spent": int(game.get("second_player_bonus_spent", 0)),
+		"seat_telemetry": seats.duplicate(true),
+	}
+
+
+static func _default_cards_played() -> Dictionary:
+	return {"unit": 0, "infrastructure": 0, "directive": 0, "operation": 0, "leader": 0}
+
+
+static func _seat_key_less(a, b) -> bool:
+	var ia := int(str(a))
+	var ib := int(str(b))
+	if ia == ib:
+		return str(a) < str(b)
+	return ia < ib
 
 
 static func record_result_distributions(out: Dictionary, res: Dictionary) -> void:

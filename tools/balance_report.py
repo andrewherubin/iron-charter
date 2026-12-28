@@ -146,6 +146,8 @@ def augment_report_metadata(
     options.update(params)
     options["bank_id"] = bank_id
     report["options"] = options
+    report["telemetry_schema"] = balance_stats.TELEMETRY_SCHEMA
+    report["telemetry_summary"] = balance_stats.report_telemetry_summary(report)
     return report
 
 
