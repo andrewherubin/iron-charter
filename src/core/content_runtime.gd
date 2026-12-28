@@ -258,7 +258,7 @@ static func token_def_to_runtime(def: Dictionary) -> Dictionary:
 		for ab in def.get("abilities", []):
 			if ab is Dictionary:
 				abilities.append(_map_ability(ab))
-	return {
+	var runtime := {
 		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", def.get("id", ""))),
 		"kind": "unit",
@@ -272,6 +272,13 @@ static func token_def_to_runtime(def: Dictionary) -> Dictionary:
 		"may": false,
 		"is_token": true,
 	}
+	var raw_flags = def.get("capability_flags", null)
+	if raw_flags is Array and not (raw_flags as Array).is_empty():
+		var flags: Array = []
+		for raw_flag in raw_flags:
+			flags.append(str(raw_flag))
+		runtime["capability_flags"] = flags
+	return runtime
 
 
 static func token_defs_to_runtime(tokens_raw: Variant) -> Dictionary:
