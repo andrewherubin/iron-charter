@@ -304,9 +304,20 @@ func test_feedback_plan_emits_counter_change_cues_for_leverage_and_command() -> 
 	assert_eq(str(real_plan[0].get("text", "")), "+2 LEVERAGE")
 	assert_eq(int(real_plan[1].get("amount", 0)), -1)
 	assert_eq(str(real_plan[1].get("text", "")), "-1 LEVERAGE")
-	# Executing the cues against a headless arena must be safe and target the banner slots.
+	# Executing the cues against a headless arena must be safe even when zero-value counters are not rendered.
 	var arena := UiArenaView.new()
 	arena.update_view(_reset_view(), {}, {}, 0, -1, -1, [], {}, {}, false)
+	for raw_spec in plan:
+		UiArenaFeedback._execute(arena, raw_spec as Dictionary)
+	assert_false(
+		arena._player["counter_labels"].has("leverage"), "zero-value leverage counter is not rendered as a banner slot"
+	)
+	assert_false(
+		arena._player["counter_labels"].has("command"), "zero-value command counter is not rendered as a banner slot"
+	)
+	# When counters are present, cues target their rendered slots.
+	var active_player := _player({"counters": {"command": 1, "leverage": 2}})
+	arena.update_view(_reset_view(active_player), {}, {}, 0, -1, -1, [], {}, {}, false)
 	for raw_spec in plan:
 		UiArenaFeedback._execute(arena, raw_spec as Dictionary)
 	assert_true(arena._player["counter_labels"].has("leverage"))
