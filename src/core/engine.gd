@@ -84,6 +84,7 @@ var state: GameState
 var event_log: Array = []
 var seen_action_ids: Dictionary = {}
 var token_defs: Dictionary = {}
+var definition_registry: Dictionary = {}
 var _resolving_triggers := false
 
 
@@ -110,8 +111,11 @@ func _setup_state(config: Dictionary) -> void:
 	state = GameState.new()
 	state.match_id = str(config.get("match_id", "match"))
 	state.seed = int(config.get("seed", 0))
+	state.content_hash = str(config.get("content_hash", ""))
 	var raw_token_defs = config.get("token_defs", {})
 	token_defs = (raw_token_defs as Dictionary).duplicate(true) if raw_token_defs is Dictionary else {}
+	var raw_definition_registry = config.get("definition_registry", {})
+	definition_registry = raw_definition_registry.duplicate(true) if raw_definition_registry is Dictionary else {}
 	var rng := DeterministicRng.new(state.seed)
 	state.phase = GameState.Phase.SETUP
 	state.step = GameState.Step.NONE
@@ -572,26 +576,32 @@ func create_token_instance(seat: int, token_id: String) -> int:
 
 
 func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
+	var resolved_config := config
+	if not config.has("kind") and not config.has("abilities") and not config.has("effects") and config.has("card_id"):
+		var ref_id := str(config.get("card_id", ""))
+		var referenced = definition_registry.get(ref_id, null)
+		if referenced is Dictionary:
+			resolved_config = referenced
 	var instance_id := state.next_instance_id
 	state.next_instance_id += 1
 	var factions: Array = []
-	for faction in config.get("factions", []):
+	for faction in resolved_config.get("factions", []):
 		factions.append(str(faction))
-	var cost_config: Dictionary = config.get("cost", {})
+	var cost_config: Dictionary = resolved_config.get("cost", {})
 	var pips: Dictionary = {}
 	for pip_key in cost_config.get("pips", {}).keys():
 		pips[str(pip_key)] = int(cost_config["pips"][pip_key])
-	var base_power := int(config.get("power", 0))
-	var base_toughness := int(config.get("toughness", 0))
-	var abilities_raw: Variant = config.get("abilities", [])
+	var base_power := int(resolved_config.get("power", 0))
+	var base_toughness := int(resolved_config.get("toughness", 0))
+	var abilities_raw: Variant = resolved_config.get("abilities", [])
 	var abilities: Array = []
 	if abilities_raw is Array:
 		abilities = abilities_raw.duplicate(true)
 	var card := {
 		"instance_id": instance_id,
-		"card_id": str(config.get("card_id", "card_%d" % instance_id)),
-		"name": str(config.get("name", config.get("card_id", "Card %d" % instance_id))),
-		"kind": str(config.get("kind", "unit")),
+		"card_id": str(resolved_config.get("card_id", "card_%d" % instance_id)),
+		"name": str(resolved_config.get("name", resolved_config.get("card_id", "Card %d" % instance_id))),
+		"kind": str(resolved_config.get("kind", "unit")),
 		"factions": factions,
 		"cost": {"generic": int(cost_config.get("generic", 0)), "pips": pips},
 		"power": base_power,
@@ -600,9 +610,9 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"base_toughness": base_toughness,
 		"abilities": abilities,
 		"abilities_used": {},
-		"effects": _deep_copy_array(config.get("effects", [])),
-		"trigger": str(config.get("trigger", "")),
-		"may": bool(config.get("may", false)),
+		"effects": _deep_copy_array(resolved_config.get("effects", [])),
+		"trigger": str(resolved_config.get("trigger", "")),
+		"may": bool(resolved_config.get("may", false)),
 		"owner_seat": seat,
 		"controller_seat": seat,
 		"zone": zone,
@@ -613,8 +623,8 @@ func _create_card_instance(seat: int, config: Dictionary, zone: String) -> int:
 		"damage": 0,
 		"processed_faction": "",
 	}
-	if config.has("condition"):
-		var raw_condition = config.get("condition", "")
+	if resolved_config.has("condition"):
+		var raw_condition = resolved_config.get("condition", "")
 		card["condition"] = "" if raw_condition == null else str(raw_condition)
 	state.card_instances[str(instance_id)] = card
 	return instance_id
@@ -972,6 +982,7 @@ func serialize() -> Dictionary:
 		"event_log": GameState.canonicalize(event_log),
 		"seen_action_ids": GameState.canonicalize(seen_action_ids),
 		"token_defs": GameState.canonicalize(token_defs),
+		"content_hash": state.content_hash,
 	}
 
 
@@ -981,4 +992,5 @@ static func deserialize(data: Dictionary) -> GameEngine:
 	engine.seen_action_ids = GameState._deep_copy_variant(data.get("seen_action_ids", {}))
 	var raw_token_defs = data.get("token_defs", {})
 	engine.token_defs = GameState._deep_copy_variant(raw_token_defs) if raw_token_defs is Dictionary else {}
+	engine.state.content_hash = str(data.get("content_hash", engine.state.content_hash))
 	return engine

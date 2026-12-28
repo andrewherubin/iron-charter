@@ -1,0 +1,35 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_bad_replacement",
+  "name": "Bad Replacement",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Replacement is reserved and not exposed.",
+  "abilities": [
+    {
+      "kind": "replacement",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

@@ -138,6 +138,10 @@ def main() -> int:
             [sys.executable, "tools/validate_content.py", "--fixtures"],
         ),
         (
+            "Check compiled schema v2 legacy content",
+            [sys.executable, "tools/legacy_v2_compiler.py", "--check"],
+        ),
+        (
             "Validate card and keyword costs",
             [sys.executable, "tools/card_cost.py", "--check"],
         ),

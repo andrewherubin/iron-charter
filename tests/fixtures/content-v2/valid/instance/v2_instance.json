@@ -1,0 +1,17 @@
+{
+  "instance_id": 7,
+  "card_id": "ind_v2_unit",
+  "owner_seat": 0,
+  "controller_seat": 0,
+  "zone": "battlefield",
+  "face_up": true,
+  "ready": false,
+  "committed": true,
+  "summoning_sick": false,
+  "damage": 1,
+  "is_token": false,
+  "processed_faction": "",
+  "abilities_used": {
+    "0": 2
+  }
+}

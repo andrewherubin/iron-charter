@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/schema-v2/instance.schema.json",
+  "title": "Iron Charter card instance state (schema v2)",
+  "description": "Definition/instance split shape: instances reference their immutable definition by card_id and store only mutable per-instance state. Definitions are versioned by content_hash in replay/snapshot metadata, not copied into each instance.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "instance_id",
+    "card_id",
+    "owner_seat",
+    "controller_seat",
+    "zone"
+  ],
+  "properties": {
+    "instance_id": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "card_id": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/id"
+    },
+    "owner_seat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "controller_seat": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 5
+    },
+    "zone": {
+      "type": "string",
+      "enum": [
+        "deck",
+        "hand",
+        "battlefield",
+        "processing_zone",
+        "operation_zone",
+        "graveyard",
+        "exile",
+        "leader_zone"
+      ]
+    },
+    "face_up": {
+      "type": "boolean"
+    },
+    "ready": {
+      "type": "boolean"
+    },
+    "committed": {
+      "type": "boolean"
+    },
+    "summoning_sick": {
+      "type": "boolean"
+    },
+    "damage": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 99
+    },
+    "is_token": {
+      "type": "boolean"
+    },
+    "pinned": {
+      "type": "boolean"
+    },
+    "processed_faction": {
+      "oneOf": [
+        {
+          "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/faction_id"
+        },
+        {
+          "type": "string",
+          "const": ""
+        }
+      ]
+    },
+    "counters": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 99
+      }
+    },
+    "abilities_used": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer"
+      }
+    }
+  }
+}

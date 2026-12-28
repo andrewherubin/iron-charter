@@ -1,0 +1,21 @@
+{
+  "schema_version": 2,
+  "generation": "gen-01",
+  "rules_version": "0.1-legacy",
+  "compiler": "legacy-v1-to-v2",
+  "content_hash": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef",
+  "counts": {
+    "cards": 56,
+    "leaders": 10,
+    "doctrines": 10,
+    "keywords": 15,
+    "tokens": 2
+  },
+  "files": {
+    "cards": "cards.json",
+    "leaders": "leaders.json",
+    "doctrines": "doctrines.json",
+    "keywords": "keywords.json",
+    "tokens": "tokens.json"
+  }
+}

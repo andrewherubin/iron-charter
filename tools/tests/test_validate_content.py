@@ -24,14 +24,21 @@ from validate_content import ContentValidator, main  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "content"
+FIXTURE_V2_ROOT = REPO_ROOT / "tests" / "fixtures" / "content-v2"
 SCHEMA_NAMES = validator_module.SCHEMA_NAMES
+SCHEMA_V2_NAMES = validator_module.SCHEMA_V2_NAMES
 
 
 def _fixture_count(expectation: str) -> int:
-    return sum(
+    total = sum(
         len(list((FIXTURE_ROOT / expectation / schema_name).glob("*.json")))
         for schema_name in SCHEMA_NAMES
     )
+    total += sum(
+        len(list((FIXTURE_V2_ROOT / expectation / schema_name).glob("*.json")))
+        for schema_name in SCHEMA_V2_NAMES
+    )
+    return total
 
 
 def _unit_card(card_id: str, *, name: str = "Test Unit") -> dict[str, object]:
@@ -87,36 +94,86 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["invalid_fixtures"], _fixture_count("invalid"))
 
     def test_every_schema_has_valid_and_invalid_fixtures(self) -> None:
-        for schema_name in SCHEMA_NAMES:
-            for expectation in ("valid", "invalid"):
-                fixture_dir = FIXTURE_ROOT / expectation / schema_name
-                self.assertTrue(
-                    fixture_dir.is_dir(),
-                    f"missing fixture directory: {fixture_dir.relative_to(REPO_ROOT)}",
-                )
-                files = list(fixture_dir.glob("*.json"))
-                self.assertGreater(len(files), 0, f"no fixtures in {fixture_dir}")
+        suites = [
+            (FIXTURE_ROOT, SCHEMA_NAMES),
+            (FIXTURE_V2_ROOT, SCHEMA_V2_NAMES),
+        ]
+        for root, names in suites:
+            for schema_name in names:
+                for expectation in ("valid", "invalid"):
+                    fixture_dir = root / expectation / schema_name
+                    self.assertTrue(
+                        fixture_dir.is_dir(),
+                        f"missing fixture directory: {fixture_dir.relative_to(REPO_ROOT)}",
+                    )
+                    files = list(fixture_dir.glob("*.json"))
+                    self.assertGreater(len(files), 0, f"no fixtures in {fixture_dir}")
 
     def test_expected_invalid_fixtures_fail_their_schema(self) -> None:
         validator = ContentValidator(REPO_ROOT)
-        for schema_name in SCHEMA_NAMES:
-            fixture_dir = FIXTURE_ROOT / "invalid" / schema_name
-            for path in sorted(fixture_dir.glob("*.json")):
-                with self.subTest(fixture=path.relative_to(REPO_ROOT).as_posix()):
-                    value, error = validator_module.load_json(path)
-                    self.assertIsNone(error)
-                    schema_errors = validator.validate_schema(schema_name, value)
-                    self.assertTrue(schema_errors, "expected fixture to be rejected")
+        suites = [
+            (FIXTURE_ROOT, SCHEMA_NAMES, validator.validate_schema),
+            (FIXTURE_V2_ROOT, SCHEMA_V2_NAMES, validator.validate_schema_v2),
+        ]
+        for root, names, validate in suites:
+            for schema_name in names:
+                fixture_dir = root / "invalid" / schema_name
+                for path in sorted(fixture_dir.glob("*.json")):
+                    with self.subTest(fixture=path.relative_to(REPO_ROOT).as_posix()):
+                        value, error = validator_module.load_json(path)
+                        self.assertIsNone(error)
+                        schema_errors = validate(schema_name, value)
+                        self.assertTrue(schema_errors, "expected fixture to be rejected")
 
     def test_expected_valid_fixtures_pass_their_schema(self) -> None:
         validator = ContentValidator(REPO_ROOT)
-        for schema_name in SCHEMA_NAMES:
-            fixture_dir = FIXTURE_ROOT / "valid" / schema_name
-            for path in sorted(fixture_dir.glob("*.json")):
-                with self.subTest(fixture=path.relative_to(REPO_ROOT).as_posix()):
-                    value, error = validator_module.load_json(path)
-                    self.assertIsNone(error)
-                    self.assertEqual(validator.validate_schema(schema_name, value), [])
+        suites = [
+            (FIXTURE_ROOT, SCHEMA_NAMES, validator.validate_schema),
+            (FIXTURE_V2_ROOT, SCHEMA_V2_NAMES, validator.validate_schema_v2),
+        ]
+        for root, names, validate in suites:
+            for schema_name in names:
+                fixture_dir = root / "valid" / schema_name
+                for path in sorted(fixture_dir.glob("*.json")):
+                    with self.subTest(fixture=path.relative_to(REPO_ROOT).as_posix()):
+                        value, error = validator_module.load_json(path)
+                        self.assertIsNone(error)
+                        self.assertEqual(validate(schema_name, value), [])
+
+    def test_compiled_schema_v2_bundle_validates(self) -> None:
+        errors, stats = ContentValidator(REPO_ROOT).validate_all()
+        self.assertEqual(errors, [])
+        self.assertGreaterEqual(stats["compiled_v2_bundles"], 1)
+
+    def test_schema_v2_rejects_legacy_fields_and_flattening(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        valid_card, _ = validator_module.load_json(
+            FIXTURE_V2_ROOT / "valid" / "card" / "v2_unit.json"
+        )
+        self.assertEqual(validator.validate_schema_v2("card", valid_card), [])
+        for legacy_field, value in (
+            ("targets", []),
+            ("ability_template", {}),
+            ("persistent_effect", {}),
+            ("activated_ability", {}),
+        ):
+            bad = json.loads(json.dumps(valid_card))
+            bad["abilities"][0][legacy_field] = value
+            errors = validator.validate_schema_v2("card", bad)
+            self.assertTrue(
+                any("Additional properties" in error for error in errors),
+                f"{legacy_field} must be rejected: {errors}",
+            )
+        bad_effect = json.loads(json.dumps(valid_card))
+        bad_effect["abilities"][0]["effects"][0]["target"] = {"scope": "friendly_unit"}
+        self.assertTrue(validator.validate_schema_v2("card", bad_effect))
+        bad_keyword_ref = json.loads(json.dumps(valid_card))
+        bad_keyword_ref["keywords"] = [{"id": "muster", "amount": 2}]
+        self.assertTrue(validator.validate_schema_v2("card", bad_keyword_ref))
+        bad_doctrine, _ = validator_module.load_json(
+            FIXTURE_V2_ROOT / "invalid" / "doctrine" / "legacy_flattened_fields.json"
+        )
+        self.assertTrue(validator.validate_schema_v2("doctrine", bad_doctrine))
 
     def test_exile_ops_and_scopes_are_schema_valid(self) -> None:
         validator = ContentValidator(REPO_ROOT)

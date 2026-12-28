@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/schema-v2/manifest.schema.json",
+  "title": "Iron Charter compiled schema v2 content manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "generation",
+    "rules_version",
+    "compiler",
+    "content_hash",
+    "counts",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/schema_version"
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/generation_id"
+    },
+    "rules_version": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "compiler": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "content_hash": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "counts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0
+      }
+    },
+    "files": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
+    }
+  }
+}

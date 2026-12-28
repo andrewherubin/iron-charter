@@ -1,0 +1,2919 @@
+[
+  {
+    "schema_version": 2,
+    "id": "com_card_01",
+    "name": "Street Peddler",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
+    "flavor_text": "Everything has a price, even the news.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_02",
+    "name": "Factor",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)",
+    "flavor_text": "She buys low, sells high, and keeps the difference.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_03",
+    "name": "Merchant Guild",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Brokerage 1 (Development: Pay 1 Commerce: Draw a card and each opponent gains 1 Debt (once each turn).)",
+    "flavor_text": "A handshake backed by a ledger.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "brokerage",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_04",
+    "name": "Fine Print",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, draw a card, each opponent loses 3 life, and you gain 2 life.",
+    "flavor_text": "Nobody reads section twelve.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hidden Clause",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 3
+          },
+          {
+            "op": "gain_life",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_05",
+    "name": "Liquidation",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever one of your units is destroyed, draw a card and each opponent loses 1 life.",
+    "flavor_text": "Even the wreckage is collateral.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Sell the Assets",
+        "trigger": "unit_destroyed",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "commerce",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_06",
+    "name": "Contract Enforcer",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Dividend 1 (Whenever you deploy a unit, each opponent loses 1 life.)\nWhenever you attack, each opponent loses 1 life.",
+    "flavor_text": "Sign here. Or here.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Broker's Leverage",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "dividend",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_07",
+    "name": "Investment Fund",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Tariff 1 (At the start of your turn, each opponent loses 1 life.)",
+    "flavor_text": "Patience compounds.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "tariff",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_08",
+    "name": "Hostile Takeover",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 1 Debt.",
+    "flavor_text": "The board voted. The assets moved.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Leverage the Deal",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "add_debt",
+            "selector": "target_2",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_09",
+    "name": "Commission Agent",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Brokerage 2 (Development: Pay 1 Commerce: Draw a card and each opponent gains 2 Debt (once each turn).)",
+    "flavor_text": "Every transaction leaves a trace.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "brokerage",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_10",
+    "name": "Leveraged Buyout",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to an opposing unit. Each opponent gains 2 Debt.",
+    "flavor_text": "Debt is just another tool of ownership.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Assume Control",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "add_debt",
+            "selector": "target_2",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "commerce",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "com_card_11",
+    "name": "Probate Executor",
+    "generation": "gen-01",
+    "factions": [
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "While this card is in your Graveyard, whenever another card enters your Graveyard, draw a card (once each turn).",
+    "flavor_text": "The estate always has one more claimant.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Estate Claims",
+        "trigger": "card_entered_graveyard",
+        "condition": "another_card",
+        "source_zone": "graveyard",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_01",
+    "name": "Tax Collector",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
+    "flavor_text": "He is very sorry about the paperwork.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_02",
+    "name": "Clerk of Edicts",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Garrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The stamp is mightier than the sword.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "garrison",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_03",
+    "name": "Public Works",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
+    "flavor_text": "Roads, aqueducts, and a healthier city.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "fortify",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_04",
+    "name": "Curfew",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, friendly units get +1/+2 until end of turn.",
+    "flavor_text": "The streets belong to the city after dark.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Lock the Gates",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_05",
+    "name": "Audit",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, each opponent discards a card at random and each opponent loses 1 life.",
+    "flavor_text": "The missing receipt is the first confession.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Review the Books",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "discard_random",
+            "selector": "target"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target_2",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_06",
+    "name": "Magistrate",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)\nGarrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The ruling is final.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "garrison",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_07",
+    "name": "Tax Office",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)\nLevy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
+    "flavor_text": "A levy every quarter, a ledger every day.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "fortify",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "levy",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_08",
+    "name": "Regulatory Writ",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Destroy any permanent. Each opponent loses 1 life and you gain 1 Shield.",
+    "flavor_text": "The permit has been revoked.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Enforce the Writ",
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "selector": "target"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target_2",
+            "amount": 1
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "any",
+            "zone": "battlefield",
+            "kinds": [
+              "permanent"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_09",
+    "name": "High Bailiff",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Shield.)\nFortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
+    "flavor_text": "He carries a warrant and a club.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "levy",
+        "params": {
+          "n": 2
+        }
+      },
+      {
+        "id": "fortify",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 5
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_10",
+    "name": "State of Emergency",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Gain 2 Shield. You may activate your Doctrine an additional time this turn.",
+    "flavor_text": "Order is whatever the magistrate says it is today.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Declare Emergency",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "discard_random",
+            "selector": "target_2"
+          },
+          {
+            "op": "extra_activation"
+          },
+          {
+            "op": "gain_shield",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_11",
+    "name": "Writ of Exile",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Exile an opposing unit. Return each card from your Exile to your hand (Leaders return to the Leader Zone). Gain 1 Shield.",
+    "flavor_text": "The seals are broken. The names remain.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Seal the Writ",
+        "effects": [
+          {
+            "op": "exile",
+            "selector": "target"
+          },
+          {
+            "op": "return_from_exile",
+            "selector": "target_2"
+          },
+          {
+            "op": "gain_shield",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "friendly",
+            "zone": "exile",
+            "kinds": [
+              "card"
+            ],
+            "count": 6,
+            "min": 0,
+            "optional": true,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_card_12",
+    "name": "Continuity Bunker",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Government: Choose a friendly permanent. While this infrastructure remains on the battlefield, that permanent is exiled instead of being destroyed (once each turn).",
+    "flavor_text": "The state survives the man. That is the point.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Seal the Bunker",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "exile_on_death",
+            "selector": "target",
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "permanent"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_01",
+    "name": "Foundry Apprentice",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Overclock 1 (At the start of your turn, gain 1 generic capacity.)",
+    "flavor_text": "A first shift, and already ahead of quota.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "overclock",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_02",
+    "name": "Assembly Worker",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Other friendly units get +0/+1.",
+    "flavor_text": "Every bolt tightened keeps the whole line standing.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Assembly Line",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              "other"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_03",
+    "name": "Fabrication Yard",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Retrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)",
+    "flavor_text": "Raw steel in. Finished goods out.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "retrofit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_04",
+    "name": "Automated Turret",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 1 damage to each opposing unit.",
+    "flavor_text": "No union, no fatigue, no hesitation.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Sentry Guns",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_05",
+    "name": "Spare Parts",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever one of your non-token units is destroyed, create a 1/1 Foundry Worker token.",
+    "flavor_text": "Nothing leaves the yard wasted.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Salvage Line",
+        "trigger": "unit_destroyed",
+        "condition": "destroyed_nontoken",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "ind_worker_token"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "operation",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_06",
+    "name": "Smelter Automaton",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Salvage 1 (Whenever another friendly unit is destroyed, gain 1 generic capacity and each opponent loses 1 life.)",
+    "flavor_text": "It eats ore and exhales capacity.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "salvage",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_07",
+    "name": "Power Foundry",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Overclock 2 (At the start of your turn, gain 2 generic capacity.)",
+    "flavor_text": "The turbines never truly sleep.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "overclock",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_08",
+    "name": "Rolling Overtime",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Gain 2 generic capacity. Create a 1/1 Foundry Worker token. You may process an additional Unit this turn.",
+    "flavor_text": "The line does not stop; it only changes shifts.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Work the Overtime",
+        "effects": [
+          {
+            "op": "gain_resource_capacity",
+            "amount": 2,
+            "faction": "generic"
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "ind_worker_token"
+          },
+          {
+            "op": "extra_processing"
+          }
+        ],
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_09",
+    "name": "Siege Engine",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "industry": 3
+      }
+    },
+    "stats": {
+      "power": 5,
+      "toughness": 4
+    },
+    "rules_text": "Overclock 1 (At the start of your turn, gain 1 generic capacity.)\nRetrofit 1 (Development: Pay 1 Industry: Give a friendly unit +1/+1 permanently (once each turn).)\nWhenever you attack, each opponent loses 1 life.",
+    "flavor_text": "It does not march. It arrives.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Siege Barrage",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "overclock",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "retrofit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 5
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_10",
+    "name": "Mass Production",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Give each friendly unit +1/+1 permanently. Choose a friendly unit; it gets an additional +1/+1 permanently. Draw a card.",
+    "flavor_text": "Double the shift, double the output.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Mass Refit",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 1,
+            "duration": "permanent"
+          },
+          {
+            "op": "modify_stats",
+            "selector": "target_2",
+            "power": 1,
+            "toughness": 1,
+            "duration": "permanent"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          },
+          "target_2": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "industry",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_card_11",
+    "name": "Reclamation Works",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever a card leaves your Processing Zone, draw a card (once each turn).\nDevelopment: Pay 1 generic and 2 Industry: Move a card in a Processing Zone to its owner's hand, then reclaim the top card of your Processing Zone to your hand. Draw a card (once each turn).\nA card leaving a Processing Zone removes 1 capacity of its processed faction.",
+    "flavor_text": "Nothing stays scrapped for long.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Scrap Recovery",
+        "trigger": "processing_left",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true
+      },
+      {
+        "kind": "activated",
+        "name": "Reclaim the Line",
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "industry": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "move_from_processing",
+            "selector": "target",
+            "destination": "hand"
+          },
+          {
+            "op": "reclaim_processed",
+            "count": 1,
+            "destination": "hand"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "any",
+            "zone": "processing_zone",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_01",
+    "name": "Vanguard Scout",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Whenever you attack, friendly units get +1 power until end of turn.",
+    "flavor_text": "First to see the field, first to take it.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vanguard Lead",
+        "trigger": "attack_declared",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_02",
+    "name": "Formation Drummer",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "The beat tells every squad where to strike.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_03",
+    "name": "Forward Command Post",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "Orders reach the front before the enemy does.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_04",
+    "name": "Ambush Volley",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, deal 2 damage to each opposing unit.",
+    "flavor_text": "The road narrows for the unprepared.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Crossfire",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_05",
+    "name": "Counterattack",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, create a 1/1 Recruit token. Each opponent loses 1 life.",
+    "flavor_text": "They swing first. We swing harder.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Answer the Horn",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "mil_recruit_token"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_06",
+    "name": "Assault Sergeant",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Formation 1 (Whenever you attack, friendly units get +1/+1 until end of turn.)",
+    "flavor_text": "Point at the gap. They will fill it.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "formation",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_07",
+    "name": "Mortar Battery",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Barrage 1 (Whenever you attack, deal 1 damage to each opposing unit.)",
+    "flavor_text": "The road narrows for the unprepared.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "barrage",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_08",
+    "name": "Tactical Strike",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Pin an opposing unit. Draw a card.",
+    "flavor_text": "One clean shot is worth a barrage.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Focused Fire",
+        "effects": [
+          {
+            "op": "pin_unit",
+            "selector": "target"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_09",
+    "name": "Siege Breaker",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 5,
+      "toughness": 4
+    },
+    "rules_text": "Barrage 1 (Whenever you attack, deal 1 damage to each opposing unit.)",
+    "flavor_text": "Walls are a suggestion.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "barrage",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_10",
+    "name": "Coordinated Push",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Friendly units get +3/+3 until end of turn. Deal 2 damage to each opposing unit. Draw a card.",
+    "flavor_text": "No one attacks alone.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Sound the Charge",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 3,
+            "toughness": 3,
+            "duration": "until_end_of_turn"
+          },
+          {
+            "op": "deal_damage",
+            "selector": "target_2",
+            "amount": 2
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          },
+          "target_2": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_card_11",
+    "name": "Withdraw and Fire",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Blink a friendly unit (exile it, then return it ready with summoning sickness). Deal 2 damage to each opposing unit. Create a 1/1 Recruit token. Draw a card.",
+    "flavor_text": "Fall back. Then make them pay for the ground.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Hit and Run",
+        "effects": [
+          {
+            "op": "blink",
+            "selector": "target"
+          },
+          {
+            "op": "deal_damage",
+            "selector": "target_2",
+            "amount": 2
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "mil_recruit_token"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_01",
+    "name": "Cutpurse",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Poison 1 (Whenever you attack, each opponent loses 1 life.)",
+    "flavor_text": "A flash in the crowd, a lighter pocket.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "poison",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_02",
+    "name": "Gutter Guide",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
+    "flavor_text": "He knows every alley that does not exist.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "exploit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_03",
+    "name": "Smuggler's Den",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
+    "flavor_text": "Eight entrances. None of them legal.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "exploit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_04",
+    "name": "Night Raid",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "When you are attacked, return an opposing unit to its owner's hand.",
+    "flavor_text": "By dawn there is no trace of the camp.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fade into the Dark",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "return_to_hand",
+            "selector": "target"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_05",
+    "name": "Street Tax",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, each opponent loses 2 life and recover the top Unit card from your Graveyard.",
+    "flavor_text": "Nobody on the block is late twice.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Shake Down the Block",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "recover_unit",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_06",
+    "name": "Black Market Dealer",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Exploit 2 (Development: Lose 2 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
+    "flavor_text": "No questions, no receipts, no limits.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "exploit",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_07",
+    "name": "Informant Ring",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Hit 1 (Whenever you attack, deal 1 damage to an opposing unit.)",
+    "flavor_text": "Everyone talks eventually.",
+    "abilities": [],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "hit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_08",
+    "name": "Shakedown",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Draw a card.",
+    "flavor_text": "Nobody walks out empty-handed.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Show the Blade",
+        "effects": [
+          {
+            "op": "discard_random",
+            "selector": "target"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target_2",
+            "amount": 2
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_09",
+    "name": "Assassin",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 2
+    },
+    "rules_text": "Hit 2 (Whenever you attack, deal 2 damage to an opposing unit.)\nPoison 1 (Whenever you attack, each opponent loses 1 life.)",
+    "flavor_text": "They only need one opening.",
+    "abilities": [],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "hit",
+        "params": {
+          "n": 2
+        }
+      },
+      {
+        "id": "poison",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_10",
+    "name": "Extortion",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_3",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Each opponent loses 4 life. Draw 2 cards. Lose 2 life.",
+    "flavor_text": "Protection from whom, they do not say.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Pay for Protection",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 4
+          },
+          {
+            "op": "draw_cards",
+            "count": 2
+          },
+          {
+            "op": "lose_life",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_card_11",
+    "name": "Bone Broker",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Development: Pay 1 Underworld: Sacrifice another friendly permanent: Draw 2 cards (once each turn).\nWhenever you sacrifice a non-token unit, each opponent loses 1 life.\nWhenever you sacrifice a non-token permanent, draw a card.\nWhenever you sacrifice a Leader, each opponent loses 2 life.",
+    "flavor_text": "Every bone has a buyer.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Render Accounts",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "sacrifice",
+            "selector": "target"
+          },
+          {
+            "op": "draw_cards",
+            "count": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "permanent"
+            ],
+            "filters": [
+              "other"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      },
+      {
+        "kind": "triggered",
+        "name": "Blood Tithe",
+        "trigger": "unit_sacrificed",
+        "condition": "sacrificed_nontoken",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "triggered",
+        "name": "Grave Offering",
+        "trigger": "permanent_sacrificed",
+        "condition": "sacrificed_nontoken",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "kind": "triggered",
+        "name": "Crowned Sacrifice",
+        "trigger": "leader_sacrificed",
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 3
+  }
+]

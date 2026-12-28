@@ -1,0 +1,67 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/schema-v2/keyword.schema.json",
+  "title": "Iron Charter keyword definition (schema v2)",
+  "description": "Keywords declare typed params and a uniform abilities array; placeholders in ability values must reference declared param names (validated semantically).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "generation",
+    "description",
+    "cost_points_per_amount",
+    "params",
+    "abilities",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 40
+    },
+    "generation": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/generation_id"
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 300
+    },
+    "cost_points_per_amount": {
+      "type": "number",
+      "minimum": 0.0,
+      "maximum": 20.0
+    },
+    "params": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z][a-z0-9_]*$"
+      },
+      "additionalProperties": {
+        "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/keyword_param_spec"
+      },
+      "minProperties": 1,
+      "maxProperties": 3
+    },
+    "abilities": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/ability"
+      },
+      "minItems": 1,
+      "maxItems": 2
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/tags"
+    }
+  }
+}

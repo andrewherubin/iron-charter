@@ -73,6 +73,7 @@ static func build_match_config(entries: Array, content: Dictionary, options: Dic
 		"seed": int(options.get("seed", 0)),
 		"players": players,
 		"token_defs": ContentRuntime.token_defs_to_runtime(content.get("tokens", [])),
+		"content_hash": str(content.get("content_hash", "")),
 	}
 	if options.has("first_player_seat"):
 		config["first_player_seat"] = int(options.get("first_player_seat"))

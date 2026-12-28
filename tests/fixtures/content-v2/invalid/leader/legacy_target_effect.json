@@ -1,0 +1,36 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_bad_leader",
+  "name": "Bad Leader",
+  "generation": "gen-01",
+  "faction": "industry",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Bad.",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "trigger": "turn_started",
+      "effects": [
+        {
+          "op": "deal_damage",
+          "amount": 1,
+          "target": {
+            "scope": "opposing_unit"
+          }
+        }
+      ]
+    }
+  ],
+  "tier": "leader",
+  "tags": [
+    "v2",
+    "invalid"
+  ]
+}

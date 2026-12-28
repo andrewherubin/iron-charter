@@ -1,0 +1,55 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_doctrine",
+  "name": "V2 Test Doctrine",
+  "generation": "gen-01",
+  "faction": "industry",
+  "rules_text": "Friendly units get +1 power. Development: draw a card.",
+  "abilities": [
+    {
+      "kind": "static",
+      "name": "Persistent Effect",
+      "effects": [
+        {
+          "op": "modify_stats",
+          "selector": "friendly",
+          "power": 1,
+          "toughness": 0,
+          "duration": "while_source_on_battlefield"
+        }
+      ],
+      "selectors": {
+        "friendly": {
+          "controller": "friendly",
+          "zone": "battlefield",
+          "kinds": [
+            "unit"
+          ],
+          "count": 1
+        }
+      }
+    },
+    {
+      "kind": "activated",
+      "name": "Run the Line",
+      "timing": "development",
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "once_per_turn": true,
+      "effects": [
+        {
+          "op": "draw_cards",
+          "count": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

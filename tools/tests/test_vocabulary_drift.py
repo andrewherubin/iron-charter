@@ -261,6 +261,48 @@ def build_drift_report(
     for field_name, mirrored in schema["keyword_ability_mirrors"].items():
         if mirrored != schema["enums"].get(field_name, []):
             findings.append(_finding("schema.mirror_mismatch", field_name, "keyword_ability mirror enum differs from ability enum"))
+    # --- schema v2 enums (uniform AbilitySpec / selectors) -----------------
+    v2_schema_map = {
+        "effect_op": "ops",
+        "trigger_event": "events",
+        "duration": "durations",
+        "processing_destination": "processing_destinations",
+        "ability_kind": "ability_kinds",
+        "condition": "conditions",
+        "source_zone": "zones",
+        "timing": "timings",
+        "card_type": "card_types",
+        "selector_controller": "selector_relations",
+        "selector_zone": "zones",
+        "keyword_param_type": "keyword_param_types",
+    }
+    for table_name, registry_table in v2_schema_map.items():
+        values = schema.get("v2_enums", {}).get(table_name, [])
+        stats[f"schema_v2.{table_name}"] = {"checked": len(values)}
+        reg_ids = set(vr.entry_map(registry, registry_table).keys())
+        for value in values:
+            if value not in reg_ids:
+                findings.append(
+                    _finding(
+                        f"schema_v2.{table_name}.unregistered",
+                        value,
+                        f"schema v2 enum value missing from registry table {registry_table}",
+                    )
+                )
+    v2_props = schema.get("v2_properties", {})
+    if "targets" in v2_props.get("ability", []):
+        findings.append(
+            _finding("schema_v2.legacy_field", "ability.targets", "schema v2 ability exposes legacy targets field")
+        )
+    for field in ("target", "targets", "each"):
+        if field in v2_props.get("effect", []):
+            findings.append(
+                _finding(
+                    f"schema_v2.legacy_field",
+                    f"effect.{field}",
+                    "schema v2 effect exposes legacy target/each field instead of named selectors",
+                )
+            )
     # schema trigger_event enum values with no engine emitter/trigger
     for value in schema["enums"].get("trigger_event", []):
         if value not in engine_emitted:
@@ -379,6 +421,9 @@ def build_drift_report(
         "keywords": "keywords",
         "keyword_ids": "keywords",
         "token_ids": "tokens",
+        "selector_relations": "selector_relations",
+        "selector_zones": "zones",
+        "keyword_param_types": "keyword_param_types",
     }
     for content_key, registry_table in content_tables.items():
         values = content.get(content_key, [])
@@ -662,6 +707,33 @@ class VocabularyDriftTests(unittest.TestCase):
         none_entry = vr.lookup(self.registry, "target_scopes", "none")
         self.assertIsNotNone(none_entry)
         self.assertEqual(none_entry["cost_weight"], "scope_multipliers.none")
+
+    def test_schema_v2_uses_named_selectors_and_registered_vocabulary(self) -> None:
+        schema = vr.scan_schema(REPO_ROOT)
+        self.assertTrue(schema["v2_enums"], "schema v2 enums should be scanned")
+        for field in ("targets", "target", "each"):
+            self.assertNotIn(field, schema["v2_properties"].get("ability", []))
+            self.assertNotIn(field, schema["v2_properties"].get("effect", []))
+        self.assertEqual(
+            schema["v2_enums"]["ability_kind"],
+            ["static", "triggered", "activated"],
+            "replacement is reserved and not exposed in schema v2",
+        )
+        self.assertIn("selectors", schema["v2_properties"].get("ability", []))
+        relations = set(vr.entry_map(self.registry, "selector_relations").keys())
+        self.assertTrue(set(schema["v2_enums"]["selector_controller"]).issubset(relations))
+        zones = set(vr.entry_map(self.registry, "zones").keys())
+        self.assertTrue(set(schema["v2_enums"]["selector_zone"]).issubset(zones))
+        self.assertTrue(
+            set(schema["v2_enums"]["keyword_param_type"]).issubset(
+                set(vr.entry_map(self.registry, "keyword_param_types").keys())
+            )
+        )
+        self.assertTrue(
+            set(schema["v2_enums"]["effect_op"]).issubset(
+                set(vr.entry_map(self.registry, "ops").keys())
+            )
+        )
 
     def test_drift_report_is_deterministic(self) -> None:
         again = build_drift_report(self.registry)

@@ -1,0 +1,714 @@
+[
+  {
+    "schema_version": 2,
+    "id": "ind_doctrine_1",
+    "name": "Assembly Line",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Industry: Run the Line - draw a card, gain 1 generic capacity, and you may process an additional Unit this turn (once each turn).",
+    "flavor_text": "The line does not stop.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Run the Line",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "gain_resource_capacity",
+            "amount": 1,
+            "faction": "generic"
+          },
+          {
+            "op": "extra_processing"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_doctrine_2",
+    "name": "Industrial Consolidation",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 generic and 2 Industry: Fortify the Works - give a friendly unit +3/+3 permanently and draw a card (once each turn).",
+    "flavor_text": "Build once. Build to last.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Fortify the Works",
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "industry": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 3,
+            "toughness": 3,
+            "duration": "permanent"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_doctrine_1",
+    "name": "Combined Arms Command",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 2 Military: Coordinate Fire - friendly units get +1 power until end of turn and draw a card (once each turn).",
+    "flavor_text": "One plan, many hands.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "mil_recruit_token"
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Coordinate Fire",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_doctrine_2",
+    "name": "Fire Superiority",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Military: Suppress and Advance - deal 2 damage to each opposing unit and friendly units get +2 power until end of turn (once each turn).",
+    "flavor_text": "Victory is a matter of where you put the next shell.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Suppress and Advance",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "modify_stats",
+            "selector": "target_2",
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          },
+          "target_2": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "com_doctrine_1",
+    "name": "Open Ledger",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Commerce: Audit the Books - draw 2 cards and each opponent loses 1 life (once each turn).",
+    "flavor_text": "Every entry is an opportunity.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Audit the Books",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 2
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "com_doctrine_2",
+    "name": "Venture Capital",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Start with 2 additional life.\nDevelopment: Pay 2 Commerce: Hostile Acquisition - each opponent loses 2 life and gains 1 Debt (once each turn).",
+    "flavor_text": "Someone must take the first risk.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "gain_life",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Hostile Acquisition",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 2
+          },
+          {
+            "op": "add_debt",
+            "selector": "target_2",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 6,
+            "min": 0,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_doctrine_1",
+    "name": "Civic Administration",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Start with 2 Shield.\nDevelopment: Pay 1 generic and 2 Government: Collect Taxes - gain 1 Shield, draw a card, and each opponent loses 3 life (once each turn).",
+    "flavor_text": "The city runs on forms and patience.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "gain_shield",
+            "amount": 2
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Collect Taxes",
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "government": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "gain_shield",
+            "amount": 1
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 3
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_doctrine_2",
+    "name": "Civil Defense",
+    "generation": "gen-01",
+    "faction": "government",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Government: Entrench the Watch - give a friendly unit +0/+1 permanently and each opponent loses 2 life (once each turn).",
+    "flavor_text": "The first duty of the state is the morning after.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Entrench the Watch",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 0,
+            "toughness": 1,
+            "duration": "permanent"
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target_2",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_2": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "und_doctrine_1",
+    "name": "Black Market",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 1 life (once each turn).",
+    "flavor_text": "No shelf, no tax, no questions.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Move the Merchandise",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 2
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 1
+          },
+          {
+            "op": "lose_life",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "underworld",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "und_doctrine_2",
+    "name": "Assassin's Guild",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Underworld: Take the Contract - recover the top Unit card from your Graveyard and each opponent loses 2 life (once each turn).",
+    "flavor_text": "A name on a slip. A debt settled.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Persistent Effect",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Take the Contract",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "recover_unit",
+            "count": 1
+          },
+          {
+            "op": "deal_damage_to_player",
+            "selector": "target",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "underworld",
+      "gen01"
+    ]
+  }
+]

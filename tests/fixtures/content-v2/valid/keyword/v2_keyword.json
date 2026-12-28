@@ -1,0 +1,34 @@
+{
+  "schema_version": 2,
+  "id": "muster",
+  "name": "Muster",
+  "generation": "gen-01",
+  "description": "When this unit enters from your hand, create {n} 1/1 Citizen tokens.",
+  "cost_points_per_amount": 1.0,
+  "params": {
+    "n": {
+      "type": "bounded_int",
+      "min": 1,
+      "max": 2,
+      "default": 1
+    }
+  },
+  "abilities": [
+    {
+      "kind": "triggered",
+      "name": "Muster {n}",
+      "trigger": "unit_deployed",
+      "effects": [
+        {
+          "op": "create_token",
+          "token": "citizen_token",
+          "count": "{n}"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}
