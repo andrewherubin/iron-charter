@@ -1,0 +1,23 @@
+id: und_u_chopshop_fitter
+name: Chopshop Fitter
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+keywords:
+- id: refit
+  n: 2
+design:
+  intent: Off-faction Refit exemplar for Underworld; a back-alley artisan who redistributes +1/+1 counters on entry.
+  role:
+  - support
+  - counter_mover
+  assumptions:
+  - Required cross-exemplar carrier for Industry's flagship Refit keyword (ownerless); strongest in coalition with counter makers.
+  - Refit is optional and auto-skips when no other friendly unit or no +1/+1 counters exist; emits counter_moved only.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

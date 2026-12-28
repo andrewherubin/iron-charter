@@ -1,0 +1,39 @@
+id: und_i_backroom_ledger
+name: Backroom Ledger
+set: core
+status: experimental
+faction: underworld
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Quiet Word
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: leverage
+    amount: 2
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_status
+    status: pinned
+    selector: target_unit
+rules_text: 'Development: Spend 2 Leverage: Pin target opposing unit. (once each turn)'
+design:
+  intent: Low-tier Underworld Infrastructure engine that turns banked Leverage into a once-per-turn pin to clear attacks or blockers.
+  role:
+  - infrastructure
+  - currency_sink
+  - interaction
+  assumptions:
+  - Real spend_counter ability cost (2 Leverage); activation is illegal without 2 Leverage and pays resources none.
+  - Pinned clears at the victim's next Start S5; this is tempo, not hard removal.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

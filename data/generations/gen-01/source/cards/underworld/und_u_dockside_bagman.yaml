@@ -1,0 +1,44 @@
+id: und_u_dockside_bagman
+name: Dockside Bagman
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 2
+abilities:
+- kind: triggered
+  name: Carry the Tally
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: leverage
+    amount: 2
+    selector: controller_player
+rules_text: When this unit enters from your hand, gain 2 Leverage.
+design:
+  intent: Non-attack Leverage source so Underworld can function from behind and fuel sinks without attacking first.
+  role:
+  - currency_source
+  - body
+  assumptions:
+  - Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.
+  - Leverage cap 6; excess gain is logged as leverage_overflow.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

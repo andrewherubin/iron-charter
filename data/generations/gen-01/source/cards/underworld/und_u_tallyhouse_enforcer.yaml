@@ -1,0 +1,42 @@
+id: und_u_tallyhouse_enforcer
+name: Tallyhouse Enforcer
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: activated
+  name: Collect the Tally
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: leverage
+    amount: 3
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: deal_damage
+    amount: 3
+    selector: target_unit
+rules_text: 'Development: Spend 3 Leverage: Deal 3 damage to target opposing unit. (once each turn)'
+design:
+  intent: Underworld Unit that converts banked Leverage into repeatable removal on a skirmisher body.
+  role:
+  - attacker
+  - currency_sink
+  - removal
+  assumptions:
+  - Activated Leverage sink uses a real spend_counter ability cost (3 Leverage); no resource substitute and no partial payment.
+  - Once per turn bounds the sink; damage to a unit is effect damage (Ward does not apply to units).
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

@@ -1,0 +1,59 @@
+id: und_d_long_ledger
+name: The Long Ledger
+set: core
+status: experimental
+faction: underworld
+abilities:
+- kind: static
+  name: Every Favor Remembered
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 0
+    toughness: 1
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Call the Marker
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: resources
+    generic: 0
+    pips:
+      underworld: 1
+  - type: spend_counter
+    counter: leverage
+    amount: 2
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: lose_life
+    amount: 2
+    selector: target_opponent
+rules_text: 'Friendly units get +0/+1.
+
+
+  Development: Pay 1 Underworld and spend 2 Leverage: Target opponent loses 2 life. (once each turn)'
+design:
+  intent: Second Underworld Doctrine; defensive skirmisher aura plus a once-per-turn Leverage-funded true lose_life reach activation.
+  role:
+  - doctrine
+  - defense
+  - reach
+  - currency_sink
+  assumptions:
+  - One persistent static effect plus one activated ability (development, once per turn, costed).
+  - Life loss uses lose_life so Ward never absorbs it and targets one opposing player.
+  - Distinct from Street Network (Leverage plus resources into two Citizens) by converting Leverage into reach.
+  source_decision: reset-alpha-und

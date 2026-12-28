@@ -14,14 +14,13 @@ keywords:
 - id: fallback
   n: 1
 design:
-  intent: Underworld vertical slice unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.
+  intent: Underworld alpha unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.
   role:
   - attacker
   - currency_source
   - resilience
   assumptions:
-  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Underworld).
+  - Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).
   - Printed costs are derived by the deterministic cost model.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)
-  source_decision: reset-r30-vertical-slice
+  source_decision: reset-alpha-und

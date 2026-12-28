@@ -1,0 +1,47 @@
+id: und_u_cinder_row_reckoner
+name: Cinder Row Reckoner
+set: core
+status: experimental
+faction: underworld
+type: unit
+tier: tier_3
+stats:
+  power: 3
+  toughness: 4
+keywords:
+- id: fallback
+  n: 2
+abilities:
+- kind: triggered
+  name: Settle the Account
+  trigger: unit_deployed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: lose_life
+    amount: 2
+    selector: target_opponent
+rules_text: When this unit enters from your hand, target opponent loses 2 life.
+design:
+  intent: Top-end resilient Underworld Unit that pairs Fallback 2 with true lose_life reach on entry.
+  role:
+  - finisher
+  - reach
+  - resilience
+  assumptions:
+  - ETB life loss uses lose_life so Ward never absorbs it; targets a single opposing player (never each opponent).
+  - Two-keyword cap not exceeded (one keyword plus one plain triggered ability); keyword lines are generated.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und

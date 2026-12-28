@@ -1,0 +1,54 @@
+id: und_l_dockboss_sable
+name: Dockboss Sable
+set: core
+status: experimental
+faction: underworld
+stats:
+  power: 2
+  toughness: 4
+abilities:
+- kind: static
+  name: Crew Fealty
+  selectors:
+    crew_tokens:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - is_token
+      all: true
+  effects:
+  - op: modify_stats
+    selector: crew_tokens
+    power: 1
+    toughness: 0
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Call the Crew
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: spend_counter
+    counter: leverage
+    amount: 2
+  effects:
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
+rules_text: 'Friendly token units get +1/+0.
+
+
+  Development: Spend 2 Leverage: Create a 1/1 Citizen token. (once each turn)'
+design:
+  intent: Second Underworld Leader; a wide-crew boss who buffs Citizen tokens and converts banked Leverage into one token per turn.
+  role:
+  - leader
+  - token_payoff
+  - currency_sink
+  assumptions:
+  - Distinct from Broker Vex (attack Leverage plus lose_life reach) by leading the token/wide crew plan.
+  - Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.
+  - Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; printed cost is derived by the deterministic cost model.
+  source_decision: reset-alpha-und
