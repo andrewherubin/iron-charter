@@ -1,0 +1,31 @@
+{
+  "schema_version": 2,
+  "id": "ind_v2_cost_modifier",
+  "name": "V2 Cost Modifier Rejected",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "tier": "tier_1",
+  "type": "unit",
+  "cost": [
+    {
+      "type": "resources",
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      },
+      "cost_modifier": -1
+    }
+  ],
+  "stats": {
+    "power": 2,
+    "toughness": 2
+  },
+  "rules_text": "Cost modifiers are reserved and rejected.",
+  "abilities": [],
+  "tags": [
+    "v2",
+    "fixture"
+  ]
+}

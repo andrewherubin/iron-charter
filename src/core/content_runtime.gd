@@ -191,18 +191,21 @@ static func _explicit_abilities_runtime(def: Dictionary) -> Array:
 
 static func card_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = {}) -> Dictionary:
 	var kind := str(def.get("type", ""))
+	var cost_fields := _cost_fields(def.get("cost", {}))
 	var out := {
 		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
 		"kind": kind,
 		"factions": (def.get("factions", []) as Array).duplicate(),
-		"cost": _cost(def.get("cost", {})),
+		"cost": cost_fields.get("cost", _cost({})),
 		"effects": [],
 		"trigger": "",
 		"condition": "",
 		"may": false,
 		"abilities": [],
 	}
+	if cost_fields.has("cost_components"):
+		out["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
 	var stats = def.get("stats", null)
 	if stats is Dictionary:
 		out["power"] = int(stats.get("power", 0))
@@ -230,14 +233,15 @@ static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = 
 	var faction := str(def.get("faction", ""))
 	var runtime_abilities := _keyword_abilities(def, keywords_by_id)
 	runtime_abilities.append_array(_explicit_abilities_runtime(def))
-	return {
+	var cost_fields := _cost_fields(def.get("cost", {}))
+	var out := {
 		"id": str(def.get("id", "")),
 		"card_id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
 		"kind": "leader",
 		"factions": [faction],
 		"faction": faction,
-		"cost": _cost(def.get("cost", {})),
+		"cost": cost_fields.get("cost", _cost({})),
 		"power": int(stats.get("power", 0)),
 		"toughness": int(stats.get("toughness", 1)),
 		"abilities": runtime_abilities,
@@ -245,6 +249,9 @@ static func leader_def_to_runtime(def: Dictionary, keywords_by_id: Dictionary = 
 		"trigger": "",
 		"may": false,
 	}
+	if cost_fields.has("cost_components"):
+		out["cost_components"] = (cost_fields.get("cost_components", []) as Array).duplicate(true)
+	return out
 
 
 static func token_def_to_runtime(def: Dictionary) -> Dictionary:
@@ -336,7 +343,7 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 		timing = str(activated.get("timing", ""))
 	if timing == "":
 		timing = "development"
-	return {
+	var out := {
 		"id": str(def.get("id", "")),
 		"name": str(def.get("name", "")),
 		"faction": str(def.get("faction", "")),
@@ -347,6 +354,11 @@ static func doctrine_def_to_runtime(def: Dictionary) -> Dictionary:
 		"text": str(def.get("rules_text", "")),
 		"abilities": abilities_mapped,
 	}
+	if activated.has("cost_components"):
+		out["cost_components"] = (activated.get("cost_components", []) as Array).duplicate(true)
+	if activated.has("limits"):
+		out["limits"] = (activated.get("limits", {}) as Dictionary).duplicate(true)
+	return out
 
 
 static func deck_def_to_runtime_deck_config(
@@ -588,6 +600,8 @@ static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": ab.get("timing", null),
 	}
+	if ab.get("limits", null) is Dictionary and not (ab.get("limits", {}) as Dictionary).is_empty():
+		out["limits"] = (ab.get("limits", {}) as Dictionary).duplicate(true)
 	var raw_source_zone = ab.get("source_zone", null)
 	if raw_source_zone != null:
 		var source_zone := str(raw_source_zone)
@@ -598,8 +612,13 @@ static func _v2_ability_to_legacy_raw(ab: Dictionary) -> Dictionary:
 
 static func _map_ability(ab: Dictionary) -> Dictionary:
 	var cost: Dictionary = {}
-	if ab.get("cost", null) is Dictionary:
-		cost = _cost(ab.get("cost", {}))
+	var cost_components: Array = []
+	var raw_cost = ab.get("cost", null)
+	if raw_cost is Dictionary or raw_cost is Array:
+		var cost_fields := _cost_fields(raw_cost)
+		cost = cost_fields.get("cost", {})
+		if cost_fields.has("cost_components"):
+			cost_components = (cost_fields.get("cost_components", []) as Array).duplicate(true)
 	var trigger := ""
 	if ab.get("trigger", null) != null:
 		trigger = str(ab.get("trigger", ""))
@@ -616,6 +635,8 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 		"once_per_turn": bool(ab.get("once_per_turn", false)),
 		"timing": timing,
 	}
+	if not cost_components.is_empty():
+		mapped["cost_components"] = cost_components
 	# Default battlefield source abilities omit the key so existing runtime state
 	# (and golden replay hashes) stays byte-for-byte unchanged.
 	var raw_source_zone = ab.get("source_zone", null)
@@ -623,7 +644,17 @@ static func _map_ability(ab: Dictionary) -> Dictionary:
 		var source_zone := str(raw_source_zone)
 		if source_zone != "" and source_zone != "battlefield":
 			mapped["source_zone"] = source_zone
+	if ab.get("limits", null) is Dictionary and not (ab.get("limits", {}) as Dictionary).is_empty():
+		mapped["limits"] = (ab.get("limits", {}) as Dictionary).duplicate(true)
 	return mapped
+
+
+static func _cost_fields(raw) -> Dictionary:
+	if raw is Dictionary:
+		return {"cost": _cost(raw)}
+	if raw is Array:
+		return CostManager.runtime_cost_fields(raw)
+	return {"cost": _cost({})}
 
 
 static func _cost(raw) -> Dictionary:

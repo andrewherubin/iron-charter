@@ -164,6 +164,7 @@ def build_drift_report(
     keywords_map = vr.entry_map(registry, "keywords")
     target_scopes_map = vr.entry_map(registry, "target_scopes")
     relations_map = vr.entry_map(registry, "selector_relations")
+    cost_components_map = vr.entry_map(registry, "cost_components")
 
     # --- engine: ops -------------------------------------------------------
     stats["engine.ops"] = {"checked": len(engine["implemented_ops"])}
@@ -186,6 +187,42 @@ def build_drift_report(
         # cost-weight placeholder tracking (launch vocabulary only)
         if entry.get("status") == "launch" and isinstance(entry.get("cost_weight"), str) and entry["cost_weight"].startswith("TBD:"):
             pending.append({"area": "cost_model.placeholder", "item": op_id, "detail": entry["cost_weight"]})
+
+    # --- engine: cost components (RESET-14 CostManager) -------------------
+    implemented_cost_components = engine.get("implemented_cost_components", [])
+    stats["engine.cost_components"] = {"checked": len(implemented_cost_components)}
+    for component_id in implemented_cost_components:
+        if component_id not in cost_components_map:
+            findings.append(
+                _finding(
+                    "engine.cost_components.unregistered",
+                    component_id,
+                    "CostManager implements a cost component missing from registry cost_components",
+                )
+            )
+    for component_id, entry in cost_components_map.items():
+        handler_status = entry.get("handler_status")
+        in_engine = component_id in implemented_cost_components
+        if handler_status == "implemented" and not in_engine:
+            findings.append(
+                _finding(
+                    "engine.cost_components.handler_mismatch",
+                    component_id,
+                    "registry says implemented but CostManager does not implement the cost component",
+                )
+            )
+        elif handler_status in ("planned", "reserved", "dead") and in_engine:
+            findings.append(
+                _finding(
+                    "engine.cost_components.handler_mismatch",
+                    component_id,
+                    f"registry says {handler_status} but CostManager implements the cost component",
+                )
+            )
+        elif handler_status == "planned":
+            pending.append(
+                {"area": "engine.cost_components", "item": component_id, "detail": f"awaiting {entry.get('follow_up_wp')}"}
+            )
 
     # --- engine: events ----------------------------------------------------
     stats["engine.events"] = {"checked": len(engine["emitted_events"])}
@@ -335,6 +372,7 @@ def build_drift_report(
         "selector_controller": "selector_relations",
         "selector_zone": "zones",
         "keyword_param_type": "keyword_param_types",
+        "cost_component_type": "cost_components",
     }
     for table_name, registry_table in v2_schema_map.items():
         values = schema.get("v2_enums", {}).get(table_name, [])
@@ -444,6 +482,7 @@ def build_drift_report(
         "selector_relations",
         "selector_filters",
         "expression_operators",
+        "cost_components",
         "decision_kinds",
         "ast_nodes",
     }
@@ -495,6 +534,7 @@ def build_drift_report(
         "selector_relations": "selector_relations",
         "selector_zones": "zones",
         "keyword_param_types": "keyword_param_types",
+        "cost_components": "cost_components",
     }
     for content_key, registry_table in content_tables.items():
         values = content.get(content_key, [])
@@ -635,6 +675,32 @@ class VocabularyRegistryTests(unittest.TestCase):
         self.assertEqual(leverage["cap"], 6)
         self.assertEqual(debt["overflow_event"], "debt_overflow")
         self.assertEqual(leverage["overflow_event"], "leverage_overflow")
+
+    def test_cost_components_implemented_and_no_cost_modifiers(self) -> None:
+        engine = vr.scan_engine(REPO_ROOT)
+        schema = vr.scan_schema(REPO_ROOT)
+        launch = vr.ids_by_status(self.registry, "cost_components", "launch")
+        self.assertEqual(launch, sorted(vr.entry_map(self.registry, "cost_components").keys()))
+        for component_id in launch:
+            entry = vr.lookup(self.registry, "cost_components", component_id)
+            self.assertEqual(entry["handler_status"], "implemented", component_id)
+            self.assertTrue(entry["probe"].startswith("scenario_probe:cost:"), component_id)
+        self.assertEqual(sorted(engine["implemented_cost_components"]), launch)
+        self.assertEqual(schema["v2_enums"].get("cost_component_type"), launch)
+        # Cost modifiers, discounts, surcharges, alternate and temporary costs are reserved/cut.
+        for forbidden in (
+            "cost_modifier",
+            "cost_modifiers",
+            "discount",
+            "surcharge",
+            "alternate_cost",
+            "temporary_cost",
+            "operate",
+        ):
+            self.assertNotIn(forbidden, launch)
+        # Exert/scrap compiler aliases resolve to the canonical component ids.
+        self.assertEqual(vr.resolve_alias(self.registry, "cost_components", "exert"), "commit")
+        self.assertEqual(vr.resolve_alias(self.registry, "cost_components", "scrap"), "sacrifice")
 
     def test_launch_keywords_match_lexicon_bounds_and_cross_status(self) -> None:
         self.assertEqual(tuple(vr.ids_by_status(self.registry, "keywords", "launch")), tuple(sorted(vr.LAUNCH_KEYWORD_IDS)))
@@ -805,6 +871,11 @@ class VocabularyDriftTests(unittest.TestCase):
                 set(vr.entry_map(self.registry, "ops").keys())
             )
         )
+        self.assertEqual(
+            set(schema["v2_enums"]["cost_component_type"]),
+            set(vr.ids_by_status(self.registry, "cost_components", "launch")),
+        )
+        self.assertIn("limits", schema["v2_properties"].get("ability", []))
 
     def test_drift_report_is_deterministic(self) -> None:
         again = build_drift_report(self.registry)

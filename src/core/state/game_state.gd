@@ -96,6 +96,10 @@ var pending_triggers: Array = []
 var deferred_combat: Dictionary = {}
 var declined_trigger_ops: Array = []
 var temporary_effects: Array = []
+## RESET-14 limits ledger:
+## {per_turn: {key: {turn, count}}, per_game: {key: count}}.
+## Omitted from serialization while empty so legacy replays keep their hash.
+var limits: Dictionary = {}
 var players: Array = []
 var card_instances: Dictionary = {}
 var winner_seat: int = -1
@@ -218,6 +222,9 @@ func to_dict() -> Dictionary:
 	# historical golden replay hash 9cc040... byte-for-byte).
 	if content_hash != "":
 		out["content_hash"] = content_hash
+	# Limits ledger is additive and omitted while empty for legacy hash parity.
+	if not limits.is_empty():
+		out["limits"] = _deep_copy_variant(limits)
 	return out
 
 
@@ -253,6 +260,8 @@ static func from_dict(data: Dictionary) -> GameState:
 	state.deferred_combat = _deep_copy_variant(data.get("deferred_combat", {}))
 	state.declined_trigger_ops = _deep_copy_variant(data.get("declined_trigger_ops", []))
 	state.temporary_effects = _deep_copy_variant(data.get("temporary_effects", []))
+	var raw_limits = data.get("limits", {})
+	state.limits = _deep_copy_variant(raw_limits) if raw_limits is Dictionary else {}
 	state.players = _deep_copy_variant(data.get("players", []))
 	state.card_instances = _deep_copy_variant(data.get("card_instances", {}))
 	state.winner_seat = int(data.get("winner_seat", -1))

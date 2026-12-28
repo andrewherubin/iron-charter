@@ -27,7 +27,13 @@ static func validate_hand_card_play(
 			var target_result := EffectExecutor.validate_effect_targets(engine, actor, fx, payload_targets, context)
 			if not target_result.get("ok", false):
 				return target_result
-	return engine._validate_payment(player, engine._card_cost(card), payload.get("payment", {}))
+	return CostManager.validate(
+		engine,
+		actor,
+		CostManager.card_cost_raw(card),
+		payload.get("payment", {}),
+		{"source_instance_id": instance_id, "reason": "play_card"}
+	)
 
 
 static func apply_play_from_hand(
@@ -40,12 +46,20 @@ static func apply_play_from_hand(
 	events: Array,
 	summoning_sick: bool
 ) -> void:
-	var player := engine.state.get_player(actor)
 	var payload: Dictionary = action.get("payload", {})
 	var instance_id := int(payload.get("instance_id", -1))
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
-	var payment: Dictionary = payload.get("payment", {})
-	engine._apply_payment(player, payment)
+	var payment: Variant = payload.get("payment", {})
+	var pay_result := CostManager.pay(
+		engine,
+		actor,
+		CostManager.card_cost_raw(card),
+		payment,
+		events,
+		{"source_instance_id": instance_id, "reason": "play_card"}
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
 	(
 		ZoneMover
 		. move_card(
@@ -92,8 +106,17 @@ static func apply_directive(engine: GameEngine, actor: int, action: Dictionary, 
 	var payload: Dictionary = action.get("payload", {})
 	var instance_id := int(payload.get("instance_id", -1))
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
-	var payment: Dictionary = payload.get("payment", {})
-	engine._apply_payment(player, payment)
+	var payment: Variant = payload.get("payment", {})
+	var pay_result := CostManager.pay(
+		engine,
+		actor,
+		CostManager.card_cost_raw(card),
+		payment,
+		events,
+		{"source_instance_id": instance_id, "reason": "play_card"}
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
 	engine._remove_from_zone(player, "hand", instance_id, events)
 	var fx: Array = card.get("effects", [])
 	if not fx.is_empty():
@@ -131,13 +154,17 @@ static func validate_activate_doctrine(engine: GameEngine, actor: int, action: D
 	if not result.get("ok", false):
 		return result
 	var player := engine.state.get_player(actor)
-	if bool(player.get("turn", {}).get("doctrine_activated", false)):
+	if not LimitsLedger.shared_available(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION):
 		return engine._err(engine.ERROR_CODES.DOCTRINE_ALREADY_USED)
 	var config: Dictionary = player.get("doctrine", {}).get("config", {})
 	if config.is_empty():
 		return engine._err(engine.ERROR_CODES.DOCTRINE_NOT_AVAILABLE)
-	var pay_result := engine._validate_payment(
-		player, engine._card_cost(config), action.get("payload", {}).get("payment", {})
+	var pay_result := CostManager.validate(
+		engine,
+		actor,
+		CostManager.ability_cost_raw(config),
+		action.get("payload", {}).get("payment", {}),
+		{"source_instance_id": -1, "reason": "activate_doctrine"}
 	)
 	if not pay_result.get("ok", false):
 		return pay_result
@@ -153,8 +180,17 @@ static func apply_activate_doctrine(engine: GameEngine, actor: int, action: Dict
 	var player := engine.state.get_player(actor)
 	var config: Dictionary = player.get("doctrine", {}).get("config", {})
 	var payload: Dictionary = action.get("payload", {})
-	engine._apply_payment(player, payload.get("payment", {}))
-	player["turn"]["doctrine_activated"] = true
+	var pay_result := CostManager.pay(
+		engine,
+		actor,
+		CostManager.ability_cost_raw(config),
+		payload.get("payment", {}),
+		events,
+		{"source_instance_id": -1, "reason": "activate_doctrine"}
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
+	LimitsLedger.mark_shared_used(engine, actor, LimitsLedger.SHARED_DOCTRINE_ACTIVATION)
 	var fx: Array = config.get("effects", [])
 	if not fx.is_empty():
 		EffectExecutor.apply_effects(
@@ -231,14 +267,17 @@ static func validate_activate_ability(engine: GameEngine, actor: int, action: Di
 	var timing_result := _validate_ability_timing(engine, actor, timing)
 	if not timing_result.get("ok", false):
 		return timing_result
-	if bool(ability.get("once_per_turn", false)):
-		var used: Dictionary = card.get("abilities_used", {})
-		if int(used.get(str(ability_index), -1)) == engine.state.turn_number:
-			return engine._err(engine.ERROR_CODES.ABILITY_ALREADY_USED)
-	var player := engine.state.get_player(actor)
-	var raw_cost = ability.get("cost", {})
-	var cost: Dictionary = raw_cost if raw_cost is Dictionary else {}
-	var pay_result := engine._validate_payment(player, engine._card_cost({"cost": cost}), payload.get("payment", {}))
+	if not LimitsLedger.is_available(engine, actor, card, ability_index, ability):
+		return engine._err(engine.ERROR_CODES.ABILITY_ALREADY_USED)
+	var ability_selectors = ability.get("selectors", {})
+	var context := {
+		"source_instance_id": instance_id,
+		"reason": "activate_ability",
+		"ability_selectors": ability_selectors if ability_selectors is Dictionary else {},
+	}
+	var pay_result := CostManager.validate(
+		engine, actor, CostManager.ability_cost_raw(ability), payload.get("payment", {}), context
+	)
 	if not pay_result.get("ok", false):
 		return pay_result
 	var fx: Array = ability.get("effects", [])
@@ -251,15 +290,21 @@ static func apply_activate_ability(engine: GameEngine, actor: int, action: Dicti
 	var payload: Dictionary = action.get("payload", {})
 	var instance_id := int(payload.get("instance_id", -1))
 	var ability_index := int(payload.get("ability_index", -1))
-	var player := engine.state.get_player(actor)
 	var card: Dictionary = engine.state.card_instances[str(instance_id)]
 	var abilities: Array = card.get("abilities", [])
 	var ability: Dictionary = abilities[ability_index]
-	engine._apply_payment(player, payload.get("payment", {}))
-	if bool(ability.get("once_per_turn", false)):
-		var used: Dictionary = card.get("abilities_used", {})
-		used[str(ability_index)] = engine.state.turn_number
-		card["abilities_used"] = used
+	var ability_selectors = ability.get("selectors", {})
+	var context := {
+		"source_instance_id": instance_id,
+		"reason": "activate_ability",
+		"ability_selectors": ability_selectors if ability_selectors is Dictionary else {},
+	}
+	var pay_result := CostManager.pay(
+		engine, actor, CostManager.ability_cost_raw(ability), payload.get("payment", {}), events, context
+	)
+	if not bool(pay_result.get("ok", false)):
+		return
+	LimitsLedger.mark_used(engine, actor, card, ability_index, ability)
 	var fx: Array = ability.get("effects", [])
 	if not fx.is_empty():
 		(

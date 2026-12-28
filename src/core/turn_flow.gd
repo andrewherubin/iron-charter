@@ -13,6 +13,7 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	collect_debt(engine, seat, events)
 	player["turn"]["has_processed"] = false
 	player["turn"]["doctrine_activated"] = false
+	LimitsLedger.reset_for_turn(engine)
 	ready_battlefield_cards(engine, player, events)
 	StatEffects.recompute(engine)
 	(
