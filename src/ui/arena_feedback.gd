@@ -432,9 +432,15 @@ static func _play_debt(arena, spec: Dictionary) -> void:
 	var bar = _bar_for_seat(arena, seat)
 	if bar is Control:
 		UiMotion.pulse(bar as Control, 0.03, 0.28)
-	var debt_label = _side_for_seat(arena, seat).get("debt", null)
+	var side := _side_for_seat(arena, seat)
+	var counter_labels = side.get("counter_labels", {})
+	var debt_label = null
+	if counter_labels is Dictionary:
+		debt_label = (counter_labels as Dictionary).get("debt", null)
+	if not (debt_label is Control):
+		debt_label = side.get("debt", null)
 	var anchor: Control = null
-	if debt_label is Control:
+	if debt_label is Control and (debt_label as Control).visible:
 		anchor = debt_label as Control
 	elif bar is Control:
 		anchor = bar as Control

@@ -495,6 +495,7 @@ static func _exercise_triggered(
 		source_id = _spawn_probe_graveyard_copy(engine, card_instance_id)
 		if source_id < 0:
 			return {"measured": false, "error": "NO_GRAVEYARD_SOURCE"}
+	_prepare_trigger_probe_state(engine, trigger)
 	var events: Array = []
 	var baseline: int = engine.event_log.size()
 	var context := _trigger_probe_context(engine, trigger, source_id)
@@ -507,6 +508,14 @@ static func _exercise_triggered(
 			if event_type in ["ability_trigger_resolved", "operation_resolved"]:
 				return {"measured": true, "error": ""}
 	return {"measured": false, "error": "TRIGGER_DID_NOT_RESOLVE"}
+
+
+static func _prepare_trigger_probe_state(engine, trigger: String) -> void:
+	# Attack probes model an indebted defender so Debt-conditioned triggers can resolve.
+	if trigger in ["unit_attacks", "attack_declared", "attacked"]:
+		var defender: Dictionary = engine.state.get_player(OPPONENT_SEAT)
+		if not defender.is_empty() and DerivedState.get_player_counter(defender, "debt") < 1:
+			DerivedState.set_player_counter(defender, "debt", 1)
 
 
 static func _spawn_probe_graveyard_copy(engine, source_instance_id: int) -> int:

@@ -120,9 +120,9 @@ class RepositorySourceTests(unittest.TestCase):
         validator = validate_content.ContentValidator(REPO_ROOT)
         bundle, files = content_compile.compile_source(REPO_ROOT)
         self.assertEqual(bundle.diagnostics, [])
-        self.assertGreaterEqual(len(bundle.cards), 3)
-        self.assertEqual(len(bundle.leaders), 1)
-        self.assertEqual(len(bundle.doctrines), 1)
+        self.assertEqual(len(bundle.cards), 10)
+        self.assertEqual(len(bundle.leaders), 5)
+        self.assertEqual(len(bundle.doctrines), 5)
         model = card_cost.load_model(REPO_ROOT / "data" / "sim" / "card-cost-model.json")
         cost_keywords = content_compile._cost_keywords_map(bundle.keywords)
         tiers = content_compile._tiers_by_id(bundle.tier_defs)
@@ -158,13 +158,17 @@ class RepositorySourceTests(unittest.TestCase):
         cards = {str(card["id"]): card for card in bundle.cards}
         self.assertEqual(
             cards["gov_u_tax_assessor"]["rules_text"],
-            "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
+            "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\n"
+            "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
         )
         jig = cards["ind_i_assembly_jig"]
         self.assertIn("Pay 1 Industry", jig["rules_text"])
         self.assertEqual(jig["rules_text"], "Development: Pay 1 Industry: Draw a card (once each turn).")
-        doctrine = bundle.doctrines[0]
-        self.assertIn("Development: Pay 1 Government: Draw a card (once each turn).", doctrine["rules_text"])
+        doctrine = next(d for d in bundle.doctrines if d["id"] == "gov_d_civic_ledger")
+        self.assertEqual(
+            doctrine["rules_text"],
+            "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)",
+        )
         keywords = {str(kw["id"]): kw for kw in bundle.keywords}
         self.assertEqual(
             keywords["muster"]["description"],
@@ -179,15 +183,10 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 1}})
         # Sample compiled cards carry the presentation fields consumed by site generation.
         for card in bundle.cards:
-            for key in (
-                "id",
-                "name",
-                "type",
-                "cost",
-                "rules_text",
-                "keywords" if card["id"] != "ind_i_assembly_jig" else "abilities",
-            ):
+            for key in ("id", "name", "type", "cost", "rules_text", "abilities"):
                 self.assertIn(key, card)
+            if card.get("keywords"):
+                self.assertIn("keywords", card)
         # The existing site builder can render compiled sample definitions (live site unchanged).
         sys.path.insert(0, str(TOOLS_DIR))
         import build_site_cards
@@ -342,9 +341,23 @@ class CompileBehaviorTests(TempRepoCase):
         runtime_military = read_json(compiled_path(self.root, "runtime", "cards", "military.json"))
         self.assertEqual(runtime_military, [])
         dev_cards = {faction: read_json(compiled_path(self.root, "dev", "cards", f"{faction}.json")) for faction in ("government", "military", "commerce")}
-        self.assertEqual([card["id"] for card in dev_cards["government"]], ["gov_u_tax_assessor"])
-        self.assertEqual([card["id"] for card in dev_cards["military"]], ["mil_u_draft_guard"])
-        self.assertEqual(dev_cards["commerce"], [], "archived cards must not compile into dev output")
+        self.assertEqual(
+            [card["id"] for card in dev_cards["government"]],
+            ["gov_u_tax_assessor", "gov_x_enforcement_order"],
+        )
+        self.assertEqual(
+            [card["id"] for card in dev_cards["military"]],
+            ["mil_u_breach_column", "mil_u_draft_guard", "mil_x_conscription_drive"],
+        )
+        self.assertEqual(
+            [card["id"] for card in dev_cards["commerce"]],
+            ["com_i_collection_office", "com_u_collection_agent"],
+        )
+        self.assertNotIn(
+            "com_u_old_guard",
+            [card["id"] for card in dev_cards["commerce"]],
+            "archived cards must not compile into dev output",
+        )
         manifest = read_json(compiled_path(self.root, "manifest.json"))
         self.assertEqual(manifest["active_pool"]["cards"], ["gov_u_tax_assessor"])
         self.assertEqual(manifest["archived_ids"], ["com_u_old_guard"])

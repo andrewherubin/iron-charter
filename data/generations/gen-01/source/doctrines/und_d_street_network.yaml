@@ -1,0 +1,49 @@
+id: und_d_street_network
+name: Street Network
+set: core
+status: experimental
+faction: underworld
+abilities:
+- kind: activated
+  name: Work the Network
+  timing: development
+  once_per_turn: true
+  selectors:
+    self_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: if
+    condition:
+      op: gte
+      left:
+        op: ref
+        path: player.self.leverage
+      right: 2
+    then:
+    - op: remove_counter
+      counter: leverage
+      amount: 2
+      selector: self_player
+    - op: create_token
+      token: citizen_token
+      count: 2
+      controller: controller
+    else:
+    - op: create_token
+      token: citizen_token
+      count: 1
+      controller: controller
+rules_text: 'Development: Pay 2 Underworld: If you have 2 or more Leverage, remove 2 Leverage from yourself and create 2 1/1 Citizen tokens. Otherwise, create 1 1/1 Citizen token. (once each turn)'
+design:
+  intent: Underworld vertical slice Doctrine; a Leverage-threshold token engine (Standing Racket-like card text) with a temporary remove_counter Leverage sink stand-in pending source-authorable spend_counter costs.
+  role:
+  - doctrine
+  - token_maker
+  - currency_sink
+  assumptions:
+  - Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.
+  - Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable.
+  source_decision: reset-r30-vertical-slice

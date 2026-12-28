@@ -7,34 +7,53 @@ stats:
   power: 2
   toughness: 3
 abilities:
-- kind: static
-  name: Rally the Ward
+- kind: triggered
+  name: Tax the Wary
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
   selectors:
-    allies:
-      controller: friendly
-      zone: battlefield
+    defending_player:
+      controller: defending_player
       kinds:
-      - unit
-      all: true
+      - player
+      count: 1
   effects:
-  - op: modify_stats
-    selector: allies
-    power: 1
-    toughness: 0
-    duration: while_source_on_battlefield
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: defending_player
 - kind: activated
-  name: Call the Levy
+  name: Draw the Ward
   timing: development
   once_per_turn: true
+  selectors:
+    ward_target:
+      controller: self
+      kinds:
+      - player
+      count: 1
   effects:
-  - op: draw_cards
-    count: 1
+  - op: add_counter
+    counter: ward
+    amount: 2
+    selector: ward_target
+rules_text: 'Whenever this Leader attacks, the defending player gains 1 Debt.
+
+  Development: Pay 1 Government: You gain 2 Ward. (once each turn)'
 design:
-  intent: Sample Government Leader exercising static + activated ability compilation, generated rules text, and Leader cost derivation.
+  intent: Government vertical slice Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.
   role:
   - leader
-  - card_flow
+  - attack_payoff
+  - defense
   assumptions:
-  - Sample experimental Leader only; not part of any reset alpha batch.
-  - Launch keywords are unit-only per registry allowed_card_types; Leader text uses plain abilities.
-  source_decision: reset-r19-yaml-compiler-sample
+  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing Assess-style tax and Ward prevention.
+  source_decision: reset-r30-vertical-slice

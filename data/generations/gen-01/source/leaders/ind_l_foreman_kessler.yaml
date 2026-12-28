@@ -1,0 +1,52 @@
+id: ind_l_foreman_kessler
+name: Foreman Kessler
+set: core
+status: experimental
+faction: industry
+stats:
+  power: 2
+  toughness: 4
+abilities:
+- kind: static
+  name: Line Discipline
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 0
+    toughness: 1
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Invest in the Line
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    counter: +1/+1
+    amount: 1
+    selector: target_unit
+rules_text: 'Friendly units get +0/+1.
+
+  Development: Pay 1 Industry: Put a +1/+1 counter on target friendly unit. (once each turn)'
+design:
+  intent: Industry vertical slice Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.
+  role:
+  - leader
+  - counter_growth
+  assumptions:
+  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - +1/+1 is the only launch card counter; base stats are never mutated.
+  source_decision: reset-r30-vertical-slice

@@ -11,11 +11,16 @@ stats:
 keywords:
 - id: muster
   n: 2
+- id: assess
+  n: 1
 design:
-  intent: Sample Government Muster carrier; generated keyword reminder rules text and model-derived cost.
+  intent: Government vertical slice unit; Muster creates Citizen bodies and Assess taxes the defending player on attack.
   role:
   - token_maker
-  - enabler
+  - attack_payoff
   assumptions:
-  - Sample experimental card only; not part of the live legacy pool or reset alpha batch.
-  source_decision: reset-r19-yaml-compiler-sample
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Government).
+  - Printed costs are derived by the deterministic cost model.
+  keyword_pair_approval: RESET-30 vertical slice approved pair (Government, one of up to two per faction)
+  source_decision: reset-r30-vertical-slice

@@ -10,17 +10,52 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "underworld": 2
       }
     },
     "stats": {
-      "power": 1,
-      "toughness": 2
+      "power": 2,
+      "toughness": 1
     },
-    "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
+    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nFallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
     "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Extort 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "extort"
+      },
       {
         "kind": "triggered",
         "name": "Fallback 1",
@@ -68,6 +103,12 @@
     ],
     "keywords": [
       {
+        "id": "extort",
+        "params": {
+          "n": 1
+        }
+      },
+      {
         "id": "fallback",
         "params": {
           "n": 1
@@ -75,6 +116,90 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_x_call_in_favors",
+    "name": "Call in Favors",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "If you have 2 or more Leverage, remove 2 Leverage from yourself and target opponent loses 2 life. Otherwise, target opponent loses 1 life.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Call in Favors",
+        "effects": [
+          {
+            "op": "if",
+            "then": [
+              {
+                "op": "remove_counter",
+                "selector": "self_player",
+                "amount": 2,
+                "counter": "leverage"
+              },
+              {
+                "op": "lose_life",
+                "selector": "target_opponent",
+                "amount": 2
+              }
+            ],
+            "else": [
+              {
+                "op": "lose_life",
+                "selector": "target_opponent",
+                "amount": 1
+              }
+            ],
+            "condition": {
+              "op": "gte",
+              "left": {
+                "op": "ref",
+                "path": "player.self.leverage"
+              },
+              "right": 2
+            }
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
   }
 ]

@@ -1,11 +1,60 @@
 [
   {
     "schema_version": 2,
+    "id": "com_d_compound_ledger",
+    "name": "Compound Ledger",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "rules_text": "Development: Pay 2 Commerce: Draw a card. Target opponent gains 1 Debt. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Compound the Interest",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          },
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "commerce",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
     "id": "gov_d_civic_ledger",
     "name": "Civic Ledger",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Draw a card (once each turn).",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)",
     "abilities": [
       {
         "kind": "static",
@@ -34,7 +83,7 @@
       },
       {
         "kind": "activated",
-        "name": "Balance the Books",
+        "name": "Call the Clerks",
         "cost": {
           "generic": 0,
           "pips": {
@@ -43,8 +92,10 @@
         },
         "effects": [
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ],
         "once_per_turn": true,
@@ -54,6 +105,235 @@
     "tags": [
       "doctrine",
       "government",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_d_output_quota",
+    "name": "Output Quota",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 1 Industry: Create a 1/1 Citizen token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Quota Pressure",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Run Extra Shift",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_d_field_discipline",
+    "name": "Field Discipline",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 2 Military: If you have 2 or more Command, remove 2 Command from yourself and create 2 1/1 Conscript tokens. Otherwise, create 1 1/1 Conscript token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Drilled Ranks",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Press the Ranks",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "if",
+            "then": [
+              {
+                "op": "remove_counter",
+                "selector": "self_player",
+                "amount": 2,
+                "counter": "command"
+              },
+              {
+                "op": "create_token",
+                "count": 2,
+                "token": "conscript_token",
+                "controller": "controller"
+              }
+            ],
+            "else": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "conscript_token",
+                "controller": "controller"
+              }
+            ],
+            "condition": {
+              "op": "gte",
+              "left": {
+                "op": "ref",
+                "path": "player.self.command"
+              },
+              "right": 2
+            }
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "und_d_street_network",
+    "name": "Street Network",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "rules_text": "Development: Pay 2 Underworld: If you have 2 or more Leverage, remove 2 Leverage from yourself and create 2 1/1 Citizen tokens. Otherwise, create 1 1/1 Citizen token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Work the Network",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 2
+          }
+        },
+        "effects": [
+          {
+            "op": "if",
+            "then": [
+              {
+                "op": "remove_counter",
+                "selector": "self_player",
+                "amount": 2,
+                "counter": "leverage"
+              },
+              {
+                "op": "create_token",
+                "count": 2,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "else": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "condition": {
+              "op": "gte",
+              "left": {
+                "op": "ref",
+                "path": "player.self.leverage"
+              },
+              "right": 2
+            }
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "underworld",
       "gen01"
     ]
   }

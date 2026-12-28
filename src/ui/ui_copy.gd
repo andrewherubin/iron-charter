@@ -105,7 +105,10 @@ static func help_sections() -> Array[Dictionary]:
 			"title": "GOAL",
 			"lines":
 			[
-				"Reduce your opponent from 30 life to 0. Each turn moves through Start, Draw, Development, Combat, and End.",
+				(
+					"Reduce your opponent to 0 life (24 life in reset formats, 30 life in legacy formats). "
+					+ "Each turn moves through Start, Draw, Development, Combat, and End."
+				),
 			],
 		},
 		{
@@ -192,6 +195,54 @@ static func help_sections() -> Array[Dictionary]:
 				(
 					"Press Esc to close an open dialog or cancel Match Setup. "
 					+ "Concede Match and quitting a live match ask for confirmation."
+				),
+			],
+		},
+		{
+			"title": "PLAYER COUNTERS (RESET)",
+			"lines":
+			[
+				(
+					"Debt (cap 3): at the start of your turn, auto-pay 1 available primary resource per Debt; "
+					+ "each unpaid Debt costs 1 life (lose_life, not damage). Debt persists until paid. "
+					+ "Unpaid Debt is shown as a projected next-start life-loss warning."
+				),
+				(
+					"Ward: absorbs damage to you 1-for-1 before life is lost; expires at the start of your "
+					+ "next turn. Ward never stops lose_life or protects units."
+				),
+				(
+					"Command (cap 5, Military) and Leverage (cap 6, Underworld) are banked counters gained by "
+					+ "cards and spent as costs; they persist across turns."
+				),
+				(
+					"The second player gets initiative: +1 temporary primary capacity and +1 available for "
+					+ "their first two turns (format configurable). The initiative indicator appears in the center bar."
+				),
+			],
+		},
+		{
+			"title": "RESET MECHANICS & KEYWORDS",
+			"lines":
+			[
+				(
+					"Exert: commit a ready, non-summoning-sick friendly unit as a cost; pinned units may still exert. "
+					+ "Pinned units cannot attack or block, can still be targeted and use abilities, and clear at "
+					+ "their controller's next Start."
+				),
+				(
+					"+1/+1 counters add +1 power and +1 toughness per counter and leave with the card when it "
+					+ "changes zone. Citizen tokens are 1/1 vanilla; Conscript tokens are 1/1 with Cannot block "
+					+ "and Must attack if able."
+				),
+				(
+					"Breakthrough N: while blocked, up to N excess combat damage beyond lethal for its blockers "
+					+ "is dealt to the defending player (Ward absorbs it). Vigil N: when this unit blocks, the "
+					+ "blocked attacker gets -N power until end of turn."
+				),
+				(
+					"Launch keywords: Muster, Assess, Warrant, Command, Vigil, Breakthrough, Mobilize, Assemble, "
+					+ "Refit, Collect, Buyout, Extort, Fallback. Hover cards and details for keyword reminder text."
 				),
 			],
 		},

@@ -1,1 +1,135 @@
-[]
+[
+  {
+    "schema_version": 2,
+    "id": "mil_u_breach_column",
+    "name": "Breach Column",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 2
+    },
+    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nBreakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Command 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "command"
+      },
+      {
+        "kind": "static",
+        "name": "Breakthrough 1",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 1
+          }
+        ],
+        "keyword_id": "breakthrough"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "command",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_x_conscription_drive",
+    "name": "Conscription Drive",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Create 2 1/1 Conscript tokens.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Press Gangs",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "conscript_token",
+            "controller": "controller"
+          }
+        ],
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  }
+]
