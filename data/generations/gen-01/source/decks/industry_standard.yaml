@@ -39,7 +39,7 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and Exert labor into Citizens and +1/+1 counters with Artificer Guilds.'
+  intent: 'Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and the first Exert each turn into Citizens while Artificer Guilds converts Exert and counter placement into +1/+1 counters.'
   role:
   - standard_preset
   assumptions:

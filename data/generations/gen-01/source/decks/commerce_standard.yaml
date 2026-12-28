@@ -5,7 +5,7 @@ status: accepted
 format: standard
 primary_faction: commerce
 leader: com_l_guildmaster_orla_vey
-doctrine: com_d_creditors_docket
+doctrine: com_d_vested_interests
 cards:
 - card: com_u_notice_server
   count: 4
@@ -39,10 +39,10 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey token swarms, Creditors Docket team bursts, and Foreclosure payoffs at 3 Debt.'
+  intent: 'Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 3 Debt.'
   role:
   - standard_preset
   assumptions:
   - 27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.
-  - Uses Guildmaster Orla Vey + Creditors' Docket; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger.
+  - Uses Guildmaster Orla Vey + Vested Interests; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger.
   source_decision: reset-alpha-decks

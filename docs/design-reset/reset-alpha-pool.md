@@ -2,7 +2,7 @@
 
 **Status:** **Live Gen-1 reset alpha content** (cutover 2026-12-28, RESET-50). Authored as YAML source under `data/generations/gen-01/source/` and compiled to schema-v2 runtime (`data/generations/gen-01/` and `compiled/runtime/`), dev bundle (`compiled/dev/`), and live decks (`data/decks/`). All source entries and all ten preset decks are `status: accepted`; generation/set status is `active`; manifest `rules_version` is `0.2-reset`. Legacy 56-card content remains untouched in `archive/gen-01-iteration-1/` and is not live. This document is a pool reference, not a balance certification; balance confirmation remains RESET-46/47/51 and initial screen observations live in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md).
 
-**Classification:** Pool shape follows accepted `DECISIONS.md` §4 **D-01..D-16** (13 ownerless keywords, 4 public player counters, 2 token profiles, ≥8 Unit + ≥4 non-Unit designs/faction, 2 Leaders + 2 Doctrines/faction, alpha 65-70 cards; Edicts deferred by **D-11**). Individual card numbers and costs are **coding-agent authored tuning values** under delegated design authority; they are **not Established and not balance-certified**.
+**Classification:** Pool shape follows accepted `DECISIONS.md` §4 **D-01..D-16** (13 ownerless keywords, 4 public player counters, 2 token profiles, ≥8 Unit + ≥4 non-Unit designs/faction, 2 Leaders + 2 Doctrines/faction, alpha 65-70 cards; Edicts deferred by **D-11**). Leader/Doctrine structure and rules text follow the **accepted 2026-12-28 baseline** in [`faction-identities-and-leaders-doctrines.md`](faction-identities-and-leaders-doctrines.md). Individual card numbers and costs are **coding-agent authored tuning values** under delegated design authority; they are **not Established and not balance-certified**.
 
 ---
 
@@ -22,7 +22,7 @@
 | Tokens | **2** (`citizen_token`, `conscript_token`) |
 | Public counters | `debt`, `ward`, `command`, `leverage` (+ card counter `+1/+1`, status `pinned`) |
 | Two-keyword approved cards | 6 cards: Tax Assessor, Breach Column, Line Crew, Collection Agent, Principal Receiver, Grave Runner (≤2/faction) |
-| Compiled abilities | **112** compiled live abilities including keyword expansions; ScenarioProbe measures 112/112 |
+| Compiled abilities | **111** compiled live abilities including keyword expansions; ScenarioProbe measures 111/111 |
 | Live/compiled decks | **10** accepted presets (5 Solo Starter + 5 Standard) mirrored in `compiled/runtime/decks`, `compiled/dev/decks`, and `data/decks/` |
 | Runtime accepted pool | **65 cards / 10 Leaders / 10 Doctrines / 13 keywords / 2 tokens** live (`active_by_kind`); live formats `standard` and `solo_starter` active |
 
@@ -33,7 +33,7 @@ Per-faction type/type-by-tier composition (all 13 cards/faction = 9 Units + 4 no
 | **Government** | 4 / 3 / 2 | 2 Infrastructure (t1, t3), 2 Directive (t1, t2) | Magistrate Aldous, Master of Works / Civic Ledger, Schedule of Fines | Law made real; Muster/Assess/Warrant; Ward/Debt/Exert/Reprisal text |
 | **Military** | 4 / 3 / 2 | 1 Infrastructure (t1 Signal Relay), 2 Directive (t1 Fire Mission, t2 Conscription Drive), 1 Operation (t3 Killing Ground) | Marshal Vane, Intendant Harrow / Field Discipline, Officer Cadre | Organized force; Command/Vigil/Breakthrough/Mobilize + Conscripts |
 | **Industry** | 4 / 3 / 2 | 2 Infrastructure (t1 Treadle Mill, t2 Assembly Jig), 2 Directive (t1 Pressure Release, t3 Rolling Line) | Foreman Kessler, Director Maren Holt / Output Quota, Artificer Guilds | Production; Assemble/Refit, +1/+1 counters, Exert labor, Breakthrough cross |
-| **Commerce** | 4 / 3 / 2 | 2 Infrastructure (t1 Counting House, t2 Collection Office), 2 Directive (t1 Collection Notice, t3 Receivership Order) | Bailiff Sera Quill, Guildmaster Orla Vey / Compound Ledger, Creditors' Docket | Exchange/obligation; Collect/Buyout, Assess cross, Foreclosure/Arrears gates |
+| **Commerce** | 4 / 3 / 2 | 2 Infrastructure (t1 Counting House, t2 Collection Office), 2 Directive (t1 Collection Notice, t3 Receivership Order) | Bailiff Sera Quill, Guildmaster Orla Vey / Compound Ledger, Vested Interests | Exchange/obligation; Collect/Buyout, Assess cross, Foreclosure/Arrears gates |
 | **Underworld** | 4 / 3 / 2 | 2 Infrastructure (t1 Backroom Ledger, t3 Cipher Wire), 1 Operation (t1 Quiet Knock), 1 Directive (t2 Call in Favors) | Broker Vex, Dockboss Sable / Street Network, The Long Ledger | Favors/leverage; Extort/Fallback, Muster/Refit cross, Leverage sinks |
 
 (Military non-Unit line above: 1 Infrastructure t1 Signal Relay, 1 Operation t3 Killing Ground, 2 Directives t1 Fire Mission + t2 Conscription Drive.)
@@ -61,8 +61,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `gov_x_notice_of_assessment` | Notice of Assessment | Directive / t1 / 1 | — | One-shot | Target opponent gains 1 Debt; create a Citizen. |
 | `gov_x_enforcement_order` | Enforcement Order | Directive / t2 / 2 | — | One-shot pin | Pin target opposing unit; create a Citizen. |
 | `gov_i_high_tribunal` | High Tribunal | Infrastructure / t3 / 2 | — | Static + Reprisal | Friendly units +0/+1; when attacked: attacker +1 Debt, you +2 Ward. |
-| `gov_l_magistrate_aldous` | Magistrate Aldous | Leader / — / 2 | 2/3 | Attack Debt + Ward | Attack adds 1 Debt; pay 1 Government for 2 Ward. |
-| `gov_l_master_of_works` | Master of Works | Leader / — / 3 | 2/4 | Process + Exert pin | Processing creates a Citizen; Exert to pin unit power ≤2. |
+| `gov_l_magistrate_aldous` | Magistrate Aldous | Leader / — / 2 | 2/3 | Attack Debt + payment Ward | Attack adds 1 Debt; first time each turn another player pays Debt, you gain 1 Ward. |
+| `gov_l_master_of_works` | Master of Works | Leader / — / 3 | 2/4 | Process + Exert pin | Processing creates a Citizen; Exert to pin unit power ≤2 (once each turn). |
 | `gov_d_civic_ledger` | Civic Ledger | Doctrine | — | Passive: first attack vs you | First time each turn another player attacks you: gain 1 Ward and that player gains 1 Debt. |
 | `gov_d_schedule_of_fines` | Schedule of Fines | Doctrine | — | Passive: Debt given | First time each turn you give another player Debt: that player loses 1 life. |
 
@@ -83,8 +83,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `mil_x_fire_mission` | Fire Mission | Directive / t1 / 2 | — | Damage + optional Command | Deal 2 damage to opposing unit; may spend 2 Command for friendly units +1/+1 EOT. |
 | `mil_x_conscription_drive` | Conscription Drive | Directive / t2 / 2 | — | Conscripts | Create two 1/1 Conscript tokens (`cannot_block`, `must_attack`). |
 | `mil_o_killing_ground` | Killing Ground | Operation / t3 / 2 | — | Defensive trap | When attacked: friendly units +2/+2 EOT; draw a card. |
-| `mil_l_marshal_vane` | Marshal Vane | Leader / — / 2 | 3/3 | Vigil/Mobilize text | Blocking gives attacker −1; processing gives this Leader +1/+0. |
-| `mil_l_intendant_harrow` | Intendant Harrow | Leader / — / 2 | 2/3 | Process Command + sink | Processing gains 1 Command; spend 2 Command: friendly unit +2/+2. |
+| `mil_l_marshal_vane` | Marshal Vane | Leader / — / 3 | 3/3 | Vigil + attack aura | Blocking gives attacker −1; while you attack with 2+ units, attacking friendly units get +1/+0. |
+| `mil_l_intendant_harrow` | Intendant Harrow | Leader / — / 2 | 2/3 | Process Command + spend trigger | Processing gains 1 Command; first time each turn you spend Command, target friendly unit cannot be blocked this turn. |
 | `mil_d_field_discipline` | Field Discipline | Doctrine | — | Passive: first block | First time each turn a friendly unit blocks: gain 1 Command and that unit gets +1/+1 until end of turn. |
 | `mil_d_officer_cadre` | Officer Cadre | Doctrine | — | Passive: Command gain | First time each turn you gain Command: create a 1/1 Conscript token. |
 
@@ -105,8 +105,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `ind_i_assembly_jig` | Assembly Jig | Infrastructure / t2 / 1 | — | Card draw | Pay 1 Industry: draw a card (once/turn). |
 | `ind_x_pressure_release` | Pressure Release | Directive / t1 / 2 | — | Token + damage | Create a Citizen; deal 2 damage to opposing unit. |
 | `ind_x_rolling_line` | Rolling Line | Directive / t3 / 2 | — | Tokens + buff | Create two Citizens; friendly units +2/+1 EOT. |
-| `ind_l_foreman_kessler` | Foreman Kessler | Leader / — / 3 | 2/4 | Aura + counter | Friendly units +0/+1; pay 1 Industry: +1/+1 counter on friendly unit. |
-| `ind_l_director_maren_holt` | Director Maren Holt | Leader / — / 3 | 3/3 | Process token + Exert counter | Processing creates a Citizen; Exert a friendly unit: +1/+1 counter on this Leader. |
+| `ind_l_foreman_kessler` | Foreman Kessler | Leader / — / 3 | 2/4 | Counter aura + counter trigger | Friendly units with a +1/+1 counter get +0/+1; first time each turn you put a +1/+1 counter on a friendly unit, that unit gets +1/+0 until end of turn. |
+| `ind_l_director_maren_holt` | Director Maren Holt | Leader / — / 3 | 3/3 | Process token + Exert token | Processing creates a Citizen; first time each turn you exert a friendly unit, create a 1/1 Citizen token. |
 | `ind_d_output_quota` | Output Quota | Doctrine | — | Passive: first token creation | First time each turn you create one or more token Units: create an additional 1/1 Citizen token. |
 | `ind_d_artificer_guilds` | Artificer Guilds | Doctrine | — | Passive: exert + counter chain | First time each turn you exert a friendly unit: put a +1/+1 counter on it. First time each turn you put +1/+1 counters on a friendly unit: put an additional +1/+1 counter on that unit. |
 
@@ -127,10 +127,10 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `com_i_collection_office` | Collection Office | Infrastructure / t2 / 1 | — | Activated Debt | Pay 1 Commerce: target opponent gains 1 Debt (once/turn). |
 | `com_x_collection_notice` | Collection Notice | Directive / t1 / 1 | — | Debt + draw | Target opponent gains 1 Debt; draw a card. |
 | `com_x_receivership_order` | Receivership Order | Directive / t3 / 2 | — | Foreclosure/Arrears gate | If each opponent has 3+ Debt, destroy target opposing unit; create a Citizen. |
-| `com_l_sera_quill` | Bailiff Sera Quill | Leader / — / 2 | 2/3 | Attack Debt + reach | Attack adds 1 Debt; pay 1 Commerce: opponent loses 1 life. |
-| `com_l_guildmaster_orla_vey` | Guildmaster Orla Vey | Leader / — / 3 | 2/4 | Aura + token | Friendly units +1/+0; pay 1 Commerce for a Citizen. |
+| `com_l_sera_quill` | Bailiff Sera Quill | Leader / — / 2 | 2/3 | Attack Debt + payment reach | Attack adds 1 Debt; first time each turn another player pays Debt, that player loses 1 life. |
+| `com_l_guildmaster_orla_vey` | Guildmaster Orla Vey | Leader / — / 2 | 2/4 | Sacrifice counter trigger | First time each turn you sacrifice a friendly unit, put a +1/+1 counter on target friendly unit. |
 | `com_d_compound_ledger` | Compound Ledger | Doctrine | — | Passive: attack vs 2+ Debt | First time each turn a friendly unit attacks a player who has 2 or more Debt: that player gains 1 Debt and loses 1 life. |
-| `com_d_creditors_docket` | Creditors' Docket | Doctrine | — | Passive: Debt payment | First time each turn another player pays Debt: create a 1/1 Citizen token. |
+| `com_d_vested_interests` | Vested Interests | Doctrine | — | Passive: sacrifice optional cost | First time each turn you sacrifice a friendly unit, you may pay 1 Commerce; if you do, create a 1/1 Citizen token. |
 
 (Commerce has exactly 9 Units: Notice Server, Ledger Runner, Repossession Crew, Bond Enforcer, Collection Agent, Consolidator, Ledger Auditor, Principal Receiver, Arrears Adjudicator.)
 
@@ -151,8 +151,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `und_i_cipher_wire` | Cipher Wire | Infrastructure / t3 / 1 | — | Leverage-gated trigger + sink | Start of your turn, if you have 3+ Leverage: create a Citizen; spend 3 Leverage: destroy target opposing Infrastructure (once/turn). |
 | `und_o_quiet_knock` | Quiet Knock | Operation / t1 / 1 | — | Optional Leverage pin | When attacked: may spend 1 Leverage to pin target opposing unit. |
 | `und_x_call_in_favors` | Call in Favors | Directive / t2 / 1 | — | Reach + optional Leverage | Target opponent loses 1 life; may spend 2 Leverage for 1 more life. |
-| `und_l_broker_vex` | Broker Vex | Leader / — / 2 | 2/3 | Attack Leverage + reach | Attack gains 1 Leverage; pay 1 Underworld: opponent loses 1 life. |
-| `und_l_dockboss_sable` | Dockboss Sable | Leader / — / 3 | 2/4 | Token aura + Leverage sink | Friendly token units +1/+0; spend 2 Leverage: create a Citizen (once/turn). |
+| `und_l_broker_vex` | Broker Vex | Leader / — / 2 | 2/3 | Attack Leverage + reach | Attack gains 1 Leverage; Development: Spend 2 Leverage: target opponent loses 2 life (once/turn). |
+| `und_l_dockboss_sable` | Dockboss Sable | Leader / — / 3 | 2/4 | Token aura + token-death trigger | Friendly token units +1/+0; first time each turn a friendly token unit is destroyed, gain 1 Leverage. |
 | `und_d_street_network` | Street Network | Doctrine | — | Passive: Leverage + attrition | First time each turn you gain Leverage: gain 1 additional Leverage. First time each turn a friendly non-token Unit is destroyed: create a 1/1 Citizen token. |
 | `und_d_long_ledger` | The Long Ledger | Doctrine | — | Passive: spend Leverage reach | First time each turn you spend Leverage: each opponent loses 1 life. |
 
@@ -180,8 +180,8 @@ All 13 keywords are **ownerless** and appear as literal keyword references on Un
 
 Counter/currency sinks (D-04 requires ≥4 sinks each, ≥2 non-Leader/Doctrine):
 
-- **Command sinks:** `mil_i_signal_relay`, `mil_u_siege_bombard`, `mil_x_fire_mission` (optional), `mil_l_intendant_harrow` (4 total; 3 non-Leader/Doctrine).
-- **Leverage sinks:** `und_i_backroom_ledger`, `und_u_tallyhouse_enforcer`, `und_i_cipher_wire`, `und_x_call_in_favors` (optional), `und_o_quiet_knock` (optional), `und_l_dockboss_sable` (6 total; 5 non-Leader/Doctrine).
+- **Command sinks:** `mil_i_signal_relay`, `mil_u_siege_bombard`, `mil_x_fire_mission` (optional) — **3 total; all 3 non-Leader/Doctrine**. The 2026-12-28 Leader baseline converted `mil_l_intendant_harrow` from an activated Command sink to a Command-spend trigger, leaving the live pool below the original D-04 ≥4 sink budget; flagged for designer review/tuning.
+- **Leverage sinks:** `und_i_backroom_ledger`, `und_u_tallyhouse_enforcer`, `und_i_cipher_wire`, `und_x_call_in_favors` (optional), `und_o_quiet_knock` (optional), `und_l_broker_vex` (Development, once/turn) — **6 total; 5 non-Leader/Doctrine**.
 - **Debt/Foreclosure gates:** `com_u_arrears_adjudicator`, `com_x_receivership_order`; Debt-conditioned triggers on `com_i_counting_house`, `com_u_ledger_auditor`, and all Collect cards.
 - **Exert/reprisal/card-text templates:** Exert costs on `gov_u_ledger_auditor`, `gov_u_high_constable`, `gov_l_master_of_works`, `ind_i_treadle_mill`, `ind_u_boiler_tender`, `mil_u_checkpoint_guard`, plus Assemble keyword; Reprisal-style text on `gov_u_ward_constable`, `gov_i_high_tribunal`.
 
@@ -208,7 +208,7 @@ All ten decks are explicit `status: accepted` YAML source, compiled into `data/g
 | Government | Tax Assessor 4, Pound Warden 3, Census Clerk 3, Street Works Crew 2, Circuit Reeve 4, Ward Constable 3, Assessment Auditor 3, Grand Assessor 3, High Constable 2 | Assessment Bureau 4, Notice of Assessment 2, Enforcement Order 4, High Tribunal 3 | 18 / 14 / 8 | Master of Works | Schedule of Fines |
 | Military | Checkpoint Guard 4, Ramshead Sapper 3, Standard Bearer 3, Ration Runner 2, Breach Column 4, Field Adjutant 3, Supply Sergeant 2, Rampart Captain 3, Siege Bombard 3 | Signal Relay 4, Fire Mission 3, Conscription Drive 4, Killing Ground 2 | 19 / 13 / 8 | Marshal Vane | Officer Cadre |
 | Industry | Line Crew 4, Boiler Tender 3, Rivet Fitters 3, Shift Bell Crew 2, Charterworks Crew 4, Demolition Frame 3, Acquisition Broker 3, Cogwork Leviathan 3, Crane Overseer 2 | Treadle Mill 4, Pressure Release 3, Assembly Jig 4, Rolling Line 2 | 19 / 14 / 7 | Director Maren Holt | Artificer Guilds |
-| Commerce | Notice Server 4, Ledger Runner 4, Repossession Crew 3, Bond Enforcer 2, Collection Agent 4, Consolidator 3, Ledger Auditor 3, Principal Receiver 2, Arrears Adjudicator 2 | Counting House 4, Collection Notice 2, Collection Office 4, Receivership Order 3 | 19 / 14 / 7 | Guildmaster Orla Vey | Creditors' Docket |
+| Commerce | Notice Server 4, Ledger Runner 4, Repossession Crew 3, Bond Enforcer 2, Collection Agent 4, Consolidator 3, Ledger Auditor 3, Principal Receiver 2, Arrears Adjudicator 2 | Counting House 4, Collection Notice 2, Collection Office 4, Receivership Order 3 | 19 / 14 / 7 | Guildmaster Orla Vey | Vested Interests |
 | Underworld | Grave Runner 4, Lantern Row Recruiter 4, Wharf Tallyman 3, Sootline Lookout 2, Dockside Bagman 4, Tallyhouse Enforcer 3, Chopshop Fitter 3, Harbor Fixer 2, Cinder Row Reckoner 2 | Backroom Ledger 4, Quiet Knock 3, Call in Favors 4, Cipher Wire 2 | 20 / 14 / 6 | Broker Vex | Street Network |
 
 Starter military uses its only tier_1 Operation option? Military's only tier_1 non-Unit type is Directive (Fire Mission) plus tier_1 Infrastructure Signal Relay; the Standard adds Killing Ground (Operation). Underworld starter uses Quiet Knock (Operation) in the Directive/Operation slot.
@@ -223,7 +223,7 @@ Printed costs and `mana_value` are generated by `tools/card_cost.py` (`data/sim/
 - Known slice-derived artifacts remain: `com_u_collection_agent` (2/2 with Collect 1 + Buyout 1) lands at MV2; `und_x_call_in_favors` is a tier_2 Directive at MV1; `mil_u_breach_column` lands at MV4.
 - New cost-model artifacts to watch: `und_i_cipher_wire` (tier_3 Infrastructure) and `com_x_receivership_order` (tier_3 conditional removal + token) print at low MV because `spend_counter`/conditional removal and life-loss effect weights are currently low/credit-heavy; `com_u_arrears_adjudicator` (3/4 body with conditional removal) prints at MV3 while `com_u_principal_receiver` / `gov_u_grand_assessor` / `gov_u_high_constable` print at MV4; `mil_u_supply_sergeant` (2/2 Mobilize 2) and `mil_u_siege_bombard` (3/3 Breakthrough 3 + sink) are on the cheap side of the tier curve. These are candidate RESET-46/47 calibration items, not changes made here.
 - Non-Unit engine cards: `ind_i_assembly_jig` and `com_i_collection_office` remain MV1 value engines; `gov_i_assessment_bureau`/`mil_i_signal_relay`/`ind_i_treadle_mill`/`und_i_backroom_ledger` are MV1 tier_1 engines; `com_x_collection_notice` and `gov_x_notice_of_assessment` are MV1 tier_1 Directives.
-- Leaders: `mil_l_marshal_vane` and `com_l_sera_quill` are 2-MV combat-stat Leaders; `gov_l_master_of_works`/`ind_l_director_maren_holt`/`und_l_dockboss_sable` are 3-MV utility Leaders. `com_l_guildmaster_orla_vey` is 3 MV for a 2/4 aura + token engine.
+- Leaders after the 2026-12-28 baseline (all costs derived automatically): 2-MV Leaders are `gov_l_magistrate_aldous`, `mil_l_intendant_harrow`, `com_l_sera_quill`, `com_l_guildmaster_orla_vey`, and `und_l_broker_vex`; 3-MV Leaders are `gov_l_master_of_works`, `mil_l_marshal_vane` (up from MV2 with its static attack aura), `ind_l_foreman_kessler`, `ind_l_director_maren_holt`, and `und_l_dockboss_sable`. Balance remains uncertified (RESET-46/47/51).
 
 ---
 
@@ -232,5 +232,5 @@ Printed costs and `mana_value` are generated by `tools/card_cost.py` (`data/sim/
 - **Live but not balance-certified:** content cut over 2026-12-28 as `accepted`/`active` with schema-v2 manifest `rules_version: 0.2-reset`; no designer balance freeze/certification (RESET-47/51) yet. All 65 cards, 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, and 10 decks are live.
 - **Initial screen (RESET-47/51 follow-up):** small-sample initial smoke results, outliers, starter deck-out/stall observations, and heuristic-bot caveats are recorded in [`reset-alpha-initial-screen.md`](reset-alpha-initial-screen.md). That report is triage input, not a certification; known observations include Military underperformance, Industry/Government strength, and starter deck-out/stall risk.
 - **Cost model:** artifacts listed in §5 remain open for RESET-46 calibration. The revised passive-only Doctrines (2026-12-28) have no activated abilities or activation costs; the three former `reviewed_ability_cost_overrides` were removed from `data/sim/card-cost-model.json`. Printed costs must be regenerated via `content_compile.py compile`, never hand-edited.
-- **Bot/UI coverage of newer constructs:** optional `may` costs (`Fire Mission`, `Quiet Knock`, `Call in Favors`), Leverage-gated start triggers (`Cipher Wire`), Debt-conditioned start trigger (`Counting House`), Foreclosure/Arrears gates (`Arrears Adjudicator`, `Receivership Order`), and token-only aura (`Dockboss Sable`) are covered by `ScenarioProbe` 100% ability coverage and curated `tests/unit/core/alpha_mechanics_test.gd` tests. The heuristic bot may underuse some optional lines; that is a bot-policy tuning item, not a rules gap.
+- **Bot/UI coverage of newer constructs:** optional `may` costs (`Fire Mission`, `Quiet Knock`, `Call in Favors`, `Vested Interests`), Leverage-gated start triggers (`Cipher Wire`), Debt-conditioned start trigger (`Counting House`), Foreclosure/Arrears gates (`Arrears Adjudicator`, `Receivership Order`), token-only aura (`Dockboss Sable`), conditional attacking aura (`Marshal Vane`), `debt_paid` triggers (`Magistrate Aldous`, `Bailiff Sera Quill`), `counter_added` aura/trigger (`Foreman Kessler`), `counter_removed` Command trigger (`Intendant Harrow`), `unit_committed` Exert trigger (`Director Maren Holt`), `unit_sacrificed` triggers (`Guildmaster Orla Vey`, `Vested Interests`), and `unit_destroyed` token trigger (`Dockboss Sable`) are covered by `ScenarioProbe` 100% ability coverage (111/111) and focused tests (`tests/unit/core/leader_doctrine_baseline_test.gd`, `doctrine_passive_test.gd`, `alpha_mechanics_test.gd`). The heuristic bot may underuse some optional lines; that is a bot-policy tuning item, not a rules gap.
 - **Legacy archived:** legacy 56-card content remains untouched under `archive/gen-01-iteration-1/`; legacy fixtures/tests live under `tests/fixtures/archive/gen-01-iteration-1/` and `tests/archive/gen-01-iteration-1/` and are not loaded by live runtime/CI default paths.

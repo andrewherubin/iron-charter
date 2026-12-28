@@ -149,10 +149,18 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	assert_true(bool(Fixture._submit_legal(gov, leader_actions[0]).get("ok", false)))
 	Fixture._drain_pending(gov)
 	var gov_leader_iid := int(gov.state.get_player(0).get("leader", {}).get("instance_id", -1))
-	var leader_ability := Fixture._find_legal_ability(gov, gov_leader_iid)
-	assert_true(not leader_ability.is_empty(), "Magistrate Ward ability legal")
-	assert_true(bool(Fixture._submit_legal(gov, leader_ability).get("ok", false)))
+	assert_true(Fixture._find_legal_ability(gov, gov_leader_iid).is_empty(), "passive Magistrate has no activation")
+	var constable_iid := Fixture._give_card_to_hand(gov, 0, Fixture._card_runtime(slice, "gov_u_high_constable"))
+	assert_true(
+		bool(
+			Fixture._submit_legal(gov, Fixture._find_legal_card_action(gov, "deploy_unit", constable_iid)).get(
+				"ok", false
+			)
+		),
+		"High Constable deployment grants Ward",
+	)
 	Fixture._drain_pending(gov)
+	assert_eq(DerivedState.get_player_counter(gov.state.get_player(0), "ward"), 2, "High Constable grants 2 Ward")
 	var enemy := Fixture._spawn_on_battlefield(
 		gov, 1, Fixture._unit_runtime("slice_ui_enemy", "military", 2, 2), true, false
 	)
@@ -264,23 +272,14 @@ func test_slice_engine_state_presents_counters_tokens_counters_pinned_and_remind
 	assert_true(bool(Fixture._submit_legal(ind, ind_leader_actions[0]).get("ok", false)))
 	Fixture._drain_pending(ind)
 	var ind_leader_iid := int(ind.state.get_player(0).get("leader", {}).get("instance_id", -1))
+	assert_true(Fixture._find_legal_ability(ind, ind_leader_iid).is_empty(), "baseline Foreman has no activation")
 	var worker := Fixture._spawn_on_battlefield(
 		ind, 0, Fixture._unit_runtime("slice_ui_worker", "industry", 1, 1), true, false
 	)
-	var invest: Dictionary = {}
-	for raw_ability_action in Fixture._legal_actions_of(ind, "activate_ability"):
-		var ability_action: Dictionary = raw_ability_action
-		var ability_payload: Dictionary = ability_action.get("payload", {})
-		if int(ability_payload.get("instance_id", -1)) != ind_leader_iid:
-			continue
-		for raw_target in ability_payload.get("targets", []):
-			if raw_target is Dictionary and int((raw_target as Dictionary).get("instance_id", -1)) == worker:
-				invest = ability_action
-	if invest.is_empty():
-		invest = Fixture._find_legal_ability(ind, ind_leader_iid)
-	assert_true(not invest.is_empty(), "Foreman counter ability legal")
-	assert_true(bool(Fixture._submit_legal(ind, invest).get("ok", false)))
-	Fixture._drain_pending(ind)
+	DerivedState.add_card_counter(
+		ind, ind.state.card_instances[str(worker)], "+1/+1", 1, [], {"reason": "ui_smoke", "emit_event": false}
+	)
+	StatEffects.recompute(ind)
 	var ind_view: Dictionary = ind.get_player_view(0)
 	var ind_cards: Dictionary = UiBoardView.card_lookup(ind_view)
 	var worker_card: Dictionary = ind_cards.get(str(worker), {})

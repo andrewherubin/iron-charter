@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:b4bb4f1cba624bd51f8f79dba07965e5f5c22e2dc232fc4e3d85273d8a7cbb98",
-  "content_fingerprint": "sha256:f53888fa494d5b47d0ab2f69c28717f9013b3dd688b11006c733ce4d50b04728",
+  "content_hash": "sha256:5e1b240560e733ba0eedc15134c01017d69d1a3f618047a7d2346e6f82ce8537",
+  "content_fingerprint": "sha256:8b878142cf75d1bd7ff59c3ad15d3ae453e6632ef9e76b3d44530d1143df82de",
   "counts": {
     "cards": 65,
     "leaders": 10,
@@ -156,7 +156,7 @@
     ],
     "doctrines": [
       "com_d_compound_ledger",
-      "com_d_creditors_docket",
+      "com_d_vested_interests",
       "gov_d_civic_ledger",
       "gov_d_schedule_of_fines",
       "ind_d_artificer_guilds",
@@ -1184,8 +1184,8 @@
         "status": "accepted"
       },
       {
-        "id": "com_d_creditors_docket",
-        "name": "Creditors' Docket",
+        "id": "com_d_vested_interests",
+        "name": "Vested Interests",
         "kind": "doctrine",
         "type": "doctrine",
         "factions": [
@@ -1551,7 +1551,7 @@
         "primary_faction": "commerce",
         "secondary_faction": null,
         "leader": "com_l_guildmaster_orla_vey",
-        "doctrine": "com_d_creditors_docket",
+        "doctrine": "com_d_vested_interests",
         "card_entries": 13,
         "card_count": 40
       },
@@ -1730,7 +1730,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:e2c242c6783e5cfe504a99d0b6d8b38226ab549430ec69356e8f47607c935d85",
+  "source_hash": "sha256:69f79fa2942bfc97518b098b0be83b70f833b027aff286c6552d6f128e1ace71",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"

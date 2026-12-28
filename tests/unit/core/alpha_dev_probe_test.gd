@@ -3,7 +3,7 @@ extends "res://tests/framework/test_case.gd"
 ## 1) curated engine scenarios for the 20 slice-derived entries (exact real
 ##    cost/decision/selector runtime paths, no workaround seeding), and
 ## 2) full ScenarioProbe coverage over all 85 compiled dev entries
-##    (65 cards + 10 Leaders + 10 Doctrines) and all 112 compiled abilities.
+##    (65 cards + 10 Leaders + 10 Doctrines) and all 111 compiled abilities.
 ## Component-cost optional triggers (Assemble Exert, Buyout sacrifice,
 ## Call in Favors Leverage), triggered passive Doctrine conditions, Refit
 ## direction/selection, and Warrant filter parameters execute through the real runtime.
@@ -161,6 +161,22 @@ func _count_events_since(engine, start_index: int, event_type: String) -> int:
 		if raw is Dictionary and str((raw as Dictionary).get("type", "")) == event_type:
 			count += 1
 	return count
+
+
+func _probe_add_counter(engine, target_iid: int) -> void:
+	var events: Array = []
+	EffectExecutor.apply_effects(
+		engine,
+		0,
+		[{"op": "add_counter", "counter": "+1/+1", "amount": 1}],
+		{},
+		events,
+		[{"instance_id": target_iid}],
+		{}
+	)
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	Fixture._drain_pending(engine)
 
 
 func _probe_tax_assessor(slice: Dictionary, _card: Dictionary) -> Dictionary:
@@ -496,11 +512,6 @@ func _probe_magistrate(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	Fixture._drain_pending(engine)
 	var p1: Dictionary = engine.state.get_player(0)
 	var leader_iid := int(p1["leader"]["instance_id"])
-	var ability := Fixture._find_legal_ability(engine, leader_iid)
-	assert_false(ability.is_empty(), "Magistrate activated ability should be legal")
-	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Magistrate grants Ward")
-	Fixture._drain_pending(engine)
-	assert_eq(DerivedState.get_player_counter(p1, "ward"), 2, "Magistrate grants 2 Ward")
 	Fixture._force_ready(engine, leader_iid)
 	assert_true(bool(Fixture._act(engine, 0, "end_phase").get("ok", false)), "advance to combat")
 	var attack := Fixture._act(
@@ -509,6 +520,15 @@ func _probe_magistrate(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	assert_true(bool(attack.get("ok", false)), "Magistrate attacks")
 	Fixture._drain_pending(engine)
 	assert_eq(DerivedState.get_player_counter(engine.state.get_player(1), "debt"), 1, "Magistrate attack adds Debt")
+	assert_true(bool(Fixture._act(engine, 1, "skip_blocks", {}).get("ok", false)), "P2 skips blocks")
+	assert_true(bool(Fixture._act(engine, 0, "resolve_combat", {}).get("ok", false)), "combat resolves")
+	Fixture._drain_pending(engine)
+	var pay_events: Array = []
+	DebtHook.pay_debt_card(engine, 1, 1, 1, pay_events, {"cause": "effect", "reason": "probe_debt_paid"})
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	Fixture._drain_pending(engine)
+	assert_eq(DerivedState.get_player_counter(p1, "ward"), 1, "another player paying Debt grants Magistrate 1 Ward")
 	return _result("gov_l_magistrate_aldous", ["Draw the Ward", "Tax the Wary"])
 
 
@@ -528,15 +548,68 @@ func _probe_marshal(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	Fixture._drain_pending(engine)
 	var p1: Dictionary = engine.state.get_player(0)
 	var leader_iid := int(p1["leader"]["instance_id"])
-	var power_before := int(engine.state.card_instances[str(leader_iid)].get("power", 0))
-	var process_actions := Fixture._legal_actions_of(engine, "process_card")
-	assert_false(process_actions.is_empty(), "a Unit can be processed")
-	assert_true(bool(Fixture._submit_legal(engine, process_actions[0]).get("ok", false)), "process succeeds")
+	var ally := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("probe_alpha", "military", 2, 2), true, false
+	)
+	Fixture._force_ready(engine, leader_iid)
+	StatEffects.recompute(engine)
+	assert_eq(int(engine.state.card_instances[str(leader_iid)].get("power", 0)), 3, "no aura before attacking")
+	assert_eq(int(engine.state.card_instances[str(ally)].get("power", 0)), 2, "ally base power before attacking")
+	assert_true(Fixture._advance_to_combat(engine), "marshal probe reaches combat")
+	var attack := (
+		Fixture
+		. _act(
+			engine,
+			0,
+			"declare_attackers",
+			{
+				"attackers":
+				[
+					{"instance_id": leader_iid, "target_seat": 1},
+					{"instance_id": ally, "target_seat": 1},
+				]
+			},
+		)
+	)
+	assert_true(bool(attack.get("ok", false)), "Marshal and ally attack together")
 	Fixture._drain_pending(engine)
 	assert_eq(
 		int(engine.state.card_instances[str(leader_iid)].get("power", 0)),
-		power_before + 1,
-		"Field Logistics gives +1/+0 after processing",
+		4,
+		"Field Logistics gives attacking Marshal +1/+0 with two attackers",
+	)
+	assert_eq(
+		int(engine.state.card_instances[str(ally)].get("power", 0)),
+		3,
+		"Field Logistics gives attacking ally +1/+0 with two attackers",
+	)
+	var single_engine = (
+		Fixture
+		. _new_engine(
+			slice,
+			{"p1_faction": "military", "p1_leader": runtime, "p1_deck": Fixture._filler_deck("military", 8)},
+		)
+	)
+	assert_true(Fixture._start_to_development(single_engine), "single-attacker probe reaches development")
+	var single_vane := Fixture._spawn_on_battlefield(single_engine, 0, runtime, true, false)
+	var solo := Fixture._spawn_on_battlefield(
+		single_engine, 0, Fixture._unit_runtime("probe_solo", "military", 2, 2), true, false
+	)
+	assert_true(Fixture._advance_to_combat(single_engine), "single-attacker probe reaches combat")
+	var solo_attack := Fixture._act(
+		single_engine, 0, "declare_attackers", {"attackers": [{"instance_id": solo, "target_seat": 1}]}
+	)
+	assert_true(bool(solo_attack.get("ok", false)), "single unit attacks")
+	Fixture._drain_pending(single_engine)
+	assert_eq(
+		int(single_engine.state.card_instances[str(solo)].get("power", 0)),
+		2,
+		"Field Logistics does not buff a lone attacker",
+	)
+	assert_eq(
+		int(single_engine.state.card_instances[str(single_vane)].get("power", 0)),
+		3,
+		"Field Logistics does not buff a non-attacking Leader",
 	)
 	var block_engine = (
 		Fixture
@@ -556,10 +629,10 @@ func _probe_marshal(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	var attacker := Fixture._spawn_on_battlefield(
 		block_engine, 1, Fixture._unit_runtime("probe_attacker", "military", 3, 3), true, false
 	)
-	var attack := Fixture._act(
+	var attack_block := Fixture._act(
 		block_engine, 1, "declare_attackers", {"attackers": [{"instance_id": attacker, "target_seat": 0}]}
 	)
-	assert_true(bool(attack.get("ok", false)), "P2 attacker declares")
+	assert_true(bool(attack_block.get("ok", false)), "P2 attacker declares")
 	var block := (
 		Fixture
 		. _act(
@@ -593,31 +666,30 @@ func _probe_foreman(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	var deploy := Fixture._legal_actions_of(engine, "deploy_leader")
 	assert_true(bool(Fixture._submit_legal(engine, deploy[0]).get("ok", false)), "Foreman deploys")
 	Fixture._drain_pending(engine)
-	var p1: Dictionary = engine.state.get_player(0)
-	var leader_iid := int(p1["leader"]["instance_id"])
 	var dummy := Fixture._spawn_on_battlefield(
 		engine, 0, Fixture._unit_runtime("probe_worker", "industry", 1, 1), true, false
 	)
+	var invested := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("probe_invested", "industry", 1, 1), true, false
+	)
+	var other := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("probe_other", "industry", 1, 1), true, false
+	)
 	StatEffects.recompute(engine)
-	assert_eq(int(engine.state.card_instances[str(dummy)].get("toughness", 0)), 2, "static aura adds +0/+1")
-	var ability := Fixture._find_legal_ability(engine, leader_iid)
-	assert_false(ability.is_empty(), "Foreman activated ability should be legal")
-	var payload: Dictionary = ability.get("payload", {})
-	var targets: Array = payload.get("targets", [])
-	var target_iid := int((targets[0] as Dictionary).get("instance_id", -1)) if not targets.is_empty() else leader_iid
-	var power_before := int(engine.state.card_instances[str(target_iid)].get("power", 0))
-	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Foreman adds a counter")
-	Fixture._drain_pending(engine)
 	assert_eq(
-		DerivedState.get_card_counter(engine.state.card_instances[str(target_iid)], "+1/+1"),
+		int(engine.state.card_instances[str(dummy)].get("toughness", 0)),
 		1,
-		"+1/+1 counter added to target friendly unit",
+		"static aura ignores friendly units without a +1/+1 counter",
 	)
-	assert_eq(
-		int(engine.state.card_instances[str(target_iid)].get("power", 0)),
-		power_before + 1,
-		"counter raises effective power",
-	)
+	_probe_add_counter(engine, invested)
+	var invested_card: Dictionary = engine.state.card_instances[str(invested)]
+	assert_eq(DerivedState.get_card_counter(invested_card, "+1/+1"), 1, "+1/+1 counter added")
+	assert_eq(int(invested_card.get("power", 0)), 3, "counter + trigger gives +2/+0 over base")
+	assert_eq(int(invested_card.get("toughness", 0)), 3, "counter + static aura gives +1/+1 over base")
+	_probe_add_counter(engine, other)
+	var other_card: Dictionary = engine.state.card_instances[str(other)]
+	assert_eq(int(other_card.get("power", 0)), 2, "second counter placement same turn does not get +1/+0")
+	assert_eq(int(other_card.get("toughness", 0)), 3, "counter + static aura on second unit")
 	return _result("ind_l_foreman_kessler", ["Invest in the Line", "Line Discipline"])
 
 
@@ -636,11 +708,6 @@ func _probe_sera(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	assert_true(bool(Fixture._submit_legal(engine, deploy[0]).get("ok", false)), "Sera Quill deploys")
 	Fixture._drain_pending(engine)
 	var leader_iid := int(engine.state.get_player(0)["leader"]["instance_id"])
-	var ability := Fixture._find_legal_ability(engine, leader_iid)
-	assert_false(ability.is_empty(), "Sera Quill activated ability should be legal")
-	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Sera Quill life loss resolves")
-	Fixture._drain_pending(engine)
-	assert_eq(int(engine.state.get_player(1)["life"]), 23, "activated ability costs 1 life")
 	Fixture._force_ready(engine, leader_iid)
 	assert_true(bool(Fixture._act(engine, 0, "end_phase").get("ok", false)), "advance to combat")
 	var attack := Fixture._act(
@@ -648,7 +715,18 @@ func _probe_sera(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	)
 	assert_true(bool(attack.get("ok", false)), "Sera Quill attacks")
 	Fixture._drain_pending(engine)
-	assert_eq(DerivedState.get_player_counter(engine.state.get_player(1), "debt"), 1, "attack adds one Debt")
+	var p2: Dictionary = engine.state.get_player(1)
+	assert_eq(DerivedState.get_player_counter(p2, "debt"), 1, "attack adds one Debt")
+	assert_true(bool(Fixture._act(engine, 1, "skip_blocks", {}).get("ok", false)), "P2 skips blocks")
+	assert_true(bool(Fixture._act(engine, 0, "resolve_combat", {}).get("ok", false)), "combat resolves")
+	Fixture._drain_pending(engine)
+	var life_before := int(p2["life"])
+	var pay_events: Array = []
+	DebtHook.pay_debt_card(engine, 1, 1, 1, pay_events, {"cause": "effect", "reason": "probe_debt_paid"})
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	Fixture._drain_pending(engine)
+	assert_eq(int(p2["life"]), life_before - 1, "another player paying Debt makes that player lose 1 life")
 	return _result("com_l_sera_quill", ["Call the Note", "Leverage the Debt"])
 
 
@@ -666,12 +744,10 @@ func _probe_broker(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	var deploy := Fixture._legal_actions_of(engine, "deploy_leader")
 	assert_true(bool(Fixture._submit_legal(engine, deploy[0]).get("ok", false)), "Broker Vex deploys")
 	Fixture._drain_pending(engine)
-	var leader_iid := int(engine.state.get_player(0)["leader"]["instance_id"])
-	var ability := Fixture._find_legal_ability(engine, leader_iid)
-	assert_false(ability.is_empty(), "Broker Vex activated ability should be legal")
-	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Broker Vex life loss resolves")
-	Fixture._drain_pending(engine)
-	assert_eq(int(engine.state.get_player(1)["life"]), 23, "activated ability costs 1 life")
+	var p1: Dictionary = engine.state.get_player(0)
+	var p2: Dictionary = engine.state.get_player(1)
+	var leader_iid := int(p1["leader"]["instance_id"])
+	assert_true(Fixture._find_legal_ability(engine, leader_iid).is_empty(), "Broker Vex needs 2 Leverage")
 	Fixture._force_ready(engine, leader_iid)
 	assert_true(bool(Fixture._act(engine, 0, "end_phase").get("ok", false)), "advance to combat")
 	var attack := Fixture._act(
@@ -679,7 +755,20 @@ func _probe_broker(slice: Dictionary, _leader: Dictionary) -> Dictionary:
 	)
 	assert_true(bool(attack.get("ok", false)), "Broker Vex attacks")
 	Fixture._drain_pending(engine)
-	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "leverage"), 1, "attack gains Leverage")
+	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 1, "attack gains Leverage")
+	assert_true(bool(Fixture._act(engine, 1, "skip_blocks", {}).get("ok", false)), "P2 skips blocks")
+	assert_true(bool(Fixture._act(engine, 0, "resolve_combat", {}).get("ok", false)), "combat resolves")
+	Fixture._drain_pending(engine)
+	assert_true(bool(Fixture._act(engine, 0, "end_phase").get("ok", false)), "advance to post-combat development")
+	DerivedState.add_player_counter(engine, p1, "leverage", 1, [], {"seat": 0, "reason": "probe"})
+	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 2, "Broker Vex has 2 Leverage")
+	var ability := Fixture._find_legal_ability(engine, leader_iid)
+	assert_false(ability.is_empty(), "Broker Vex activated ability should be legal with 2 Leverage")
+	var life_before := int(p2["life"])
+	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Broker Vex spend 2 Leverage resolves")
+	Fixture._drain_pending(engine)
+	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "2 Leverage spent")
+	assert_eq(int(p2["life"]), life_before - 2, "activated ability deals 2 life loss")
 	return _result("und_l_broker_vex", ["Call in Debts", "Quiet Pressure"])
 
 
@@ -872,7 +961,7 @@ func test_slice_derived_entries_curated_probe_covers_every_ability() -> void:
 	assert_greater(total_abilities, 0, "curated slice-derived entries compile abilities")
 
 
-func test_alpha_dev_scenario_probe_covers_all_85_entries_and_112_abilities() -> void:
+func test_alpha_dev_scenario_probe_covers_all_85_entries_and_111_abilities() -> void:
 	var result: Dictionary = ProbeCache.run_all_default()
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var dev_cards: Dictionary = result.get("dev_cards", {})
@@ -900,8 +989,8 @@ func test_alpha_dev_scenario_probe_covers_all_85_entries_and_112_abilities() -> 
 	for ability_id in dev_abilities.keys():
 		if bool((dev_abilities[ability_id] as Dictionary).get("measured", false)):
 			measured += 1
-	assert_eq(dev_abilities.size(), 112, "112 compiled dev abilities including keyword expansions")
-	assert_eq(measured, 112, "all 112 compiled dev abilities are measured")
+	assert_eq(dev_abilities.size(), 111, "111 compiled dev abilities including keyword expansions")
+	assert_eq(measured, 111, "all 111 compiled dev abilities are measured")
 	var coverage: Dictionary = (result.get("mechanics", {}) as Dictionary).get("launch_coverage", {})
 	assert_true(bool(coverage.get("all_covered", false)), "launch coverage manifest complete")
 	assert_eq((coverage.get("missing", []) as Array).size(), 0, "no launch coverage gaps")

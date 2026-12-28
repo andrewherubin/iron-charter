@@ -154,10 +154,17 @@ static func hook_probe_summary() -> Dictionary:
 
 
 static func event_probe_context(
-	engine, trigger: String, source_id: int, source_card: Dictionary, other_id: int, other_card: Dictionary
+	engine,
+	trigger: String,
+	source_id: int,
+	source_card: Dictionary,
+	other_id: int,
+	other_card: Dictionary,
+	ability: Dictionary = {}
 ) -> Dictionary:
 	var source_card_id := str(source_card.get("card_id", ""))
 	var other_card_id := str(other_card.get("card_id", ""))
+	var ability_text := JSON.stringify(ability).to_lower() if not ability.is_empty() else ""
 	var result: Dictionary = {}
 	if trigger == "card_entered_graveyard":
 		result = {
@@ -171,22 +178,36 @@ static func event_probe_context(
 			"entered_token": false,
 		}
 	elif trigger in ["unit_destroyed", "leader_destroyed", "permanent_destroyed"]:
+		var destroyed_token := ability_text.find('"field":"token"') != -1 and ability_text.find('"right":true') != -1
 		result = {
 			"subject": source_id,
+			"subject_kind": "card",
 			"destroyed_instance_id": source_id,
+			"event_subject_instance_id": source_id,
+			"event_subject_kind": "card",
 			"card_id": source_card_id,
 			"kind": str(source_card.get("kind", "")),
 			"source": source_id,
 			"actor_seat": 0,
-			"destroyed_token": false,
+			"controller": 0,
+			"event_controller_seat": 0,
+			"token": destroyed_token,
+			"destroyed_token": destroyed_token,
 			"snapshot": EventContext.card_snapshot(engine, source_card) if not source_card.is_empty() else {},
 		}
 	elif trigger in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]:
 		result = {
+			"actor_seat": 0,
+			"controller": 0,
+			"subject": other_id,
+			"subject_kind": "card",
+			"event_subject_instance_id": other_id,
+			"event_subject_kind": "card",
 			"sacrificed_instance_id": other_id,
 			"card_id": other_card_id,
 			"kind": str(other_card.get("kind", "")),
 			"source": "probe",
+			"token": false,
 			"sacrificed_token": false,
 		}
 	elif trigger in ["turn_started", "turn_ended"]:
@@ -220,6 +241,7 @@ static func event_probe_context(
 			"attacker_instance_id": other_id,
 			"attacker": other_id,
 			"defender_seat": 0,
+			"event_subject_instance_id": source_id,
 		}
 	elif trigger == "unit_blocked":
 		result = {
@@ -277,20 +299,68 @@ static func event_probe_context(
 		result = {
 			"instance_id": source_id,
 			"subject": source_id,
+			"subject_kind": "card",
+			"event_subject_instance_id": source_id,
+			"event_subject_kind": "card",
 			"card_id": source_card_id,
 			"unit": source_id,
 			"actor_seat": 0,
+			"controller": 0,
 			"reason": "exert",
 		}
 	elif trigger in ["counter_added", "counter_removed", "counter_moved"]:
-		result = {
-			"counter_id": "+1/+1",
-			"target_instance_id": other_id,
-			"from_instance_id": source_id,
-			"to_instance_id": other_id,
-			"amount": 1,
-			"reason": "probe",
-		}
+		var counter_id := "+1/+1"
+		if ability_text.find("command") != -1:
+			counter_id = "command"
+		elif ability_text.find("leverage") != -1:
+			counter_id = "leverage"
+		elif ability_text.find("debt") != -1:
+			counter_id = "debt"
+		var counter_reason := "probe"
+		if trigger == "counter_removed" and ability_text.find('"right":"cost"') != -1:
+			counter_reason = "cost"
+		if counter_id == "+1/+1":
+			var context_card_id := other_id
+			var context_card_id_text := other_card_id
+			if engine != null:
+				for raw_iid in engine.state.get_player(0).get("zones", {}).get("battlefield", []):
+					var battlefield_card: Dictionary = engine.state.card_instances.get(str(int(raw_iid)), {})
+					if str(battlefield_card.get("kind", "")) in ["unit", "leader"]:
+						context_card_id = int(raw_iid)
+						context_card_id_text = str(battlefield_card.get("card_id", ""))
+						break
+			result = {
+				"actor_seat": 0,
+				"controller": 0,
+				"subject": context_card_id,
+				"subject_kind": "card",
+				"event_subject_instance_id": context_card_id,
+				"event_subject_kind": "card",
+				"counter_id": counter_id,
+				"target_instance_id": context_card_id,
+				"card_id": context_card_id_text,
+				"from_instance_id": source_id,
+				"to_instance_id": context_card_id,
+				"amount": 1,
+				"reason": counter_reason,
+			}
+		else:
+			result = {
+				"actor_seat": 0,
+				"controller": 0,
+				"seat": 0,
+				"target_seat": 0,
+				"subject": 0,
+				"subject_kind": "player",
+				"event_subject_seat": 0,
+				"event_subject_kind": "player",
+				"counter_id": counter_id,
+				"target_instance_id": other_id,
+				"from_instance_id": source_id,
+				"to_instance_id": other_id,
+				"amount": 1,
+				"reason": counter_reason,
+			}
 	elif trigger in ["status_added", "status_removed"]:
 		result = {
 			"status_id": "pinned",
@@ -313,7 +383,11 @@ static func event_probe_context(
 			"seat": 1,
 			"target_seat": 1,
 			"subject": 1,
+			"subject_kind": "player",
+			"event_subject_seat": 1,
+			"event_subject_kind": "player",
 			"actor_seat": 0,
+			"controller": 1,
 			"amount": 1,
 			"cause": "effect",
 			"source": "probe",

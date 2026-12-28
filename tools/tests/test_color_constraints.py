@@ -303,11 +303,18 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         )
         aldous = _find(self.leaders, "gov_l_magistrate_aldous")
         self.assertEqual(aldous["cost"], {"generic": 0, "pips": {"government": 2}})
-        draw_ward = next(a for a in aldous["abilities"] if a["kind"] == "activated")
-        self.assertEqual(draw_ward["cost"], {"generic": 0, "pips": {"government": 1}})
+        self.assertFalse(any(a["kind"] == "activated" for a in aldous["abilities"]))
         kessler = _find(self.leaders, "ind_l_foreman_kessler")
-        invest = next(a for a in kessler["abilities"] if a["kind"] == "activated")
-        self.assertEqual(invest["cost"], {"generic": 0, "pips": {"industry": 1}})
+        self.assertEqual(kessler["cost"], {"generic": 1, "pips": {"industry": 2}})
+        self.assertFalse(any(a["kind"] == "activated" for a in kessler["abilities"]))
+        orla = _find(self.leaders, "com_l_guildmaster_orla_vey")
+        self.assertEqual(orla["cost"], {"generic": 0, "pips": {"commerce": 2}})
+        self.assertEqual(orla["mana_value"], 2)
+        self.assertFalse(any(a["kind"] == "activated" for a in orla["abilities"]))
+        vane = _find(self.leaders, "mil_l_marshal_vane")
+        self.assertEqual(vane["cost"], {"generic": 1, "pips": {"military": 2}})
+        self.assertEqual(vane["mana_value"], 3)
+        self.assertFalse(any(a["kind"] == "activated" for a in vane["abilities"]))
         # Revised Model B alpha Doctrines are passive-only: no activated
         # ability costs remain, and every Doctrine carries a passive ability.
         for doctrine in self.doctrines:
@@ -439,13 +446,12 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             stale = _find(cards, "gov_u_tax_assessor")
             stale["cost"] = {"generic": 2, "pips": {"government": 1}}
             cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
-            leaders_path = root / "data" / "generations" / "gen-01" / "leaders.json"
-            leaders = json.loads(leaders_path.read_text(encoding="utf-8"))
-            rally = next(
-                a for a in _find(leaders, "gov_l_magistrate_aldous")["abilities"] if a["kind"] == "activated"
-            )
-            rally["cost"] = {"generic": 1, "pips": {"government": 1}}
-            leaders_path.write_text(json.dumps(leaders, indent=2) + "\n", encoding="utf-8")
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "industry.json"
+            industry_cards = json.loads(cards_path.read_text(encoding="utf-8"))
+            jig = _find(industry_cards, "ind_i_assembly_jig")
+            activated = next(a for a in jig["abilities"] if a["kind"] == "activated")
+            activated["cost"] = {"generic": 1, "pips": {"industry": 1}}
+            cards_path.write_text(json.dumps(industry_cards, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
             self.assertTrue(
                 any(
@@ -458,9 +464,9 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             )
             self.assertTrue(
                 any(
-                    "leader gov_l_magistrate_aldous" in error
+                    "card ind_i_assembly_jig" in error
                     and "activated ability cost" in error
-                    and "'government': 1" in error
+                    and "'industry': 1" in error
                     for error in errors
                 ),
                 errors,

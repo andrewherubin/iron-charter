@@ -231,36 +231,38 @@
         }
       ]
     },
-    "com_d_creditors_docket": {
-      "id": "com_d_creditors_docket",
+    "com_d_vested_interests": {
+      "id": "com_d_vested_interests",
       "kind": "doctrine",
       "status": "accepted",
       "set": "core",
-      "source_path": "data/generations/gen-01/source/doctrines/com_d_creditors_docket.yaml",
+      "source_path": "data/generations/gen-01/source/doctrines/com_d_vested_interests.yaml",
       "design": {
-        "intent": "Commerce passive Doctrine; the first time another player pays Debt each turn creates a 1/1 Citizen token.",
+        "intent": "Commerce passive Doctrine; the first friendly sacrifice each turn offers an optional 1 Commerce payment for a 1/1 Citizen token.",
         "role": [
           "doctrine",
           "token_maker",
-          "debt_payoff"
+          "sacrifice_payoff"
         ],
         "assumptions": [
-          "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
-          "Team-safe 'another player pays Debt' wording using subject != owner; triggers on Start S7 or card-driven debt_paid events."
+          "Accepted 2026-12-28 reset baseline Doctrine (docs/design-reset/faction-identities-and-leaders-doctrines.md); replaces Creditors' Docket.",
+          "Passive-only Model B Doctrine; one triggered optional-cost ability, no activated ability.",
+          "Only the owner's sacrifices trigger (actor_seat == owner); once_per_turn is marked at trigger collection time.",
+          "Optional cost is an AST may effect with a resource cost (1 Commerce); declining or being unable to pay produces no token, and no decision opens when unaffordable."
         ],
-        "source_decision": "reset-doctrine-v2-com"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Call the Docket",
-          "trigger": "debt_paid",
+          "name": "Vest the Holdings",
+          "trigger": "unit_sacrificed",
           "timing": null,
           "once_per_turn": true,
           "cost": null,
           "selectors": [],
           "effects": [
-            "create_token"
+            "may"
           ]
         }
       ]
@@ -362,56 +364,42 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/com_l_guildmaster_orla_vey.yaml",
       "design": {
-        "intent": "Commerce wide-board Leader; a persistent power aura plus a bounded once-per-turn Citizen token that feeds Collect attacks and Buyout sacrifice fodder.",
+        "intent": "Commerce reset baseline Leader; converts the first friendly sacrifice each turn into +1/+1 counter investment rather than a static aura or activated token.",
         "role": [
           "leader",
-          "token_maker",
-          "board_buff"
+          "counter_growth",
+          "sacrifice_payoff"
         ],
         "assumptions": [
-          "Plain static and activated abilities only (launch keywords are unit-only); no generic stat-only Leader.",
-          "Token creation is paid once per turn and bounded by the doctrine/leader activation allowance; no free token loop."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Passive/triggered only; no static aura and no activated ability. Trigger requires actor_seat == owner so only the owner's sacrifices count, once per turn.",
+          "Target is any friendly unit (including the Leader) on the battlefield at resolution; if no legal target exists the trigger resolves without effect.",
+          "+1/+1 is the only launch card counter; base stats are never mutated.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-com"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 1,
+        "generic": 0,
         "pips": {
           "commerce": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
-          "kind": "static",
-          "name": "Charter Circle",
-          "trigger": null,
+          "kind": "triggered",
+          "name": "Issue Charters",
+          "trigger": "unit_sacrificed",
           "timing": null,
-          "once_per_turn": false,
+          "once_per_turn": true,
           "cost": null,
           "selectors": [
-            "allies"
+            "target_unit"
           ],
           "effects": [
-            "modify_stats"
-          ]
-        },
-        {
-          "kind": "activated",
-          "name": "Issue Charters",
-          "trigger": null,
-          "timing": "development",
-          "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "commerce": 1
-            }
-          },
-          "selectors": [],
-          "effects": [
-            "create_token"
+            "add_counter"
           ]
         }
       ]
@@ -423,17 +411,19 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/com_l_sera_quill.yaml",
       "design": {
-        "intent": "Commerce Leader carried from the vertical slice; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.",
+        "intent": "Commerce reset baseline Leader; taxes the defending player with Debt on attack and turns another player's Debt payment into unpreventable life loss.",
         "role": [
           "leader",
           "debt_source",
           "reach"
         ],
         "assumptions": [
-          "Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Leaders.",
-          "Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Passive/triggered only; no activated pay-life-loss ability. Debt-payment trigger uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).",
+          "Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-com"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 0,
@@ -459,19 +449,14 @@
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Call the Note",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "debt_paid",
+          "timing": null,
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "commerce": 1
-            }
-          },
+          "cost": null,
           "selectors": [
-            "target_opponent"
+            "payer"
           ],
           "effects": [
             "lose_life"
@@ -1103,13 +1088,13 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey token swarms, Creditors Docket team bursts, and Foreclosure payoffs at 3 Debt.",
+        "intent": "Reset Standard preset for Commerce: the full 13-card pool with 27 Units, Guildmaster Orla Vey sacrifice-to-counter growth, Vested Interests optional token payments, and Foreclosure payoffs at 3 Debt.",
         "role": [
           "standard_preset"
         ],
         "assumptions": [
           "27 Units across all 9 Unit designs and 13 non-Unit cards across Infrastructure and Directive; tier totals tier_1 19 / tier_2 14 / tier_3 7 within 24/16/12 ceilings.",
-          "Uses Guildmaster Orla Vey + Creditors' Docket; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger."
+          "Uses Guildmaster Orla Vey + Vested Interests; the paired Commerce starter uses Bailiff Sera Quill + Compound Ledger."
         ],
         "source_decision": "reset-alpha-decks"
       },
@@ -1128,7 +1113,7 @@
         ],
         "assumptions": [
           "Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).",
-          "Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Creditors' Docket."
+          "Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Vested Interests."
         ],
         "source_decision": "reset-alpha-decks"
       },
@@ -1415,17 +1400,19 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/gov_l_magistrate_aldous.yaml",
       "design": {
-        "intent": "Government reset alpha Leader; taxes through attacks as Assess-style plain text and grants Ward once per turn.",
+        "intent": "Government reset baseline Leader; taxes through attacks (Assess-style plain text) and converts another player's Debt payment into Ward prevention.",
         "role": [
           "leader",
           "attack_payoff",
           "defense"
         ],
         "assumptions": [
-          "Retained from the RESET-30 Government vertical slice; stats, abilities, and derived cost are unchanged for the reset alpha pool.",
-          "Launch keywords are unit-only, so the Leader uses hand-authored plain abilities implementing the attack Debt tax and Ward prevention."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Passive/triggered default; no activated ability. Attack triggers add 1 Debt and the first debt_paid by another player each turn adds 1 Ward.",
+          "Another player's Debt payment uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-gov"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 0,
@@ -1451,19 +1438,14 @@
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Draw the Ward",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "debt_paid",
+          "timing": null,
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "government": 1
-            }
-          },
+          "cost": null,
           "selectors": [
-            "ward_target"
+            "self_player"
           ],
           "effects": [
             "add_counter"
@@ -1485,12 +1467,12 @@
           "pin_control"
         ],
         "assumptions": [
-          "Experimental reset alpha Government Leader; not part of any accepted reset alpha batch until designer sign-off.",
-          "Processing is once per own Development Phase, so the Citizen trigger is naturally capped at one per turn per controller.",
+          "Accepted 2026-12-28 reset baseline Leader; both abilities retained unchanged from the prior alpha pool.",
+          "Processing is once per turn, so the Citizen trigger is naturally capped at one per turn per controller.",
           "Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.",
           "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-gov"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 1,
@@ -2359,19 +2341,20 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/ind_l_director_maren_holt.yaml",
       "design": {
-        "intent": "Second Industry Leader; processing payoff that adds a Citizen body, plus a once-per-turn Exert labor activation that grows the Director with +1/+1 counters.",
+        "intent": "Second Industry reset baseline Leader; processing creates a Citizen, and the first Exert each turn adds another Citizen without an activated ability.",
         "role": [
           "leader",
           "processing_payoff",
           "token_maker",
-          "counter_growth"
+          "exert_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha Industry Leader; printed costs are derived by the deterministic cost model.",
-          "Leader uses plain abilities only (keywords are unit-only); processes trigger once per processed Unit card.",
-          "Exert cost requires a ready, non-summoning-sick friendly Unit and does not allow the Leader itself to be exerted as the cost."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Processing trigger fires once per processed Unit card; the Exert trigger is bounded once per turn and keyed on unit_committed reason exert with actor_seat == owner.",
+          "No activated ability remains; Leader uses plain closed-vocabulary triggered abilities only.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-ind"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 1,
@@ -2395,22 +2378,15 @@
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Work the Floor",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "unit_committed",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "commit",
-              "target": "friendly_unit"
-            }
-          ],
-          "selectors": [
-            "self_leader"
-          ],
+          "cost": null,
+          "selectors": [],
           "effects": [
-            "add_counter"
+            "create_token"
           ]
         }
       ]
@@ -2422,17 +2398,19 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/ind_l_foreman_kessler.yaml",
       "design": {
-        "intent": "Industry alpha Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.",
+        "intent": "Industry reset baseline Leader; rewards invested +1/+1 counters with a defensive aura on carriers and a once-per-turn attack pump on the first unit you invest each turn.",
         "role": [
           "leader",
           "defense",
           "counter_growth"
         ],
         "assumptions": [
-          "Retained from the RESET-30 vertical slice with identical mechanics and stats.",
-          "+1/+1 is the only launch card counter; base stats are never mutated."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "+1/+1 is the only launch card counter; base stats are never mutated. Static aura applies only to friendly units that have at least one +1/+1 counter (has_counter filter).",
+          "Triggered pump resolves on counter_added (+1/+1) where the owner is actor and controller and the event subject is a unit; no activated ability remains.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-ind"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 1,
@@ -2451,29 +2429,24 @@
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "allies"
+            "invested_allies"
           ],
           "effects": [
             "modify_stats"
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Invest in the Line",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "counter_added",
+          "timing": null,
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "industry": 1
-            }
-          },
+          "cost": null,
           "selectors": [
-            "target_unit"
+            "invested_unit"
           ],
           "effects": [
-            "add_counter"
+            "modify_stats"
           ]
         }
       ]
@@ -3041,7 +3014,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/industry_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and Exert labor into Citizens and +1/+1 counters with Artificer Guilds.",
+        "intent": "Reset Standard preset for Industry: the full 13-card pool with 27 Units, Director Maren Holt converting processing and the first Exert each turn into Citizens while Artificer Guilds converts Exert and counter placement into +1/+1 counters.",
         "role": [
           "standard_preset"
         ],
@@ -3201,20 +3174,20 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/mil_l_intendant_harrow.yaml",
       "design": {
-        "intent": "Logistics officer Leader; processing a Unit card banks 1 Command, and 2 Command once per turn turns into a +2/+2 combat boost.",
+        "intent": "Logistics officer reset baseline Leader; processing banks 1 Command, and the first Command spend each turn turns a friendly unit unblockable for the turn.",
         "role": [
           "leader",
           "currency_source",
-          "currency_sink",
+          "attack_payoff",
           "processing_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft; not accepted or frozen until designer batch review and balance passes.",
-          "Processing Command gain is bounded by the once-per-turn processing allowance; the activation spends Command via a canonical spend_counter ability cost.",
-          "Leader has no keywords (launch keywords are unit-only) and uses plain closed-vocabulary abilities only.",
-          "Printed cost is derived by the deterministic card cost model."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Processing Command gain is bounded by the once-per-turn processing allowance.",
+          "Command-spend trigger filters counter_removed to counter command, reason cost, and subject == owner seat; grant_capability cannot_be_blocked lasts until end of turn. No activated ability remains.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-mil"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 0,
@@ -3240,23 +3213,17 @@
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Command the Line",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "counter_removed",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "spend_counter",
-              "counter": "command",
-              "amount": 2
-            }
-          ],
+          "cost": null,
           "selectors": [
             "target_unit"
           ],
           "effects": [
-            "modify_stats"
+            "grant_capability"
           ]
         }
       ]
@@ -3268,26 +3235,27 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/mil_l_marshal_vane.yaml",
       "design": {
-        "intent": "Military alpha Leader retained from the vertical slice; carries the Vigil-style block debuff and the Mobilize-style processing payoff as plain abilities.",
+        "intent": "Military reset baseline Leader; holds the line with a Vigil-style block debuff and leads coordinated attacks with a conditional static attack aura.",
         "role": [
           "leader",
           "defender",
-          "processing_payoff"
+          "attack_payoff"
         ],
         "assumptions": [
-          "Experimental reset alpha draft retained from the RESET-30 slice; not accepted or frozen until designer batch review and balance passes.",
-          "Launch keywords are unit-only, so the Leader implements Vigil-style and Mobilize-style mechanics with hand-authored closed-vocabulary abilities.",
-          "Printed cost is derived by the deterministic card cost model."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Field Logistics is a conditional static modify_stats aura using the shared expression/selector filters (is_attacking, friendly unit count >= 2); no activated ability or processing trigger remains.",
+          "Leader-kind cards match the unit selector kind, so an attacking Leader counts as an attacking unit for the condition and receives the aura.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-mil"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3305,14 +3273,14 @@
           ]
         },
         {
-          "kind": "triggered",
+          "kind": "static",
           "name": "Field Logistics",
-          "trigger": "unit_processed",
+          "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "self_unit"
+            "attackers"
           ],
           "effects": [
             "modify_stats"
@@ -4007,7 +3975,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/military_standard.yaml",
       "design": {
-        "intent": "Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane defensive combat math, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.",
+        "intent": "Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura and defensive block debuff, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.",
         "role": [
           "standard_preset"
         ],
@@ -4348,18 +4316,21 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/und_l_broker_vex.yaml",
       "design": {
-        "intent": "Underworld alpha Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.",
+        "intent": "Underworld reset baseline Leader; builds Leverage on attack (Extort-style plain text) and converts 2 Leverage into unpreventable lose_life reach.",
         "role": [
           "leader",
           "currency_source",
+          "currency_sink",
           "reach"
         ],
         "assumptions": [
-          "Retained from the RESET-30 vertical slice as Underworld's first Leader.",
-          "Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.",
-          "Life loss uses lose_life so Ward never absorbs it; targets one opposing player."
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Launch keywords are unit-only, so the Leader uses plain abilities implementing Extort-style Leverage gain and a development-speed Leverage reach sink.",
+          "Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; no other activated ability remains on any Leader except Master of Works and Broker Vex.",
+          "Life loss uses lose_life so Ward never absorbs it; targets one opposing player.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-und"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 0,
@@ -4390,12 +4361,13 @@
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "underworld": 1
+          "cost": [
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 2
             }
-          },
+          ],
           "selectors": [
             "target_opponent"
           ],
@@ -4412,18 +4384,20 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/und_l_dockboss_sable.yaml",
       "design": {
-        "intent": "Second Underworld Leader; a wide-crew boss who buffs Citizen tokens and converts banked Leverage into one token per turn.",
+        "intent": "Second Underworld reset baseline Leader; a wide-crew boss who buffs Citizen tokens and banks Leverage when a friendly token dies, replacing the activated token sink.",
         "role": [
           "leader",
           "token_payoff",
-          "currency_sink"
+          "currency_source"
         ],
         "assumptions": [
-          "Distinct from Broker Vex (attack Leverage plus lose_life reach) by leading the token/wide crew plan.",
+          "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
+          "Distinct from Broker Vex (attack Leverage plus activated Leverage reach) by leading the token/wide crew plan.",
           "Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.",
-          "Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; printed cost is derived by the deterministic cost model."
+          "Triggered Leverage gain is once per turn on unit_destroyed where controller == owner and the canonical token field is true; no activated ability remains.",
+          "Printed cost is derived by the deterministic cost model."
         ],
-        "source_decision": "reset-alpha-und"
+        "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 1,
@@ -4449,21 +4423,17 @@
           ]
         },
         {
-          "kind": "activated",
+          "kind": "triggered",
           "name": "Call the Crew",
-          "trigger": null,
-          "timing": "development",
+          "trigger": "unit_destroyed",
+          "timing": null,
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "spend_counter",
-              "counter": "leverage",
-              "amount": 2
-            }
+          "cost": null,
+          "selectors": [
+            "controller_player"
           ],
-          "selectors": [],
           "effects": [
-            "create_token"
+            "add_counter"
           ]
         }
       ]

@@ -71,22 +71,22 @@
   },
   {
     "schema_version": 2,
-    "id": "com_d_creditors_docket",
-    "name": "Creditors' Docket",
+    "id": "com_d_vested_interests",
+    "name": "Vested Interests",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "The first time each turn another player pays Debt, create a 1/1 Citizen token.",
-    "flavor_text": "When the docket is called, the patient creditors collect.",
+    "rules_text": "The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create a 1/1 Citizen token.",
+    "flavor_text": "Every stakeholder gets a chair, and every chair comes with a bill.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Call the Docket",
-        "trigger": "debt_paid",
+        "name": "Vest the Holdings",
+        "trigger": "unit_sacrificed",
         "condition": {
-          "op": "neq",
+          "op": "eq",
           "left": {
             "op": "event_field",
-            "field": "subject"
+            "field": "actor_seat"
           },
           "right": {
             "op": "ref",
@@ -95,10 +95,22 @@
         },
         "effects": [
           {
-            "op": "create_token",
-            "count": 1,
-            "token": "citizen_token",
-            "controller": "controller"
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": {
+              "generic": 0,
+              "pips": {
+                "commerce": 1
+              }
+            },
+            "prompt": "Pay 1 Commerce to create a 1/1 Citizen token?"
           }
         ],
         "once_per_turn": true
