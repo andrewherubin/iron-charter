@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "name": "Vanguard Starter",
+  "name": "Military Starter (Reset Alpha)",
   "generation": "gen-01",
   "format": "solo_starter",
   "primary_faction": "military",
   "secondary_faction": null,
-  "leader": "mil_leader_1",
-  "doctrine": "mil_doctrine_1",
+  "leader": "mil_l_intendant_harrow",
+  "doctrine": "mil_d_field_discipline",
   "cards": [
     {
-      "card": "mil_card_01",
+      "card": "mil_u_checkpoint_guard",
       "count": 8
     },
     {
-      "card": "mil_card_02",
+      "card": "mil_u_ramshead_sapper",
       "count": 8
     },
     {
-      "card": "mil_card_03",
+      "card": "mil_u_standard_bearer",
       "count": 8
     },
     {
-      "card": "mil_card_04",
+      "card": "mil_i_signal_relay",
       "count": 8
     },
     {
-      "card": "mil_card_05",
+      "card": "mil_x_fire_mission",
       "count": 8
     }
   ],
@@ -34,6 +34,6 @@
     "solo_starter",
     "military",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

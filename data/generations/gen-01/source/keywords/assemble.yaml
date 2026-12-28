@@ -1,7 +1,7 @@
 id: assemble
 name: Assemble
 set: core
-status: experimental
+status: accepted
 origin: industry
 params:
   n:

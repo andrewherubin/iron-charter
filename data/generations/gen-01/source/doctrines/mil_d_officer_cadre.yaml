@@ -1,7 +1,7 @@
 id: mil_d_officer_cadre
 name: Officer Cadre
 set: core
-status: experimental
+status: accepted
 faction: military
 abilities:
 - kind: static

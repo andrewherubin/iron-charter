@@ -1,7 +1,7 @@
 id: com_d_compound_ledger
 name: Compound Ledger
 set: core
-status: experimental
+status: accepted
 faction: commerce
 abilities:
 - kind: activated

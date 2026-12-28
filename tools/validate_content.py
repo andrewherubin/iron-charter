@@ -23,6 +23,7 @@ from jsonschema.exceptions import SchemaError
 from referencing import Registry, Resource
 from referencing.jsonschema import DRAFT202012
 
+import build_manifest
 import content_io
 import legacy_v2_compiler
 
@@ -46,6 +47,9 @@ SCHEMA_V2_NAMES: tuple[str, ...] = (
     "doctrine",
     "keyword",
     "token",
+    "generation",
+    "faction",
+    "tier",
     "instance",
     "manifest",
 )
@@ -76,6 +80,26 @@ TARGET_REQUIRING_OPS = frozenset(
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
 ANY_PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 CARD_TYPES = ("unit", "infrastructure", "directive", "operation")
+COST_SELECTOR_ALIASES = frozenset(
+    {
+        "self",
+        "source",
+        "friendly_unit",
+        "friendly_leader",
+        "friendly_permanent",
+        "friendly_infrastructure",
+        "opposing_unit",
+        "opposing_infrastructure",
+        "any_unit",
+        "any_permanent",
+        "own_hand",
+        "own_graveyard",
+        "own_graveyard_card",
+        "opposing_graveyard_card",
+        "own_processed",
+        "opposing_processed",
+    }
+)
 
 
 def load_json(path: Path) -> tuple[Any | None, str | None]:
@@ -366,6 +390,18 @@ class ContentValidator:
             if not manifest_path.exists():
                 errors.append(f"{rel_manifest}: missing generation manifest")
                 continue
+            raw_manifest, raw_error = load_json(manifest_path)
+            if raw_error is not None:
+                errors.append(f"{rel_manifest}: {raw_error}")
+                continue
+            if isinstance(raw_manifest, dict) and int(raw_manifest.get("schema_version", 1)) >= 2:
+                gen_id = self._validate_generation_v2(
+                    generation_dir, raw_manifest, errors, stats, generation_ids
+                )
+                if gen_id:
+                    generation_ids.add(gen_id)
+                    stats["generations"] += 1
+                continue
             manifest, manifest_ok = self._read_definition(manifest_path, "generation", errors)
             if not manifest_ok or not isinstance(manifest, dict):
                 continue
@@ -436,6 +472,335 @@ class ContentValidator:
             stats["generations"] += 1
 
         return generation_ids
+
+    def _read_definition_list_v2(
+        self,
+        path: Path,
+        schema_name: str,
+        errors: list[str],
+        *,
+        required: bool = False,
+    ) -> list[dict[str, Any]] | None:
+        rel = self._rel(path)
+        if not path.exists():
+            if required:
+                errors.append(f"{rel}: required file not found")
+            return None
+        value, error = load_json(path)
+        if error is not None:
+            errors.append(f"{rel}: {error}")
+            return None
+        if not isinstance(value, list):
+            errors.append(f"{rel}: expected a JSON array of {schema_name} definitions")
+            return None
+        valid_items: list[dict[str, Any]] = []
+        for index, item in enumerate(value):
+            if not isinstance(item, dict):
+                errors.append(f"{rel}[{index}]: definition must be a JSON object")
+                continue
+            item_errors = self.validate_schema_v2(schema_name, item)
+            for item_error in item_errors:
+                errors.append(f"{rel}[{index}]: {item_error}")
+            if not item_errors:
+                valid_items.append(item)
+        return valid_items
+
+    def _validate_generation_v2(
+        self,
+        generation_dir: Path,
+        raw_generation: dict[str, Any],
+        errors: list[str],
+        stats: dict[str, int],
+        generation_ids: set[str],
+    ) -> str:
+        rel_gen = self._rel(generation_dir / "generation.json")
+        gen_errors = self.validate_schema_v2("generation", raw_generation)
+        for schema_error in gen_errors:
+            errors.append(f"{rel_gen}: {schema_error}")
+        if gen_errors:
+            return ""
+        generation_id = str(raw_generation["id"])
+        if generation_dir.name != generation_id:
+            errors.append(
+                f"{rel_gen}: generation id '{generation_id}' must match directory "
+                f"name '{generation_dir.name}'"
+            )
+        if generation_id in generation_ids:
+            errors.append(f"{rel_gen}: duplicate generation id '{generation_id}'")
+        gen_factions = [str(faction) for faction in raw_generation["factions"]]
+        gen_faction_set = set(gen_factions)
+
+        factions = self._read_definition_list_v2(
+            generation_dir / "factions.json", "faction", errors, required=True
+        )
+        valid_factions: list[dict[str, Any]] = []
+        seen_factions: set[str] = set()
+        for faction in factions or []:
+            rel = self._rel(generation_dir / "factions.json")
+            faction_id = str(faction["id"])
+            if faction_id in seen_factions:
+                errors.append(f"{rel}: duplicate faction id '{faction_id}'")
+                continue
+            seen_factions.add(faction_id)
+            if str(faction["generation"]) != generation_id:
+                errors.append(
+                    f"{rel}: faction '{faction_id}' generation '{faction['generation']}' "
+                    f"does not match '{generation_id}'"
+                )
+            valid_factions.append(faction)
+            stats["factions"] += 1
+        missing_factions = sorted(gen_faction_set - seen_factions)
+        extra_factions = sorted(seen_factions - gen_faction_set)
+        if missing_factions:
+            errors.append(f"{self._rel(generation_dir / 'factions.json')}: missing factions listed in generation.json: {missing_factions}")
+        if extra_factions:
+            errors.append(f"{self._rel(generation_dir / 'factions.json')}: factions not listed in generation.json: {extra_factions}")
+
+        def load_kind(filename: str, schema_name: str, *, required: bool = False) -> list[dict[str, Any]]:
+            return self._read_definition_list_v2(
+                generation_dir / filename, schema_name, errors, required=required
+            ) or []
+
+        tokens = load_kind("tokens.json", "token")
+        keywords = load_kind("keywords.json", "keyword")
+        tiers = load_kind("tiers.json", "tier")
+        leaders = load_kind("leaders.json", "leader")
+        doctrines = load_kind("doctrines.json", "doctrine")
+
+        cards: list[dict[str, Any]] = []
+        cards_dir = generation_dir / "cards"
+        for path, items in content_io.load_card_groups(generation_dir, errors=errors):
+            rel = self._rel(path)
+            for index, card in enumerate(items):
+                item_errors = self.validate_schema_v2("card", card)
+                for item_error in item_errors:
+                    errors.append(f"{rel}[{index}]: {item_error}")
+                if item_errors:
+                    continue
+                if str(card.get("generation", "")) != generation_id:
+                    errors.append(
+                        f"{rel}: '{card['id']}' generation '{card.get('generation', '')}' "
+                        f"does not match '{generation_id}'"
+                    )
+                    continue
+                bad_factions = sorted(set(str(f) for f in card.get("factions", [])) - gen_faction_set)
+                if bad_factions:
+                    errors.append(f"{rel}: '{card['id']}' uses factions not in generation: {bad_factions}")
+                    continue
+                cards.append(card)
+
+        def check_owner(rel_name: str, items: list[dict[str, Any]], *, kind: str) -> None:
+            rel = self._rel(generation_dir / rel_name)
+            for item in items:
+                item_id = str(item.get("id", "?"))
+                if str(item.get("generation", "")) != generation_id:
+                    errors.append(
+                        f"{rel}: '{item_id}' generation '{item.get('generation', '')}' "
+                        f"does not match '{generation_id}'"
+                    )
+                if kind in ("leader", "doctrine"):
+                    if str(item.get("faction", "")) not in gen_faction_set:
+                        errors.append(f"{rel}: '{item_id}' uses unknown faction '{item.get('faction', '')}'")
+                elif kind == "token":
+                    bad = [str(f) for f in item.get("factions", []) if str(f) not in gen_faction_set]
+                    if bad:
+                        errors.append(f"{rel}: '{item_id}' uses factions not in generation: {bad}")
+
+        check_owner("tokens.json", tokens, kind="token")
+        check_owner("leaders.json", leaders, kind="leader")
+        check_owner("doctrines.json", doctrines, kind="doctrine")
+        for item, schema_name in (
+            *[(item, "keyword") for item in keywords],
+            *[(item, "tier") for item in tiers],
+            *[(item, "leader") for item in leaders],
+            *[(item, "doctrine") for item in doctrines],
+            *[(item, "card") for item in cards],
+            *[(item, "token") for item in tokens],
+        ):
+            stats[schema_name + "s"] += 1
+
+        definitions = {
+            "keywords": keywords,
+            "tokens": tokens,
+            "leaders": leaders,
+            "doctrines": doctrines,
+            "cards": cards,
+        }
+        self._validate_v2_semantics(self._rel(generation_dir), definitions, errors)
+        keywords_by_id = {str(item.get("id", "")): item for item in keywords}
+        token_ids = {str(item.get("id", "")) for item in tokens}
+        self._validate_tier_references(generation_dir, tiers, cards, leaders, errors)
+        self._validate_keyword_references(
+            generation_dir, [*cards, *leaders], set(keywords_by_id), errors, keywords_by_id
+        )
+        self._validate_keyword_refs_v2(generation_dir, keywords_by_id, [*cards, *leaders], errors)
+        self._validate_token_references(
+            generation_dir,
+            raw_generation,
+            [*cards, *leaders, *doctrines, *keywords, *tokens],
+            token_ids,
+            errors,
+        )
+        self._validate_cost_pips_v2(
+            generation_dir, keywords, cards, leaders, doctrines, gen_faction_set, errors
+        )
+        self._validate_effect_resources(
+            generation_dir,
+            gen_faction_set,
+            [*cards, *leaders, *doctrines, *keywords, *tokens],
+            errors,
+        )
+        self._validate_source_zone_v2(generation_dir, keywords_by_id, tokens, leaders, cards, errors)
+
+        self._generation_content[generation_id] = {
+            "factions": gen_faction_set,
+            "leaders": leaders,
+            "doctrines": doctrines,
+            "tiers": tiers,
+            "cards": cards,
+            "faction_defs": valid_factions,
+        }
+        self._validate_generation_manifest_v2(generation_dir, errors)
+        return generation_id
+
+    def _validate_keyword_refs_v2(
+        self,
+        generation_dir: Path,
+        keywords_by_id: dict[str, dict[str, Any]],
+        definitions: list[dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        for definition in definitions:
+            definition_id = str(definition.get("id", "?"))
+            for ref in definition.get("keywords", []) or []:
+                if not isinstance(ref, dict):
+                    continue
+                keyword_id = str(ref.get("id", ""))
+                keyword_def = keywords_by_id.get(keyword_id)
+                if keyword_def is None:
+                    errors.append(
+                        f"{rel}/{definition_id}: unknown keyword '{keyword_id}' in schema v2"
+                    )
+                    continue
+                if str(definition.get("type", "leader")) == "leader":
+                    for ability in keyword_def.get("abilities", []) or []:
+                        if isinstance(ability, dict) and _source_zone(ability) == "graveyard":
+                            errors.append(
+                                f"{rel}/{definition_id}: leaders cannot use graveyard-source keyword '{keyword_id}'"
+                            )
+
+    def _validate_source_zone_v2(
+        self,
+        generation_dir: Path,
+        keywords_by_id: dict[str, dict[str, Any]],
+        tokens: list[dict[str, Any]],
+        leaders: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+        for token in tokens:
+            self._check_graveyard_source_abilities(
+                f"{rel}/{token['id']}", token.get("abilities", []), "token", errors
+            )
+        for leader in leaders:
+            self._check_graveyard_source_abilities(
+                f"{rel}/{leader['id']}", leader.get("abilities", []), "leader", errors
+            )
+        for card in cards:
+            self._check_graveyard_source_abilities(
+                f"{rel}/{card['id']}", card.get("abilities", []), str(card.get("type", "")), errors
+            )
+        for keyword_id, keyword in keywords_by_id.items():
+            self._check_graveyard_source_abilities(
+                f"{rel}/{keyword_id}", keyword.get("abilities", []), "keyword", errors
+            )
+
+    def _validate_cost_pips_v2(
+        self,
+        generation_dir: Path,
+        keywords: list[dict[str, Any]],
+        cards: list[dict[str, Any]],
+        leaders: list[dict[str, Any]],
+        doctrines: list[dict[str, Any]],
+        gen_factions: set[str],
+        errors: list[str],
+    ) -> None:
+        rel = self._rel(generation_dir)
+
+        def check_cost(owner: str, label: str, cost: Any, allowed: set[str]) -> None:
+            if isinstance(cost, dict):
+                check_pips(owner, label, cost, allowed)
+            elif isinstance(cost, list):
+                for index, component in enumerate(cost):
+                    if isinstance(component, dict) and component.get("type") == "resources":
+                        check_pips(owner, f"{label}[{index}]", component, allowed)
+
+        def check_pips(owner: str, label: str, cost: dict[str, Any], allowed: set[str]) -> None:
+            pips = cost.get("pips", {})
+            if isinstance(pips, dict):
+                for pip_faction, count in pips.items():
+                    key = str(pip_faction)
+                    if key == "generic":
+                        errors.append(f"{owner}: {label} may not use a generic pip")
+                    elif key not in allowed:
+                        errors.append(
+                            f"{owner}: {label} pip faction '{key}' is not on the definition's factions"
+                        )
+                    if isinstance(count, bool) or not isinstance(count, int) or count < 0:
+                        errors.append(f"{owner}: {label} invalid pip count for '{key}'")
+            generic = cost.get("generic", 0)
+            if isinstance(generic, bool) or not isinstance(generic, int) or generic < 0:
+                errors.append(f"{owner}: {label} generic cost must be a non-negative integer")
+
+        for keyword in keywords:
+            keyword_id = str(keyword.get("id", "?"))
+            for ability in keyword.get("abilities", []) or []:
+                if isinstance(ability, dict):
+                    check_cost(f"{rel}/{keyword_id}", "ability cost", ability.get("cost"), gen_factions)
+        for card in cards:
+            allowed = {str(faction) for faction in card.get("factions", [])}
+            owner = f"{rel}/{card.get('id', '?')}"
+            check_cost(owner, "card cost", card.get("cost"), allowed)
+            for ability in card.get("abilities", []) or []:
+                if isinstance(ability, dict):
+                    check_cost(owner, "ability cost", ability.get("cost"), allowed)
+        for leader in leaders:
+            allowed = {str(leader.get("faction", ""))} - {""}
+            owner = f"{rel}/{leader.get('id', '?')}"
+            check_cost(owner, "leader cost", leader.get("cost"), allowed)
+            for ability in leader.get("abilities", []) or []:
+                if isinstance(ability, dict):
+                    check_cost(owner, "ability cost", ability.get("cost"), allowed)
+        for doctrine in doctrines:
+            allowed = {str(doctrine.get("faction", ""))} - {""}
+            owner = f"{rel}/{doctrine.get('id', '?')}"
+            for ability in doctrine.get("abilities", []) or []:
+                if isinstance(ability, dict):
+                    check_cost(owner, "ability cost", ability.get("cost"), allowed)
+
+    def _validate_generation_manifest_v2(
+        self, generation_dir: Path, errors: list[str]
+    ) -> None:
+        manifest_path = generation_dir / "manifest.json"
+        if not manifest_path.is_file():
+            errors.append(f"{self._rel(manifest_path)}: generation manifest.json is missing")
+            return
+        manifest, error = load_json(manifest_path)
+        if error is not None:
+            errors.append(f"{self._rel(manifest_path)}: {error}")
+            return
+        try:
+            expected = build_manifest.build_manifest(self.root, generation_dir.name)
+        except Exception as exc:  # noqa: BLE001 - surface manifest build error as validation failure
+            errors.append(f"{self._rel(manifest_path)}: could not rebuild manifest: {exc}")
+            return
+        if manifest != expected:
+            errors.append(
+                f"{self._rel(manifest_path)}: manifest.json is stale or does not match compiled content "
+                "(run python tools/build_manifest.py)"
+            )
 
     def _validate_factions(
         self,
@@ -1136,11 +1501,16 @@ class ContentValidator:
                         if isinstance(spec, dict):
                             minimum = int(spec.get("min", 0))
                             maximum = int(spec.get("max", 0))
+                            allowed_max = maximum
+                            if str(definition.get("tier", "")) == "tier_3" and isinstance(
+                                spec.get("elite_max"), int
+                            ):
+                                allowed_max = max(allowed_max, int(spec["elite_max"]))
                             if not isinstance(value, int) or isinstance(value, bool) or not (
-                                minimum <= value <= maximum
+                                minimum <= value <= allowed_max
                             ):
                                 errors.append(
-                                    f"{label}/{definition_id}: keyword '{keyword_id}' param '{param_name}'={value!r} outside {minimum}..{maximum}"
+                                    f"{label}/{definition_id}: keyword '{keyword_id}' param '{param_name}'={value!r} outside {minimum}..{allowed_max}"
                                 )
                     for param_name, spec in declared.items():
                         if param_name not in ref_params and not (
@@ -1228,6 +1598,38 @@ class ContentValidator:
 
         for effect in ability.get("effects", []) or []:
             visit_effect(effect)
+
+        def visit_cost(cost: Any) -> None:
+            if isinstance(cost, list):
+                for component in cost:
+                    if isinstance(component, dict):
+                        for field in ("target", "selector"):
+                            ref = component.get(field)
+                            if isinstance(ref, str):
+                                if ref in selectors:
+                                    used_selectors.add(ref)
+                                elif ref not in COST_SELECTOR_ALIASES:
+                                    errors.append(
+                                        f"{where}: cost component references unknown selector '{ref}'"
+                                    )
+
+        visit_cost(ability.get("cost"))
+        def visit_effect_costs(effect: Any) -> None:
+            if not isinstance(effect, dict):
+                return
+            if "cost" in effect and effect.get("cost") is not None:
+                visit_cost(effect.get("cost"))
+            for key in ("then", "else", "body"):
+                if isinstance(effect.get(key), list):
+                    for child in effect[key]:
+                        visit_effect_costs(child)
+            if isinstance(effect.get("modes"), list):
+                for mode in effect["modes"]:
+                    if isinstance(mode, dict):
+                        for child in mode.get("effects", []) or []:
+                            visit_effect_costs(child)
+        for effect in ability.get("effects", []) or []:
+            visit_effect_costs(effect)
         # Ability-level expressions/selectors also cannot carry placeholders outside keywords.
         ability_placeholders = set()
         for extra in (ability.get("name"), ability.get("event_filter"), ability.get("condition"), selectors):

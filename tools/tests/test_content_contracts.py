@@ -389,11 +389,12 @@ def _contract_errors(root: Path, generation_id: str = GENERATION_ID) -> list[str
             if status not in CONTENT_STATUSES:
                 errors.append(f"manifest: unknown active status {status!r}")
 
-    # Schema version matches every compiled definition.
+    # Schema version matches every compiled content definition (formats and
+    # decks remain schema_version 1 deck/format files alongside schema v2 content).
     definitions: list[dict[str, Any]] = []
     if isinstance(generation, dict):
         definitions.append(generation)
-    for key in ("factions", "leaders", "doctrines", "keywords", "tiers", "tokens", "cards", "formats", "decks"):
+    for key in ("factions", "leaders", "doctrines", "keywords", "tiers", "tokens", "cards"):
         definitions.extend(data[key])
     versions = {item.get("schema_version") for item in definitions}
     if versions != {manifest.get("schema_version")}:
@@ -575,26 +576,47 @@ def _contract_errors(root: Path, generation_id: str = GENERATION_ID) -> list[str
             if str(ref.get("id", "")) not in keyword_ids:
                 errors.append(f"leader {leader_id}: unknown keyword {ref.get('id')!r}")
 
+    is_v2 = isinstance(generation, dict) and int(generation.get("schema_version", 1)) >= 2
     for doctrine in data["doctrines"]:
         doctrine_id = str(doctrine.get("id", ""))
         if str(doctrine.get("faction", "")) not in faction_ids_set:
             errors.append(f"doctrine {doctrine_id}: unknown faction")
-        persistent = doctrine.get("persistent_effect", {})
-        if not isinstance(persistent, dict) or not persistent.get("effects"):
-            errors.append(f"doctrine {doctrine_id}: persistent effects are required")
-        activated = doctrine.get("activated_ability", {})
-        if not isinstance(activated, dict) or activated.get("kind") != "activated":
-            errors.append(f"doctrine {doctrine_id}: activated ability is required")
-        elif activated.get("timing") != "development" or not bool(activated.get("once_per_turn", False)):
-            errors.append(f"doctrine {doctrine_id}: activated ability must be development once_per_turn")
-        elif not isinstance(activated.get("cost"), dict):
-            errors.append(f"doctrine {doctrine_id}: activated ability requires a cost object")
+        if is_v2:
+            abilities = doctrine.get("abilities", [])
+            activated = [
+                ability
+                for ability in abilities
+                if isinstance(ability, dict) and ability.get("kind") == "activated"
+            ] if isinstance(abilities, list) else []
+            if not activated:
+                errors.append(f"doctrine {doctrine_id}: activated ability is required")
+            for ability in activated:
+                if ability.get("timing") != "development" or not bool(ability.get("once_per_turn", False)):
+                    errors.append(f"doctrine {doctrine_id}: activated ability must be development once_per_turn")
+                if not isinstance(ability.get("cost"), (dict, list)):
+                    errors.append(f"doctrine {doctrine_id}: activated ability requires a cost")
+        else:
+            persistent = doctrine.get("persistent_effect", {})
+            if not isinstance(persistent, dict) or not persistent.get("effects"):
+                errors.append(f"doctrine {doctrine_id}: persistent effects are required")
+            activated_legacy = doctrine.get("activated_ability", {})
+            if not isinstance(activated_legacy, dict) or activated_legacy.get("kind") != "activated":
+                errors.append(f"doctrine {doctrine_id}: activated ability is required")
+            elif activated_legacy.get("timing") != "development" or not bool(activated_legacy.get("once_per_turn", False)):
+                errors.append(f"doctrine {doctrine_id}: activated ability must be development once_per_turn")
+            elif not isinstance(activated_legacy.get("cost"), dict):
+                errors.append(f"doctrine {doctrine_id}: activated ability requires a cost object")
 
     for keyword in data["keywords"]:
         keyword_id = str(keyword.get("id", ""))
         if not str(keyword.get("description", "")).strip():
             errors.append(f"keyword {keyword_id}: description is required")
-        if not isinstance(keyword.get("ability_template"), dict):
+        if is_v2:
+            if not isinstance(keyword.get("abilities"), list) or not keyword.get("abilities"):
+                errors.append(f"keyword {keyword_id}: abilities are required")
+            if not isinstance(keyword.get("params"), dict) or not keyword.get("params"):
+                errors.append(f"keyword {keyword_id}: params are required")
+        elif not isinstance(keyword.get("ability_template"), dict):
             errors.append(f"keyword {keyword_id}: ability_template is required")
 
     for token in data["tokens"]:
@@ -727,7 +749,7 @@ class ContentContractRepositoryTests(unittest.TestCase):
             cards_path = root / "data" / "generations" / GENERATION_ID / "cards" / "industry.json"
             cards = _read_json(cards_path)
             cards[0]["name"] = f"{cards[0]['name']} Edited"
-            cards[0]["stats"]["power"] = int(cards[0]["stats"]["power"]) + 1
+            cards[0]["rules_text"] = f"{cards[0].get('rules_text', '')} Edited"
             _write_json(cards_path, cards)
             stderr = io.StringIO()
             with contextlib.redirect_stderr(stderr):

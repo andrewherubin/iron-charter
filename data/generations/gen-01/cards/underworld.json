@@ -1,8 +1,905 @@
 [
   {
-    "schema_version": 1,
-    "id": "und_card_01",
-    "name": "Cutpurse",
+    "schema_version": 2,
+    "id": "und_i_backroom_ledger",
+    "name": "Backroom Ledger",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Spend 2 Leverage: Pin target opposing unit. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Quiet Word",
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_status",
+            "selector": "target_unit",
+            "status": "pinned"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "und_i_cipher_wire",
+    "name": "Cipher Wire",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_3",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, if you have 3 or more Leverage, create a 1/1 Citizen token.\n\nDevelopment: Spend 3 Leverage: Destroy target opposing Infrastructure. (once each turn)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Traffic in Whispers",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "condition": {
+          "op": "gte",
+          "left": {
+            "op": "ref",
+            "path": "player.self.leverage"
+          },
+          "right": 3
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ]
+      },
+      {
+        "kind": "activated",
+        "name": "Cut the Wire",
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 3
+          }
+        ],
+        "effects": [
+          {
+            "op": "destroy_permanent",
+            "selector": "target_infrastructure"
+          }
+        ],
+        "selectors": {
+          "target_infrastructure": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "infrastructure"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "underworld",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "und_o_quiet_knock",
+    "name": "Quiet Knock",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever you are attacked, you may spend 1 Leverage to pin target opposing unit.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "A Quiet Knock",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target_unit",
+                "status": "pinned"
+              }
+            ],
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "leverage",
+                "amount": 1
+              }
+            ],
+            "prompt": "Spend 1 Leverage to pin target opposing unit?"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_chopshop_fitter",
+    "name": "Chopshop Fitter",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Refit 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": 2,
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to 2 +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "refit"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "refit",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_cinder_row_reckoner",
+    "name": "Cinder Row Reckoner",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Fallback 2 (When this unit is destroyed, create 2 1/1 Citizen tokens.)\nWhen this unit enters from your hand, target opponent loses 2 life.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fallback 2",
+        "trigger": "unit_destroyed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.instance_id"
+              }
+            },
+            {
+              "op": "not",
+              "arg": {
+                "op": "is_token",
+                "target": "source"
+              }
+            }
+          ]
+        },
+        "resolve_after_leave": true,
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "owner"
+          }
+        ],
+        "keyword_id": "fallback"
+      },
+      {
+        "kind": "triggered",
+        "name": "Settle the Account",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "fallback",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_dockside_bagman",
+    "name": "Dockside Bagman",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "When this unit enters from your hand, gain 2 Leverage.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Carry the Tally",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 2,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_grave_runner",
+    "name": "Grave Runner",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nFallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Extort 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "extort"
+      },
+      {
+        "kind": "triggered",
+        "name": "Fallback 1",
+        "trigger": "unit_destroyed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.instance_id"
+              }
+            },
+            {
+              "op": "not",
+              "arg": {
+                "op": "is_token",
+                "target": "source"
+              }
+            }
+          ]
+        },
+        "resolve_after_leave": true,
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "owner"
+          }
+        ],
+        "keyword_id": "fallback"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "extort",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "fallback",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_harbor_fixer",
+    "name": "Harbor Fixer",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "Extort 2 (Whenever this unit attacks, gain 2 Leverage.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Extort 2",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 2,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "extort"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "extort",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_lantern_row_recruiter",
+    "name": "Lantern Row Recruiter",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Muster 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "keyword_id": "muster"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "muster",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_sootline_lookout",
+    "name": "Sootline Lookout",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fallback 1",
+        "trigger": "unit_destroyed",
+        "event_filter": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "subject"
+              },
+              "right": {
+                "op": "ref",
+                "path": "source.instance_id"
+              }
+            },
+            {
+              "op": "not",
+              "arg": {
+                "op": "is_token",
+                "target": "source"
+              }
+            }
+          ]
+        },
+        "resolve_after_leave": true,
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "owner"
+          }
+        ],
+        "keyword_id": "fallback"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "fallback",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_tallyhouse_enforcer",
+    "name": "Tallyhouse Enforcer",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Development: Spend 3 Leverage: Deal 3 damage to target opposing unit. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Collect the Tally",
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 3
+          }
+        ],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 3
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "und_u_wharf_tallyman",
+    "name": "Wharf Tallyman",
     "generation": "gen-01",
     "factions": [
       "underworld"
@@ -19,562 +916,127 @@
       "power": 2,
       "toughness": 1
     },
-    "rules_text": "Poison 1 (Whenever you attack, each opponent loses 1 life.)",
-    "flavor_text": "A flash in the crowd, a lighter pocket.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "poison",
-        "amount": 1
-      }
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_02",
-    "name": "Gutter Guide",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_1",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
-    "flavor_text": "He knows every alley that does not exist.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "exploit",
-        "amount": 1
-      }
-    ],
-    "mana_value": 3
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_03",
-    "name": "Smuggler's Den",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_1",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Exploit 1 (Development: Lose 1 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
-    "flavor_text": "Eight entrances. None of them legal.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "underworld",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "exploit",
-        "amount": 1
-      }
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_04",
-    "name": "Night Raid",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "When you are attacked, return an opposing unit to its owner's hand.",
-    "flavor_text": "By dawn there is no trace of the camp.",
+    "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Fade into the Dark",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "return_to_hand",
-            "target": {
-              "scope": "opposing_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "underworld",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_05",
-    "name": "Street Tax",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "At the start of your turn, each opponent loses 2 life and recover the top Unit card from your Graveyard.",
-    "flavor_text": "Nobody on the block is late twice.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Shake Down the Block",
-        "trigger": "turn_started",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+        "name": "Extort 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
           },
-          {
-            "op": "recover_unit",
-            "count": 1
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "underworld",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_06",
-    "name": "Black Market Dealer",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 3
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 3
-    },
-    "rules_text": "Exploit 2 (Development: Lose 2 life: Draw that many cards and each opponent loses 1 life (once each turn).)",
-    "flavor_text": "No questions, no receipts, no limits.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01",
-      "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "exploit",
-        "amount": 2
-      }
-    ],
-    "mana_value": 4
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_07",
-    "name": "Informant Ring",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Hit 1 (Whenever you attack, deal 1 damage to an opposing unit.)",
-    "flavor_text": "Everyone talks eventually.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "underworld",
-      "gen01",
-      "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "hit",
-        "amount": 1
-      }
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_08",
-    "name": "Shakedown",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_2",
-    "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Draw a card.",
-    "flavor_text": "Nobody walks out empty-handed.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Show the Blade",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "discard_random",
-            "target": {
-              "scope": "any_opponent",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "draw_cards",
-            "count": 1
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "underworld",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_09",
-    "name": "Assassin",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_3",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 3
-      }
-    },
-    "stats": {
-      "power": 4,
-      "toughness": 2
-    },
-    "rules_text": "Hit 2 (Whenever you attack, deal 2 damage to an opposing unit.)\nPoison 1 (Whenever you attack, each opponent loses 1 life.)",
-    "flavor_text": "They only need one opening.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "underworld",
-      "gen01",
-      "tier_3"
-    ],
-    "keywords": [
-      {
-        "id": "hit",
-        "amount": 2
-      },
-      {
-        "id": "poison",
-        "amount": 1
-      }
-    ],
-    "mana_value": 4
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_10",
-    "name": "Extortion",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_3",
-    "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Each opponent loses 4 life. Draw 2 cards. Lose 2 life.",
-    "flavor_text": "Protection from whom, they do not say.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Pay for Protection",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 4,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "draw_cards",
-            "count": 2
-          },
-          {
-            "op": "lose_life",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "underworld",
-      "gen01",
-      "tier_3"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "und_card_11",
-    "name": "Bone Broker",
-    "generation": "gen-01",
-    "factions": [
-      "underworld"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 2
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "Development: Pay 1 Underworld: Sacrifice another friendly permanent: Draw 2 cards (once each turn).\nWhenever you sacrifice a non-token unit, each opponent loses 1 life.\nWhenever you sacrifice a non-token permanent, draw a card.\nWhenever you sacrifice a Leader, each opponent loses 2 life.",
-    "flavor_text": "Every bone has a buyer.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Render Accounts",
-        "trigger": null,
-        "condition": null,
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "underworld": 1
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
           }
         },
         "effects": [
           {
-            "op": "sacrifice",
-            "target": {
-              "scope": "friendly_permanent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": [
-                "other"
-              ]
-            }
-          },
-          {
-            "op": "draw_cards",
-            "count": 2
-          }
-        ],
-        "once_per_turn": true,
-        "timing": "development"
-      },
-      {
-        "kind": "triggered",
-        "name": "Blood Tithe",
-        "trigger": "unit_sacrificed",
-        "condition": "sacrificed_nontoken",
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
+            "op": "add_counter",
+            "selector": "controller_player",
             "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+            "counter": "leverage"
           }
         ],
-        "once_per_turn": false,
-        "timing": null
-      },
-      {
-        "kind": "triggered",
-        "name": "Grave Offering",
-        "trigger": "permanent_sacrificed",
-        "condition": "sacrificed_nontoken",
-        "cost": null,
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
           }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      },
-      {
-        "kind": "triggered",
-        "name": "Crowned Sacrifice",
-        "trigger": "leader_sacrificed",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
+        },
+        "keyword_id": "extort"
       }
     ],
     "tags": [
       "unit",
       "underworld",
       "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "extort",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "und_x_call_in_favors",
+    "name": "Call in Favors",
+    "generation": "gen-01",
+    "factions": [
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 1 additional life.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Call in Favors",
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          },
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "lose_life",
+                "selector": "target_opponent",
+                "amount": 1
+              }
+            ],
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "leverage",
+                "amount": 2
+              }
+            ],
+            "prompt": "Spend 2 Leverage to make that opponent lose 1 additional life?"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "underworld",
+      "gen01",
       "tier_2"
     ],
-    "mana_value": 3
+    "mana_value": 1
   }
 ]

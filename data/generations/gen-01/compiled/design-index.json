@@ -5,7 +5,7 @@
     "assemble": {
       "id": "assemble",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/assemble.yaml",
       "design": {
@@ -40,7 +40,7 @@
     "assess": {
       "id": "assess",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/assess.yaml",
       "design": {
@@ -75,7 +75,7 @@
     "breakthrough": {
       "id": "breakthrough",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/breakthrough.yaml",
       "design": {
@@ -108,7 +108,7 @@
     "buyout": {
       "id": "buyout",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/buyout.yaml",
       "design": {
@@ -144,7 +144,7 @@
     "citizen_token": {
       "id": "citizen_token",
       "kind": "token",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/tokens/citizen_token.yaml",
       "design": {
@@ -162,7 +162,7 @@
     "collect": {
       "id": "collect",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/collect.yaml",
       "design": {
@@ -197,7 +197,7 @@
     "com_d_compound_ledger": {
       "id": "com_d_compound_ledger",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_compound_ledger.yaml",
       "design": {
@@ -239,7 +239,7 @@
     "com_d_creditors_docket": {
       "id": "com_d_creditors_docket",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_creditors_docket.yaml",
       "design": {
@@ -299,7 +299,7 @@
     "com_i_collection_office": {
       "id": "com_i_collection_office",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_i_collection_office.yaml",
       "design": {
@@ -347,7 +347,7 @@
     "com_i_counting_house": {
       "id": "com_i_counting_house",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_i_counting_house.yaml",
       "design": {
@@ -389,7 +389,7 @@
     "com_l_guildmaster_orla_vey": {
       "id": "com_l_guildmaster_orla_vey",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/com_l_guildmaster_orla_vey.yaml",
       "design": {
@@ -450,7 +450,7 @@
     "com_l_sera_quill": {
       "id": "com_l_sera_quill",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/com_l_sera_quill.yaml",
       "design": {
@@ -513,7 +513,7 @@
     "com_u_arrears_adjudicator": {
       "id": "com_u_arrears_adjudicator",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_arrears_adjudicator.yaml",
       "design": {
@@ -564,7 +564,7 @@
     "com_u_bond_enforcer": {
       "id": "com_u_bond_enforcer",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_bond_enforcer.yaml",
       "design": {
@@ -614,7 +614,7 @@
     "com_u_collection_agent": {
       "id": "com_u_collection_agent",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_collection_agent.yaml",
       "design": {
@@ -688,7 +688,7 @@
     "com_u_consolidator": {
       "id": "com_u_consolidator",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_consolidator.yaml",
       "design": {
@@ -739,7 +739,7 @@
     "com_u_ledger_auditor": {
       "id": "com_u_ledger_auditor",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_ledger_auditor.yaml",
       "design": {
@@ -782,7 +782,7 @@
     "com_u_ledger_runner": {
       "id": "com_u_ledger_runner",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_ledger_runner.yaml",
       "design": {
@@ -832,7 +832,7 @@
     "com_u_notice_server": {
       "id": "com_u_notice_server",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_notice_server.yaml",
       "design": {
@@ -882,7 +882,7 @@
     "com_u_principal_receiver": {
       "id": "com_u_principal_receiver",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_principal_receiver.yaml",
       "design": {
@@ -954,7 +954,7 @@
     "com_u_repossession_crew": {
       "id": "com_u_repossession_crew",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_u_repossession_crew.yaml",
       "design": {
@@ -1005,7 +1005,7 @@
     "com_x_collection_notice": {
       "id": "com_x_collection_notice",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_x_collection_notice.yaml",
       "design": {
@@ -1050,7 +1050,7 @@
     "com_x_receivership_order": {
       "id": "com_x_receivership_order",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/commerce/com_x_receivership_order.yaml",
       "design": {
@@ -1095,7 +1095,7 @@
     "command": {
       "id": "command",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/command.yaml",
       "design": {
@@ -1130,7 +1130,7 @@
     "commerce_standard": {
       "id": "commerce_standard",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_standard.yaml",
       "design": {
@@ -1149,7 +1149,7 @@
     "commerce_starter": {
       "id": "commerce_starter",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/commerce_starter.yaml",
       "design": {
@@ -1168,7 +1168,7 @@
     "conscript_token": {
       "id": "conscript_token",
       "kind": "token",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/tokens/conscript_token.yaml",
       "design": {
@@ -1186,7 +1186,7 @@
     "extort": {
       "id": "extort",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/extort.yaml",
       "design": {
@@ -1221,7 +1221,7 @@
     "fallback": {
       "id": "fallback",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/fallback.yaml",
       "design": {
@@ -1255,7 +1255,7 @@
     "gov_d_civic_ledger": {
       "id": "gov_d_civic_ledger",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_civic_ledger.yaml",
       "design": {
@@ -1308,7 +1308,7 @@
     "gov_d_schedule_of_fines": {
       "id": "gov_d_schedule_of_fines",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/gov_d_schedule_of_fines.yaml",
       "design": {
@@ -1368,7 +1368,7 @@
     "gov_i_assessment_bureau": {
       "id": "gov_i_assessment_bureau",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_i_assessment_bureau.yaml",
       "design": {
@@ -1418,7 +1418,7 @@
     "gov_i_high_tribunal": {
       "id": "gov_i_high_tribunal",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_i_high_tribunal.yaml",
       "design": {
@@ -1481,7 +1481,7 @@
     "gov_l_magistrate_aldous": {
       "id": "gov_l_magistrate_aldous",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/gov_l_magistrate_aldous.yaml",
       "design": {
@@ -1544,7 +1544,7 @@
     "gov_l_master_of_works": {
       "id": "gov_l_master_of_works",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/gov_l_master_of_works.yaml",
       "design": {
@@ -1607,7 +1607,7 @@
     "gov_u_census_clerk": {
       "id": "gov_u_census_clerk",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_census_clerk.yaml",
       "design": {
@@ -1656,7 +1656,7 @@
     "gov_u_circuit_reeve": {
       "id": "gov_u_circuit_reeve",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_circuit_reeve.yaml",
       "design": {
@@ -1707,7 +1707,7 @@
     "gov_u_grand_assessor": {
       "id": "gov_u_grand_assessor",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_grand_assessor.yaml",
       "design": {
@@ -1759,7 +1759,7 @@
     "gov_u_high_constable": {
       "id": "gov_u_high_constable",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_high_constable.yaml",
       "design": {
@@ -1824,7 +1824,7 @@
     "gov_u_ledger_auditor": {
       "id": "gov_u_ledger_auditor",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_ledger_auditor.yaml",
       "design": {
@@ -1895,7 +1895,7 @@
     "gov_u_pound_warden": {
       "id": "gov_u_pound_warden",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_pound_warden.yaml",
       "design": {
@@ -1946,7 +1946,7 @@
     "gov_u_street_works_crew": {
       "id": "gov_u_street_works_crew",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_street_works_crew.yaml",
       "design": {
@@ -1997,7 +1997,7 @@
     "gov_u_tax_assessor": {
       "id": "gov_u_tax_assessor",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_tax_assessor.yaml",
       "design": {
@@ -2067,7 +2067,7 @@
     "gov_u_ward_constable": {
       "id": "gov_u_ward_constable",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_ward_constable.yaml",
       "design": {
@@ -2114,7 +2114,7 @@
     "gov_x_enforcement_order": {
       "id": "gov_x_enforcement_order",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_x_enforcement_order.yaml",
       "design": {
@@ -2160,7 +2160,7 @@
     "gov_x_notice_of_assessment": {
       "id": "gov_x_notice_of_assessment",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_x_notice_of_assessment.yaml",
       "design": {
@@ -2207,7 +2207,7 @@
     "government_standard": {
       "id": "government_standard",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/government_standard.yaml",
       "design": {
@@ -2226,7 +2226,7 @@
     "government_starter": {
       "id": "government_starter",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/government_starter.yaml",
       "design": {
@@ -2245,7 +2245,7 @@
     "ind_d_artificer_guilds": {
       "id": "ind_d_artificer_guilds",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/ind_d_artificer_guilds.yaml",
       "design": {
@@ -2305,7 +2305,7 @@
     "ind_d_output_quota": {
       "id": "ind_d_output_quota",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/ind_d_output_quota.yaml",
       "design": {
@@ -2357,7 +2357,7 @@
     "ind_i_assembly_jig": {
       "id": "ind_i_assembly_jig",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_assembly_jig.yaml",
       "design": {
@@ -2405,7 +2405,7 @@
     "ind_i_treadle_mill": {
       "id": "ind_i_treadle_mill",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_treadle_mill.yaml",
       "design": {
@@ -2454,7 +2454,7 @@
     "ind_l_director_maren_holt": {
       "id": "ind_l_director_maren_holt",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/ind_l_director_maren_holt.yaml",
       "design": {
@@ -2517,7 +2517,7 @@
     "ind_l_foreman_kessler": {
       "id": "ind_l_foreman_kessler",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/ind_l_foreman_kessler.yaml",
       "design": {
@@ -2580,7 +2580,7 @@
     "ind_u_acquisition_broker": {
       "id": "ind_u_acquisition_broker",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_acquisition_broker.yaml",
       "design": {
@@ -2631,7 +2631,7 @@
     "ind_u_boiler_tender": {
       "id": "ind_u_boiler_tender",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_boiler_tender.yaml",
       "design": {
@@ -2679,7 +2679,7 @@
     "ind_u_charterworks_crew": {
       "id": "ind_u_charterworks_crew",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_charterworks_crew.yaml",
       "design": {
@@ -2729,7 +2729,7 @@
     "ind_u_cogwork_leviathan": {
       "id": "ind_u_cogwork_leviathan",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_cogwork_leviathan.yaml",
       "design": {
@@ -2780,7 +2780,7 @@
     "ind_u_crane_overseer": {
       "id": "ind_u_crane_overseer",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_crane_overseer.yaml",
       "design": {
@@ -2824,7 +2824,7 @@
     "ind_u_demolition_frame": {
       "id": "ind_u_demolition_frame",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_demolition_frame.yaml",
       "design": {
@@ -2872,7 +2872,7 @@
     "ind_u_line_crew": {
       "id": "ind_u_line_crew",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_line_crew.yaml",
       "design": {
@@ -2945,7 +2945,7 @@
     "ind_u_rivet_fitters": {
       "id": "ind_u_rivet_fitters",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_rivet_fitters.yaml",
       "design": {
@@ -2996,7 +2996,7 @@
     "ind_u_shift_bell_crew": {
       "id": "ind_u_shift_bell_crew",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_u_shift_bell_crew.yaml",
       "design": {
@@ -3046,7 +3046,7 @@
     "ind_x_pressure_release": {
       "id": "ind_x_pressure_release",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_x_pressure_release.yaml",
       "design": {
@@ -3091,7 +3091,7 @@
     "ind_x_rolling_line": {
       "id": "ind_x_rolling_line",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_x_rolling_line.yaml",
       "design": {
@@ -3136,7 +3136,7 @@
     "industry_standard": {
       "id": "industry_standard",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/industry_standard.yaml",
       "design": {
@@ -3155,7 +3155,7 @@
     "industry_starter": {
       "id": "industry_starter",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/industry_starter.yaml",
       "design": {
@@ -3174,7 +3174,7 @@
     "mil_d_field_discipline": {
       "id": "mil_d_field_discipline",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
       "design": {
@@ -3235,7 +3235,7 @@
     "mil_d_officer_cadre": {
       "id": "mil_d_officer_cadre",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_officer_cadre.yaml",
       "design": {
@@ -3299,7 +3299,7 @@
     "mil_i_signal_relay": {
       "id": "mil_i_signal_relay",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_i_signal_relay.yaml",
       "design": {
@@ -3349,7 +3349,7 @@
     "mil_l_intendant_harrow": {
       "id": "mil_l_intendant_harrow",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/mil_l_intendant_harrow.yaml",
       "design": {
@@ -3416,7 +3416,7 @@
     "mil_l_marshal_vane": {
       "id": "mil_l_marshal_vane",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/mil_l_marshal_vane.yaml",
       "design": {
@@ -3475,7 +3475,7 @@
     "mil_o_killing_ground": {
       "id": "mil_o_killing_ground",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_o_killing_ground.yaml",
       "design": {
@@ -3522,7 +3522,7 @@
     "mil_u_breach_column": {
       "id": "mil_u_breach_column",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_breach_column.yaml",
       "design": {
@@ -3592,7 +3592,7 @@
     "mil_u_checkpoint_guard": {
       "id": "mil_u_checkpoint_guard",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_checkpoint_guard.yaml",
       "design": {
@@ -3661,7 +3661,7 @@
     "mil_u_field_adjutant": {
       "id": "mil_u_field_adjutant",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_field_adjutant.yaml",
       "design": {
@@ -3725,7 +3725,7 @@
     "mil_u_rampart_captain": {
       "id": "mil_u_rampart_captain",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_rampart_captain.yaml",
       "design": {
@@ -3792,7 +3792,7 @@
     "mil_u_ramshead_sapper": {
       "id": "mil_u_ramshead_sapper",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_ramshead_sapper.yaml",
       "design": {
@@ -3841,7 +3841,7 @@
     "mil_u_ration_runner": {
       "id": "mil_u_ration_runner",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_ration_runner.yaml",
       "design": {
@@ -3892,7 +3892,7 @@
     "mil_u_siege_bombard": {
       "id": "mil_u_siege_bombard",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_siege_bombard.yaml",
       "design": {
@@ -3963,7 +3963,7 @@
     "mil_u_standard_bearer": {
       "id": "mil_u_standard_bearer",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_standard_bearer.yaml",
       "design": {
@@ -4014,7 +4014,7 @@
     "mil_u_supply_sergeant": {
       "id": "mil_u_supply_sergeant",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_u_supply_sergeant.yaml",
       "design": {
@@ -4065,7 +4065,7 @@
     "mil_x_conscription_drive": {
       "id": "mil_x_conscription_drive",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_x_conscription_drive.yaml",
       "design": {
@@ -4107,7 +4107,7 @@
     "mil_x_fire_mission": {
       "id": "mil_x_fire_mission",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/military/mil_x_fire_mission.yaml",
       "design": {
@@ -4155,7 +4155,7 @@
     "military_standard": {
       "id": "military_standard",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/military_standard.yaml",
       "design": {
@@ -4174,7 +4174,7 @@
     "military_starter": {
       "id": "military_starter",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/military_starter.yaml",
       "design": {
@@ -4193,7 +4193,7 @@
     "mobilize": {
       "id": "mobilize",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/mobilize.yaml",
       "design": {
@@ -4228,7 +4228,7 @@
     "muster": {
       "id": "muster",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/muster.yaml",
       "design": {
@@ -4261,7 +4261,7 @@
     "refit": {
       "id": "refit",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/refit.yaml",
       "design": {
@@ -4297,7 +4297,7 @@
     "und_d_long_ledger": {
       "id": "und_d_long_ledger",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_long_ledger.yaml",
       "design": {
@@ -4362,7 +4362,7 @@
     "und_d_street_network": {
       "id": "und_d_street_network",
       "kind": "doctrine",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_street_network.yaml",
       "design": {
@@ -4410,7 +4410,7 @@
     "und_i_backroom_ledger": {
       "id": "und_i_backroom_ledger",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_i_backroom_ledger.yaml",
       "design": {
@@ -4461,7 +4461,7 @@
     "und_i_cipher_wire": {
       "id": "und_i_cipher_wire",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_i_cipher_wire.yaml",
       "design": {
@@ -4525,7 +4525,7 @@
     "und_l_broker_vex": {
       "id": "und_l_broker_vex",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/und_l_broker_vex.yaml",
       "design": {
@@ -4589,7 +4589,7 @@
     "und_l_dockboss_sable": {
       "id": "und_l_dockboss_sable",
       "kind": "leader",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/leaders/und_l_dockboss_sable.yaml",
       "design": {
@@ -4652,7 +4652,7 @@
     "und_o_quiet_knock": {
       "id": "und_o_quiet_knock",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_o_quiet_knock.yaml",
       "design": {
@@ -4697,7 +4697,7 @@
     "und_u_chopshop_fitter": {
       "id": "und_u_chopshop_fitter",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_chopshop_fitter.yaml",
       "design": {
@@ -4749,7 +4749,7 @@
     "und_u_cinder_row_reckoner": {
       "id": "und_u_cinder_row_reckoner",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_cinder_row_reckoner.yaml",
       "design": {
@@ -4813,7 +4813,7 @@
     "und_u_dockside_bagman": {
       "id": "und_u_dockside_bagman",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_dockside_bagman.yaml",
       "design": {
@@ -4857,7 +4857,7 @@
     "und_u_grave_runner": {
       "id": "und_u_grave_runner",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_grave_runner.yaml",
       "design": {
@@ -4927,7 +4927,7 @@
     "und_u_harbor_fixer": {
       "id": "und_u_harbor_fixer",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_harbor_fixer.yaml",
       "design": {
@@ -4978,7 +4978,7 @@
     "und_u_lantern_row_recruiter": {
       "id": "und_u_lantern_row_recruiter",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_lantern_row_recruiter.yaml",
       "design": {
@@ -5026,7 +5026,7 @@
     "und_u_sootline_lookout": {
       "id": "und_u_sootline_lookout",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_sootline_lookout.yaml",
       "design": {
@@ -5074,7 +5074,7 @@
     "und_u_tallyhouse_enforcer": {
       "id": "und_u_tallyhouse_enforcer",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_tallyhouse_enforcer.yaml",
       "design": {
@@ -5125,7 +5125,7 @@
     "und_u_wharf_tallyman": {
       "id": "und_u_wharf_tallyman",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_u_wharf_tallyman.yaml",
       "design": {
@@ -5175,7 +5175,7 @@
     "und_x_call_in_favors": {
       "id": "und_x_call_in_favors",
       "kind": "card",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_x_call_in_favors.yaml",
       "design": {
@@ -5221,7 +5221,7 @@
     "underworld_standard": {
       "id": "underworld_standard",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/underworld_standard.yaml",
       "design": {
@@ -5240,7 +5240,7 @@
     "underworld_starter": {
       "id": "underworld_starter",
       "kind": "deck",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/decks/underworld_starter.yaml",
       "design": {
@@ -5259,7 +5259,7 @@
     "vigil": {
       "id": "vigil",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/vigil.yaml",
       "design": {
@@ -5294,7 +5294,7 @@
     "warrant": {
       "id": "warrant",
       "kind": "keyword",
-      "status": "experimental",
+      "status": "accepted",
       "set": "core",
       "source_path": "data/generations/gen-01/source/keywords/warrant.yaml",
       "design": {

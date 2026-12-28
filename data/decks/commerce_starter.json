@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "name": "Ledger Starter",
+  "name": "Commerce Starter (Reset Alpha)",
   "generation": "gen-01",
   "format": "solo_starter",
   "primary_faction": "commerce",
   "secondary_faction": null,
-  "leader": "com_leader_1",
-  "doctrine": "com_doctrine_1",
+  "leader": "com_l_sera_quill",
+  "doctrine": "com_d_compound_ledger",
   "cards": [
     {
-      "card": "com_card_01",
+      "card": "com_u_notice_server",
       "count": 8
     },
     {
-      "card": "com_card_02",
+      "card": "com_u_ledger_runner",
       "count": 8
     },
     {
-      "card": "com_card_03",
+      "card": "com_u_repossession_crew",
       "count": 8
     },
     {
-      "card": "com_card_04",
+      "card": "com_i_counting_house",
       "count": 8
     },
     {
-      "card": "com_card_05",
+      "card": "com_x_collection_notice",
       "count": 8
     }
   ],
@@ -34,6 +34,6 @@
     "solo_starter",
     "commerce",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

@@ -1,7 +1,7 @@
 id: und_l_dockboss_sable
 name: Dockboss Sable
 set: core
-status: experimental
+status: accepted
 faction: underworld
 stats:
   power: 2

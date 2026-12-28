@@ -1,7 +1,7 @@
 id: ind_u_shift_bell_crew
 name: Shift Bell Crew
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_1

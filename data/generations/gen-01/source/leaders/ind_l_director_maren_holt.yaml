@@ -1,7 +1,7 @@
 id: ind_l_director_maren_holt
 name: Director Maren Holt
 set: core
-status: experimental
+status: accepted
 faction: industry
 stats:
   power: 3

@@ -1,8 +1,8 @@
 id: government_standard
 name: Government Standard (Reset Alpha)
 set: core
-status: experimental
-format: standard_reset
+status: accepted
+format: standard
 primary_faction: government
 leader: gov_l_master_of_works
 doctrine: gov_d_schedule_of_fines
@@ -35,7 +35,6 @@ cards:
   count: 3
 tags:
 - standard
-- standard_reset
 - government
 - gen01
 - reset_alpha

@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Commerce Starter (Reset Alpha)",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "commerce",
   "secondary_faction": null,
   "leader": "com_l_sera_quill",
@@ -31,7 +31,7 @@
   ],
   "tags": [
     "starter",
-    "solo_starter_reset",
+    "solo_starter",
     "commerce",
     "gen01",
     "reset_alpha"

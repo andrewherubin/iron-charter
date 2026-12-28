@@ -92,7 +92,7 @@ Per lexicon §2.10, a card PR may not smuggle in vocabulary. A vocabulary PR mus
 `tools/tests/test_vocabulary_drift.py` compares the registry against:
 
 - **Engine (Godot text source of truth):** `EffectExecutor` dispatch ops, `EffectTargeting` op lists/restrictions, `TriggerSystem` conditions, emitted/triggered event literals (including `EventContext.emit(...)` canonical emitter calls in RESET-13), pending decision types, implemented decision kinds/AST nodes (`DecisionManager`/`AstNodes`), duration-normalizer aliases, and `CostManager.IMPLEMENTED_COMPONENT_IDS`.
-- **Compiled schema v2 content:** when `data/compiled/gen-01-v2/` exists, the drift audit scans its selector relations/zones, typed keyword params, and effect/trigger vocabulary alongside legacy content.
+- **Live schema v2 content:** the drift audit scans live `data/generations/gen-01/` schema-v2 selector relations/zones, typed keyword params, and effect/trigger vocabulary; the retired legacy compiled bundle at `tests/fixtures/archive/gen-01-iteration-1/data/compiled/gen-01-v2/` is fixture-only and not a live drift source.
 - **Cost model:** `data/sim/card-cost-model.json` `effect_points`, `scope_multipliers`, `trigger_multipliers`, `duration_multipliers`, `destination_multipliers` keys (mapped back to registry entries).
 - **Probe vocabulary:** `src/sim/scenario_probe_vocab.gd` summary/scanned fields and `src/sim/scenario_probe.gd` trigger probe cases/special events.
 - **Current content:** every op/trigger/condition/scope/restriction/duration/destination/timing/ability kind/source zone/token/keyword/cost component used by compiled legacy cards (`cards/*.json` loaded deterministically through the shared `tools/content_io.py` loader), Leaders, Doctrines, keywords, and tokens.

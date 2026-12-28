@@ -1,7 +1,7 @@
 id: ind_l_foreman_kessler
 name: Foreman Kessler
 set: core
-status: experimental
+status: accepted
 faction: industry
 stats:
   power: 2

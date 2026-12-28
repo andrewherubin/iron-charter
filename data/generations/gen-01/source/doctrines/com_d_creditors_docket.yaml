@@ -1,7 +1,7 @@
 id: com_d_creditors_docket
 name: Creditors' Docket
 set: core
-status: experimental
+status: accepted
 faction: commerce
 abilities:
 - kind: static

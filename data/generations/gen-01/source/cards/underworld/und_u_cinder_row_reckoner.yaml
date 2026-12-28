@@ -1,7 +1,7 @@
 id: und_u_cinder_row_reckoner
 name: Cinder Row Reckoner
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: unit
 tier: tier_3

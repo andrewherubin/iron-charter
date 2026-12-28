@@ -99,15 +99,15 @@ class CardCostModelTests(unittest.TestCase):
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
         tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
         cards = card_cost.load_cards()
-        card = _find(cards, "ind_card_01")
+        card = _find(cards, "gov_u_tax_assessor")
         breakdown = card_cost.card_breakdown(card, model, keywords, tiers)
         self.assertEqual(breakdown["tier"], "tier_1")
         self.assertEqual(breakdown["tier_ratio"], 1.0)
         self.assertEqual(breakdown["base"], 1.0)
         self.assertEqual(breakdown["stats"], 3.0)
-        self.assertAlmostEqual(breakdown["keywords"], 2.85)
+        self.assertAlmostEqual(breakdown["keywords"], 3.0855)
         self.assertEqual(breakdown["abilities"], 0.0)
-        self.assertAlmostEqual(breakdown["total"], 6.85)
+        self.assertAlmostEqual(breakdown["total"], 7.0855)
         self.assertEqual(breakdown["suggested_mana_value"], 3)
 
     def test_higher_tiers_get_more_mana_worth(self) -> None:
@@ -285,17 +285,26 @@ class CardCostModelTests(unittest.TestCase):
         )
         self.assertLess(generic, colored)
         self.assertAlmostEqual(generic, colored * multiplier)
-        keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
+        legacy_keyword = {
+            "id": "overclock",
+            "cost_points_per_amount": 1.0,
+            "ability_template": {
+                "kind": "triggered",
+                "trigger": "turn_started",
+                "effects": [{"op": "gain_resource_capacity", "faction": "generic", "amount": 1}],
+            },
+        }
         self.assertAlmostEqual(
-            card_cost.keyword_points({"id": "overclock", "amount": 1}, keywords, model),
-            float(keywords["overclock"]["cost_points_per_amount"]) * multiplier,
+            card_cost.keyword_points({"id": "overclock", "amount": 1}, {"overclock": legacy_keyword}, model),
+            1.0 * multiplier,
         )
 
     def test_template_expansion_substitutes_amount(self) -> None:
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}
-        expanded = card_cost.expand_keyword(keywords["overclock"], 3)
-        self.assertEqual(expanded["name"], "Overclock 3")
-        self.assertEqual(expanded["effects"][0]["amount"], 3)
+        expanded = card_cost.expand_keyword_abilities(keywords["muster"], {"n": 3})
+        self.assertEqual(len(expanded), 1)
+        self.assertEqual(expanded[0]["name"], "Muster 3")
+        self.assertEqual(expanded[0]["effects"][0]["count"], 3)
 
     def _temp_root(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
         temp_dir = tempfile.TemporaryDirectory()
@@ -314,12 +323,12 @@ class CardCostModelTests(unittest.TestCase):
     def test_check_rejects_mismatched_printed_cost(self) -> None:
         temp_dir, root = self._temp_root()
         try:
-            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "industry.json"
+            cards_path = root / "data" / "generations" / "gen-01" / "cards" / "government.json"
             cards = json.loads(cards_path.read_text(encoding="utf-8"))
-            _find(cards, "ind_card_01")["mana_value"] = 99
+            _find(cards, "gov_u_tax_assessor")["mana_value"] = 99
             cards_path.write_text(json.dumps(cards, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
-            self.assertTrue(any("ind_card_01" in error for error in errors), errors)
+            self.assertTrue(any("gov_u_tax_assessor" in error for error in errors), errors)
         finally:
             temp_dir.cleanup()
 
@@ -328,13 +337,17 @@ class CardCostModelTests(unittest.TestCase):
         try:
             leaders_path = root / "data" / "generations" / "gen-01" / "leaders.json"
             leaders = json.loads(leaders_path.read_text(encoding="utf-8"))
-            leader = _find(leaders, "mil_leader_1")
+            leader = _find(leaders, "com_l_guildmaster_orla_vey")
             activated = next(a for a in leader["abilities"] if a["kind"] == "activated")
-            activated["cost"] = {"generic": 9, "pips": {"military": 1}}
+            activated["cost"] = {"generic": 9, "pips": {"commerce": 1}}
             leaders_path.write_text(json.dumps(leaders, indent=2) + "\n", encoding="utf-8")
             errors = card_cost.check_content(root)
             self.assertTrue(
-                any("leader mil_leader_1" in error and "activated ability cost" in error for error in errors),
+                any(
+                    "leader com_l_guildmaster_orla_vey" in error
+                    and "activated ability cost" in error
+                    for error in errors
+                ),
                 errors,
             )
         finally:
@@ -356,8 +369,8 @@ class CardCostModelTests(unittest.TestCase):
             self.assertEqual(card_cost.check_content(root), [])
             after = content_io.load_cards(generation_dir)
             self.assertNotEqual(
-                card_cost.mana_value(_find(before, "ind_card_01")["cost"]),
-                card_cost.mana_value(_find(after, "ind_card_01")["cost"]),
+                card_cost.mana_value(_find(before, "gov_u_tax_assessor")["cost"]),
+                card_cost.mana_value(_find(after, "gov_u_tax_assessor")["cost"]),
             )
         finally:
             temp_dir.cleanup()

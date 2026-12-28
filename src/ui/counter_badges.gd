@@ -391,13 +391,27 @@ static func format_config_from_content(content: Dictionary) -> Dictionary:
 	var raw_formats = content.get("formats", {})
 	if raw_formats is Dictionary:
 		var formats: Dictionary = raw_formats
-		for format_id in ["standard_reset", "solo_starter_reset"]:
+		for format_id in ["standard", "solo_starter", "standard_reset", "solo_starter_reset"]:
 			var raw_format = formats.get(format_id, null)
 			if raw_format is Dictionary:
-				return (raw_format as Dictionary).duplicate(true)
+				var format_def: Dictionary = raw_format
+				var tags = format_def.get("tags", [])
+				var is_reset = (
+					str(format_def.get("id", "")).ends_with("_reset")
+					or (tags is Array and (tags as Array).has("reset"))
+				)
+				if is_reset:
+					return format_def.duplicate(true)
 	var raw_format = content.get("format", null)
-	if raw_format is Dictionary and str((raw_format as Dictionary).get("rules_mode", "")) == "reset":
-		return (raw_format as Dictionary).duplicate(true)
+	if raw_format is Dictionary:
+		var format_def2: Dictionary = raw_format
+		var tags2 = format_def2.get("tags", [])
+		if (
+			str(format_def2.get("rules_mode", "")) == "reset"
+			or str(format_def2.get("id", "")).ends_with("_reset")
+			or (tags2 is Array and (tags2 as Array).has("reset"))
+		):
+			return format_def2.duplicate(true)
 	return {}
 
 

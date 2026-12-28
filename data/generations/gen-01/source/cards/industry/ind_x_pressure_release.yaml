@@ -1,7 +1,7 @@
 id: ind_x_pressure_release
 name: Pressure Release
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: directive
 tier: tier_1

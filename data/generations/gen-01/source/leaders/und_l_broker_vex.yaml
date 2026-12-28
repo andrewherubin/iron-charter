@@ -1,7 +1,7 @@
 id: und_l_broker_vex
 name: Broker Vex
 set: core
-status: experimental
+status: accepted
 faction: underworld
 stats:
   power: 2

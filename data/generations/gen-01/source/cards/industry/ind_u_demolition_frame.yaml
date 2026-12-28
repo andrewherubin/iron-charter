@@ -1,7 +1,7 @@
 id: ind_u_demolition_frame
 name: Demolition Frame
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_2

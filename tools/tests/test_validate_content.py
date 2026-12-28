@@ -19,11 +19,13 @@ TOOLS_DIR = Path(__file__).resolve().parents[1]
 if str(TOOLS_DIR) not in sys.path:
     sys.path.insert(0, str(TOOLS_DIR))
 
+import build_manifest  # noqa: E402
 import content_io  # noqa: E402
 import validate_content as validator_module  # noqa: E402
 from validate_content import ContentValidator, main  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
+LEGACY_FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "archive" / "gen-01-iteration-1"
 FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "content"
 FIXTURE_V2_ROOT = REPO_ROOT / "tests" / "fixtures" / "content-v2"
 SCHEMA_NAMES = validator_module.SCHEMA_NAMES
@@ -152,9 +154,36 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
                         self.assertEqual(validate(schema_name, value), [])
 
     def test_compiled_schema_v2_bundle_validates(self) -> None:
+        temp_dir = tempfile.TemporaryDirectory()
+        try:
+            root = Path(temp_dir.name)
+            shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
+            shutil.copytree(
+                LEGACY_FIXTURE_ROOT / "data" / "generations",
+                root / "data" / "generations",
+            )
+            shutil.copytree(
+                LEGACY_FIXTURE_ROOT / "data" / "compiled" / "gen-01-v2",
+                root / "data" / "compiled" / "gen-01-v2",
+            )
+            errors, stats = ContentValidator(root).validate_all()
+            self.assertEqual(errors, [])
+            self.assertGreaterEqual(stats["compiled_v2_bundles"], 1)
+        finally:
+            temp_dir.cleanup()
+
+    def test_live_reset_manifest_and_content_validate(self) -> None:
         errors, stats = ContentValidator(REPO_ROOT).validate_all()
         self.assertEqual(errors, [])
-        self.assertGreaterEqual(stats["compiled_v2_bundles"], 1)
+        self.assertEqual(stats["generations"], 1)
+        self.assertEqual(stats["factions"], 5)
+        self.assertEqual(stats["leaders"], 10)
+        self.assertEqual(stats["doctrines"], 10)
+        self.assertEqual(stats["keywords"], 13)
+        self.assertEqual(stats["tokens"], 2)
+        self.assertEqual(stats["cards"], 65)
+        self.assertEqual(stats["formats"], 2)
+        self.assertEqual(stats["decks"], 10)
 
     def test_schema_v2_rejects_legacy_fields_and_flattening(self) -> None:
         validator = ContentValidator(REPO_ROOT)
@@ -390,13 +419,16 @@ class ContentValidatorRejectionTests(unittest.TestCase):
         temp_dir = tempfile.TemporaryDirectory()
         root = Path(temp_dir.name)
         shutil.copytree(REPO_ROOT / "data" / "schemas", root / "data" / "schemas")
-        shutil.copytree(REPO_ROOT / "data" / "generations", root / "data" / "generations")
+        shutil.copytree(
+            LEGACY_FIXTURE_ROOT / "data" / "generations",
+            root / "data" / "generations",
+        )
         return temp_dir, root
 
     def _make_content_root(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
         temp_dir, root = self._make_temp_root()
-        shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
-        shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
+        shutil.copytree(LEGACY_FIXTURE_ROOT / "data" / "formats", root / "data" / "formats")
+        shutil.copytree(LEGACY_FIXTURE_ROOT / "data" / "decks", root / "data" / "decks")
         return temp_dir, root
 
     def _edit_json(self, path: Path, mutate) -> None:
@@ -1101,8 +1133,8 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         )
 
     def test_reset_format_definitions_match_accepted_defaults(self) -> None:
-        standard = self._format("standard_reset")
-        starter = self._format("solo_starter_reset")
+        standard = self._format("standard")
+        starter = self._format("solo_starter")
         for fmt in (standard, starter):
             self.assertEqual(fmt["starting_life"], 24)
             self.assertEqual(fmt["second_player_bonus_capacity_turns"], 2)
@@ -1123,19 +1155,18 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         self.assertEqual(starter["deck"]["allowed_tiers"], ["tier_1"])
         self.assertEqual(starter["deck"]["max_copies"], 8)
         self.assertTrue(starter["deck"]["mono_faction"])
-        # Legacy formats stay untouched and live until cutover.
-        legacy_standard = self._format("standard")
-        legacy_starter = self._format("solo_starter")
-        self.assertEqual(legacy_standard["starting_life"], 30)
-        self.assertNotIn("min_type_counts", legacy_standard["deck"])
-        self.assertEqual(legacy_starter["starting_life"], 30)
-        self.assertNotIn("second_player_bonus_capacity_turns", legacy_starter)
+        self.assertEqual(standard["id"], "standard")
+        self.assertEqual(starter["id"], "solo_starter")
+        self.assertEqual(standard["status"], "active")
+        self.assertEqual(starter["status"], "active")
+        self.assertIn("reset", standard["tags"])
+        self.assertIn("reset", starter["tags"])
 
     def test_reset_deck_fixtures_pass_or_fail_with_documented_codes(self) -> None:
         context = _generation_context_with_synthetic(REPO_ROOT)
         formats = {
-            "standard_reset": self._format("standard_reset"),
-            "solo_starter_reset": self._format("solo_starter_reset"),
+            "standard": self._format("standard"),
+            "solo_starter": self._format("solo_starter"),
         }
         manifest = self._fixture_manifest()
         fixtures_root = REPO_ROOT / "tests" / "fixtures" / "decks"
@@ -1183,6 +1214,8 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             (root / "data" / "decks" / "standard_reset_fixture.json").write_text(
                 json.dumps(valid_deck), encoding="utf-8"
             )
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(build_manifest.main(["--root", str(root)]), 0)
             errors, _stats = ContentValidator(root).validate_all()
             self.assertEqual(errors, [])
         finally:
@@ -1213,6 +1246,8 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             )
             path = root / "data" / "decks" / "standard_reset_bad_fixture.json"
             path.write_text(json.dumps(bad_deck), encoding="utf-8")
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(build_manifest.main(["--root", str(root)]), 0)
             errors, _stats = ContentValidator(root).validate_all()
             self.assertTrue(
                 any("UNIT_MAJORITY_MIN" in error for error in errors), errors
@@ -1228,7 +1263,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             shutil.copytree(REPO_ROOT / "data" / "generations", root / "data" / "generations")
             shutil.copytree(REPO_ROOT / "data" / "formats", root / "data" / "formats")
             shutil.copytree(REPO_ROOT / "data" / "decks", root / "data" / "decks")
-            format_path = root / "data" / "formats" / "standard_reset.json"
+            format_path = root / "data" / "formats" / "standard.json"
             format_def = json.loads(format_path.read_text(encoding="utf-8"))
             format_def["deck"]["min_type_counts"]["artifact"] = 2
             format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
@@ -1238,7 +1273,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
                 any("min_type_counts" in e and "'artifact' is not one of" in e for e in errors),
                 errors,
             )
-            format_def = json.loads((REPO_ROOT / "data" / "formats" / "standard_reset.json").read_text(encoding="utf-8"))
+            format_def = json.loads((REPO_ROOT / "data" / "formats" / "standard.json").read_text(encoding="utf-8"))
             format_def["deck"]["min_type_counts"]["unit"] = 30
             format_def["deck"]["max_type_counts"] = {"unit": 24}
             format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
@@ -1258,7 +1293,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
     def test_all_twenty_ordered_coalition_pairs_validate(self) -> None:
         factions = ["industry", "military", "commerce", "government", "underworld"]
         context = _generation_context_with_synthetic(REPO_ROOT)
-        format_def = self._format("standard_reset")
+        format_def = self._format("standard")
         base_cards = list(context["cards"])
         extra_cards: list[dict[str, object]] = []
         for faction in factions:
@@ -1338,7 +1373,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
                     "schema_version": 1,
                     "name": f"Coalition {primary}->{secondary}",
                     "generation": "gen-01",
-                    "format": "standard_reset",
+                    "format": "standard",
                     "primary_faction": primary,
                     "secondary_faction": secondary,
                     "leader": leaders[primary],

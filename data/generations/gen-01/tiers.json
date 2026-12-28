@@ -1,6 +1,6 @@
 [
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "generation": "gen-01",
     "id": "tier_1",
     "name": "Line",
@@ -9,12 +9,11 @@
     "mana_worth_ratio": 1.0,
     "tags": [
       "tier",
-      "gen01",
-      "common"
+      "gen01"
     ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "generation": "gen-01",
     "id": "tier_2",
     "name": "Specialist",
@@ -23,12 +22,11 @@
     "mana_worth_ratio": 1.2,
     "tags": [
       "tier",
-      "gen01",
-      "specialist"
+      "gen01"
     ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "generation": "gen-01",
     "id": "tier_3",
     "name": "Elite",
@@ -37,12 +35,11 @@
     "mana_worth_ratio": 1.4,
     "tags": [
       "tier",
-      "gen01",
-      "elite"
+      "gen01"
     ]
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "generation": "gen-01",
     "id": "leader",
     "name": "Leader",
@@ -51,8 +48,7 @@
     "mana_worth_ratio": 1.6,
     "tags": [
       "tier",
-      "gen01",
-      "leader"
+      "gen01"
     ]
   }
 ]

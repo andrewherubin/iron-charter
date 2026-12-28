@@ -279,7 +279,9 @@ func test_compiled_keyword_cards_carry_expanded_abilities_and_reminder_text_snap
 		)
 	)
 	# Legacy compiled v2 keyword refs (no literal expansion marker) still expand at runtime.
-	var legacy_v2_keywords: Variant = _read_json("res://data/compiled/gen-01-v2/keywords.json")
+	var legacy_v2_keywords: Variant = _read_json(
+		"res://tests/fixtures/archive/gen-01-iteration-1/data/compiled/gen-01-v2/keywords.json"
+	)
 	var legacy_by_id: Dictionary = {}
 	for raw in legacy_v2_keywords:
 		if raw is Dictionary:

@@ -1,7 +1,7 @@
 id: mil_u_field_adjutant
 name: Field Adjutant
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_2

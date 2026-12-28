@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:b6c8f8ab927712eddc7d91a2993402e143cec5016f3eff36a98fec49aeb130c9",
-  "content_fingerprint": "sha256:68b47050a87ad9adb867dee5e6d50fa64fb0ee70f4ff53cbb877b899d0d061b2",
+  "content_hash": "sha256:104f7accfde72e9a606fc601aca9be6a926076fbfeb9a7cab7b249fe7574dc07",
+  "content_fingerprint": "sha256:e421b35c5ccab2c9fe1770f5241d2aa986ea93c0bd68b0317e4fa82a546fed61",
   "counts": {
     "cards": 65,
     "leaders": 10,
@@ -64,23 +64,127 @@
       "underworld": 2
     },
     "active_by_kind": {
-      "cards": 0,
-      "leaders": 0,
-      "doctrines": 0,
-      "keywords": 0,
-      "tokens": 0
+      "cards": 65,
+      "leaders": 10,
+      "doctrines": 10,
+      "keywords": 13,
+      "tokens": 2
     },
     "entries_by_status": {
-      "accepted": 9,
-      "experimental": 110
+      "accepted": 119
     }
   },
   "active_pool": {
-    "cards": [],
-    "leaders": [],
-    "doctrines": [],
-    "keywords": [],
-    "tokens": []
+    "cards": [
+      "com_i_collection_office",
+      "com_i_counting_house",
+      "com_u_arrears_adjudicator",
+      "com_u_bond_enforcer",
+      "com_u_collection_agent",
+      "com_u_consolidator",
+      "com_u_ledger_auditor",
+      "com_u_ledger_runner",
+      "com_u_notice_server",
+      "com_u_principal_receiver",
+      "com_u_repossession_crew",
+      "com_x_collection_notice",
+      "com_x_receivership_order",
+      "gov_i_assessment_bureau",
+      "gov_i_high_tribunal",
+      "gov_u_census_clerk",
+      "gov_u_circuit_reeve",
+      "gov_u_grand_assessor",
+      "gov_u_high_constable",
+      "gov_u_ledger_auditor",
+      "gov_u_pound_warden",
+      "gov_u_street_works_crew",
+      "gov_u_tax_assessor",
+      "gov_u_ward_constable",
+      "gov_x_enforcement_order",
+      "gov_x_notice_of_assessment",
+      "ind_i_assembly_jig",
+      "ind_i_treadle_mill",
+      "ind_u_acquisition_broker",
+      "ind_u_boiler_tender",
+      "ind_u_charterworks_crew",
+      "ind_u_cogwork_leviathan",
+      "ind_u_crane_overseer",
+      "ind_u_demolition_frame",
+      "ind_u_line_crew",
+      "ind_u_rivet_fitters",
+      "ind_u_shift_bell_crew",
+      "ind_x_pressure_release",
+      "ind_x_rolling_line",
+      "mil_i_signal_relay",
+      "mil_o_killing_ground",
+      "mil_u_breach_column",
+      "mil_u_checkpoint_guard",
+      "mil_u_field_adjutant",
+      "mil_u_rampart_captain",
+      "mil_u_ramshead_sapper",
+      "mil_u_ration_runner",
+      "mil_u_siege_bombard",
+      "mil_u_standard_bearer",
+      "mil_u_supply_sergeant",
+      "mil_x_conscription_drive",
+      "mil_x_fire_mission",
+      "und_i_backroom_ledger",
+      "und_i_cipher_wire",
+      "und_o_quiet_knock",
+      "und_u_chopshop_fitter",
+      "und_u_cinder_row_reckoner",
+      "und_u_dockside_bagman",
+      "und_u_grave_runner",
+      "und_u_harbor_fixer",
+      "und_u_lantern_row_recruiter",
+      "und_u_sootline_lookout",
+      "und_u_tallyhouse_enforcer",
+      "und_u_wharf_tallyman",
+      "und_x_call_in_favors"
+    ],
+    "leaders": [
+      "com_l_guildmaster_orla_vey",
+      "com_l_sera_quill",
+      "gov_l_magistrate_aldous",
+      "gov_l_master_of_works",
+      "ind_l_director_maren_holt",
+      "ind_l_foreman_kessler",
+      "mil_l_intendant_harrow",
+      "mil_l_marshal_vane",
+      "und_l_broker_vex",
+      "und_l_dockboss_sable"
+    ],
+    "doctrines": [
+      "com_d_compound_ledger",
+      "com_d_creditors_docket",
+      "gov_d_civic_ledger",
+      "gov_d_schedule_of_fines",
+      "ind_d_artificer_guilds",
+      "ind_d_output_quota",
+      "mil_d_field_discipline",
+      "mil_d_officer_cadre",
+      "und_d_long_ledger",
+      "und_d_street_network"
+    ],
+    "keywords": [
+      "assemble",
+      "assess",
+      "breakthrough",
+      "buyout",
+      "collect",
+      "command",
+      "extort",
+      "fallback",
+      "mobilize",
+      "muster",
+      "refit",
+      "vigil",
+      "warrant"
+    ],
+    "tokens": [
+      "citizen_token",
+      "conscript_token"
+    ]
   },
   "entries": {
     "cards": [
@@ -93,7 +197,7 @@
           "commerce"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -105,7 +209,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -117,7 +221,7 @@
           "commerce"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -129,7 +233,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "extort"
         ]
@@ -143,7 +247,7 @@
           "commerce"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "collect",
           "buyout"
@@ -158,7 +262,7 @@
           "commerce"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "buyout"
         ]
@@ -172,7 +276,7 @@
           "commerce"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -184,7 +288,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "collect"
         ]
@@ -198,7 +302,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assess"
         ]
@@ -212,7 +316,7 @@
           "commerce"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assess",
           "collect"
@@ -227,7 +331,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "buyout"
         ]
@@ -241,7 +345,7 @@
           "commerce"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -253,7 +357,7 @@
           "commerce"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -265,7 +369,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -277,7 +381,7 @@
           "government"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -289,7 +393,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "muster"
         ]
@@ -303,7 +407,7 @@
           "government"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "warrant"
         ]
@@ -317,7 +421,7 @@
           "government"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assess"
         ]
@@ -331,7 +435,7 @@
           "government"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -343,7 +447,7 @@
           "government"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assess"
         ]
@@ -357,7 +461,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "warrant"
         ]
@@ -371,7 +475,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "mobilize"
         ]
@@ -385,7 +489,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "muster",
           "assess"
@@ -400,7 +504,7 @@
           "government"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -412,7 +516,7 @@
           "government"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -424,7 +528,7 @@
           "government"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -436,7 +540,7 @@
           "industry"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -448,7 +552,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -460,7 +564,7 @@
           "industry"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "buyout"
         ]
@@ -474,7 +578,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -486,7 +590,7 @@
           "industry"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assemble"
         ]
@@ -500,7 +604,7 @@
           "industry"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "refit"
         ]
@@ -514,7 +618,7 @@
           "industry"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -526,7 +630,7 @@
           "industry"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "breakthrough"
         ]
@@ -540,7 +644,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assemble",
           "refit"
@@ -555,7 +659,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "refit"
         ]
@@ -569,7 +673,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "assemble"
         ]
@@ -583,7 +687,7 @@
           "industry"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -595,7 +699,7 @@
           "industry"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -607,7 +711,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -619,7 +723,7 @@
           "military"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -631,7 +735,7 @@
           "military"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "command",
           "breakthrough"
@@ -646,7 +750,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "vigil"
         ]
@@ -660,7 +764,7 @@
           "military"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "command"
         ]
@@ -674,7 +778,7 @@
           "military"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "vigil"
         ]
@@ -688,7 +792,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "breakthrough"
         ]
@@ -702,7 +806,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "mobilize"
         ]
@@ -716,7 +820,7 @@
           "military"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "breakthrough"
         ]
@@ -730,7 +834,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "command"
         ]
@@ -744,7 +848,7 @@
           "military"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "mobilize"
         ]
@@ -758,7 +862,7 @@
           "military"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -770,7 +874,7 @@
           "military"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -782,7 +886,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -794,7 +898,7 @@
           "underworld"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -806,7 +910,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -818,7 +922,7 @@
           "underworld"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "refit"
         ]
@@ -832,7 +936,7 @@
           "underworld"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "fallback"
         ]
@@ -846,7 +950,7 @@
           "underworld"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -858,7 +962,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "extort",
           "fallback"
@@ -873,7 +977,7 @@
           "underworld"
         ],
         "tier": "tier_3",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "extort"
         ]
@@ -887,7 +991,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "muster"
         ]
@@ -901,7 +1005,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "fallback"
         ]
@@ -915,7 +1019,7 @@
           "underworld"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -927,7 +1031,7 @@
           "underworld"
         ],
         "tier": "tier_1",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": [
           "extort"
         ]
@@ -941,7 +1045,7 @@
           "underworld"
         ],
         "tier": "tier_2",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       }
     ],
@@ -955,7 +1059,7 @@
           "commerce"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -967,7 +1071,7 @@
           "commerce"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -979,7 +1083,7 @@
           "government"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -991,7 +1095,7 @@
           "government"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1003,7 +1107,7 @@
           "industry"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1015,7 +1119,7 @@
           "industry"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1027,7 +1131,7 @@
           "military"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1039,7 +1143,7 @@
           "military"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1051,7 +1155,7 @@
           "underworld"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       },
       {
@@ -1063,7 +1167,7 @@
           "underworld"
         ],
         "tier": "leader",
-        "status": "experimental",
+        "status": "accepted",
         "keywords": []
       }
     ],
@@ -1077,7 +1181,7 @@
           "commerce"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "com_d_creditors_docket",
@@ -1088,7 +1192,7 @@
           "commerce"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "gov_d_civic_ledger",
@@ -1099,7 +1203,7 @@
           "government"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "gov_d_schedule_of_fines",
@@ -1110,7 +1214,7 @@
           "government"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "ind_d_artificer_guilds",
@@ -1121,7 +1225,7 @@
           "industry"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "ind_d_output_quota",
@@ -1132,7 +1236,7 @@
           "industry"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "mil_d_field_discipline",
@@ -1143,7 +1247,7 @@
           "military"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "mil_d_officer_cadre",
@@ -1154,7 +1258,7 @@
           "military"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "und_d_long_ledger",
@@ -1165,7 +1269,7 @@
           "underworld"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "und_d_street_network",
@@ -1176,7 +1280,7 @@
           "underworld"
         ],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       }
     ],
     "keywords": [
@@ -1187,7 +1291,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "assess",
@@ -1196,7 +1300,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "breakthrough",
@@ -1205,7 +1309,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "buyout",
@@ -1214,7 +1318,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "collect",
@@ -1223,7 +1327,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "command",
@@ -1232,7 +1336,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "extort",
@@ -1241,7 +1345,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "fallback",
@@ -1250,7 +1354,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "mobilize",
@@ -1259,7 +1363,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "muster",
@@ -1268,7 +1372,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "refit",
@@ -1277,7 +1381,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "vigil",
@@ -1286,7 +1390,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "warrant",
@@ -1295,7 +1399,7 @@
         "type": "keyword",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       }
     ],
     "tokens": [
@@ -1306,7 +1410,7 @@
         "type": "token",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       },
       {
         "id": "conscript_token",
@@ -1315,7 +1419,7 @@
         "type": "token",
         "factions": [],
         "tier": null,
-        "status": "experimental"
+        "status": "accepted"
       }
     ],
     "tiers": [
@@ -1441,9 +1545,9 @@
           "commerce"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/commerce_standard.json",
-        "format": "standard_reset",
+        "format": "standard",
         "primary_faction": "commerce",
         "secondary_faction": null,
         "leader": "com_l_guildmaster_orla_vey",
@@ -1460,9 +1564,9 @@
           "commerce"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/commerce_starter.json",
-        "format": "solo_starter_reset",
+        "format": "solo_starter",
         "primary_faction": "commerce",
         "secondary_faction": null,
         "leader": "com_l_sera_quill",
@@ -1479,9 +1583,9 @@
           "government"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/government_standard.json",
-        "format": "standard_reset",
+        "format": "standard",
         "primary_faction": "government",
         "secondary_faction": null,
         "leader": "gov_l_master_of_works",
@@ -1498,9 +1602,9 @@
           "government"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/government_starter.json",
-        "format": "solo_starter_reset",
+        "format": "solo_starter",
         "primary_faction": "government",
         "secondary_faction": null,
         "leader": "gov_l_magistrate_aldous",
@@ -1517,9 +1621,9 @@
           "industry"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/industry_standard.json",
-        "format": "standard_reset",
+        "format": "standard",
         "primary_faction": "industry",
         "secondary_faction": null,
         "leader": "ind_l_director_maren_holt",
@@ -1536,9 +1640,9 @@
           "industry"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/industry_starter.json",
-        "format": "solo_starter_reset",
+        "format": "solo_starter",
         "primary_faction": "industry",
         "secondary_faction": null,
         "leader": "ind_l_foreman_kessler",
@@ -1555,9 +1659,9 @@
           "military"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/military_standard.json",
-        "format": "standard_reset",
+        "format": "standard",
         "primary_faction": "military",
         "secondary_faction": null,
         "leader": "mil_l_marshal_vane",
@@ -1574,9 +1678,9 @@
           "military"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/military_starter.json",
-        "format": "solo_starter_reset",
+        "format": "solo_starter",
         "primary_faction": "military",
         "secondary_faction": null,
         "leader": "mil_l_intendant_harrow",
@@ -1593,9 +1697,9 @@
           "underworld"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/underworld_standard.json",
-        "format": "standard_reset",
+        "format": "standard",
         "primary_faction": "underworld",
         "secondary_faction": null,
         "leader": "und_l_broker_vex",
@@ -1612,9 +1716,9 @@
           "underworld"
         ],
         "tier": null,
-        "status": "experimental",
+        "status": "accepted",
         "file": "data/generations/gen-01/compiled/dev/decks/underworld_starter.json",
-        "format": "solo_starter_reset",
+        "format": "solo_starter",
         "primary_faction": "underworld",
         "secondary_faction": null,
         "leader": "und_l_dockboss_sable",
@@ -1626,7 +1730,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:6ce93957c59d60cb59b51eeddf82975cea540b61ca2b0fdaf6ed8f99b836adc1",
+  "source_hash": "sha256:65aa45c8e24c14be0e25cb7cf54c29ab264f7d848285ba0522612dc36435fe9c",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -1641,7 +1745,7 @@
     {
       "id": "core",
       "name": "Core Set",
-      "status": "draft"
+      "status": "active"
     }
   ],
   "source_file_count": 111,

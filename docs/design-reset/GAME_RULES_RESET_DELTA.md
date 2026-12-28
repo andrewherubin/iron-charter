@@ -1,6 +1,8 @@
 # Iron Charter — Gen-1 Reset Rules Delta (Draft for `GAME_RULES.md` v0.2)
 
-**Status:** **Draft normative delta for reset scope** (RESET-23, 2026-12-28; follow-up sync after RESET-17B/17C merges, main `bbf9590`). It restates the accepted Gen-1 design-reset rules as the candidate `GAME_RULES.md` v0.2 patch. **It is not yet the live normative rules document:** `GAME_RULES.md` v0.1 (Accepted baseline, Rules Review 1) remains normative for the live legacy 56-card iteration until the reset cutover, and this delta merges into `GAME_RULES.md` as v0.2 at **RESET-50** cutover (with the RESET-48 docs/site/CI sync). RESET-23 does not edit `GAME_RULES.md`; RESET-17C added a short non-normative reset draft note under `GAME_RULES.md` §6, while the full normative v0.2 patch remains this document until cutover.
+**Status:** **Superseded/merged (historical draft).** Its content was merged into the live normative [`GAME_RULES.md`](../../GAME_RULES.md) v0.2 at the 2026-12-28 RESET-50 cutover. Kept as RESET-23 provenance only; `GAME_RULES.md` v0.2 is authoritative if any wording here diverges.
+
+**Original draft status:** **Draft normative delta for reset scope** (RESET-23, 2026-12-28; follow-up sync after RESET-17B/17C merges, main `bbf9590`). It restates the accepted Gen-1 design-reset rules as the candidate `GAME_RULES.md` v0.2 patch. **It is not yet the live normative rules document:** `GAME_RULES.md` v0.1 (Accepted baseline, Rules Review 1) remains normative for the live legacy 56-card iteration until the reset cutover, and this delta merges into `GAME_RULES.md` as v0.2 at **RESET-50** cutover (with the RESET-48 docs/site/CI sync). RESET-23 does not edit `GAME_RULES.md`; RESET-17C added a short non-normative reset draft note under `GAME_RULES.md` §6, while the full normative v0.2 patch remains this document until cutover.
 
 **Rules version label:** `0.2-reset` (legacy label `0.1`). See `ROADMAP.md` §6.3 and `docs/design-reset/vocabulary-registry.md`.
 

@@ -1,7 +1,7 @@
 id: com_u_repossession_crew
 name: Repossession Crew
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: unit
 tier: tier_1

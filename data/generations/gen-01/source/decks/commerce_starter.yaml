@@ -1,8 +1,8 @@
 id: commerce_starter
 name: Commerce Starter (Reset Alpha)
 set: core
-status: experimental
-format: solo_starter_reset
+status: accepted
+format: solo_starter
 primary_faction: commerce
 leader: com_l_sera_quill
 doctrine: com_d_compound_ledger
@@ -19,7 +19,7 @@ cards:
   count: 8
 tags:
 - starter
-- solo_starter_reset
+- solo_starter
 - commerce
 - gen01
 - reset_alpha

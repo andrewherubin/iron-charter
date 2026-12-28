@@ -934,5 +934,8 @@ func test_player_view_exposes_own_doctrine_effects_only() -> void:
 			if raw_doctrine is Dictionary:
 				other_doctrine = raw_doctrine
 			break
-	assert_true(str(other_doctrine.get("id", "")) == "mil_doctrine_1", "opponent doctrine id stays visible")
+	assert_true(
+		str(other_doctrine.get("id", "")) == "mil_d_field_discipline",
+		"opponent doctrine id stays visible",
+	)
 	assert_false(other_doctrine.has("effects"), "opponent doctrine internals are not projected")

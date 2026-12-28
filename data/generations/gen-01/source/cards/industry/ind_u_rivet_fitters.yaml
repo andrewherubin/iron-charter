@@ -1,7 +1,7 @@
 id: ind_u_rivet_fitters
 name: Rivet Fitters
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_1

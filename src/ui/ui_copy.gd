@@ -106,7 +106,7 @@ static func help_sections() -> Array[Dictionary]:
 			"lines":
 			[
 				(
-					"Reduce your opponent to 0 life (24 life in reset formats, 30 life in legacy formats). "
+					"Reduce your opponent to 0 life (24 life in live reset formats). "
 					+ "Each turn moves through Start, Draw, Development, Combat, and End."
 				),
 			],

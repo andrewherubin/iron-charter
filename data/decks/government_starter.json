@@ -1,31 +1,31 @@
 {
   "schema_version": 1,
-  "name": "Charter Starter",
+  "name": "Government Starter (Reset Alpha)",
   "generation": "gen-01",
   "format": "solo_starter",
   "primary_faction": "government",
   "secondary_faction": null,
-  "leader": "gov_leader_1",
-  "doctrine": "gov_doctrine_1",
+  "leader": "gov_l_magistrate_aldous",
+  "doctrine": "gov_d_civic_ledger",
   "cards": [
     {
-      "card": "gov_card_01",
+      "card": "gov_u_tax_assessor",
       "count": 8
     },
     {
-      "card": "gov_card_02",
+      "card": "gov_u_pound_warden",
       "count": 8
     },
     {
-      "card": "gov_card_03",
+      "card": "gov_u_street_works_crew",
       "count": 8
     },
     {
-      "card": "gov_card_04",
+      "card": "gov_i_assessment_bureau",
       "count": 8
     },
     {
-      "card": "gov_card_05",
+      "card": "gov_x_notice_of_assessment",
       "count": 8
     }
   ],
@@ -34,6 +34,6 @@
     "solo_starter",
     "government",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

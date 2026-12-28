@@ -1,6 +1,6 @@
 [
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_a",
     "name": "Syn Industry T1 Unit A",
     "generation": "gen-01",
@@ -30,7 +30,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_b",
     "name": "Syn Industry T1 Unit B",
     "generation": "gen-01",
@@ -60,7 +60,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_c",
     "name": "Syn Industry T1 Unit C",
     "generation": "gen-01",
@@ -90,7 +90,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_d",
     "name": "Syn Industry T1 Unit D",
     "generation": "gen-01",
@@ -120,7 +120,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_e",
     "name": "Syn Industry T1 Unit E",
     "generation": "gen-01",
@@ -150,7 +150,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_f",
     "name": "Syn Industry T1 Unit F",
     "generation": "gen-01",
@@ -180,7 +180,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t1_g",
     "name": "Syn Industry T1 Unit G",
     "generation": "gen-01",
@@ -210,7 +210,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t2_a",
     "name": "Syn Industry T2 Unit A",
     "generation": "gen-01",
@@ -240,7 +240,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t2_b",
     "name": "Syn Industry T2 Unit B",
     "generation": "gen-01",
@@ -270,7 +270,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_u_t3_a",
     "name": "Syn Industry T3 Unit A",
     "generation": "gen-01",
@@ -300,7 +300,7 @@
     "mana_value": 4
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_i_t1_a",
     "name": "Syn Industry T1 Infra A",
     "generation": "gen-01",
@@ -337,7 +337,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_i_t1_b",
     "name": "Syn Industry T1 Infra B",
     "generation": "gen-01",
@@ -374,7 +374,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_x_t1_a",
     "name": "Syn Industry T1 Directive A",
     "generation": "gen-01",
@@ -411,7 +411,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_o_t1_a",
     "name": "Syn Industry T1 Operation A",
     "generation": "gen-01",
@@ -448,7 +448,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_i_t2_a",
     "name": "Syn Industry T2 Infra A",
     "generation": "gen-01",
@@ -485,7 +485,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_x_t2_a",
     "name": "Syn Industry T2 Directive A",
     "generation": "gen-01",
@@ -522,7 +522,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_x_t2_b",
     "name": "Syn Industry T2 Directive B",
     "generation": "gen-01",
@@ -559,7 +559,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_ind_i_t3_a",
     "name": "Syn Industry T3 Infra A",
     "generation": "gen-01",
@@ -596,7 +596,7 @@
     "mana_value": 4
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_u_t1_a",
     "name": "Syn Military T1 Unit A",
     "generation": "gen-01",
@@ -626,7 +626,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_u_t1_b",
     "name": "Syn Military T1 Unit B",
     "generation": "gen-01",
@@ -656,7 +656,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_u_t1_c",
     "name": "Syn Military T1 Unit C",
     "generation": "gen-01",
@@ -686,7 +686,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_u_t2_a",
     "name": "Syn Military T2 Unit A",
     "generation": "gen-01",
@@ -716,7 +716,7 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_i_t1_pip1",
     "name": "Syn Military T1 Infra Pip1",
     "generation": "gen-01",
@@ -753,7 +753,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_mil_i_t2_pip2",
     "name": "Syn Military T2 Infra Pip2",
     "generation": "gen-01",
@@ -790,7 +790,7 @@
     "mana_value": 3
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_dual_u_t1_a",
     "name": "Syn Dual T1 Unit A",
     "generation": "gen-01",
@@ -821,7 +821,7 @@
     "mana_value": 1
   },
   {
-    "schema_version": 1,
+    "schema_version": 2,
     "id": "syn_dual_i_t1_pip2",
     "name": "Syn Dual T1 Infra Pip2",
     "generation": "gen-01",

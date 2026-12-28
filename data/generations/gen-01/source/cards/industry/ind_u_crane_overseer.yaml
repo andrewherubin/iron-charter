@@ -1,7 +1,7 @@
 id: ind_u_crane_overseer
 name: Crane Overseer
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_3

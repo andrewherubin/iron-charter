@@ -1,7 +1,7 @@
 id: ind_x_rolling_line
 name: Rolling Line
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: directive
 tier: tier_3

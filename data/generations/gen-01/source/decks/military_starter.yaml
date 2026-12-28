@@ -1,8 +1,8 @@
 id: military_starter
 name: Military Starter (Reset Alpha)
 set: core
-status: experimental
-format: solo_starter_reset
+status: accepted
+format: solo_starter
 primary_faction: military
 leader: mil_l_intendant_harrow
 doctrine: mil_d_field_discipline
@@ -19,7 +19,7 @@ cards:
   count: 8
 tags:
 - starter
-- solo_starter_reset
+- solo_starter
 - military
 - gen01
 - reset_alpha

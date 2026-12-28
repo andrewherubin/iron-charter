@@ -246,6 +246,8 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
                 "solo_starter",
                 "--format",
                 "standard",
+                "--factions",
+                "industry",
                 "--out",
                 str(counts_out),
                 "--markdown",
@@ -254,12 +256,19 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
             self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
             counts = json.loads(counts_out.read_text(encoding="utf-8"))
             self.assertEqual(set(counts["formats"].keys()), {"solo_starter", "standard"})
+            # Exact reset-alpha census for Industry (mono). Full 5-faction
+            # coalition-space counting is available but intentionally not part
+            # of the default smoke test's time budget.
             census = counts["formats"]["solo_starter"]
-            self.assertEqual(census["totals"]["total_card_vectors"], 5)
-            self.assertEqual(census["totals"]["total_configurations"], 20)
+            self.assertEqual(census["totals"]["mono_card_vectors"], 495)
+            self.assertEqual(census["totals"]["total_card_vectors"], 495)
+            self.assertEqual(census["totals"]["total_configurations"], 1980)
+            self.assertEqual(census["factions"], ["industry"])
             standard_census = counts["formats"]["standard"]
-            self.assertEqual(standard_census["totals"]["total_card_vectors"], 1153401996447)
-            self.assertEqual(standard_census["totals"]["total_configurations"], 4613607985788)
+            self.assertEqual(standard_census["totals"]["mono_card_vectors"], 2056210)
+            self.assertEqual(standard_census["totals"]["total_card_vectors"], 2056210)
+            self.assertEqual(standard_census["totals"]["total_configurations"], 8224840)
+            self.assertEqual(standard_census["factions"], ["industry"])
             self.assertTrue(counts_md.exists())
             counts_md_text = counts_md.read_text(encoding="utf-8")
             self.assertIn("Mono configurations", counts_md_text)
@@ -278,7 +287,10 @@ class DeckSpaceCliSmokeTests(unittest.TestCase):
             features = json.loads(features_out.read_text(encoding="utf-8"))
             self.assertEqual(len(features["deck_hash"]), 64)
             self.assertEqual(features["features"]["size"], 40)
-            self.assertEqual(features["features"]["tier_counts"]["tier_1"], 20)
+            self.assertEqual(
+                features["features"]["tier_counts"],
+                {"tier_1": 19, "tier_2": 14, "tier_3": 7},
+            )
             self.assertTrue(features["validation"]["ok"])
 
             sample_out = tmp_dir / "sample.json"

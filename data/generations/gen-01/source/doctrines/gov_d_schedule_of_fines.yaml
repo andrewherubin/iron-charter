@@ -1,7 +1,7 @@
 id: gov_d_schedule_of_fines
 name: Schedule of Fines
 set: core
-status: experimental
+status: accepted
 faction: government
 abilities:
 - kind: static

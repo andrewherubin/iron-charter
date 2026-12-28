@@ -1,8 +1,8 @@
 id: commerce_standard
 name: Commerce Standard (Reset Alpha)
 set: core
-status: experimental
-format: standard_reset
+status: accepted
+format: standard
 primary_faction: commerce
 leader: com_l_guildmaster_orla_vey
 doctrine: com_d_creditors_docket
@@ -35,7 +35,6 @@ cards:
   count: 3
 tags:
 - standard
-- standard_reset
 - commerce
 - gen01
 - reset_alpha

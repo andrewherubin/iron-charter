@@ -68,11 +68,11 @@ func test_solo_starter_reset_exact_counts_and_constraints() -> void:
 		]
 	)
 	var content := _content_with_cards(cards)
-	var fmt: Dictionary = content["formats"]["solo_starter_reset"]
+	var fmt: Dictionary = content["formats"]["solo_starter"]
 	var count_one := DeckSpaceScript.count_vectors(content, fmt, "industry", "")
 	assert_true(count_one.get("ok", false), str(count_one))
 	assert_eq(int(count_one.get("count", 0)), 1, "3U+1I+1X x8 is the single legal vector")
-	var sample := DeckSpaceScript.sample_deck("solo_starter_reset", "industry", {"content": content, "seed": 5})
+	var sample := DeckSpaceScript.sample_deck("solo_starter", "industry", {"content": content, "seed": 5})
 	assert_true(sample.get("ok", false), str(sample))
 	assert_true(
 		DeckSpaceScript.validate_deck(sample["deck_def"], content).get("ok", false), "sampled starter should validate"
@@ -85,9 +85,7 @@ func test_solo_starter_reset_exact_counts_and_constraints() -> void:
 	var cards_two: Array = cards.duplicate(true)
 	cards_two.append((all["syn_ind_i_t1_b"] as Dictionary).duplicate(true))
 	var content_two := _content_with_cards(cards_two)
-	var count_nine := DeckSpaceScript.count_vectors(
-		content_two, content_two["formats"]["solo_starter_reset"], "industry", ""
-	)
+	var count_nine := DeckSpaceScript.count_vectors(content_two, content_two["formats"]["solo_starter"], "industry", "")
 	assert_eq(int(count_nine.get("count", 0)), 9)
 	# Two directive designs with a max of 8 split 8 slots in 9 ways (x9 infra = 81).
 	var cards_three: Array = cards_two.duplicate(true)
@@ -96,17 +94,17 @@ func test_solo_starter_reset_exact_counts_and_constraints() -> void:
 	)
 	var content_three := _content_with_cards(cards_three)
 	var count_81 := DeckSpaceScript.count_vectors(
-		content_three, content_three["formats"]["solo_starter_reset"], "industry", ""
+		content_three, content_three["formats"]["solo_starter"], "industry", ""
 	)
 	assert_eq(int(count_81.get("count", 0)), 81)
 	# Excluding operations: max_type_counts keeps infrastructure >= 8 and directive <= 8.
 	var legacy_starter_deck := {
 		"generation": "gen-01",
-		"format": "solo_starter_reset",
+		"format": "solo_starter",
 		"primary_faction": "industry",
 		"secondary_faction": null,
-		"leader": "ind_leader_1",
-		"doctrine": "ind_doctrine_1",
+		"leader": "ind_l_foreman_kessler",
+		"doctrine": "ind_d_output_quota",
 		"cards":
 		[
 			{"card": "syn_ind_u_t1_a", "count": 8},
@@ -116,9 +114,7 @@ func test_solo_starter_reset_exact_counts_and_constraints() -> void:
 			{"card": "syn_ind_x_t1_a", "count": 8},
 		],
 	}
-	assert_true(
-		DeckSpaceScript.validate_deck(legacy_starter_deck, content, {"solo_starter_reset": fmt}).get("ok", false)
-	)
+	assert_true(DeckSpaceScript.validate_deck(legacy_starter_deck, content, {"solo_starter": fmt}).get("ok", false))
 
 
 func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
@@ -141,16 +137,14 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 		]
 	)
 	var content := _content_with_cards(cards)
-	var fmt: Dictionary = content["formats"]["standard_reset"]
+	var fmt: Dictionary = content["formats"]["standard"]
 	var floor_count := int(DeckSpaceScript.count_vectors(content, fmt, "industry", "").get("count", 0))
 	assert_greater(floor_count, 0, "standard_reset space should be non-empty")
 	var unfiltered: Dictionary = fmt.duplicate(true)
 	(unfiltered["deck"] as Dictionary).erase("min_type_counts")
 	var unfiltered_count := int(DeckSpaceScript.count_vectors(content, unfiltered, "industry", "").get("count", 0))
 	assert_greater(unfiltered_count, floor_count, "unit floor should reduce the legal space")
-	var sampled := DeckSpaceScript.sample_many(
-		"standard_reset", "industry", {"content": content, "seed": 17, "count": 4}
-	)
+	var sampled := DeckSpaceScript.sample_many("standard", "industry", {"content": content, "seed": 17, "count": 4})
 	assert_true(sampled.get("ok", false), str(sampled))
 	for raw_deck in sampled["decks"]:
 		var envelope: Dictionary = raw_deck
@@ -183,11 +177,11 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 		. validate_deck(
 			{
 				"generation": "gen-01",
-				"format": "standard_reset",
+				"format": "standard",
 				"primary_faction": "industry",
 				"secondary_faction": null,
-				"leader": "ind_leader_1",
-				"doctrine": "ind_doctrine_1",
+				"leader": "ind_l_foreman_kessler",
+				"doctrine": "ind_d_output_quota",
 				"cards":
 				[
 					{"card": "syn_ind_u_t1_a", "count": 4},
@@ -203,12 +197,12 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 				],
 			},
 			exact_content,
-			{"standard_reset": exact_content["formats"]["standard_reset"]}
+			{"standard": exact_content["formats"]["standard"]}
 		)
 	)
 	assert_true(validation.get("ok", false), str(validation))
 	var exact_count := int(
-		DeckSpaceScript.count_vectors(exact_content, exact_content["formats"]["standard_reset"], "industry", "").get(
+		DeckSpaceScript.count_vectors(exact_content, exact_content["formats"]["standard"], "industry", "").get(
 			"count", 0
 		)
 	)
@@ -230,10 +224,8 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 	)
 	var compact_content := _content_with_cards(compact_cards)
 	var compact_count := int(
-		(
-			DeckSpaceScript
-			. count_vectors(compact_content, compact_content["formats"]["standard_reset"], "industry", "")
-			. get("count", 0)
+		DeckSpaceScript.count_vectors(compact_content, compact_content["formats"]["standard"], "industry", "").get(
+			"count", 0
 		)
 	)
 	assert_eq(compact_count, 1, "6U/4N each maxed at 4 is the single exact standard legal vector")
@@ -256,13 +248,13 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		]
 	)
 	var content := _content_with_cards(base_cards)
-	var fmt: Dictionary = content["formats"]["standard_reset"]
+	var fmt: Dictionary = content["formats"]["standard"]
 	var exact_count := int(DeckSpaceScript.count_vectors(content, fmt, "industry", "military").get("count", 0))
 	assert_eq(exact_count, 1, "forced coalition deck should be the single legal vector")
 	var sampled := (
 		DeckSpaceScript
 		. sample_many(
-			"standard_reset",
+			"standard",
 			"industry",
 			{
 				"content": content,
@@ -285,7 +277,7 @@ func test_coalition_constraints_in_space_and_features() -> void:
 	var extra_cards := base_cards.duplicate(true)
 	extra_cards.append_array(_cards_named(["syn_ind_u_t1_c"]))
 	var flexible_content := _content_with_cards(extra_cards)
-	var flexible_fmt: Dictionary = flexible_content["formats"]["standard_reset"]
+	var flexible_fmt: Dictionary = flexible_content["formats"]["standard"]
 	var coalition_count := int(
 		DeckSpaceScript.count_vectors(flexible_content, flexible_fmt, "industry", "military").get("count", 0)
 	)
@@ -313,7 +305,7 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		]
 	)
 	var pip_content := _content_with_cards(pip_cards)
-	var pip_fmt: Dictionary = pip_content["formats"]["standard_reset"]
+	var pip_fmt: Dictionary = pip_content["formats"]["standard"]
 	var pip_count := int(DeckSpaceScript.count_vectors(pip_content, pip_fmt, "industry", "military").get("count", 0))
 	assert_eq(pip_count, 0, "coalition pip cap must exclude the forced pip2 deck")
 	var no_pip_format: Dictionary = pip_fmt.duplicate(true)
@@ -346,7 +338,7 @@ func test_reset_starter_candidates_and_seed_candidates() -> void:
 	)
 	var content := _content_with_cards(cards)
 	var starter := DeckStartersScript.starter_candidates(
-		content, "solo_starter_reset", {"factions": ["industry"], "seed": 4, "exhaustive_limit": 100}
+		content, "solo_starter", {"factions": ["industry"], "seed": 4, "exhaustive_limit": 100}
 	)
 	assert_true(starter.get("ok", false), str(starter))
 	var candidates: Array = starter.get("candidates", [])
@@ -356,9 +348,7 @@ func test_reset_starter_candidates_and_seed_candidates() -> void:
 		assert_true(
 			(
 				DeckSpaceScript
-				. validate_deck(
-					candidate["deck_def"], content, {"solo_starter_reset": content["formats"]["solo_starter_reset"]}
-				)
+				. validate_deck(candidate["deck_def"], content, {"solo_starter": content["formats"]["solo_starter"]})
 				. get("ok", false)
 			),
 			"starter candidate should validate under reset format"
@@ -383,7 +373,7 @@ func test_reset_starter_candidates_and_seed_candidates() -> void:
 		]
 	)
 	var standard_content := _content_with_cards(standard_cards)
-	var fmt: Dictionary = standard_content["formats"]["standard_reset"]
+	var fmt: Dictionary = standard_content["formats"]["standard"]
 	var generated := (
 		DeckCandidatesScript
 		. generate_seed_candidates(

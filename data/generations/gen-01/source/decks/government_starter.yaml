@@ -1,8 +1,8 @@
 id: government_starter
 name: Government Starter (Reset Alpha)
 set: core
-status: experimental
-format: solo_starter_reset
+status: accepted
+format: solo_starter
 primary_faction: government
 leader: gov_l_magistrate_aldous
 doctrine: gov_d_civic_ledger
@@ -19,7 +19,7 @@ cards:
   count: 8
 tags:
 - starter
-- solo_starter_reset
+- solo_starter
 - government
 - gen01
 - reset_alpha

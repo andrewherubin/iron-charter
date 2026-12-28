@@ -405,7 +405,11 @@ func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_pla
 	assert_true(telemetry.get("first_elimination_round_stats", {}) is Dictionary)
 	assert_true(telemetry.get("actions_per_player_turn_stats", {}) is Dictionary)
 	assert_eq(int(telemetry.get("hidden_info_decisions", -1)), 0)
-	assert_eq(int(telemetry.get("second_player_bonus_spent", -1)), 0)
+	assert_eq(
+		int(telemetry.get("second_player_bonus_spent", -1)),
+		50,
+		"reset second-player initiative spends +1 capacity on each of two turns in all 25 games"
+	)
 	assert_true(telemetry.get("life_lost_by_cause", {}) is Dictionary)
 	var records: Array = a.get("game_records", [])
 	assert_eq(records.size(), 25, "record_games should emit one compact record per game")
@@ -447,14 +451,20 @@ func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_pla
 	assert_true(int(first_record.get("actions_taken", 0)) >= 1)
 	assert_true(first_record.get("seat_telemetry", {}) is Dictionary)
 	assert_eq(int(first_record.get("hidden_info_decisions", -1)), 0)
-	assert_eq(int(first_record.get("second_player_bonus_spent", -1)), 0)
+	assert_eq(int(first_record.get("second_player_bonus_spent", -1)), 2, "first reset game spends both bonus turns")
 	var card_with_draws: Dictionary = {}
 	for card in a["cards"].values():
 		if int(card.get("games_drawn", 0)) > 0:
 			card_with_draws = card
 			break
 	assert_true(not card_with_draws.is_empty(), "intent-to-treat card drawn-game stats should be present")
-	assert_true(int(card_with_draws.get("games_drawn", 0)) >= int(card_with_draws.get("games_played", 0)))
+	var drawn_games := int(card_with_draws.get("games_drawn", 0))
+	var played_games := int(card_with_draws.get("games_played", 0))
+	var deck_games := int(card_with_draws.get("games_in_deck", 0))
+	assert_greater(drawn_games, 0, "sampled card should be drawn in some games")
+	assert_greater(played_games, 0, "sampled card should be played in some games")
+	assert_true(drawn_games <= deck_games, "drawn games cannot exceed games in deck")
+	assert_true(played_games <= deck_games, "played games cannot exceed games in deck")
 
 
 func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:

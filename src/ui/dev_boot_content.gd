@@ -1,8 +1,8 @@
 class_name UiDevBootContent
 extends RefCounted
 ## Dev/test-only boot content switch for the RESET-31 slice UI preview.
-## `--slice-proxy` loads the compiled dev bundle + in-memory proxy fixture;
-## default boot stays the live legacy 56-card content. No rules computation.
+## `--slice-proxy` loads the compiled dev reset alpha bundle + proxy fixture;
+## default boot loads the live reset alpha content (same 65-card pool). No rules computation.
 
 const SliceProxyScript = preload("res://src/sim/slice_proxy.gd")
 const UiSetupView = preload("res://src/ui/setup_view.gd")

@@ -1,7 +1,7 @@
 id: ind_i_treadle_mill
 name: Treadle Mill
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: infrastructure
 tier: tier_1

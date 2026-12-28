@@ -62,8 +62,15 @@ func _expected_start_capacity(content: Dictionary, deck_def: Dictionary) -> int:
 	var capacity := 1
 	var doctrine_def = content.get("doctrines_by_id", {}).get(str(deck_def.get("doctrine", "")), null)
 	if doctrine_def is Dictionary:
-		var persistent: Dictionary = (doctrine_def as Dictionary).get("persistent_effect", {})
-		for raw_effect in persistent.get("effects", []):
+		var start_effects: Array = []
+		if (doctrine_def as Dictionary).has("abilities"):
+			for raw_ability in (doctrine_def as Dictionary).get("abilities", []):
+				if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "static":
+					start_effects.append_array((raw_ability as Dictionary).get("effects", []))
+		else:
+			var persistent: Dictionary = (doctrine_def as Dictionary).get("persistent_effect", {})
+			start_effects.append_array(persistent.get("effects", []))
+		for raw_effect in start_effects:
 			if not (raw_effect is Dictionary):
 				continue
 			var effect: Dictionary = raw_effect
@@ -576,16 +583,20 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 	if legal_source.is_empty():
 		legal_source = _first_deck(manifest, "standard")
 	assert_true(not legal_source.is_empty(), "standard preset deck should load")
-	var legal_coalition: Dictionary = (legal_source as Dictionary).duplicate(true)
-	var legal_primary := str(legal_coalition.get("primary_faction", primary))
-	if legal_coalition.get("secondary_faction", null) == null:
-		legal_coalition["secondary_faction"] = secondary if legal_primary != secondary else primary
-	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_coalition, content, format_def)
-	assert_true(legal_result.get("ok", false), "legal coalition deck should pass: %s" % str(legal_result))
+	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_source, content, format_def)
+	assert_true(legal_result.get("ok", false), "legal preset deck should pass: %s" % str(legal_result))
+	# Live reset presets are mono-faction. Declaring an unsupported coalition seat
+	# without the required secondary/dual units is rejected by the reset coalition floor.
+	if legal_source.get("secondary_faction", null) == null:
+		var illegal_coalition: Dictionary = (legal_source as Dictionary).duplicate(true)
+		var legal_primary := str(illegal_coalition.get("primary_faction", primary))
+		illegal_coalition["secondary_faction"] = secondary if legal_primary != secondary else primary
+		var coalition_result: Dictionary = DeckValidationScript.validate_deck(illegal_coalition, content, format_def)
+		assert_eq(str(coalition_result.get("error", "")), "COALITION_SECONDARY_UNITS_MIN")
 	# A non-leader card using the leader tier is rejected before deckplay.
 	var broken: Dictionary = content.duplicate(true)
 	var broken_card_id := ""
-	for raw_card_entry in legal_coalition.get("cards", []):
+	for raw_card_entry in legal_source.get("cards", []):
 		broken_card_id = str((raw_card_entry as Dictionary).get("card", ""))
 		if broken_card_id != "":
 			break
@@ -594,7 +605,7 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 		if str((raw_card as Dictionary).get("id", "")) == broken_card_id:
 			(raw_card as Dictionary)["tier"] = "leader"
 			break
-	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(legal_coalition, broken, format_def)
+	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(legal_source, broken, format_def)
 	assert_eq(str(illegal_tier.get("error", "")), "ILLEGAL_CARD_TIER")
 
 

@@ -1,0 +1,12 @@
+{
+  "schema_version": 2,
+  "id": "bogus_faction",
+  "name": "Industry",
+  "generation": "gen-01",
+  "description": "The productive engine of society: manufacturing, labor organization, engineering, and scaling capacity into advantage.",
+  "resource_name": "Industry",
+  "tags": [
+    "faction",
+    "gen01"
+  ]
+}

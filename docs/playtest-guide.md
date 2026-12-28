@@ -1,5 +1,7 @@
 # Iron Charter - M3 Playtest Guide (Alpha)
 
+> **Live rules/content note (2026-12-28 cutover):** the game now runs the Gen-1 reset alpha (65 cards, 10 Leaders, 10 Doctrines, 13 ownerless keywords, 2 tokens, formats `standard`/`solo_starter`, 24 life, Debt/Ward/Command/Leverage). Sections below that describe the legacy 56-card / 15-keyword alpha are historical playtest notes; use `site/cards.html`, `docs/CARD_SYSTEM.md`, and `docs/design-reset/reset-alpha-pool.md` for the live card pool, and `GAME_RULES.md` v0.2 for current rules.
+
 Status: **M3 playable alpha - live on Windows and in active playtest/polish.** Provisional content/balance; not a release candidate.
 
 ## 1. What is ready

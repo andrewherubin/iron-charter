@@ -1,7 +1,7 @@
 id: vigil
 name: Vigil
 set: core
-status: experimental
+status: accepted
 origin: military
 params:
   n:

@@ -1,7 +1,7 @@
 id: com_u_principal_receiver
 name: Principal Receiver
 set: core
-status: experimental
+status: accepted
 faction: commerce
 type: unit
 tier: tier_3

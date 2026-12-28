@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Government Standard (Reset Alpha)",
   "generation": "gen-01",
-  "format": "standard_reset",
+  "format": "standard",
   "primary_faction": "government",
   "secondary_faction": null,
   "leader": "gov_l_master_of_works",
@@ -63,7 +63,6 @@
   ],
   "tags": [
     "standard",
-    "standard_reset",
     "government",
     "gen01",
     "reset_alpha"

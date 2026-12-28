@@ -1,7 +1,7 @@
 id: und_o_quiet_knock
 name: Quiet Knock
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: operation
 tier: tier_1

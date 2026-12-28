@@ -1,7 +1,7 @@
 id: muster
 name: Muster
 set: core
-status: experimental
+status: accepted
 origin: government
 params:
   n:

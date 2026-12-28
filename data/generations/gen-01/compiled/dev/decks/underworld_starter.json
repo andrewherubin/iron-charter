@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "Underworld Starter (Reset Alpha)",
   "generation": "gen-01",
-  "format": "solo_starter_reset",
+  "format": "solo_starter",
   "primary_faction": "underworld",
   "secondary_faction": null,
   "leader": "und_l_dockboss_sable",
@@ -31,7 +31,7 @@
   ],
   "tags": [
     "starter",
-    "solo_starter_reset",
+    "solo_starter",
     "underworld",
     "gen01",
     "reset_alpha"

@@ -1,7 +1,7 @@
 id: und_i_cipher_wire
 name: Cipher Wire
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: infrastructure
 tier: tier_3

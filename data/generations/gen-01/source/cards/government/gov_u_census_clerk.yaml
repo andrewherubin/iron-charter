@@ -1,7 +1,7 @@
 id: gov_u_census_clerk
 name: Census Clerk
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_1

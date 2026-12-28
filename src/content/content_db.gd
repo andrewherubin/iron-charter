@@ -4,6 +4,8 @@ extends RefCounted
 ## Godot's JSON parser is used; Python schema validation remains the CI content gate.
 
 const FORMAT_IDS: Array[String] = ["standard", "solo_starter"]
+const LIVE_SCHEMA_VERSION := 2
+const LIVE_RULES_VERSION := "0.2-reset"
 const LEGACY_SCHEMA_VERSION := 1
 const LEGACY_RULES_VERSION := "0.1-legacy"
 
@@ -37,6 +39,10 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		or not (format is Dictionary)
 	):
 		return {"ok": false, "error": "CONTENT_LOAD_FAILED"}
+	var manifest = load_manifest(generation_id)
+	var rules_version := LIVE_RULES_VERSION
+	if manifest is Dictionary:
+		rules_version = str((manifest as Dictionary).get("rules_version", LIVE_RULES_VERSION))
 	var content := _build_content_dict(
 		generation,
 		factions,
@@ -47,15 +53,20 @@ static func load_content(generation_id: String = "gen-01") -> Dictionary:
 		tokens,
 		cards,
 		formats,
-		{"schema_version": LEGACY_SCHEMA_VERSION, "rules_version": LEGACY_RULES_VERSION}
+		{
+			"schema_version": int((generation as Dictionary).get("schema_version", LIVE_SCHEMA_VERSION)),
+			"rules_version": rules_version,
+		}
 	)
+	if manifest is Dictionary:
+		content["manifest"] = manifest
 	content["content_hash"] = ContentRuntime.content_hash(content)
 	return content
 
 
 static func load_compiled_v2(generation_id: String = "gen-01") -> Dictionary:
-	## Load the compiled schema v2 bundle produced by tools/legacy_v2_compiler.py.
-	## Live legacy v1 loading stays the default; this is the alternate v2 path.
+	## Legacy archived v1-to-v2 compiler bundle loader (retained for archive
+	## fixtures; the live game now loads schema v2 directly via load_content).
 	var base := "res://data/compiled/%s-v2/" % generation_id
 	var manifest = _load_json(base + "manifest.json")
 	if not (manifest is Dictionary) or int((manifest as Dictionary).get("schema_version", 0)) != 2:
@@ -115,7 +126,9 @@ static func load_compiled_v2(generation_id: String = "gen-01") -> Dictionary:
 
 static func load_dev_content(generation_id: String = "gen-01") -> Dictionary:
 	## Load the YAML-compiled dev bundle (`compiled/dev`) used by RESET-30 slice
-	## content, probes, and dev/test-only harnesses. Never the live accepted pool.
+	## content, probes, and dev/test-only harnesses. After cutover the dev bundle
+	## matches the accepted live reset alpha pool; the separate path remains for
+	## dev/test isolation and `--slice-proxy` previews.
 	var base := "res://data/generations/%s/compiled/dev/" % generation_id
 	var generation = _load_json(base + "generation.json")
 	var factions = _load_json(base + "factions.json")

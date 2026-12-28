@@ -1,7 +1,7 @@
 id: com_l_sera_quill
 name: Bailiff Sera Quill
 set: core
-status: experimental
+status: accepted
 faction: commerce
 stats:
   power: 2

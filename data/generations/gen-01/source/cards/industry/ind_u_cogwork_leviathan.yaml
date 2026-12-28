@@ -1,7 +1,7 @@
 id: ind_u_cogwork_leviathan
 name: Cogwork Leviathan
 set: core
-status: experimental
+status: accepted
 faction: industry
 type: unit
 tier: tier_3

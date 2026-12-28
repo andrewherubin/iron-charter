@@ -1,7 +1,7 @@
 id: und_d_street_network
 name: Street Network
 set: core
-status: experimental
+status: accepted
 faction: underworld
 abilities:
 - kind: activated

@@ -267,5 +267,48 @@
     "lose_life_per_point": 0.3,
     "spend_counter_per_point": 0.5,
     "remove_counter_per_counter": 0.4
+  },
+  "reviewed_ability_cost_overrides": {
+    "com_d_creditors_docket": {
+      "ability": "Call the Docket",
+      "cost": [
+        {
+          "type": "resources",
+          "generic": 0,
+          "pips": {
+            "commerce": 2
+          }
+        }
+      ],
+      "note": "Authored RESET-45 Doctrine activation override; model-suggested 1 pip would be undercosted for Debt + team pump. Re-evaluate in RESET-46 calibration."
+    },
+    "gov_d_schedule_of_fines": {
+      "ability": "Bill the Offense",
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 2
+        }
+      },
+      "note": "Authored RESET-45 Doctrine activation override; model-suggested 1 pip would be undercosted for Debt + Ward. Re-evaluate in RESET-46 calibration."
+    },
+    "mil_d_officer_cadre": {
+      "ability": "Signal the Advance",
+      "cost": [
+        {
+          "type": "resources",
+          "generic": 0,
+          "pips": {
+            "military": 2
+          }
+        },
+        {
+          "type": "spend_counter",
+          "counter": "command",
+          "amount": 2
+        }
+      ],
+      "note": "Authored RESET-45 Doctrine activation override; model-suggested 1 resource pip alongside 2 Command would be undercosted. Re-evaluate in RESET-46 calibration."
+    }
   }
 }

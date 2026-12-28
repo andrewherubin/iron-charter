@@ -205,16 +205,21 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 	var leaders_by_id: Dictionary = content["leaders_by_id"]
 	var doctrines_by_id: Dictionary = content["doctrines_by_id"]
 	var keywords_by_id: Dictionary = content["keywords_by_id"]
-	assert_eq(_normalize_cost(cards_by_id["ind_card_01"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
-	assert_eq(_normalize_cost(cards_by_id["mil_card_01"]["cost"]), {"generic": 0, "pips": {"military": 2}})
-	assert_eq(_normalize_cost(cards_by_id["ind_card_06"]["cost"]), {"generic": 1, "pips": {"industry": 3}})
-	assert_eq(_normalize_cost(cards_by_id["ind_card_09"]["cost"]), {"generic": 2, "pips": {"industry": 3}})
-	assert_eq(_normalize_cost(cards_by_id["ind_card_04"]["cost"]), {"generic": 0, "pips": {"industry": 1}})
-	assert_eq(_normalize_cost(leaders_by_id["mil_leader_2"]["cost"]), {"generic": 1, "pips": {"military": 2}})
+	assert_eq(_normalize_cost(cards_by_id["gov_u_tax_assessor"]["cost"]), {"generic": 1, "pips": {"government": 2}})
+	assert_eq(_normalize_cost(cards_by_id["com_u_notice_server"]["cost"]), {"generic": 0, "pips": {"commerce": 2}})
+	assert_eq(_normalize_cost(cards_by_id["mil_u_breach_column"]["cost"]), {"generic": 1, "pips": {"military": 3}})
+	assert_eq(_normalize_cost(cards_by_id["ind_u_crane_overseer"]["cost"]), {"generic": 1, "pips": {"industry": 3}})
+	assert_eq(_normalize_cost(cards_by_id["ind_u_line_crew"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
 	assert_eq(
-		_normalize_cost(doctrines_by_id["ind_doctrine_1"]["activated_ability"]["cost"]),
-		{"generic": 0, "pips": {"industry": 2}}
+		_normalize_cost(leaders_by_id["gov_l_magistrate_aldous"]["cost"]), {"generic": 0, "pips": {"government": 2}}
 	)
+	var civic = doctrines_by_id["gov_d_civic_ledger"]
+	var civic_activated := {}
+	for raw_ability in civic.get("abilities", []):
+		if raw_ability is Dictionary and str((raw_ability as Dictionary).get("kind", "")) == "activated":
+			civic_activated = raw_ability
+			break
+	assert_eq(_normalize_cost(civic_activated["cost"]), {"generic": 0, "pips": {"government": 1}})
 	var expected_pips_by_mv := {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
 	for card_id in cards_by_id.keys():
 		var card_def: Dictionary = cards_by_id[card_id]
@@ -229,12 +234,12 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 		var rt: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def, keywords_by_id)
 		assert_eq(rt.get("cost", {}), cost, "%s runtime cost" % str(card_id))
 	var leader_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(
-		leaders_by_id["mil_leader_2"], keywords_by_id
+		leaders_by_id["gov_l_magistrate_aldous"], keywords_by_id
 	)
-	var rally_cost: Dictionary = {}
+	var leader_cost: Dictionary = {}
 	for raw_ability in leader_rt.get("abilities", []):
 		if str((raw_ability as Dictionary).get("kind", "")) == "activated":
-			rally_cost = _normalize_cost((raw_ability as Dictionary).get("cost", {}))
-	assert_eq(rally_cost, {"generic": 0, "pips": {"military": 2}})
-	var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrines_by_id["ind_doctrine_1"])
-	assert_eq(_normalize_cost(doctrine_rt.get("cost", {})), {"generic": 0, "pips": {"industry": 2}})
+			leader_cost = _normalize_cost((raw_ability as Dictionary).get("cost", {}))
+	assert_eq(leader_cost, {"generic": 0, "pips": {"government": 1}})
+	var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrines_by_id["gov_d_civic_ledger"])
+	assert_eq(_normalize_cost(doctrine_rt.get("cost", {})), {"generic": 0, "pips": {"government": 1}})

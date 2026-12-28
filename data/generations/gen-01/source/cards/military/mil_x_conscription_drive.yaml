@@ -1,7 +1,7 @@
 id: mil_x_conscription_drive
 name: Conscription Drive
 set: core
-status: experimental
+status: accepted
 faction: military
 type: directive
 tier: tier_2

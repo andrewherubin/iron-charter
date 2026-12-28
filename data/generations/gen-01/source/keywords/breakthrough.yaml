@@ -1,7 +1,7 @@
 id: breakthrough
 name: Breakthrough
 set: core
-status: experimental
+status: accepted
 origin: military
 params:
   n:

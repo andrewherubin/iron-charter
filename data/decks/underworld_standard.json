@@ -1,59 +1,70 @@
 {
   "schema_version": 1,
-  "name": "Shadow Standard",
+  "name": "Underworld Standard (Reset Alpha)",
   "generation": "gen-01",
   "format": "standard",
   "primary_faction": "underworld",
   "secondary_faction": null,
-  "leader": "und_leader_1",
-  "doctrine": "und_doctrine_1",
+  "leader": "und_l_broker_vex",
+  "doctrine": "und_d_street_network",
   "cards": [
     {
-      "card": "und_card_01",
+      "card": "und_u_grave_runner",
       "count": 4
     },
     {
-      "card": "und_card_02",
+      "card": "und_u_lantern_row_recruiter",
       "count": 4
     },
     {
-      "card": "und_card_03",
+      "card": "und_u_wharf_tallyman",
+      "count": 3
+    },
+    {
+      "card": "und_u_sootline_lookout",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockside_bagman",
       "count": 4
     },
     {
-      "card": "und_card_04",
+      "card": "und_u_tallyhouse_enforcer",
+      "count": 3
+    },
+    {
+      "card": "und_u_chopshop_fitter",
+      "count": 3
+    },
+    {
+      "card": "und_u_harbor_fixer",
+      "count": 2
+    },
+    {
+      "card": "und_u_cinder_row_reckoner",
+      "count": 2
+    },
+    {
+      "card": "und_i_backroom_ledger",
       "count": 4
     },
     {
-      "card": "und_card_05",
+      "card": "und_o_quiet_knock",
+      "count": 3
+    },
+    {
+      "card": "und_x_call_in_favors",
       "count": 4
     },
     {
-      "card": "und_card_06",
-      "count": 4
-    },
-    {
-      "card": "und_card_07",
-      "count": 4
-    },
-    {
-      "card": "und_card_08",
-      "count": 4
-    },
-    {
-      "card": "und_card_09",
-      "count": 4
-    },
-    {
-      "card": "und_card_10",
-      "count": 4
+      "card": "und_i_cipher_wire",
+      "count": 2
     }
   ],
   "tags": [
     "standard",
-    "preset",
     "underworld",
     "gen01",
-    "alpha"
+    "reset_alpha"
   ]
 }

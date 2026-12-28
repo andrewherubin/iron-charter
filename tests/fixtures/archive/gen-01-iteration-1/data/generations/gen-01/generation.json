@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "gen-01",
+  "name": "Generation 01",
+  "description": "The first Iron Charter Generation: five competing factions and the founding card pool for the vertical slice. Content is added from Milestone 3 onward.",
+  "factions": [
+    "industry",
+    "military",
+    "commerce",
+    "government",
+    "underworld"
+  ],
+  "status": "draft",
+  "tags": [
+    "first_generation"
+  ]
+}

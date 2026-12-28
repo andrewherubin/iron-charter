@@ -1,0 +1,54 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.iron-charter.invalid/schema-v2/generation.schema.json",
+  "title": "Iron Charter Generation definition (schema v2)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "id",
+    "name",
+    "description",
+    "factions",
+    "status",
+    "tags"
+  ],
+  "properties": {
+    "schema_version": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/schema_version"
+    },
+    "id": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/generation_id"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 80
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 600
+    },
+    "factions": {
+      "type": "array",
+      "items": {
+        "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/faction_id"
+      },
+      "minItems": 1,
+      "maxItems": 5,
+      "uniqueItems": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "retired"
+      ]
+    },
+    "tags": {
+      "$ref": "https://schemas.iron-charter.invalid/schema-v2/common.schema.json#/$defs/tags"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 id: mil_u_ramshead_sapper
 name: Ramshead Sapper
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_1

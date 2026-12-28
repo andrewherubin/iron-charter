@@ -43,12 +43,18 @@ class Reset17BDataTests(unittest.TestCase):
             self.assertEqual(token["abilities"], [])
         self.assertNotIn("capability_flags", citizen)
         self.assertEqual(conscript["capability_flags"], ["cannot_block", "must_attack"])
-        # Legacy archived tokens remain untouched in the legacy generation data.
-        legacy = _read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "tokens.json")
+        # Legacy archived tokens remain untouched in the archived fixture copy.
+        legacy = _read_json(
+            REPO_ROOT / "tests" / "fixtures" / "archive" / "gen-01-iteration-1"
+            / "data" / "generations" / "gen-01" / "tokens.json"
+        )
         legacy_ids = sorted(str(token["id"]) for token in legacy)
         self.assertEqual(legacy_ids, ["ind_worker_token", "mil_recruit_token"])
+        live = _read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "tokens.json")
+        self.assertEqual([str(token["id"]) for token in live], ["citizen_token", "conscript_token"])
         runtime = _read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "compiled" / "runtime" / "tokens.json")
-        self.assertEqual(runtime, [], "experimental reset tokens stay out of the accepted runtime pool")
+        self.assertEqual([str(token["id"]) for token in runtime], ["citizen_token", "conscript_token"],
+                         "accepted reset tokens are in the live runtime pool")
 
     def test_schema_v2_token_capability_flags_validate(self) -> None:
         validator = validate_content.ContentValidator(REPO_ROOT)

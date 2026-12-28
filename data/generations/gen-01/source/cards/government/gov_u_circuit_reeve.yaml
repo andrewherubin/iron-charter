@@ -1,7 +1,7 @@
 id: gov_u_circuit_reeve
 name: Circuit Reeve
 set: core
-status: experimental
+status: accepted
 faction: government
 type: unit
 tier: tier_2

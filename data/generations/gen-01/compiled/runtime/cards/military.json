@@ -1,1 +1,1002 @@
-[]
+[
+  {
+    "schema_version": 2,
+    "id": "mil_i_signal_relay",
+    "name": "Signal Relay",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Spend 2 Command: Draw a card. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Relay Orders",
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "command",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_o_killing_ground",
+    "name": "Killing Ground",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "operation",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Whenever you are attacked, friendly units get +2/+2 until end of turn. Draw a card.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Killing Ground",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 2,
+            "toughness": 2,
+            "duration": "until_end_of_turn"
+          },
+          {
+            "op": "draw_cards",
+            "count": 1
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "operation",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_breach_column",
+    "name": "Breach Column",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 2
+    },
+    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nBreakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Command 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "command"
+      },
+      {
+        "kind": "static",
+        "name": "Breakthrough 1",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 1
+          }
+        ],
+        "keyword_id": "breakthrough"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "command",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_checkpoint_guard",
+    "name": "Checkpoint Guard",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +2/+0 until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vigil 1",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": -1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        },
+        "keyword_id": "vigil"
+      },
+      {
+        "kind": "activated",
+        "name": "Wave the Line Through",
+        "cost": [
+          {
+            "type": "commit"
+          }
+        ],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target_unit",
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "vigil",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_field_adjutant",
+    "name": "Field Adjutant",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Command 2 (When this unit enters from your hand, gain 2 Command.)\nWhen this unit enters from your hand, create a 1/1 Conscript token.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Command 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 2,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "command"
+      },
+      {
+        "kind": "triggered",
+        "name": "Pressed Recruits",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "conscript_token",
+            "controller": "controller"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "command",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_rampart_captain",
+    "name": "Rampart Captain",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 4
+    },
+    "rules_text": "Vigil 2 (When this unit blocks, the blocked attacker gets -2 power until end of turn.)\nWhenever this unit blocks, gain 1 Command.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vigil 2",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": -2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        },
+        "keyword_id": "vigil"
+      },
+      {
+        "kind": "triggered",
+        "name": "Hold and Signal",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "vigil",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_ramshead_sapper",
+    "name": "Ramshead Sapper",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough 1",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 1
+          }
+        ],
+        "keyword_id": "breakthrough"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_ration_runner",
+    "name": "Ration Runner",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize 1",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "mobilize"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "mobilize",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_siege_bombard",
+    "name": "Siege Bombard",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 2,
+      "pips": {
+        "military": 3
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Breakthrough 3 (When this unit is blocked, up to 3 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough 3",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 3
+          }
+        ],
+        "keyword_id": "breakthrough"
+      },
+      {
+        "kind": "activated",
+        "name": "Bombardment",
+        "cost": [
+          {
+            "type": "spend_counter",
+            "counter": "command",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 3
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 5
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_standard_bearer",
+    "name": "Standard Bearer",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Command 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "command"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "command"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "command",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_u_supply_sergeant",
+    "name": "Supply Sergeant",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize 2",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "mobilize"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "mobilize",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_x_conscription_drive",
+    "name": "Conscription Drive",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Create 2 1/1 Conscript tokens.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Press Gangs",
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "conscript_token",
+            "controller": "controller"
+          }
+        ],
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_x_fire_mission",
+    "name": "Fire Mission",
+    "generation": "gen-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Deal 2 damage to target opposing unit. You may spend 2 Command to have friendly units get +1/+1 until end of turn.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Fire Mission",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 2
+          },
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "modify_stats",
+                "selector": "allies",
+                "power": 1,
+                "toughness": 1,
+                "duration": "until_end_of_turn"
+              }
+            ],
+            "cost": [
+              {
+                "type": "spend_counter",
+                "counter": "command",
+                "amount": 2
+              }
+            ],
+            "prompt": "Spend 2 Command to have friendly units get +1/+1 until end of turn?"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  }
+]

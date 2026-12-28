@@ -1,310 +1,48 @@
 [
   {
-    "schema_version": 1,
-    "id": "ind_doctrine_1",
-    "name": "Assembly Line",
-    "generation": "gen-01",
-    "faction": "industry",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Industry: Run the Line - draw a card, gain 1 generic capacity, and you may process an additional Unit this turn (once each turn).",
-    "flavor_text": "The line does not stop.",
-    "persistent_effect": {
-      "description": "Friendly units get +1 power.",
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 1,
-          "toughness": 0,
-          "duration": "while_source_on_battlefield"
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Run the Line",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "industry": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 1
-        },
-        {
-          "op": "gain_resource_capacity",
-          "faction": "generic",
-          "amount": 1
-        },
-        {
-          "op": "extra_processing"
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "ind_doctrine_2",
-    "name": "Industrial Consolidation",
-    "generation": "gen-01",
-    "faction": "industry",
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 generic and 2 Industry: Fortify the Works - give a friendly unit +3/+3 permanently and draw a card (once each turn).",
-    "flavor_text": "Build once. Build to last.",
-    "persistent_effect": {
-      "description": "Friendly units get +0/+1.",
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 0,
-          "toughness": 1,
-          "duration": "while_source_on_battlefield"
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Fortify the Works",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 1,
-        "pips": {
-          "industry": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 3,
-          "toughness": 3,
-          "duration": "permanent"
-        },
-        {
-          "op": "draw_cards",
-          "count": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "industry",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_doctrine_1",
-    "name": "Combined Arms Command",
-    "generation": "gen-01",
-    "faction": "military",
-    "rules_text": "Start with a 1/1 Recruit token on the battlefield.\nDevelopment: Pay 2 Military: Coordinate Fire - friendly units get +1 power until end of turn and draw a card (once each turn).",
-    "flavor_text": "One plan, many hands.",
-    "persistent_effect": {
-      "description": "Start with a 1/1 Recruit token on the battlefield.",
-      "effects": [
-        {
-          "op": "create_token",
-          "token": "mil_recruit_token",
-          "count": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Coordinate Fire",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "military": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 1,
-          "toughness": 0,
-          "duration": "until_end_of_turn",
-          "each": true
-        },
-        {
-          "op": "draw_cards",
-          "count": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "mil_doctrine_2",
-    "name": "Fire Superiority",
-    "generation": "gen-01",
-    "faction": "military",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Military: Suppress and Advance - deal 2 damage to each opposing unit and friendly units get +2 power until end of turn (once each turn).",
-    "flavor_text": "Victory is a matter of where you put the next shell.",
-    "persistent_effect": {
-      "description": "Friendly units get +1 power.",
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 1,
-          "toughness": 0,
-          "duration": "while_source_on_battlefield"
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Suppress and Advance",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "military": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "deal_damage",
-          "amount": 2,
-          "target": {
-            "scope": "opposing_unit",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        },
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 2,
-          "toughness": 0,
-          "duration": "until_end_of_turn",
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
-    "tags": [
-      "doctrine",
-      "military",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 1,
-    "id": "com_doctrine_1",
-    "name": "Open Ledger",
+    "schema_version": 2,
+    "id": "com_d_compound_ledger",
+    "name": "Compound Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Commerce: Audit the Books - draw 2 cards and each opponent loses 1 life (once each turn).",
-    "flavor_text": "Every entry is an opportunity.",
-    "persistent_effect": {
-      "description": "Draw 1 additional card during setup.",
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Audit the Books",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "commerce": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 2
+    "rules_text": "Development: Pay 2 Commerce: Draw a card. Target opponent gains 1 Debt. (once each turn)",
+    "flavor_text": "Interest compounds quietly while the debtor sleeps.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Compound the Interest",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 2
+          }
         },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 1,
-          "target": {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1
           },
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "commerce",
@@ -312,62 +50,90 @@
     ]
   },
   {
-    "schema_version": 1,
-    "id": "com_doctrine_2",
-    "name": "Venture Capital",
+    "schema_version": 2,
+    "id": "com_d_creditors_docket",
+    "name": "Creditors' Docket",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "Start with 2 additional life.\nDevelopment: Pay 2 Commerce: Hostile Acquisition - each opponent loses 2 life and gains 1 Debt (once each turn).",
-    "flavor_text": "Someone must take the first risk.",
-    "persistent_effect": {
-      "description": "Start with 2 additional life.",
-      "effects": [
-        {
-          "op": "gain_life",
-          "amount": 2
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Hostile Acquisition",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "commerce": 2
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Commerce: Target opponent gains 1 Debt. Friendly units get +1/+0 until end of turn. (once each turn)",
+    "flavor_text": "When the docket is called, even the patient creditors stand a little straighter.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Priority of Claims",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
         }
       },
-      "effects": [
-        {
-          "op": "deal_damage_to_player",
-          "amount": 2,
-          "target": {
-            "scope": "any_opponent",
+      {
+        "kind": "activated",
+        "name": "Call the Docket",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "commerce": 2
+            }
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
             "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
+            "all": true
           },
-          "each": true
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
         },
-        {
-          "op": "add_debt",
-          "amount": 1,
-          "target": {
-            "scope": "any_opponent",
-            "min": 0,
-            "max": 6,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "commerce",
@@ -375,58 +141,59 @@
     ]
   },
   {
-    "schema_version": 1,
-    "id": "gov_doctrine_1",
-    "name": "Civic Administration",
+    "schema_version": 2,
+    "id": "gov_d_civic_ledger",
+    "name": "Civic Ledger",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Start with 2 Shield.\nDevelopment: Pay 1 generic and 2 Government: Collect Taxes - gain 1 Shield, draw a card, and each opponent loses 3 life (once each turn).",
-    "flavor_text": "The city runs on forms and patience.",
-    "persistent_effect": {
-      "description": "Start with 2 Shield.",
-      "effects": [
-        {
-          "op": "gain_shield",
-          "amount": 2
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Collect Taxes",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 1,
-        "pips": {
-          "government": 2
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Government: Create a 1/1 Citizen token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Ledger Discipline",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
         }
       },
-      "effects": [
-        {
-          "op": "gain_shield",
-          "amount": 1
+      {
+        "kind": "activated",
+        "name": "Call the Clerks",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
         },
-        {
-          "op": "draw_cards",
-          "count": 1
-        },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 3,
-          "target": {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "government",
@@ -434,72 +201,85 @@
     ]
   },
   {
-    "schema_version": 1,
-    "id": "gov_doctrine_2",
-    "name": "Civil Defense",
+    "schema_version": 2,
+    "id": "gov_d_schedule_of_fines",
+    "name": "Schedule of Fines",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Government: Entrench the Watch - give a friendly unit +0/+1 permanently and each opponent loses 2 life (once each turn).",
-    "flavor_text": "The first duty of the state is the morning after.",
-    "persistent_effect": {
-      "description": "Friendly units get +0/+1.",
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 2 Government: Target opponent gains 1 Debt. You gain 1 Ward. (once each turn)",
+    "flavor_text": "Every offense has a column, and every column has a number.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Schedule of Fines",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
             "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 0,
-          "toughness": 1,
-          "duration": "while_source_on_battlefield"
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Entrench the Watch",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "government": 2
+            "all": true
+          }
         }
       },
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "power": 0,
-          "toughness": 1,
-          "duration": "permanent"
+      {
+        "kind": "activated",
+        "name": "Bill the Offense",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 2
+          }
         },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 2,
-          "target": {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
           },
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 1,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "government",
@@ -507,58 +287,365 @@
     ]
   },
   {
-    "schema_version": 1,
-    "id": "und_doctrine_1",
-    "name": "Black Market",
+    "schema_version": 2,
+    "id": "ind_d_artificer_guilds",
+    "name": "Artificer Guilds",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Industry: Put a +1/+1 counter on target friendly unit. Create a 1/1 Citizen token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Guild Standards",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Commission the Guilds",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "industry": 2
+            }
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_d_output_quota",
+    "name": "Output Quota",
+    "generation": "gen-01",
+    "faction": "industry",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 1 Industry: Create a 1/1 Citizen token. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Quota Pressure",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Run Extra Shift",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "industry",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_d_field_discipline",
+    "name": "Field Discipline",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 2 Military and spend 2 Command: Create 2 1/1 Conscript tokens. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Drilled Ranks",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Press the Ranks",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "military": 2
+            }
+          },
+          {
+            "type": "spend_counter",
+            "counter": "command",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "conscript_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_d_officer_cadre",
+    "name": "Officer Cadre",
+    "generation": "gen-01",
+    "faction": "military",
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 2 Military and spend 2 Command: Friendly units get +1/+0 until end of turn. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Disciplined Ranks",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Signal the Advance",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "military": 2
+            }
+          },
+          {
+            "type": "spend_counter",
+            "counter": "command",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "doctrine",
+      "military",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "und_d_long_ledger",
+    "name": "The Long Ledger",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Draw 1 additional card during setup.\nDevelopment: Pay 2 Underworld: Move the Merchandise - draw 2 cards, each opponent loses 1 life, then lose 1 life (once each turn).",
-    "flavor_text": "No shelf, no tax, no questions.",
-    "persistent_effect": {
-      "description": "Draw 1 additional card during setup.",
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 1
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Move the Merchandise",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "underworld": 2
+    "rules_text": "Friendly units get +0/+1.\n\nDevelopment: Pay 1 Underworld and spend 2 Leverage: Target opponent loses 2 life. (once each turn)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Every Favor Remembered",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
         }
       },
-      "effects": [
-        {
-          "op": "draw_cards",
-          "count": 2
-        },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 1,
-          "target": {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
+      {
+        "kind": "activated",
+        "name": "Call the Marker",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "underworld": 1
+            }
           },
-          "each": true
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
         },
-        {
-          "op": "lose_life",
-          "amount": 1
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "underworld",
@@ -566,63 +653,42 @@
     ]
   },
   {
-    "schema_version": 1,
-    "id": "und_doctrine_2",
-    "name": "Assassin's Guild",
+    "schema_version": 2,
+    "id": "und_d_street_network",
+    "name": "Street Network",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "Friendly units get +1 power.\nDevelopment: Pay 2 Underworld: Take the Contract - recover the top Unit card from your Graveyard and each opponent loses 2 life (once each turn).",
-    "flavor_text": "A name on a slip. A debt settled.",
-    "persistent_effect": {
-      "description": "Friendly units get +1 power.",
-      "effects": [
-        {
-          "op": "modify_stats",
-          "target": {
-            "scope": "friendly_unit",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
+    "rules_text": "Development: Pay 2 Underworld and spend 2 Leverage: Create 2 1/1 Citizen tokens. (once each turn)",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Work the Network",
+        "cost": [
+          {
+            "type": "resources",
+            "generic": 0,
+            "pips": {
+              "underworld": 2
+            }
           },
-          "power": 1,
-          "toughness": 0,
-          "duration": "while_source_on_battlefield"
-        }
-      ]
-    },
-    "activated_ability": {
-      "kind": "activated",
-      "name": "Take the Contract",
-      "trigger": null,
-      "condition": null,
-      "cost": {
-        "generic": 0,
-        "pips": {
-          "underworld": 2
-        }
-      },
-      "effects": [
-        {
-          "op": "recover_unit",
-          "count": 1
-        },
-        {
-          "op": "deal_damage_to_player",
-          "amount": 2,
-          "target": {
-            "scope": "any_opponent",
-            "min": 1,
-            "max": 1,
-            "optional": false,
-            "restrictions": []
-          },
-          "each": true
-        }
-      ],
-      "once_per_turn": true,
-      "timing": "development"
-    },
+          {
+            "type": "spend_counter",
+            "counter": "leverage",
+            "amount": 2
+          }
+        ],
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
     "tags": [
       "doctrine",
       "underworld",

@@ -114,12 +114,22 @@ class RepositorySourceTests(unittest.TestCase):
             exit_code = content_compile.main(["--check"])
         self.assertEqual(exit_code, 0, stdout.getvalue())
         self.assertIn("up to date", stdout.getvalue())
-        # Live legacy content is not replaced or modified by source compilation.
+        # Live reset alpha content is the compiled schema-v2 runtime bundle.
         live_cards = content_io.load_cards(REPO_ROOT / "data" / "generations" / "gen-01")
-        self.assertEqual(len(live_cards), 56)
+        self.assertEqual(len(live_cards), 65)
         live_manifest = read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "manifest.json")
-        self.assertEqual(live_manifest["counts"]["cards"], 56)
-        self.assertEqual(live_manifest["schema_version"], 1)
+        self.assertEqual(live_manifest["counts"]["cards"], 65)
+        self.assertEqual(live_manifest["schema_version"], 2)
+        self.assertEqual(live_manifest["rules_version"], "0.2-reset")
+        runtime_cards = []
+        runtime_dir = REPO_ROOT / "data" / "generations" / "gen-01" / "compiled" / "runtime" / "cards"
+        for path in sorted(runtime_dir.glob("*.json")):
+            runtime_cards.extend(read_json(path))
+        self.assertEqual(
+            {card["id"]: card for card in live_cards},
+            {card["id"]: card for card in runtime_cards},
+            "live content files mirror compiled/runtime",
+        )
 
     def test_repository_sample_cards_validate_schema_v2_and_cost_model(self) -> None:
         validator = validate_content.ContentValidator(REPO_ROOT)
@@ -389,6 +399,11 @@ class CompileBehaviorTests(TempRepoCase):
 
     def test_status_filtering_runtime_vs_dev_vs_archived(self) -> None:
         source = content_compile.source_dir(self.root)
+        # Isolate this fixture from the repository's accepted live statuses.
+        for card_path in sorted((source / "cards").rglob("*.yaml")):
+            raw = content_compile.load_yaml_file(card_path)
+            raw["status"] = "experimental"
+            card_path.write_text(content_compile.dump_yaml_text(raw), encoding="utf-8", newline="\n")
         accepted = content_compile.load_yaml_file(
             source / "cards" / "government" / "gov_u_tax_assessor.yaml"
         )
@@ -861,7 +876,7 @@ class CompileBehaviorTests(TempRepoCase):
         deck_entry = manifest["entries"]["decks"][0]
         self.assertEqual(deck_entry["id"], "gov_sample")
         self.assertEqual(deck_entry["status"], "draft")
-        self.assertEqual(manifest["active_pool"]["cards"], [])
+        self.assertEqual(len(manifest["active_pool"]["cards"]), 65)
 
     def test_manifest_integration_preserves_reset07_contract(self) -> None:
         _bundle, files = content_compile.compile_source(self.root)
@@ -899,11 +914,14 @@ class CompileBehaviorTests(TempRepoCase):
             ids = [entry["id"] for entry in manifest["entries"][kind]]
             self.assertEqual(ids, sorted(ids), kind)
             self.assertEqual(manifest["counts"][kind], len(ids), kind)
-        self.assertEqual(manifest["active_pool"]["cards"], [])
-        # Live legacy manifest remains governed by RESET-07 and unchanged.
+        self.assertEqual(len(manifest["active_pool"]["cards"]), 65)
+        # Live reset manifest is schema v2 with rules_version 0.2-reset.
         live = build_manifest.build_manifest(REPO_ROOT)
-        self.assertEqual(live["schema_version"], 1)
-        self.assertEqual(live["counts"]["cards"], 56)
+        self.assertEqual(live["schema_version"], 2)
+        self.assertEqual(live["rules_version"], "0.2-reset")
+        self.assertEqual(live["counts"]["cards"], 65)
+        self.assertEqual(live["counts"]["formats"], 2)
+        self.assertEqual(live["counts"]["decks"], 10)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(build_manifest.main(["--root", str(REPO_ROOT), "--check"]), 0)
 
@@ -919,7 +937,8 @@ class CompileBehaviorTests(TempRepoCase):
         # Unformatted YAML fails format --check but format fixes it.
         path = content_compile.source_dir(self.root) / "tokens" / "citizen_token.yaml"
         text = path.read_text(encoding="utf-8")
-        path.write_text(text.replace("status: experimental", "status:   experimental"), encoding="utf-8", newline="\n")
+        self.assertIn("status: accepted", text)
+        path.write_text(text.replace("status: accepted", "status:   accepted"), encoding="utf-8", newline="\n")
         stderr = io.StringIO()
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(stderr):
             self.assertEqual(content_compile.main(["--root", str(self.root), "format", "--check"]), 1)

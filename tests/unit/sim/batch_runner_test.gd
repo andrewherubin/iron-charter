@@ -73,8 +73,8 @@ func test_batch_runner_uses_seat_overrides_and_accepts_bad_input() -> void:
 	)
 	assert_false(bad.get("ok", true), "unknown faction should fail setup")
 	var seats := [
-		{"faction": "industry", "leader": "ind_leader_1", "doctrine": "ind_doctrine_1"},
-		{"faction": "military", "leader": "mil_leader_1", "doctrine": "mil_doctrine_1"},
+		{"faction": "industry", "leader": "ind_l_foreman_kessler", "doctrine": "ind_d_output_quota"},
+		{"faction": "military", "leader": "mil_l_marshal_vane", "doctrine": "mil_d_officer_cadre"},
 	]
 	var ok: Dictionary = BatchRunnerScript.run_match(3, seats, {"bot": "random", "max_actions": 1200})
 	assert_true(ok.get("ok", false), "valid overrides should run: %s" % str(ok))

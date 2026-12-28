@@ -1,8 +1,760 @@
 [
   {
-    "schema_version": 1,
-    "id": "gov_card_01",
-    "name": "Tax Collector",
+    "schema_version": 2,
+    "id": "gov_i_assessment_bureau",
+    "name": "Assessment Bureau",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Government: Target opponent gains 1 Debt. (once each turn)",
+    "flavor_text": "A clerk, a stamp, and a figure that follows you home.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Send the Assessor",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_i_high_tribunal",
+    "name": "High Tribunal",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Friendly units get +0/+1.\nWhenever an opponent attacks you, target opponent gains 1 Debt and you gain 2 Ward.",
+    "flavor_text": "Its doors are heavy because its judgments are.",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Tribunal Decorum",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 0,
+            "toughness": 1,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "triggered",
+        "name": "Cite the Offender",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "opponent_player",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 2,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "opponent_player": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_census_clerk",
+    "name": "Census Clerk",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 1
+    },
+    "rules_text": "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)",
+    "flavor_text": "Every signature is a name; every name is a body on the rolls.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Muster 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "keyword_id": "muster"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "muster",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_circuit_reeve",
+    "name": "Circuit Reeve",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Warrant 2 (Whenever this unit attacks, you may pin target opposing unit with power 2 or less.)",
+    "flavor_text": "The circuit is long, and the docket follows it.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Warrant 2",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target",
+                "status": "pinned"
+              }
+            ],
+            "prompt": "Pin target opposing unit with power 2 or less?"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "power_lte",
+                "params": {
+                  "n": 2
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "warrant"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "warrant",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_grand_assessor",
+    "name": "Grand Assessor",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "Assess 2 (Whenever this unit attacks, the defending player gains 2 Debt.)",
+    "flavor_text": "Property, income, breath: all of it is assessed.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess 2",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 2,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "params": {
+          "n": 2
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_high_constable",
+    "name": "High Constable",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_3",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 3
+      }
+    },
+    "stats": {
+      "power": 4,
+      "toughness": 5
+    },
+    "rules_text": "When this unit enters from your hand, you gain 2 Ward.\nDevelopment: Exert this unit: Target opponent gains 1 Debt.",
+    "flavor_text": "The watch swears first to the charter, then to the street.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Swear the Watch",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 2,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Serve the Writ",
+        "cost": [
+          {
+            "type": "commit",
+            "target": "self"
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_3"
+    ],
+    "mana_value": 4
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_ledger_auditor",
+    "name": "Assessment Auditor",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)\nDevelopment: Exert this unit: You gain 1 Ward.",
+    "flavor_text": "The columns must close, or someone pays the difference.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
+      },
+      {
+        "kind": "activated",
+        "name": "Seal the Accounts",
+        "cost": [
+          {
+            "type": "commit",
+            "target": "self"
+          }
+        ],
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 1,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_pound_warden",
+    "name": "Pound Warden",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Warrant 1 (Whenever this unit attacks, you may pin target opposing unit with power 1 or less.)",
+    "flavor_text": "The city keeps its strays and its offenders in the same ledger.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Warrant 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target",
+                "status": "pinned"
+              }
+            ],
+            "prompt": "Pin target opposing unit with power 1 or less?"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "power_lte",
+                "params": {
+                  "n": 1
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "warrant"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "warrant",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_street_works_crew",
+    "name": "Street Works Crew",
+    "generation": "gen-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)",
+    "flavor_text": "Rubble is cleared before the ink dries.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize 1",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "mobilize"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "mobilize",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "gov_u_tax_assessor",
+    "name": "Tax Assessor",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -19,215 +771,96 @@
       "power": 1,
       "toughness": 2
     },
-    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
-    "flavor_text": "He is very sorry about the paperwork.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "government",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "levy",
-        "amount": 1
-      }
-    ],
-    "mana_value": 3
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_02",
-    "name": "Clerk of Edicts",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_1",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 2
-    },
-    "rules_text": "Garrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
-    "flavor_text": "The stamp is mightier than the sword.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "government",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "garrison",
-        "amount": 1
-      }
-    ],
-    "mana_value": 3
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_03",
-    "name": "Public Works",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_1",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
-    "flavor_text": "Roads, aqueducts, and a healthier city.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "government",
-      "gen01",
-      "tier_1"
-    ],
-    "keywords": [
-      {
-        "id": "fortify",
-        "amount": 1
-      }
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_04",
-    "name": "Curfew",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "government": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "When you are attacked, friendly units get +1/+2 until end of turn.",
-    "flavor_text": "The streets belong to the city after dark.",
+    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\nAssess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Lock the Gates",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "modify_stats",
-            "target": {
-              "scope": "friendly_unit",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "power": 1,
-            "toughness": 2,
-            "duration": "until_end_of_turn",
-            "each": true
-          }
-        ],
-        "once_per_turn": false,
-        "timing": null
-      }
-    ],
-    "tags": [
-      "operation",
-      "government",
-      "gen01",
-      "tier_1"
-    ],
-    "mana_value": 1
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_05",
-    "name": "Audit",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_1",
-    "type": "operation",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "When you are attacked, each opponent discards a card at random and each opponent loses 1 life.",
-    "flavor_text": "The missing receipt is the first confession.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Review the Books",
-        "trigger": "attacked",
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "discard_random",
-            "target": {
-              "scope": "any_opponent",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+        "name": "Muster 2",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
           },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
           {
-            "op": "deal_damage_to_player",
-            "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
+            "op": "create_token",
+            "count": 2,
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ],
-        "once_per_turn": false,
-        "timing": null
+        "keyword_id": "muster"
+      },
+      {
+        "kind": "triggered",
+        "name": "Assess 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
       }
     ],
     "tags": [
-      "operation",
+      "unit",
       "government",
       "gen01",
       "tier_1"
     ],
-    "mana_value": 2
+    "keywords": [
+      {
+        "id": "muster",
+        "params": {
+          "n": 2
+        }
+      },
+      {
+        "id": "assess",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
   },
   {
-    "schema_version": 1,
-    "id": "gov_card_06",
-    "name": "Magistrate",
+    "schema_version": 2,
+    "id": "gov_u_ward_constable",
+    "name": "Ward Constable",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -237,76 +870,67 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "government": 3
+        "government": 2
       }
     },
     "stats": {
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Levy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)\nGarrison 1 (When you are attacked, friendly units get +1/+1 until end of turn.)",
-    "flavor_text": "The ruling is final.",
-    "abilities": [],
+    "rules_text": "Whenever an opponent attacks you, target opponent gains 1 Debt and you gain 1 Ward.",
+    "flavor_text": "Break a window in the ward and the whole street answers.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Answer the Alarm",
+        "trigger": "attacked",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "opponent_player",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 1,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "opponent_player": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          },
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
     "tags": [
       "unit",
       "government",
       "gen01",
       "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "levy",
-        "amount": 1
-      },
-      {
-        "id": "garrison",
-        "amount": 1
-      }
-    ],
-    "mana_value": 4
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_07",
-    "name": "Tax Office",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Fortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)\nLevy 1 (When you are attacked, each opponent loses 1 life and you gain 1 Shield.)",
-    "flavor_text": "A levy every quarter, a ledger every day.",
-    "abilities": [],
-    "tags": [
-      "infrastructure",
-      "government",
-      "gen01",
-      "tier_2"
-    ],
-    "keywords": [
-      {
-        "id": "fortify",
-        "amount": 1
-      },
-      {
-        "id": "levy",
-        "amount": 1
-      }
     ],
     "mana_value": 3
   },
   {
-    "schema_version": 1,
-    "id": "gov_card_08",
-    "name": "Regulatory Writ",
+    "schema_version": 2,
+    "id": "gov_x_enforcement_order",
+    "name": "Enforcement Order",
     "generation": "gen-01",
     "factions": [
       "government"
@@ -320,44 +944,36 @@
       }
     },
     "stats": null,
-    "rules_text": "Destroy any permanent. Each opponent loses 1 life and you gain 1 Shield.",
-    "flavor_text": "The permit has been revoked.",
+    "rules_text": "Development: Pin target opposing unit. Create a 1/1 Citizen token.",
+    "flavor_text": "The seal goes on before the argument begins.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Enforce the Writ",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
+        "name": "Enforcement Order",
         "effects": [
           {
-            "op": "destroy_permanent",
-            "target": {
-              "scope": "any_permanent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
+            "op": "add_status",
+            "selector": "target_unit",
+            "status": "pinned"
           },
           {
-            "op": "deal_damage_to_player",
-            "amount": 1,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "gain_shield",
-            "amount": 1
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ],
-        "once_per_turn": false,
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "timing": "development"
       }
     ],
@@ -370,191 +986,15 @@
     "mana_value": 2
   },
   {
-    "schema_version": 1,
-    "id": "gov_card_09",
-    "name": "High Bailiff",
+    "schema_version": 2,
+    "id": "gov_x_notice_of_assessment",
+    "name": "Notice of Assessment",
     "generation": "gen-01",
     "factions": [
       "government"
     ],
-    "tier": "tier_3",
-    "type": "unit",
-    "cost": {
-      "generic": 2,
-      "pips": {
-        "government": 3
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 4
-    },
-    "rules_text": "Levy 2 (When you are attacked, each opponent loses 2 life and you gain 1 Shield.)\nFortify 1 (Whenever you deploy an infrastructure, gain 1 Shield.)",
-    "flavor_text": "He carries a warrant and a club.",
-    "abilities": [],
-    "tags": [
-      "unit",
-      "government",
-      "gen01",
-      "tier_3"
-    ],
-    "keywords": [
-      {
-        "id": "levy",
-        "amount": 2
-      },
-      {
-        "id": "fortify",
-        "amount": 1
-      }
-    ],
-    "mana_value": 5
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_10",
-    "name": "State of Emergency",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_3",
+    "tier": "tier_1",
     "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Each opponent discards a card at random. Each opponent loses 2 life. Gain 2 Shield. You may activate your Doctrine an additional time this turn.",
-    "flavor_text": "Order is whatever the magistrate says it is today.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Declare Emergency",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "deal_damage_to_player",
-            "amount": 2,
-            "target": {
-              "scope": "any_opponent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "discard_random",
-            "target": {
-              "scope": "any_opponent",
-              "min": 0,
-              "max": 6,
-              "optional": false,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "extra_activation"
-          },
-          {
-            "op": "gain_shield",
-            "amount": 2
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "government",
-      "gen01",
-      "tier_3"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_11",
-    "name": "Writ of Exile",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_3",
-    "type": "directive",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "government": 2
-      }
-    },
-    "stats": null,
-    "rules_text": "Exile an opposing unit. Return each card from your Exile to your hand (Leaders return to the Leader Zone). Gain 1 Shield.",
-    "flavor_text": "The seals are broken. The names remain.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Seal the Writ",
-        "trigger": null,
-        "condition": null,
-        "cost": null,
-        "effects": [
-          {
-            "op": "exile",
-            "target": {
-              "scope": "opposing_unit",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            }
-          },
-          {
-            "op": "return_from_exile",
-            "target": {
-              "scope": "own_exile_card",
-              "min": 0,
-              "max": 6,
-              "optional": true,
-              "restrictions": []
-            },
-            "each": true
-          },
-          {
-            "op": "gain_shield",
-            "amount": 1
-          }
-        ],
-        "once_per_turn": false,
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "directive",
-      "government",
-      "gen01",
-      "tier_3"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 1,
-    "id": "gov_card_12",
-    "name": "Continuity Bunker",
-    "generation": "gen-01",
-    "factions": [
-      "government"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
     "cost": {
       "generic": 0,
       "pips": {
@@ -562,42 +1002,44 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Pay 1 Government: Choose a friendly permanent. While this infrastructure remains on the battlefield, that permanent is exiled instead of being destroyed (once each turn).",
-    "flavor_text": "The state survives the man. That is the point.",
+    "rules_text": "Development: Target opponent gains 1 Debt. Create a 1/1 Citizen token.",
+    "flavor_text": "Ignoring it only changes the amount.",
     "abilities": [
       {
         "kind": "activated",
-        "name": "Seal the Bunker",
-        "trigger": null,
-        "condition": null,
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "government": 1
-          }
-        },
+        "name": "Notice of Assessment",
         "effects": [
           {
-            "op": "exile_on_death",
-            "target": {
-              "scope": "friendly_permanent",
-              "min": 1,
-              "max": 1,
-              "optional": false,
-              "restrictions": []
-            },
-            "duration": "while_source_on_battlefield"
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
           }
         ],
-        "once_per_turn": true,
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "timing": "development"
       }
     ],
     "tags": [
-      "infrastructure",
+      "directive",
       "government",
       "gen01",
-      "tier_2"
+      "tier_1"
     ],
     "mana_value": 1
   }

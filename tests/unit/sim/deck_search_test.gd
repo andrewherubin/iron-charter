@@ -79,6 +79,30 @@ func test_requirements_and_archetypes_config_load() -> void:
 		assert_true(not (recipe["constraints"] as Dictionary).is_empty())
 
 
+func _starter_only_content(content: Dictionary) -> Dictionary:
+	var starter_ids := {}
+	for faction in DeckSpaceScript.faction_ids(content):
+		var deck = ContentDBScript.load_starter_deck(faction)
+		if not (deck is Dictionary):
+			continue
+		for raw_entry in (deck as Dictionary).get("cards", []):
+			if raw_entry is Dictionary:
+				starter_ids[str((raw_entry as Dictionary).get("card", ""))] = true
+	var filtered: Dictionary = content.duplicate(true)
+	var cards: Array = []
+	var by_id: Dictionary = {}
+	for raw_card in content.get("cards", []):
+		if not (raw_card is Dictionary):
+			continue
+		var card_def: Dictionary = (raw_card as Dictionary).duplicate(true)
+		if starter_ids.has(str(card_def.get("id", ""))):
+			cards.append(card_def)
+			by_id[str(card_def.get("id", ""))] = card_def
+	filtered["cards"] = cards
+	filtered["cards_by_id"] = by_id
+	return filtered
+
+
 func test_static_risk_screens_features() -> void:
 	var content := _load_content()
 	var starter = ContentDBScript.load_starter_deck("industry")
@@ -93,7 +117,10 @@ func test_static_risk_screens_features() -> void:
 	var std_risks: Array = standard_risk["risks"]
 	assert_false(std_risks.has("single_card_stack"), "4/40 is below static stack share")
 	assert_false(std_risks.has("hyper_consistency"), "4x10 HHI 0.10 is below 0.15")
-	assert_true(std_risks.has("tier_3_heavy"), "8 tier_3 cards reaches static threshold")
+	var heavy_standard = ContentDBScript.load_standard_deck("government")
+	var heavy_risk: Dictionary = DeckSearchScript.static_risk(heavy_standard, content)
+	assert_true(heavy_risk.get("ok", false))
+	assert_true((heavy_risk["risks"] as Array).has("tier_3_heavy"), "8 tier_3 cards reaches static threshold")
 	# Synthetic feature overrides exercise zero-unit/all-type/keyword/curve screens.
 	var zero_units := {
 		"size": 40,
@@ -102,12 +129,12 @@ func test_static_risk_screens_features() -> void:
 		"type_counts": {"unit": 0, "infrastructure": 34, "operation": 6, "directive": 0},
 		"tier_counts": {"tier_3": 0},
 		"mv_mean": 2.0,
-		"keyword_counts": {"overclock": 20},
+		"keyword_counts": {"muster": 20},
 	}
 	var zr: Dictionary = DeckSearchScript.static_risk(standard, content, zero_units, {})
 	var zrisks: Array = zr["risks"]
 	assert_true(zrisks.has("zero_units"))
-	assert_true(zrisks.has("keyword_stack:overclock"))
+	assert_true(zrisks.has("keyword_stack:muster"))
 	assert_true(zrisks.has("type_extreme:infrastructure"))
 	var all_one := _with_eval(
 		zero_units, {"type_counts": {"unit": 40, "infrastructure": 0, "operation": 0, "directive": 0}}
@@ -282,7 +309,7 @@ func test_adversarial_candidate_generation_and_static_census() -> void:
 	assert_true(candidates.size() >= 12, "expected adversarial candidate variety: %d" % candidates.size())
 	var counts: Dictionary = generated["counts_by_source"]
 	assert_true(int(counts.get("preset", 0)) >= 1)
-	assert_eq(int(counts.get("all_in", 0)), 11, "one all-in stack per eligible industry card")
+	assert_eq(int(counts.get("all_in", 0)), 13, "one all-in stack per eligible industry card")
 	assert_true(int(counts.get("sample", 0)) >= 1)
 	assert_true(int(counts.get("extremes", 0)) >= 1)
 	assert_true(int(counts.get("archetype", 0)) >= 1)
@@ -308,27 +335,27 @@ func test_adversarial_candidate_generation_and_static_census() -> void:
 					fixed_count = int((raw_entry as Dictionary)["count"])
 			assert_eq(fixed_count, int(cand["fixed_count"]))
 			all_in_fixed_ok += 1
-	assert_eq(all_in_fixed_ok, 11)
+	assert_eq(all_in_fixed_ok, 13)
 	var repeated: Dictionary = DeckSearchScript.generate_seed_candidates(content, solo_fmt, opts)
 	assert_eq(JSON.stringify(generated), JSON.stringify(repeated))
 	# Canonical static census summary via API.
 	var census: Dictionary = DeckSpaceScript.count_census(content, "solo", {"synthetic_formats": synth})
 	assert_true(census.get("ok", false))
-	assert_eq(int(census["totals"]["total_card_vectors"]), 222170509)
+	assert_eq(int(census["totals"]["total_card_vectors"]), 8379381210)
 
 
 func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 	var content := _load_content()
 	var solo_fmt: Dictionary = DeckSpaceScript.solo_unlocked_format()
 	var synth := {"solo": solo_fmt}
-	# Custom deterministic evaluator: decks with 8 copies of ind_card_04 dominate
+	# Custom deterministic evaluator: decks with 8 copies of ind_u_line_crew dominate
 	# (99/100 wins); all other decks are fair 50/100. No simulation required.
 	var evaluator := func(deck_def: Dictionary, _ctx: Dictionary) -> Dictionary:
-		var copies04 := 0
+		var copies_stacked := 0
 		for raw_entry in deck_def.get("cards", []) as Array:
-			if raw_entry is Dictionary and str((raw_entry as Dictionary)["card"]) == "ind_card_04":
-				copies04 = int((raw_entry as Dictionary)["count"])
-		var dominant := copies04 >= 8
+			if raw_entry is Dictionary and str((raw_entry as Dictionary)["card"]) == "ind_u_line_crew":
+				copies_stacked = int((raw_entry as Dictionary)["count"])
+		var dominant := copies_stacked >= 8
 		var wins := 99 if dominant else 50
 		var matchups := {}
 		for opp in ["a", "b", "c", "d"]:
@@ -359,7 +386,7 @@ func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 		"format_def": solo_fmt,
 		"factions": ["industry"],
 		"sources": ["preset", "all_in"],
-		"budget_evaluations": 14,
+		"budget_evaluations": 18,
 		"restarts": 1,
 		"generations": 1,
 		"offspring_per_generation": 2,
@@ -375,8 +402,8 @@ func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 	assert_true(report.get("decks", []) is Array)
 	var decks: Array = report["decks"]
 	assert_true(decks.size() >= 12)
-	assert_true(decks.size() <= 14)
-	assert_true(int((report["search"] as Dictionary)["evaluations_completed"]) <= 14)
+	assert_true(decks.size() <= 18)
+	assert_true(int((report["search"] as Dictionary)["evaluations_completed"]) <= 18)
 	var status_sum := 0
 	for raw_label in (report["status_counts"] as Dictionary).keys():
 		status_sum += int((report["status_counts"] as Dictionary)[raw_label])
@@ -394,7 +421,7 @@ func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 			found_dominant = true
 			assert_true(deck["reasons"].size() > 0)
 			assert_true(str(deck["reasons"][0]).begins_with("dominance"))
-	assert_true(found_dominant, "all-in 8x ind_card_04 deck should flag unfair dominance")
+	assert_true(found_dominant, "all-in 8x ind_u_line_crew deck should flag unfair dominance")
 	assert_true((report["flags"] as Array).size() >= 1)
 	var flag0: Dictionary = report["flags"][0]
 	assert_eq(str(flag0["label"]), "UNFAIR_FLAG")
@@ -428,7 +455,10 @@ func test_search_driver_bounded_deterministic_and_flags_dominant_deck() -> void:
 
 
 func test_audit_exhaustive_space_flag_and_leader_doctrine_override() -> void:
-	var content := _load_content()
+	var full_content := _load_content()
+	# Restrict the live reset pool to the 25 starter-deck designs so each faction
+	# has one forced card vector and 4 Leader x Doctrine configurations (20 total).
+	var content := _starter_only_content(full_content)
 	var base_opts := {
 		"seed": 17,
 		"evaluator_mode": "synthetic",

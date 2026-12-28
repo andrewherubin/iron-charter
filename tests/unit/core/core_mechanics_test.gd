@@ -1,7 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 ## Deterministic regression coverage for core mechanics:
-## tokens, Shield, Debt, Pin, Graveyard unit recovery, PlayerView exposure,
-## and scenario probe metric coverage.
+## tokens, Shield, Debt, Pin, Graveyard unit recovery, and PlayerView exposure.
+## Scenario-probe live vocabulary coverage lives in scenario_probe_mechanics_test.gd.
 
 const GameEngineScript = preload("res://src/core/engine.gd")
 const GameStateScript = preload("res://src/core/state/game_state.gd")
@@ -9,7 +9,6 @@ const LegalActionsScript = preload("res://src/core/legal_actions.gd")
 const EffectExecutorScript = preload("res://src/core/effect_executor.gd")
 const TokenHelperScript = preload("res://src/core/token_helper.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
-const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 
 
 func _token_defs() -> Dictionary:
@@ -981,20 +980,3 @@ func test_player_view_exposes_shield_and_debt() -> void:
 	var players1: Array = view1.get("players", [])
 	assert_eq(int((players1[0] as Dictionary).get("shield", -1)), 4)
 	assert_eq(int((players1[0] as Dictionary).get("debt", -1)), 2)
-
-
-func test_scenario_probe_records_new_core_mechanics() -> void:
-	var result: Dictionary = ScenarioProbeScript.run_all({})
-	var errors: Array = result.get("errors", [])
-	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 4)))
-	var mechanics: Dictionary = result.get("mechanics", {})
-	var ops_defined: Array = mechanics.get("ops_defined", [])
-	var ops_exercised: Array = mechanics.get("ops_exercised", [])
-	for op in ["create_token", "gain_shield", "add_debt", "pin_unit", "recover_unit"]:
-		assert_true(ops_defined.has(op), "probe should define op %s" % op)
-		assert_true(ops_exercised.has(op), "probe should exercise op %s" % op)
-	var event_totals: Dictionary = mechanics.get("event_totals", {})
-	for key in [
-		"tokens_created", "shield_gained", "debt_added", "units_pinned", "cards_recovered", "generic_capacity_gained"
-	]:
-		assert_greater(int(event_totals.get(key, 0)), 0, "probe should observe %s" % key)

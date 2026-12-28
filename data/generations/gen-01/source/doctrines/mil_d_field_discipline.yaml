@@ -1,7 +1,7 @@
 id: mil_d_field_discipline
 name: Field Discipline
 set: core
-status: experimental
+status: accepted
 faction: military
 abilities:
 - kind: static

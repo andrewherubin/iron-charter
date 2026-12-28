@@ -1,7 +1,7 @@
 id: mil_u_siege_bombard
 name: Siege Bombard
 set: core
-status: experimental
+status: accepted
 faction: military
 type: unit
 tier: tier_3

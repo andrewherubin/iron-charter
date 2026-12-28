@@ -173,23 +173,23 @@ func test_starter_defaults_and_decks_use_solo_starter_recipe() -> void:
 	var solo_format: Dictionary = formats["solo_starter"]
 	var standard_format: Dictionary = formats["standard"]
 	var expected_leaders := {
-		"industry": "ind_leader_1",
-		"military": "mil_leader_1",
-		"commerce": "com_leader_1",
-		"government": "gov_leader_1",
-		"underworld": "und_leader_2",
+		"industry": "ind_l_foreman_kessler",
+		"military": "mil_l_intendant_harrow",
+		"commerce": "com_l_sera_quill",
+		"government": "gov_l_magistrate_aldous",
+		"underworld": "und_l_dockboss_sable",
 	}
-	var prefixes := {
-		"industry": "ind",
-		"military": "mil",
-		"commerce": "com",
-		"government": "gov",
-		"underworld": "und",
+	var expected_doctrines := {
+		"industry": "ind_d_output_quota",
+		"military": "mil_d_field_discipline",
+		"commerce": "com_d_compound_ledger",
+		"government": "gov_d_civic_ledger",
+		"underworld": "und_d_long_ledger",
 	}
 	for faction in UiSetupView.FACTIONS:
 		var defaults: Dictionary = UiSetupView.starter_defaults(faction)
 		assert_eq(str(defaults.get("leader", "")), str(expected_leaders[faction]))
-		assert_eq(str(defaults.get("doctrine", "")), "%s_doctrine_1" % str(prefixes[faction]))
+		assert_eq(str(defaults.get("doctrine", "")), str(expected_doctrines[faction]))
 		var deck = ContentDBScript.load_starter_deck(faction)
 		assert_true(deck is Dictionary)
 		assert_eq(str((deck as Dictionary).get("format", "")), "solo_starter")

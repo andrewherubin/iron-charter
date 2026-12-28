@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "name": "Charter Standard",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_leader_1",
+  "doctrine": "gov_doctrine_1",
+  "cards": [
+    {
+      "card": "gov_card_01",
+      "count": 4
+    },
+    {
+      "card": "gov_card_02",
+      "count": 4
+    },
+    {
+      "card": "gov_card_03",
+      "count": 4
+    },
+    {
+      "card": "gov_card_04",
+      "count": 4
+    },
+    {
+      "card": "gov_card_05",
+      "count": 4
+    },
+    {
+      "card": "gov_card_06",
+      "count": 4
+    },
+    {
+      "card": "gov_card_07",
+      "count": 4
+    },
+    {
+      "card": "gov_card_08",
+      "count": 4
+    },
+    {
+      "card": "gov_card_09",
+      "count": 4
+    },
+    {
+      "card": "gov_card_10",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "standard",
+    "preset",
+    "government",
+    "gen01",
+    "alpha"
+  ]
+}

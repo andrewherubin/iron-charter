@@ -1,7 +1,7 @@
 id: mil_i_signal_relay
 name: Signal Relay
 set: core
-status: experimental
+status: accepted
 faction: military
 type: infrastructure
 tier: tier_1

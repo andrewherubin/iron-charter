@@ -1,7 +1,7 @@
 id: und_x_call_in_favors
 name: Call in Favors
 set: core
-status: experimental
+status: accepted
 faction: underworld
 type: directive
 tier: tier_2
