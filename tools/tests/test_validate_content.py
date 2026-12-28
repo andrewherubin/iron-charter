@@ -27,6 +27,13 @@ FIXTURE_ROOT = REPO_ROOT / "tests" / "fixtures" / "content"
 SCHEMA_NAMES = validator_module.SCHEMA_NAMES
 
 
+def _fixture_count(expectation: str) -> int:
+    return sum(
+        len(list((FIXTURE_ROOT / expectation / schema_name).glob("*.json")))
+        for schema_name in SCHEMA_NAMES
+    )
+
+
 def _unit_card(card_id: str, *, name: str = "Test Unit") -> dict[str, object]:
     return {
         "schema_version": 1,
@@ -76,8 +83,8 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["factions"], 5)
         self.assertEqual(stats["formats"], 2)
         self.assertEqual(stats["decks"], 10)
-        self.assertEqual(stats["valid_fixtures"], len(SCHEMA_NAMES))
-        self.assertEqual(stats["invalid_fixtures"], len(SCHEMA_NAMES))
+        self.assertEqual(stats["valid_fixtures"], _fixture_count("valid"))
+        self.assertEqual(stats["invalid_fixtures"], _fixture_count("invalid"))
 
     def test_every_schema_has_valid_and_invalid_fixtures(self) -> None:
         for schema_name in SCHEMA_NAMES:
@@ -174,8 +181,140 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
 
         self.assertEqual(exit_code, 0, stderr.getvalue())
         self.assertIn("Content validation passed", stdout.getvalue())
-        self.assertIn(f"{len(SCHEMA_NAMES)} valid fixture(s)", stdout.getvalue())
-        self.assertIn(f"{len(SCHEMA_NAMES)} expected-invalid fixture(s)", stdout.getvalue())
+        self.assertIn(f"{_fixture_count('valid')} valid fixture(s)", stdout.getvalue())
+        self.assertIn(f"{_fixture_count('invalid')} expected-invalid fixture(s)", stdout.getvalue())
+
+    def test_removed_dead_effect_ops_and_block_declared_are_rejected(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+            with self.subTest(op=op_id):
+                card = _unit_card(f"ind_dead_op_{op_id}")
+                effect: dict[str, object] = {"op": op_id}
+                if op_id == "custom":
+                    effect["handler"] = "legacy_handler"
+                card["abilities"] = [
+                    {
+                        "kind": "activated",
+                        "name": "Dead Op",
+                        "timing": "development",
+                        "effects": [effect],
+                    }
+                ]
+                errors = validator.validate_schema("card", card)
+                self.assertTrue(errors, f"removed op {op_id!r} must be rejected")
+                self.assertTrue(any(op_id in error for error in errors), errors)
+
+        card = _unit_card("ind_removed_block_declared")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Dead Block Trigger",
+                "trigger": "block_declared",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("block_declared" in error for error in errors), errors)
+
+        keyword = {
+            "schema_version": 1,
+            "id": "dead_trigger_kw",
+            "name": "Dead Trigger Keyword",
+            "generation": "gen-01",
+            "description": "Dead block_declared trigger.",
+            "cost_points_per_amount": 1.0,
+            "ability_template": {
+                "kind": "triggered",
+                "trigger": "block_declared",
+                "effects": [{"op": "gain_life", "amount": 1}],
+            },
+            "tags": ["fixture", "invalid"],
+        }
+        keyword_errors = validator.validate_schema("keyword", keyword)
+        self.assertTrue(any("block_declared" in error for error in keyword_errors), keyword_errors)
+
+    def test_removed_dead_schema_fields_are_rejected(self) -> None:
+        validator = ContentValidator(REPO_ROOT)
+        card = _unit_card("ind_removed_schema_fields")
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Dead Targets",
+                "trigger": "turn_started",
+                "targets": [],
+                "effects": [{"op": "gain_life", "amount": 1}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("Additional properties" in error for error in errors), errors)
+
+        card["abilities"] = [
+            {
+                "kind": "triggered",
+                "name": "Dead Handler",
+                "trigger": "turn_started",
+                "effects": [{"op": "gain_life", "amount": 1, "handler": "legacy_handler"}],
+            }
+        ]
+        errors = validator.validate_schema("card", card)
+        self.assertTrue(any("Additional properties" in error for error in errors), errors)
+
+        keyword = {
+            "schema_version": 1,
+            "id": "removed_keyword_fields_kw",
+            "name": "Removed Keyword Fields",
+            "generation": "gen-01",
+            "description": "Dead targets and handler fields.",
+            "cost_points_per_amount": 1.0,
+            "ability_template": {
+                "kind": "triggered",
+                "trigger": "turn_started",
+                "targets": [],
+                "effects": [{"op": "gain_life", "amount": 1, "handler": "legacy_handler"}],
+            },
+            "tags": ["fixture", "invalid"],
+        }
+        keyword_errors = validator.validate_schema("keyword", keyword)
+        self.assertTrue(
+            any("Additional properties" in error for error in keyword_errors), keyword_errors
+        )
+
+    def test_schema_closed_enums_are_unique_and_dead_vocabulary_absent(self) -> None:
+        schema_paths = [
+            REPO_ROOT / "data" / "schemas" / "common.schema.json",
+            REPO_ROOT / "data" / "schemas" / "card.schema.json",
+        ]
+        for schema_path in schema_paths:
+            schema = json.loads(schema_path.read_text(encoding="utf-8"))
+
+            def check_enums(node: object, location: str) -> None:
+                if isinstance(node, dict):
+                    if isinstance(node.get("enum"), list):
+                        values = node["enum"]
+                        self.assertEqual(
+                            len(values),
+                            len({json.dumps(value, sort_keys=True) for value in values}),
+                            f"{schema_path.name}:{location} enum has duplicate values",
+                        )
+                    for key, child in node.items():
+                        check_enums(child, f"{location}.{key}")
+                elif isinstance(node, list):
+                    for index, child in enumerate(node):
+                        check_enums(child, f"{location}[{index}]")
+
+            check_enums(schema, "$")
+
+        common = json.loads((REPO_ROOT / "data" / "schemas" / "common.schema.json").read_text(encoding="utf-8"))
+        defs = common["$defs"]
+        self.assertEqual(defs["target_scope"]["enum"].count("friendly_permanent"), 1)
+        for op_id in ("custom", "move_to_processing", "search_deck", "set_operation"):
+            self.assertNotIn(op_id, defs["effect_op"]["enum"])
+        self.assertNotIn("block_declared", defs["trigger_event"]["enum"])
+        for ability_def in ("ability", "keyword_ability"):
+            self.assertNotIn("targets", defs[ability_def]["properties"])
+        for effect_def in ("effect", "keyword_effect"):
+            self.assertNotIn("handler", defs[effect_def]["properties"])
+            self.assertNotIn("allOf", defs[effect_def])
 
 
 class ContentValidatorRejectionTests(unittest.TestCase):

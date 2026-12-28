@@ -23,7 +23,6 @@
       "trigger": null,
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "modify_stats",

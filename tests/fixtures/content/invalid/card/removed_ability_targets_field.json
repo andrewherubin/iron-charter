@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "ind_removed_ability_targets",
+  "name": "Removed Ability Targets Field",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: dead ability.targets field was removed from the schema.",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "name": "Dead Targets",
+      "trigger": "turn_started",
+      "targets": [],
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

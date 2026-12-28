@@ -31,6 +31,48 @@ class CardCostModelTests(unittest.TestCase):
     def test_repository_content_matches_cost_model(self) -> None:
         self.assertEqual(card_cost.check_content(REPO_ROOT), [])
 
+    def test_cost_model_keys_align_with_schema_without_duplicates(self) -> None:
+        model_path = REPO_ROOT / "data" / "sim" / "card-cost-model.json"
+        duplicate_keys: list[str] = []
+
+        def no_duplicates(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    duplicate_keys.append(key)
+                result[key] = value
+            return result
+
+        model = json.loads(model_path.read_text(encoding="utf-8"), object_pairs_hook=no_duplicates)
+        self.assertEqual(duplicate_keys, [], "cost model JSON must not contain duplicate keys")
+
+        common = json.loads(
+            (REPO_ROOT / "data" / "schemas" / "common.schema.json").read_text(encoding="utf-8")
+        )
+        defs = common["$defs"]
+        target_scopes = defs["target_scope"]["enum"]
+        self.assertEqual(len(target_scopes), len(set(target_scopes)), "target_scope enum has duplicates")
+        self.assertEqual(set(model["scope_multipliers"]), set(target_scopes))
+        self.assertAlmostEqual(float(model["scope_multipliers"]["none"]), 1.0)
+        self.assertAlmostEqual(float(model["scope_multipliers"]["friendly_permanent"]), 0.9)
+        self.assertAlmostEqual(
+            card_cost.effect_points(
+                {"op": "gain_life", "amount": 2, "target": {"scope": "none"}}, model
+            ),
+            2.0 * float(model["effect_points"]["gain_life_per_point"]) * 1.0,
+        )
+
+        effect_ops = defs["effect_op"]["enum"]
+        self.assertEqual(len(effect_ops), len(set(effect_ops)), "effect_op enum has duplicates")
+        model_ops = set()
+        for key in model["effect_points"]:
+            op_id = key
+            for suffix in ("_per_point", "_per_card"):
+                if op_id.endswith(suffix):
+                    op_id = op_id[: -len(suffix)]
+            model_ops.add(op_id)
+        self.assertEqual(model_ops, set(effect_ops))
+
     def test_breakdown_includes_stats_keywords_and_abilities(self) -> None:
         model = card_cost.load_model()
         keywords = {kw["id"]: kw for kw in card_cost.load_keywords()}

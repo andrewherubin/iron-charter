@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "ind_removed_block_declared",
+  "name": "Removed Block Declared Trigger",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: block_declared trigger_event was removed from the closed vocabulary.",
+  "abilities": [
+    {
+      "kind": "triggered",
+      "name": "Dead Block Trigger",
+      "trigger": "block_declared",
+      "effects": [
+        {
+          "op": "gain_life",
+          "amount": 1
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

@@ -133,7 +133,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -188,7 +187,6 @@
         "trigger": "attacked",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "discard_random",
@@ -331,7 +329,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "destroy_permanent",
@@ -439,7 +436,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
@@ -510,7 +506,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "exile",
@@ -581,7 +576,6 @@
             "government": 1
           }
         },
-        "targets": [],
         "effects": [
           {
             "op": "exile_on_death",

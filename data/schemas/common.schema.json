@@ -117,7 +117,6 @@
         "opposing_infrastructure",
         "any_infrastructure",
         "any_permanent",
-        "friendly_permanent",
         "own_graveyard_card",
         "opponent_graveyard_card",
         "any_graveyard_card",
@@ -192,7 +191,6 @@
         "leader_sacrificed",
         "attack_declared",
         "attacked",
-        "block_declared",
         "damage_dealt",
         "operation_triggered",
         "processing_left"
@@ -215,9 +213,6 @@
         "sacrifice",
         "return_to_hand",
         "discard_random",
-        "search_deck",
-        "move_to_processing",
-        "set_operation",
         "extra_processing",
         "extra_activation",
         "recover_unit",
@@ -229,8 +224,7 @@
         "exile",
         "blink",
         "exile_on_death",
-        "return_from_exile",
-        "custom"
+        "return_from_exile"
       ],
       "description": "Draft atomic effect vocabulary; implementation and final vocabulary are frozen with the content compiler."
     },
@@ -302,35 +296,12 @@
         "destination": {
           "$ref": "#/$defs/processing_destination"
         },
-        "handler": {
-          "$ref": "#/$defs/id",
-          "description": "Named, reviewed handler used only with op=custom."
-        },
         "description": {
           "type": "string",
           "minLength": 1,
           "maxLength": 240
         }
-      },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "op": {
-                "const": "custom"
-              }
-            },
-            "required": [
-              "op"
-            ]
-          },
-          "then": {
-            "required": [
-              "handler"
-            ]
-          }
-        }
-      ]
+      }
     },
     "ability": {
       "type": "object",
@@ -396,13 +367,6 @@
               "type": "null"
             }
           ]
-        },
-        "targets": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/target_spec"
-          },
-          "maxItems": 6
         },
         "effects": {
           "type": "array",
@@ -579,35 +543,12 @@
         "destination": {
           "$ref": "#/$defs/processing_destination"
         },
-        "handler": {
-          "$ref": "#/$defs/id",
-          "description": "Named, reviewed handler used only with op=custom."
-        },
         "description": {
           "type": "string",
           "minLength": 1,
           "maxLength": 240
         }
       },
-      "allOf": [
-        {
-          "if": {
-            "properties": {
-              "op": {
-                "const": "custom"
-              }
-            },
-            "required": [
-              "op"
-            ]
-          },
-          "then": {
-            "required": [
-              "handler"
-            ]
-          }
-        }
-      ],
       "description": "Keyword ability template effect; numeric parameters may use the {amount} placeholder."
     },
     "keyword_ability": {
@@ -674,13 +615,6 @@
               "type": "null"
             }
           ]
-        },
-        "targets": {
-          "type": "array",
-          "items": {
-            "$ref": "#/$defs/target_spec"
-          },
-          "maxItems": 6
         },
         "effects": {
           "type": "array",

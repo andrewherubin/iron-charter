@@ -25,7 +25,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -52,7 +51,6 @@
         "trigger": "unit_deployed",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "gain_resource_capacity",
@@ -141,7 +139,6 @@
             "military": 1
           }
         },
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage",
@@ -204,7 +201,6 @@
             "military": 2
           }
         },
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",
@@ -269,7 +265,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -331,7 +326,6 @@
         "trigger": "unit_deployed",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
@@ -394,7 +388,6 @@
         "trigger": null,
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "modify_stats",
@@ -454,7 +447,6 @@
         "trigger": "infrastructure_deployed",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "deal_damage_to_player",
@@ -517,7 +509,6 @@
         "trigger": "unit_deployed",
         "condition": null,
         "cost": null,
-        "targets": [],
         "effects": [
           {
             "op": "draw_cards",
@@ -585,7 +576,6 @@
             "underworld": 1
           }
         },
-        "targets": [],
         "effects": [
           {
             "op": "lose_life",

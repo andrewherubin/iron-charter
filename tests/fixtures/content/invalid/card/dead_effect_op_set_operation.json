@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "ind_dead_op_set_operation",
+  "name": "Dead Op Set Operation",
+  "generation": "gen-01",
+  "factions": [
+    "industry"
+  ],
+  "type": "unit",
+  "cost": {
+    "generic": 0,
+    "pips": {}
+  },
+  "stats": {
+    "power": 1,
+    "toughness": 1
+  },
+  "rules_text": "Invalid fixture: set_operation effect op was removed from the closed vocabulary.",
+  "abilities": [
+    {
+      "kind": "activated",
+      "name": "Dead Set",
+      "timing": "development",
+      "effects": [
+        {
+          "op": "set_operation"
+        }
+      ]
+    }
+  ],
+  "tags": [
+    "fixture",
+    "invalid"
+  ],
+  "tier": "tier_1"
+}

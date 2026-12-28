@@ -12,7 +12,6 @@
       "trigger": "turn_started",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -47,7 +46,6 @@
           "industry": 1
         }
       },
-      "targets": [],
       "effects": [
         {
           "op": "modify_stats",
@@ -85,7 +83,6 @@
       "trigger": "unit_destroyed",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "gain_resource_capacity",
@@ -127,7 +124,6 @@
       "trigger": "attack_declared",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "modify_stats",
@@ -166,7 +162,6 @@
       "trigger": "attacked",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage",
@@ -203,7 +198,6 @@
       "trigger": "attack_declared",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage",
@@ -240,7 +234,6 @@
       "trigger": "unit_deployed",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage_to_player",
@@ -282,7 +275,6 @@
           "commerce": 1
         }
       },
-      "targets": [],
       "effects": [
         {
           "op": "draw_cards",
@@ -323,7 +315,6 @@
       "trigger": "turn_started",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage_to_player",
@@ -360,7 +351,6 @@
       "trigger": "attacked",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage_to_player",
@@ -401,7 +391,6 @@
       "trigger": "attacked",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "modify_stats",
@@ -440,7 +429,6 @@
       "trigger": "infrastructure_deployed",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "gain_shield",
@@ -472,7 +460,6 @@
         "generic": 0,
         "pips": {}
       },
-      "targets": [],
       "effects": [
         {
           "op": "lose_life",
@@ -517,7 +504,6 @@
       "trigger": "attack_declared",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage",
@@ -553,7 +539,6 @@
       "trigger": "attack_declared",
       "condition": null,
       "cost": null,
-      "targets": [],
       "effects": [
         {
           "op": "deal_damage_to_player",

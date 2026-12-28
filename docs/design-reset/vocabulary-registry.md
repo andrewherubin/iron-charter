@@ -2,8 +2,8 @@
 
 **Status:** **Proposed** registry and drift-audit harness for the Gen-1 design reset.
 **Authority:** `docs/design-reset/CANONICAL_LEXICON.md` (names, dispositions) plus the current pre-reset engine surface (`EffectExecutor`, `EffectTargeting`, `TriggerSystem`, schemas, cost model, scenario probe). Where the lexicon is Proposed, this registry is Proposed; it does not promote anything to Established.
-**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`.
-**Scope:** additive only. RESET-04 adds the registry JSON, its Python loader/validator, the drift test, and this document. It does not change schemas, engine behavior, `tools/validate_content.py`, `tools/card_cost.py`, or `src/`.
+**Snapshot:** initial registry snapshot `main` at `171a443` (`2026-12-27`), legacy 56-card iteration; integrated with `main` after RESET-02 split cards into per-faction `cards/*.json` loaded via `tools/content_io.py`; schema hygiene cleanup at registry 0.2.0 on `main` at `1228722` (RESET-06).
+**Scope:** RESET-04 was additive only (registry JSON, Python loader/validator, drift test, this document; no schema/engine/validator/cost/src changes). RESET-06 burns down the RESET-06 quarantine group by removing dead schema vocabulary and aligning the schema enums, `EffectExecutor` dispatch, cost-model keys, and registry entries.
 
 ## Files
 
@@ -27,7 +27,7 @@ python tools/ci.py
 
 Top-level metadata (required by the validator):
 
-- `registry_version` — registry format/data revision (`0.1.0` at RESET-04).
+- `registry_version` — registry format/data revision (`0.1.0` at RESET-04; `0.2.0` after RESET-06 removed dead legacy ops/events).
 - `rules_version` — label for the target rules baseline (`0.2-reset`, Proposed reset delta; legacy `GAME_RULES.md` v0.1 remains normative for live legacy content until cutover).
 - `rules_version_label`, `classification` (`Proposed`), `authority`, `registry_snapshot`, `status_values` (`launch`, `legacy`, `reserved`), `placeholder_policy`.
 
@@ -54,7 +54,7 @@ Tables (each entry has `id`, `status`, `description`, and `follow_up_wp`; table-
 | `selector_relations` | Launch controller relations and player scope tokens (`self`, `friendly`, `opposing`, `any`, `owner`, `event_subject`, `target_player`, `defending_player`, `attacking_player`, `active_player`, `target_opponent`, `each_opponent`). |
 | `durations`, `processing_destinations`, `timings`, `ability_kinds`, `card_types`, `zones` | Closed supporting tables used by content, probe vocab, schema enums, and cost-model keys. |
 
-Current entry counts (`python tools/vocabulary_registry.py`): **launch 184 / legacy 119 / reserved 62 / total 365**.
+Current entry counts (`python tools/vocabulary_registry.py`): **launch 184 / legacy 114 / reserved 62 / total 360** (RESET-06 removed 4 dead legacy ops and 1 dead legacy event; legacy ops 12, legacy events 46).
 
 Notable launch table counts: 15 ops, 5 AST nodes, 53 events, 19 selector filters, 16 expression operators, 8 cost components, 6 decision kinds, 1 status, 4 player + 1 card counters, 2 capability flags, 2 tokens, 13 keywords, 12 selector relations, 8 zones.
 
@@ -105,11 +105,12 @@ The report is deterministic (sorted findings, no timestamps/environment) and has
 
 RESET-04 baseline: **0 drift findings, 14 quarantined legacy gaps, 70 pending launch implementation/placeholder items.**
 
-Quarantine summary at baseline (all `since 2026-12-27`):
+RESET-06 result: **0 drift findings, 7 quarantined legacy gaps (RESET-13/17A only), 70 pending items.** RESET-06 burned down its 7 entries and removed the dead vocabulary from the schema/registry/cost model: 4 dead schema `effect_op` values (`custom`, `move_to_processing`, `search_deck`, `set_operation`), the duplicate `friendly_permanent` in `target_scope` (schema and cost model), the missing cost-model `scope_multipliers.none` key, and the dead schema `trigger_event` `block_declared`; also removed the dead `ability.targets`/`keyword_ability.targets` schema field (empty and unread in legacy content) and the `handler` field/`custom` schema condition. Schema `effect_op`, `EffectExecutor` dispatch, cost-model `effect_points`, and implemented registry ops now match exactly (25 ops), and cost-model `scope_multipliers` covers every schema `target_scope`.
+
+Quarantine summary after RESET-06 (all `since 2026-12-27`; RESET-06 row burned down):
 
 | Follow-up WP | Quarantined gaps |
 | --- | --- |
-| RESET-06 | 4 dead schema `effect_op` values (`custom`, `move_to_processing`, `search_deck`, `set_operation`), duplicate `friendly_permanent` in `target_scope`, missing cost-model `scope_multipliers` for `none`, dead schema `trigger_event` `block_declared`. |
 | RESET-13 | Schema trigger enum values with no emitter yet (`card_played`, `damage_dealt`, `operation_triggered`), legacy engine alias emissions (`card_processed`, `tokens_created`). |
 | RESET-17A | Legacy engine alias emissions (`debt_collected`, `shield_absorbed`) superseded by canonical Debt/Ward hooks. |
 
@@ -118,5 +119,5 @@ Quarantine is for legacy/schema gaps only, not for launch vocabulary metadata: e
 ## Assumptions and follow-ups
 
 - Engine/schema/cost/probe scans are text-based on purpose for v0 (no Godot runtime needed in Python tests; no edits to engine files). New handlers or schema enums added without a registry entry fail `test_no_unquarantined_drift`.
-- `data/content/effect-vocabulary.json` intentionally registers all current legacy vocabulary as `legacy` so drift checks can distinguish "known legacy" from "new/unregistered"; RESET-06 should remove dead enums and burn down its quarantine group, RESET-13/17A replace legacy event aliases, and RESET-16/10/11/12/14/15/17B/17C/46/21 consume the launch entries.
+- `data/content/effect-vocabulary.json` intentionally registers all current legacy vocabulary as `legacy` so drift checks can distinguish "known legacy" from "new/unregistered"; RESET-06 removed the dead enums and burned down its quarantine group, RESET-13/17A replace the remaining legacy event aliases, and RESET-16/10/11/12/14/15/17B/17C/46/21 consume the launch entries.
 - Schema formatting/codegen from this registry is deliberately out of scope for RESET-04; later WPs read the same tables.

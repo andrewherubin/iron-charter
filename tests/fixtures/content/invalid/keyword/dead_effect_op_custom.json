@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "dead_op_custom_kw",
+  "name": "Dead Op Custom Keyword",
+  "generation": "gen-01",
+  "description": "Invalid fixture: custom effect op was removed from the keyword vocabulary.",
+  "cost_points_per_amount": 1.0,
+  "ability_template": {
+    "kind": "triggered",
+    "trigger": "turn_started",
+    "effects": [
+      {
+        "op": "custom",
+        "handler": "legacy_handler",
+        "amount": 1
+      }
+    ]
+  },
+  "tags": [
+    "fixture",
+    "invalid"
+  ]
+}
