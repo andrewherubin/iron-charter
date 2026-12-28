@@ -37,6 +37,7 @@ var drop_validator: Callable = Callable()
 var drag_payload: Dictionary = {}
 var ui_scale: float = 1.0
 var badge_context: Dictionary = {}
+var card_content: Dictionary = {}
 var _hovered: bool = false
 var _icon: Texture2D = null
 var _pressing: bool = false
@@ -77,6 +78,8 @@ func configure(
 	drag_payload = raw_drag if raw_drag is Dictionary else {}
 	var raw_context = options.get("badge_context", {})
 	badge_context = raw_context if raw_context is Dictionary else {}
+	var raw_content = options.get("content", {})
+	card_content = raw_content if raw_content is Dictionary else {}
 	ui_scale = clampf(float(options.get("scale", 1.0)), 0.6, 2.5)
 	_pressing = false
 	_dragging = false
@@ -110,6 +113,11 @@ func configure(
 		)
 	elif mode != Mode.ZOOM:
 		mouse_default_cursor_shape = Control.CURSOR_ARROW
+	tooltip_text = (
+		""
+		if card.is_empty() or face_hidden or face_down
+		else UiCardPresentation.card_tooltip(card, card_def, card_content)
+	)
 	queue_redraw()
 
 
@@ -593,7 +601,47 @@ func _draw_art(art_rect: Rect2, palette: Dictionary, scale: float) -> void:
 	shade.set_corner_radius_all(maxi(1, int(round(2.0 * scale))))
 	draw_style_box(shade, shade_rect)
 	var emblem_radius := minf(art_rect.size.x, art_rect.size.y) * 0.31
+	var profile := UiCardPresentation.token_profile(card, card_content)
+	if not profile.is_empty() and bool(profile.get("launch_token", false)):
+		_draw_token_visual(art_rect, accent, profile, scale)
+		return
 	UiEmblem.draw_emblem(self, art_rect.get_center(), emblem_radius, str(palette["faction"]), accent.lightened(0.22))
+
+
+func _draw_token_visual(art_rect: Rect2, accent: Color, profile: Dictionary, scale: float) -> void:
+	var center := art_rect.get_center()
+	var radius := minf(art_rect.size.x, art_rect.size.y) * 0.27
+	var ring := StyleBoxFlat.new()
+	ring.bg_color = Color(accent.r, accent.g, accent.b, 0.2)
+	ring.border_color = accent.lightened(0.25)
+	ring.set_border_width_all(maxi(1, int(round(1.6 * scale))))
+	ring.set_corner_radius_all(int(round(radius)))
+	ring.anti_aliasing = true
+	draw_style_box(ring, Rect2(center - Vector2(radius, radius), Vector2(radius, radius) * 2.0))
+	if bool(profile.get("launch_token", false)) and str(profile.get("id", "")) == "conscript_token":
+		var flag_pen := StyleBoxFlat.new()
+		flag_pen.bg_color = Color(0.06, 0.05, 0.05, 0.85)
+		flag_pen.border_color = Color(1.0, 0.72, 0.36, 0.9)
+		flag_pen.set_border_width_all(1)
+		flag_pen.set_corner_radius_all(2)
+		draw_style_box(
+			flag_pen, Rect2(center + Vector2(-radius * 0.9, radius * 0.55), Vector2(radius * 1.8, radius * 0.55))
+		)
+	var font: Font = ThemeDB.fallback_font
+	if font != null:
+		var glyph := str(profile.get("glyph", "T"))
+		var size := maxi(8, int(round(radius * 0.95)))
+		var text_width := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+		var baseline := center.y - font.get_height(size) * 0.5 + font.get_ascent(size)
+		draw_string(
+			font,
+			Vector2(center.x - text_width * 0.5, baseline),
+			glyph,
+			HORIZONTAL_ALIGNMENT_LEFT,
+			-1,
+			size,
+			accent.lightened(0.35)
+		)
 
 
 func _card_kind() -> String:
@@ -610,7 +658,7 @@ func _draw_rules(font: Font, rules_rect: Rect2, scale: float) -> void:
 	style.set_border_width_all(1)
 	style.set_corner_radius_all(maxi(2, int(round(3.0 * scale))))
 	draw_style_box(style, rules_rect)
-	var rules := UiCardPresentation.rules_text(card, card_def)
+	var rules := UiCardPresentation.rules_text(card, card_def, card_content)
 	var flavor := ""
 	if rules == "" and card_def is Dictionary and mode == Mode.ZOOM:
 		flavor = str(card_def.get("flavor_text", "")).strip_edges()
@@ -731,16 +779,18 @@ func _draw_status_badges(font: Font, inner: Rect2, pad: float, scale: float, pt_
 
 
 func _compact_badge_text(text: String) -> String:
+	var compact := text
 	if mode == Mode.ZOOM:
-		return text
-	match text:
-		"SUMMONING SICK":
-			return "SICK"
-		"ATTACKING P1":
-			return "ATK P1"
-		"BLOCKING":
-			return "BLOCK"
-	return text
+		return compact
+	var compact_map := {
+		"SUMMONING SICK": "SICK",
+		"ATTACKING P1": "ATK P1",
+		"BLOCKING": "BLOCK",
+		"CANNOT BLOCK": "NO BLOCK",
+		"MUST ATTACK": "MUST ATK",
+	}
+	compact = str(compact_map.get(text, text))
+	return compact
 
 
 func _draw_back(font: Font, rect: Rect2) -> void:

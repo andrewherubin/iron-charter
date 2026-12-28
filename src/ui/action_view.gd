@@ -260,7 +260,10 @@ static func response_summary(kind: String, decision: Dictionary, response: Dicti
 	if kind == "confirm":
 		summary = "Yes" if bool(response.get("accepted", false)) else "No"
 	elif kind == "pay_cost":
-		summary = "Pay" if bool(response.get("pay", false)) else "Decline"
+		if not bool(response.get("pay", false)):
+			return "Decline"
+		var cost_parts := UiPresenter.friendly_cost_components(decision.get("cost", {}))
+		summary = "Pay" if cost_parts.is_empty() else "Pay — " + " + ".join(cost_parts)
 	elif kind == "choose_cards":
 		summary = _choose_cards_summary(response, options, cards)
 	elif kind == "choose_targets":
@@ -290,15 +293,19 @@ static func _choose_cards_summary(response: Dictionary, options: Array, cards: D
 
 
 static func _choose_mode_summary(response: Dictionary, options: Array) -> String:
-	var option_id := str(response.get("option_id", ""))
-	var label := option_id
-	for raw_option in options:
-		if raw_option is Dictionary and str((raw_option as Dictionary).get("option_id", "")) == option_id:
-			label = str((raw_option as Dictionary).get("label", option_id))
-			break
+	if response.has("option_id"):
+		var option_id := str(response.get("option_id", ""))
+		for raw_option in options:
+			if raw_option is Dictionary and str((raw_option as Dictionary).get("option_id", "")) == option_id:
+				return str((raw_option as Dictionary).get("label", option_id))
+		return option_id
 	if response.has("mode"):
-		label = str(response.get("mode", ""))
-	return label
+		var mode_value := int(response.get("mode", -1))
+		for raw_option2 in options:
+			if raw_option2 is Dictionary and int((raw_option2 as Dictionary).get("mode", -99)) == mode_value:
+				return str((raw_option2 as Dictionary).get("label", str(mode_value)))
+		return str(mode_value)
+	return "Mode"
 
 
 static func _order_items_summary(response: Dictionary, options: Array) -> String:
@@ -306,15 +313,20 @@ static func _order_items_summary(response: Dictionary, options: Array) -> String
 	var raw_order = response.get("order", [])
 	if raw_order is Array:
 		for raw_entry in raw_order as Array:
+			var label := ""
 			if raw_entry is String:
-				var label := str(raw_entry)
+				label = str(raw_entry)
 				for raw_option in options:
 					if raw_option is Dictionary and str((raw_option as Dictionary).get("option_id", "")) == label:
 						label = str((raw_option as Dictionary).get("label", label))
 						break
-				order_parts.append(label)
 			else:
-				order_parts.append("#%d" % int(raw_entry))
+				var idx := int(raw_entry)
+				if idx >= 0 and idx < options.size() and options[idx] is Dictionary:
+					label = str((options[idx] as Dictionary).get("label", "#%d" % idx))
+				else:
+					label = "#%d" % idx
+			order_parts.append(label)
 	return " > ".join(order_parts)
 
 
