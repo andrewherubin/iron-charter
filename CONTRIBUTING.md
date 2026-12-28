@@ -122,6 +122,10 @@ A change is done only when:
 
 If a rule is genuinely unresolved, do not encode a guess silently. Add or update an entry in `DECISIONS.md` with a recommendation, choose a reversible default where possible, and flag it for the designer at the relevant review gate.
 
+## Releases
+
+Player updates are release-tag based (`v*` tags). See [`docs/RELEASING.md`](docs/RELEASING.md) for when/how to cut a release and how the updater behaves.
+
 ## License
 
 No license has been selected yet (see U-01 in `DECISIONS.md`). The repository is public, but no license is granted; do not redistribute or add third-party assets without documented permission and compatible licensing. Do not add a `LICENSE` file without the designer's confirmation.

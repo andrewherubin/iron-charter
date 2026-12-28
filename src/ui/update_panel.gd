@@ -32,12 +32,12 @@ func _init() -> void:
 	add_child(_status_label)
 	_check_button = UiTheme.button("Check for Updates", "SecondaryButton")
 	_check_button.add_theme_font_size_override("font_size", 12)
-	_check_button.tooltip_text = "Fetch the latest origin branch and compare it with this checkout."
+	_check_button.tooltip_text = "Fetch release tags from origin and compare them with this checkout."
 	_check_button.pressed.connect(_on_check_pressed)
 	add_child(_check_button)
 	_update_button = UiTheme.button("Update Game", "SecondaryButton")
 	_update_button.add_theme_font_size_override("font_size", 12)
-	_update_button.tooltip_text = "Launch update.cmd / update.ps1 in a new window."
+	_update_button.tooltip_text = "Launch update.cmd / update.ps1 in a new window to install the latest release."
 	_update_button.pressed.connect(_on_update_pressed)
 	add_child(_update_button)
 
@@ -105,7 +105,7 @@ func _set_status(status: Dictionary) -> void:
 	match state:
 		"up_to_date":
 			color = UiTheme.GREEN
-		"update_available", "launched", "no_updater", "launch_failed":
+		"update_available", "launched", "no_updater", "launch_failed", "no_release":
 			color = UiTheme.AMBER_BRIGHT
 		"offline", "git_missing":
 			color = UiTheme.RED
@@ -137,11 +137,11 @@ func _on_check_pressed() -> void:
 		"git_missing": _repo_state == "git_missing",
 	}
 	if _repo_state == "ok":
-		var fetch_result := _run_git(["-C", _root, "fetch", "--prune", "origin"])
+		var fetch_result := _run_git(["-C", _root, "fetch", "--prune", "--tags", "origin"])
 		var fetched := bool(fetch_result.get("ok", false))
 		info["fetch_code"] = 0 if fetched else 1
 		if fetched:
-			_collect_remote_status(info)
+			_collect_release_status(info)
 	_set_status(UiUpdateHelper.check_status(info))
 	if is_inside_tree():
 		_set_busy(false)
@@ -149,33 +149,36 @@ func _on_check_pressed() -> void:
 		_busy = false
 
 
-func _collect_remote_status(info: Dictionary) -> void:
-	var branch_result := _run_git(["-C", _root, "rev-parse", "--abbrev-ref", "HEAD"])
-	var branch := ""
-	if bool(branch_result.get("ok", false)):
-		branch = str(branch_result.get("out", "")).strip_edges()
-	if branch == "":
-		branch = UiUpdateHelper.DEFAULT_BRANCH
+func _collect_release_status(info: Dictionary) -> void:
 	var local_result := _run_git(["-C", _root, "rev-parse", "--short", "HEAD"])
 	var local_sha := ""
 	if bool(local_result.get("ok", false)):
 		local_sha = str(local_result.get("out", "")).strip_edges()
-	var remote_ref := "origin/%s" % branch
-	var remote_result := _run_git(["-C", _root, "rev-parse", "--short", remote_ref])
-	if not bool(remote_result.get("ok", false)) or str(remote_result.get("out", "")) == "":
-		remote_ref = "origin/main"
-		branch = UiUpdateHelper.DEFAULT_BRANCH
-		remote_result = _run_git(["-C", _root, "rev-parse", "--short", remote_ref])
-	var remote_sha := ""
-	if bool(remote_result.get("ok", false)):
-		remote_sha = str(remote_result.get("out", "")).strip_edges()
 	info["local_sha"] = local_sha
-	info["remote_sha"] = remote_sha
-	info["branch"] = branch
-	if local_sha != "" and remote_sha != "" and local_sha != remote_sha:
-		var counts_result := _run_git(["-C", _root, "rev-list", "--left-right", "--count", "HEAD...%s" % remote_ref])
-		if bool(counts_result.get("ok", false)):
-			info["counts"] = str(counts_result.get("out", ""))
+	var latest_tag := _latest_release_tag()
+	if latest_tag == "":
+		info["release_tag_missing"] = true
+		return
+	var release_result := _run_git(["-C", _root, "rev-parse", "--short", "%s^{commit}" % latest_tag])
+	var release_sha := ""
+	if bool(release_result.get("ok", false)):
+		release_sha = str(release_result.get("out", "")).strip_edges()
+	info["release_tag"] = latest_tag
+	info["release_sha"] = release_sha
+
+
+func _latest_release_tag() -> String:
+	var tags_result := _run_git(["-C", _root, "tag", "-l", "v*", "--sort=-version:refname"])
+	if not bool(tags_result.get("ok", false)):
+		return ""
+	var raw := str(tags_result.get("out", "")).strip_edges()
+	if raw == "":
+		return ""
+	for line in raw.replace("\r\n", "\n").split("\n"):
+		var tag := line.strip_edges()
+		if tag != "":
+			return tag
+	return ""
 
 
 func _on_update_pressed() -> void:

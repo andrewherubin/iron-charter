@@ -1,6 +1,6 @@
 # Iron Charter - Windows update script
-# Pulls the latest changes safely with git and makes sure Godot 4.8 is
-# available. No Python or verification suite is run.
+# Updates to the latest published release tag (v*) instead of the latest git commit.
+# No Python or verification suite is run.
 
 [CmdletBinding()]
 param(
@@ -82,35 +82,43 @@ if ($dirty -and -not $Force) {
     exit 1
 }
 
-$branch = (& git rev-parse --abbrev-ref HEAD).Trim()
-if (-not $branch -or $branch -eq "HEAD") {
-    Fail "The repository is in a detached HEAD state. Switch back to main (git checkout main) or reinstall with IronCharter-Setup.exe."
-}
-
 $before = (& git rev-parse --short HEAD).Trim()
-& git fetch --prune origin
+$localFull = (& git rev-parse HEAD).Trim()
+& git fetch --prune --tags origin
 if ($LASTEXITCODE -ne 0) {
     Fail "git fetch failed. Check your network connection and try again, or reinstall with IronCharter-Setup.exe."
 }
-& git rev-parse --verify "origin/$branch" *> $null
-if ($LASTEXITCODE -eq 0) {
-    & git pull --ff-only origin $branch
-} else {
-    & git pull --ff-only
+
+$releaseTag = (& git tag -l "v*" --sort=-version:refname | Select-Object -First 1)
+if ($releaseTag) { $releaseTag = $releaseTag.Trim() }
+if (-not $releaseTag) {
+    Fail "No release tags (v*) were found on origin. Ask the maintainer to publish a release tag, or reinstall with IronCharter-Setup.exe."
 }
-if ($LASTEXITCODE -ne 0) { Fail "git pull failed. Resolve local changes and try again." }
-$after = (& git rev-parse --short HEAD).Trim()
-if ($before -eq $after) {
-    Write-Ok "Already up to date ($after)."
+
+$releaseFull = (& git rev-parse "$releaseTag^{commit}" 2>$null).Trim()
+$releaseSha = (& git rev-parse --short "$releaseTag^{commit}" 2>$null).Trim()
+if ($LASTEXITCODE -ne 0 -or -not $releaseFull) {
+    Fail "Could not resolve release tag $releaseTag. Reinstall with IronCharter-Setup.exe."
+}
+
+if ($localFull -eq $releaseFull) {
+    Write-Ok "Already up to date ($releaseTag, $before)."
 } else {
-    Write-Ok "Updated: $before -> $after"
-    & git --no-pager log --oneline "$before..$after"
+    & git merge-base --is-ancestor HEAD "$releaseTag^{commit}" 2>$null
+    $isAncestor = $LASTEXITCODE -eq 0
+    if (-not $isAncestor -and -not $Force) {
+        Fail "Local checkout ($before) is not behind release $releaseTag ($releaseSha). Re-run with -Force to replace it with the latest release, or reinstall with IronCharter-Setup.exe."
+    }
+    & git -c advice.detachedHead=false checkout --detach $releaseTag
+    if ($LASTEXITCODE -ne 0) { Fail "git checkout $releaseTag failed. Resolve local changes and try again, or reinstall with IronCharter-Setup.exe." }
+    $after = (& git rev-parse --short HEAD).Trim()
+    Write-Ok "Updated to release ${releaseTag}: $before -> $after"
 }
 
 $classCache = Join-Path $repoRoot ".godot\global_script_class_cache.cfg"
 $needsImport = -not (Test-Path $classCache)
-if (-not $needsImport -and $before -ne $after) {
-    $classDiff = & git diff -U0 $before $after -- "*.gd"
+if (-not $needsImport -and $localFull -ne $releaseFull) {
+    $classDiff = & git diff -U0 $localFull $releaseFull -- "*.gd"
     foreach ($line in $classDiff) {
         if ($line -match '^[+-]class_name\s+') {
             $needsImport = $true

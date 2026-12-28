@@ -38,26 +38,33 @@ func test_check_status_idle_checking_and_repo_errors() -> void:
 	assert_eq(str(offline.get("short", "")), "Offline")
 	assert_true(str(offline.get("text", "")).contains("could not reach origin"))
 	var unknown_local := UiUpdateHelper.check_status(
-		{"is_repo": true, "fetch_code": 0, "local_sha": "", "remote_sha": "abc1234"}
+		{"is_repo": true, "fetch_code": 0, "local_sha": "", "release_tag": "v0.1.0", "release_sha": "abc1234"}
 	)
 	assert_eq(str(unknown_local.get("state", "")), "unknown")
-	var unknown_remote := UiUpdateHelper.check_status(
-		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "remote_sha": ""}
+	var unknown_release := UiUpdateHelper.check_status(
+		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "release_tag": "v0.1.0", "release_sha": ""}
 	)
-	assert_eq(str(unknown_remote.get("state", "")), "unknown")
+	assert_eq(str(unknown_release.get("state", "")), "unknown")
 
 
 func test_check_status_up_to_date_and_update_available() -> void:
-	var up_to_date := UiUpdateHelper.check_status(
-		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "remote_sha": "abc1234", "branch": "main"}
+	var up_to_date := (
+		UiUpdateHelper
+		. check_status(
+			{
+				"is_repo": true,
+				"fetch_code": 0,
+				"local_sha": "abc1234",
+				"release_tag": "v0.1.0",
+				"release_sha": "abc1234",
+			}
+		)
 	)
 	assert_eq(str(up_to_date.get("state", "")), "up_to_date")
 	assert_eq(str(up_to_date.get("short", "")), "Up to date")
-	assert_true(str(up_to_date.get("text", "")).contains("abc1234 on main"))
-	var default_branch := UiUpdateHelper.check_status(
-		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "remote_sha": "abc1234", "branch": "  "}
-	)
-	assert_true(str(default_branch.get("text", "")).contains("on main"))
+	var up_to_date_text := str(up_to_date.get("text", ""))
+	assert_true(up_to_date_text.contains("abc1234"))
+	assert_true(up_to_date_text.contains("release v0.1.0"))
 	var available := (
 		UiUpdateHelper
 		. check_status(
@@ -65,9 +72,8 @@ func test_check_status_up_to_date_and_update_available() -> void:
 				"is_repo": true,
 				"fetch_code": 0,
 				"local_sha": "aaaa111",
-				"remote_sha": "bbbb222",
-				"branch": "main",
-				"counts": "0\t3\n",
+				"release_tag": "v0.2.0",
+				"release_sha": "bbbb222",
 			}
 		)
 	)
@@ -75,25 +81,22 @@ func test_check_status_up_to_date_and_update_available() -> void:
 	assert_eq(str(available.get("short", "")), "Update available!")
 	var available_text := str(available.get("text", ""))
 	assert_true(available_text.contains("Local aaaa111"))
-	assert_true(available_text.contains("remote bbbb222"))
-	assert_true(available_text.contains("on main"))
-	assert_true(available_text.contains("(0 3)"))
+	assert_true(available_text.contains("latest release v0.2.0"))
+	assert_true(available_text.contains("bbbb222"))
 	assert_true(available_text.contains("Click Update Game."))
-	var without_counts := (
-		UiUpdateHelper
-		. check_status(
-			{
-				"is_repo": true,
-				"fetch_code": 0,
-				"local_sha": "aaaa111",
-				"remote_sha": "bbbb222",
-				"branch": "feat/arena-ui",
-			}
-		)
+
+
+func test_check_status_no_release() -> void:
+	var missing_flag := UiUpdateHelper.check_status(
+		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "release_tag_missing": true}
 	)
-	var without_counts_text := str(without_counts.get("text", ""))
-	assert_true(without_counts_text.contains("on feat/arena-ui."))
-	assert_false(without_counts_text.contains("()"))
+	assert_eq(str(missing_flag.get("state", "")), "no_release")
+	assert_eq(str(missing_flag.get("short", "")), "No release")
+	assert_true(str(missing_flag.get("text", "")).contains("no release tags found"))
+	var empty_tag := UiUpdateHelper.check_status(
+		{"is_repo": true, "fetch_code": 0, "local_sha": "abc1234", "release_tag": "", "release_sha": ""}
+	)
+	assert_eq(str(empty_tag.get("state", "")), "no_release")
 
 
 func test_updater_command_windows_preference_order() -> void:
