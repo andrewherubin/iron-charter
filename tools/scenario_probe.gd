@@ -28,9 +28,13 @@ func _initialize() -> void:
 	file.store_string(JSON.stringify(result))
 	file.close()
 	var mechanics: Dictionary = result.get("mechanics", {})
+	var coverage: Dictionary = mechanics.get("launch_coverage", {})
 	print(
 		(
-			"SCENARIO_PROBE ok=%s cards=%d leaders=%d doctrines=%d abilities=%d/%d ops=%d/%d errors=%d"
+			(
+				"SCENARIO_PROBE ok=%s cards=%d leaders=%d doctrines=%d abilities=%d/%d ops=%d/%d "
+				+ "dev_cards=%d dev_abilities=%d/%d launch_covered=%s errors=%d"
+			)
 			% [
 				str(result.get("ok", false)),
 				(result.get("cards", {}) as Dictionary).size(),
@@ -40,6 +44,10 @@ func _initialize() -> void:
 				int(mechanics.get("abilities_total", 0)),
 				(mechanics.get("ops_exercised", []) as Array).size(),
 				(mechanics.get("ops_defined", []) as Array).size(),
+				(result.get("dev_cards", {}) as Dictionary).size(),
+				int((mechanics.get("dev_content", {}) as Dictionary).get("abilities_measured", 0)),
+				int((mechanics.get("dev_content", {}) as Dictionary).get("abilities_total", 0)),
+				str(coverage.get("all_covered", false)),
 				(result.get("errors", []) as Array).size(),
 			]
 		)

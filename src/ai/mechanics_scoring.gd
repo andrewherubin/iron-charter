@@ -122,8 +122,8 @@ static func action_deals_lethal(
 		)
 	for raw_target in damage_by_target.keys():
 		var target_seat2 := int(raw_target)
-		var target_player := _player_for_seat(view, target_seat2)
-		if target_seat2 != seat and int(damage_by_target[raw_target]) >= int(target_player.get("life", 0)):
+		var damage_info := LaunchMechanics.damage_after_ward(view, target_seat2, int(damage_by_target[raw_target]))
+		if target_seat2 != seat and bool(damage_info.get("lethal", false)):
 			return true
 	return false
 
@@ -236,14 +236,7 @@ static func each_move_from_processing(view: Dictionary, seat: int, effect: Dicti
 
 
 static func decision_prefers_low(decision: Dictionary) -> bool:
-	var result := false
-	if str(decision.get("kind", "")) == "choose_cards":
-		var objective := str(decision.get("objective", ""))
-		var context := _as_dict(decision.get("context", {}))
-		if objective == "":
-			objective = str(context.get("objective", ""))
-		result = objective in ["discard", "worst", "lowest"]
-	return result
+	return LaunchDecisions.decision_prefers_low(decision)
 
 
 static func choose_decision_action(view: Dictionary, seat: int, candidates: Array, decision: Dictionary) -> Dictionary:
@@ -262,7 +255,7 @@ static func choose_decision_action(view: Dictionary, seat: int, candidates: Arra
 		if int(payload.get("decision_id", -1)) != decision_id:
 			continue
 		var response := _as_dict(payload.get("response", {}))
-		var score := decision_response_score(view, seat, decision, response)
+		var score := LaunchDecisions.decision_response_score(view, seat, decision, response)
 		var key := JSON.stringify(action)
 		var better := best.is_empty()
 		if not better and prefer_low:

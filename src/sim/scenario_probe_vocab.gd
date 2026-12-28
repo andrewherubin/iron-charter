@@ -167,12 +167,14 @@ static func event_probe_context(
 		}
 	elif trigger in ["unit_destroyed", "leader_destroyed", "permanent_destroyed"]:
 		result = {
-			"destroyed_instance_id": other_id,
-			"card_id": other_card_id,
-			"kind": str(other_card.get("kind", "")),
-			"source": "probe",
+			"subject": source_id,
+			"destroyed_instance_id": source_id,
+			"card_id": source_card_id,
+			"kind": str(source_card.get("kind", "")),
+			"source": source_id,
+			"actor_seat": 0,
 			"destroyed_token": false,
-			"snapshot": EventContext.card_snapshot(engine, other_card) if not other_card.is_empty() else {},
+			"snapshot": EventContext.card_snapshot(engine, source_card) if not source_card.is_empty() else {},
 		}
 	elif trigger in ["unit_sacrificed", "leader_sacrificed", "permanent_sacrificed"]:
 		result = {
@@ -188,6 +190,7 @@ static func event_probe_context(
 		result = {"phase": "development", "active_seat": 0}
 	elif trigger == "unit_attacks":
 		result = {
+			"subject": source_id,
 			"instance_id": source_id,
 			"card_id": source_card_id,
 			"attacker_instance_id": source_id,
@@ -198,6 +201,7 @@ static func event_probe_context(
 		}
 	elif trigger in ["attack_declared", "attacked"]:
 		result = {
+			"subject": source_id,
 			"attacker_seat": 0,
 			"defending_seat": 1,
 			"defending_player": 1,
@@ -205,6 +209,7 @@ static func event_probe_context(
 		}
 	elif trigger == "unit_blocks":
 		result = {
+			"subject": source_id,
 			"blocker_instance_id": source_id,
 			"instance_id": source_id,
 			"attacker_instance_id": other_id,
@@ -245,11 +250,15 @@ static func event_probe_context(
 		]
 	):
 		result = {
+			"subject": source_id,
 			"instance_id": source_id,
 			"card_id": source_card_id,
 			"card_type": str(source_card.get("kind", "")),
 			"deployed_seat": 0,
 			"entered_instance_id": source_id,
+			"actor_seat": 0,
+			"controller": 0,
+			"active_seat": 0,
 			"token_profile": "citizen_token",
 			"token": "citizen_token",
 			"count": 1,

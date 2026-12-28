@@ -13,6 +13,8 @@ const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const ScenarioMetricsScript = preload("res://src/sim/scenario_metrics.gd")
 const ResetHookProbesScript = preload("res://src/sim/reset_hook_probes.gd")
+const LaunchMechanicProbesScript = preload("res://src/sim/launch_mechanic_probes.gd")
+const ProbeHelpers = preload("res://src/sim/scenario_probe_helpers.gd")
 
 const PLAYER_SEAT := 0
 const OPPONENT_SEAT := 1
@@ -68,6 +70,15 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 	if not bool(combat_probes.get("ok", false)):
 		for raw_error in combat_probes.get("errors", []):
 			errors.append(raw_error)
+	var launch_probes := run_launch_mechanic_probes()
+	if not bool(launch_probes.get("ok", false)):
+		for raw_launch_error in launch_probes.get("errors", []):
+			errors.append(raw_launch_error)
+	var dev_probes := run_dev_content_probes()
+	if not bool(dev_probes.get("ok", false)):
+		for raw_dev_error in dev_probes.get("errors", []):
+			errors.append(raw_dev_error)
+	var dev_content: Dictionary = dev_probes.get("content", {})
 	var vocab_options: Dictionary = options.duplicate(true)
 	var exercised_kinds: Array = []
 	for raw_kind in (decision_probes.get("results", {}) as Dictionary).keys():
@@ -77,13 +88,22 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 	vocab_options["decision_probes_exercised"] = exercised_kinds
 	vocab_options["ast_nodes_exercised"] = decision_probes.get("ast_nodes_exercised", [])
 	vocab_options["keyword_probes_exercised"] = keyword_probes.get("keywords_exercised", [])
+	vocab_options["launch_keywords_exercised"] = launch_probes.get("keywords_exercised", [])
+	vocab_options["launch_ops_exercised"] = launch_probes.get("ops_exercised", [])
 	var mechanics := ScenarioProbeVocab.mechanics_summary(content, abilities_out, event_totals, vocab_options)
+	mechanics["dev_content"] = LaunchCoverage.content_coverage_summary(
+		dev_content, dev_probes.get("abilities", {}), dev_probes
+	)
+	var launch_coverage := LaunchCoverage.launch_coverage_manifest(vocab_options, mechanics)
+	mechanics["launch_coverage"] = launch_coverage
 	if not bool(decision_probes.get("ok", false)):
 		for raw_error in decision_probes.get("errors", []):
 			errors.append(raw_error)
 	if not bool(keyword_probes.get("ok", false)):
 		for raw_error in keyword_probes.get("errors", []):
 			errors.append(raw_error)
+	if not bool(launch_coverage.get("all_covered", false)) and errors.is_empty():
+		errors.append({"source_id": "launch_coverage", "error": "LAUNCH_COVERAGE_INCOMPLETE"})
 	return {
 		"ok": errors.is_empty(),
 		"error": "" if errors.is_empty() else "SCENARIO_ERRORS",
@@ -91,11 +111,17 @@ static func run_all(options: Dictionary = {}) -> Dictionary:
 		"leaders": leaders_out,
 		"doctrines": doctrines_out,
 		"abilities": abilities_out,
+		"dev_cards": dev_probes.get("cards", {}),
+		"dev_leaders": dev_probes.get("leaders", {}),
+		"dev_doctrines": dev_probes.get("doctrines", {}),
+		"dev_abilities": dev_probes.get("abilities", {}),
 		"decision_probes": decision_probes,
 		"keyword_probes": keyword_probes,
 		"hook_probes": hook_probes,
 		"reset_hook_probes": reset_hook_probes,
 		"combat_extension_probes": combat_probes,
+		"launch_mechanic_probes": launch_probes,
+		"dev_content_probes": dev_probes,
 		"mechanics": mechanics,
 		"errors": errors,
 	}
@@ -140,7 +166,7 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 	var kind := str(card_def.get("type", ""))
 	var runtime: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def, content.get("keywords_by_id", {}))
 	var engine = _new_probe_engine(runtime, content)
-	var target_id := _find_hand_card(engine, PLAYER_SEAT, card_id)
+	var target_id := ProbeHelpers._find_hand_card(engine, PLAYER_SEAT, card_id)
 	if target_id < 0:
 		return _probe_failure(card_id, "card", "CARD_NOT_IN_HAND")
 	if _runtime_uses_scope(runtime, "friendly_leader"):
@@ -148,12 +174,12 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 	_setup_targets(engine)
 	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
-	var action_type := _play_action_type(kind)
-	var preferred := _preferred_side(card_def)
-	var action := _find_legal_play(engine, action_type, target_id, preferred)
+	var action_type := ProbeHelpers._play_action_type(kind)
+	var preferred := ProbeHelpers._preferred_side(card_def)
+	var action := ProbeHelpers._find_legal_play(engine, action_type, target_id, preferred)
 	if action.is_empty():
 		return _probe_failure(card_id, "card", "NO_LEGAL_PLAY_ACTION")
-	var play_result := _submit(engine, action)
+	var play_result := ProbeHelpers._submit(engine, action)
 	if not bool(play_result.get("ok", false)):
 		return _probe_failure(card_id, "card", "PLAY_REJECTED:%s" % str(play_result.get("error", "")))
 	var abilities: Array = []
@@ -173,7 +199,7 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 			# Directive effects resolve as part of the play_directive action.
 			measurement = {"measured": true, "error": ""}
 		var ability_entry := {
-			"id": _ability_key(card_id, idx),
+			"id": ProbeHelpers._ability_key(card_id, idx),
 			"source_id": card_id,
 			"source_kind": "card",
 			"ability_index": idx,
@@ -190,9 +216,9 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
 	var after := ScenarioMetricsScript.snapshot(engine)
-	var probe_events := _events_since(engine, baseline_events)
-	var summary := _summarize_events(probe_events, engine)
-	var final_state := _find_card_instance(engine, target_id)
+	var probe_events := ProbeHelpers._events_since(engine, baseline_events)
+	var summary := ProbeHelpers._summarize_events(probe_events, engine)
+	var final_state := ProbeHelpers._find_card_instance(engine, target_id)
 	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
@@ -202,7 +228,7 @@ static func _probe_card(card_def: Dictionary, content: Dictionary) -> Dictionary
 		"measured": ScenarioMetricsScript.has_probe_signal(deltas, summary.get("counters", {})),
 		"name": str(card_def.get("name", card_id)),
 		"type": kind,
-		"faction": _first_faction(card_def),
+		"faction": ProbeHelpers._first_faction(card_def),
 		"cost": card_def.get("cost", {}),
 		"action": action_type,
 		"abilities": abilities,
@@ -229,11 +255,11 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 	var leader_iid := int(engine.state.get_player(PLAYER_SEAT).get("leader", {}).get("instance_id", -1))
 	var before := ScenarioMetricsScript.snapshot(engine)
 	var baseline_events: int = engine.event_log.size()
-	var preferred := _preferred_side(leader_def)
-	var deploy := _find_legal_play(engine, "deploy_leader", -1, preferred)
+	var preferred := ProbeHelpers._preferred_side(leader_def)
+	var deploy := ProbeHelpers._find_legal_play(engine, "deploy_leader", -1, preferred)
 	if deploy.is_empty():
 		return _probe_failure(leader_id, "leader", "NO_LEGAL_DEPLOY")
-	var deploy_result := _submit(engine, deploy)
+	var deploy_result := ProbeHelpers._submit(engine, deploy)
 	if not bool(deploy_result.get("ok", false)):
 		return _probe_failure(leader_id, "leader", "DEPLOY_REJECTED:%s" % str(deploy_result.get("error", "")))
 	var abilities: Array = []
@@ -250,7 +276,7 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		var source_zone := _ability_source_zone(ab)
 		var measurement := _exercise_ability(engine, leader_iid, kind_ab, trigger, timing, preferred, source_zone)
 		var leader_ability_entry := {
-			"id": _ability_key(leader_id, idx),
+			"id": ProbeHelpers._ability_key(leader_id, idx),
 			"source_id": leader_id,
 			"source_kind": "leader",
 			"ability_index": idx,
@@ -267,7 +293,7 @@ static func _probe_leader(leader_def: Dictionary, content: Dictionary) -> Dictio
 		if not bool(measurement.get("measured", false)) and str(measurement.get("error", "")) != "":
 			ability_errors.append(str(measurement.get("error", "")))
 	var after := ScenarioMetricsScript.snapshot(engine)
-	var summary := _summarize_events(_events_since(engine, baseline_events), engine)
+	var summary := ProbeHelpers._summarize_events(ProbeHelpers._events_since(engine, baseline_events), engine)
 	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
@@ -314,41 +340,89 @@ static func _probe_doctrine(doctrine_def: Dictionary, content: Dictionary) -> Di
 	var baseline_events: int = engine.event_log.size()
 	var abilities: Array = []
 	var ability_errors: Array = []
-	var activated = doctrine_def.get("activated_ability", {})
-	if activated is Dictionary and not (activated as Dictionary).is_empty():
-		var ab: Dictionary = activated
-		var action := _find_legal(engine, "activate_doctrine", {}, _preferred_side(doctrine_def))
-		var measured := false
-		var error := ""
-		if action.is_empty():
-			error = "NO_LEGAL_ACTIVATE_DOCTRINE"
-		else:
-			var submitted := _submit(engine, action)
-			if bool(submitted.get("ok", false)):
-				measured = true
+	var v2_abilities = doctrine_def.get("abilities", [])
+	if v2_abilities is Array and not (v2_abilities as Array).is_empty():
+		for idx in range((v2_abilities as Array).size()):
+			if not (v2_abilities[idx] is Dictionary):
+				continue
+			var raw_ab: Dictionary = v2_abilities[idx]
+			var kind_ab := str(raw_ab.get("kind", ""))
+			var measured_ab := false
+			var error_ab := ""
+			if kind_ab == "static":
+				measured_ab = true
+			elif kind_ab == "activated":
+				var action_ab := ProbeHelpers._find_legal(
+					engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
+				)
+				if action_ab.is_empty():
+					error_ab = "NO_LEGAL_ACTIVATE_DOCTRINE"
+				else:
+					var submitted_ab := ProbeHelpers._submit(engine, action_ab)
+					if bool(submitted_ab.get("ok", false)):
+						ProbeHelpers._drain_probe_pending(engine)
+						measured_ab = true
+					else:
+						error_ab = "ACTIVATE_REJECTED:%s" % str(submitted_ab.get("error", ""))
 			else:
-				error = "ACTIVATE_REJECTED:%s" % str(submitted.get("error", ""))
-		(
-			abilities
-			. append(
-				{
-					"id": _ability_key(doctrine_id, 0),
-					"source_id": doctrine_id,
-					"source_kind": "doctrine",
-					"ability_index": 0,
-					"kind": "activated",
-					"trigger": "",
-					"timing": str(ab.get("timing", "development")),
-					"effects": ScenarioProbeVocab.ability_effect_ops(ab),
-					"measured": measured,
-					"error": error,
-				}
+				error_ab = "UNSUPPORTED_DOCTRINE_ABILITY_KIND"
+			(
+				abilities
+				. append(
+					{
+						"id": ProbeHelpers._ability_key(doctrine_id, idx),
+						"source_id": doctrine_id,
+						"source_kind": "doctrine",
+						"ability_index": idx,
+						"kind": kind_ab,
+						"trigger": str(raw_ab.get("trigger", "")) if raw_ab.get("trigger", null) != null else "",
+						"timing": str(raw_ab.get("timing", "development")),
+						"effects": ScenarioProbeVocab.ability_effect_ops(raw_ab),
+						"measured": measured_ab,
+						"error": error_ab,
+					}
+				)
 			)
-		)
-		if not measured:
-			ability_errors.append(error)
+			if not measured_ab:
+				ability_errors.append(error_ab)
+	else:
+		var activated = doctrine_def.get("activated_ability", {})
+		if activated is Dictionary and not (activated as Dictionary).is_empty():
+			var ab: Dictionary = activated
+			var action := ProbeHelpers._find_legal(
+				engine, "activate_doctrine", {}, ProbeHelpers._preferred_side(doctrine_def)
+			)
+			var measured := false
+			var error := ""
+			if action.is_empty():
+				error = "NO_LEGAL_ACTIVATE_DOCTRINE"
+			else:
+				var submitted := ProbeHelpers._submit(engine, action)
+				if bool(submitted.get("ok", false)):
+					measured = true
+				else:
+					error = "ACTIVATE_REJECTED:%s" % str(submitted.get("error", ""))
+			(
+				abilities
+				. append(
+					{
+						"id": ProbeHelpers._ability_key(doctrine_id, 0),
+						"source_id": doctrine_id,
+						"source_kind": "doctrine",
+						"ability_index": 0,
+						"kind": "activated",
+						"trigger": "",
+						"timing": str(ab.get("timing", "development")),
+						"effects": ScenarioProbeVocab.ability_effect_ops(ab),
+						"measured": measured,
+						"error": error,
+					}
+				)
+			)
+			if not measured:
+				ability_errors.append(error)
 	var after := ScenarioMetricsScript.snapshot(engine)
-	var summary := _summarize_events(_events_since(engine, baseline_events), engine)
+	var summary := ProbeHelpers._summarize_events(ProbeHelpers._events_since(engine, baseline_events), engine)
 	var deltas := ScenarioMetricsScript.delta(before, after)
 	return {
 		"ok": ability_errors.is_empty(),
@@ -396,16 +470,18 @@ static func _ability_source_zone(ability: Dictionary) -> String:
 
 
 static func _exercise_activated(engine, card_instance_id: int, _timing: String, preferred_side: String) -> Dictionary:
-	var action := _find_legal(engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side)
+	var action := ProbeHelpers._find_legal(
+		engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side
+	)
 	if action.is_empty():
 		_setup_targets(engine)
-		action = _find_legal(engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side)
+		action = ProbeHelpers._find_legal(engine, "activate_ability", {"instance_id": card_instance_id}, preferred_side)
 	if action.is_empty():
 		return {"measured": false, "error": "NO_LEGAL_ACTIVATE_ABILITY"}
-	var result := _submit(engine, action)
+	var result := ProbeHelpers._submit(engine, action)
 	if not bool(result.get("ok", false)):
 		return {"measured": false, "error": "ACTIVATE_REJECTED:%s" % str(result.get("error", ""))}
-	_drain_pending(engine)
+	ProbeHelpers._drain_pending(engine)
 	return {"measured": true, "error": ""}
 
 
@@ -423,8 +499,8 @@ static func _exercise_triggered(
 	var baseline: int = engine.event_log.size()
 	var context := _trigger_probe_context(engine, trigger, source_id)
 	engine._trigger_event(trigger, [PLAYER_SEAT], context, events)
-	_drain_pending(engine)
-	var probe_events: Array = _events_since(engine, baseline)
+	ProbeHelpers._drain_pending(engine)
+	var probe_events: Array = ProbeHelpers._events_since(engine, baseline)
 	for raw_event in probe_events:
 		if raw_event is Dictionary:
 			var event_type := str((raw_event as Dictionary).get("type", ""))
@@ -732,229 +808,6 @@ static func _spawn_battlefield(engine, seat: int, runtime: Dictionary, ready: bo
 	return iid
 
 
-static func _play_action_type(kind: String) -> String:
-	match kind:
-		"unit":
-			return "deploy_unit"
-		"infrastructure":
-			return "deploy_infrastructure"
-		"directive":
-			return "play_directive"
-		"operation":
-			return "set_operation"
-		_:
-			return ""
-
-
-static func _find_hand_card(engine, seat: int, card_id: String) -> int:
-	for raw_id in engine.state.get_player(seat).get("zones", {}).get("hand", []):
-		var card: Dictionary = engine.state.card_instances.get(str(int(raw_id)), {})
-		if str(card.get("card_id", "")) == card_id:
-			return int(raw_id)
-	return -1
-
-
-static func _find_card_instance(engine, instance_id: int) -> Dictionary:
-	return engine.state.card_instances.get(str(instance_id), {})
-
-
-static func _find_legal_play(engine, action_type: String, instance_id: int, preferred_side: String = "") -> Dictionary:
-	var required := {}
-	if instance_id >= 0:
-		required["instance_id"] = instance_id
-	return _find_legal(engine, action_type, required, preferred_side)
-
-
-static func _find_legal(engine, action_type: String, required: Dictionary, preferred_side: String = "") -> Dictionary:
-	var legal: Array = LegalActionsScript.list_legal_actions(engine)
-	var best: Dictionary = {}
-	var best_score := -999999
-	for raw_action in legal:
-		if not (raw_action is Dictionary):
-			continue
-		var action: Dictionary = raw_action
-		if str(action.get("type", "")) != action_type:
-			continue
-		if int(action.get("actor", -1)) != PLAYER_SEAT:
-			continue
-		if not _payload_matches(action, required):
-			continue
-		if preferred_side == "":
-			return action
-		var score := _target_preference_score(engine, action, preferred_side)
-		if best.is_empty() or score > best_score:
-			best = action
-			best_score = score
-	return best
-
-
-static func _preferred_side(def: Dictionary) -> String:
-	var effects_list: Array = []
-	var abilities_raw = def.get("abilities", [])
-	if abilities_raw is Array:
-		for raw_ab in abilities_raw:
-			if raw_ab is Dictionary:
-				var fx = (raw_ab as Dictionary).get("effects", [])
-				if fx is Array:
-					effects_list.append_array(fx)
-	var activated = def.get("activated_ability", null)
-	if activated is Dictionary:
-		var act_fx = (activated as Dictionary).get("effects", [])
-		if act_fx is Array:
-			effects_list.append_array(act_fx)
-	var persistent = def.get("persistent_effect", null)
-	if persistent is Dictionary:
-		var per_fx = (persistent as Dictionary).get("effects", [])
-		if per_fx is Array:
-			effects_list.append_array(per_fx)
-	for raw_fx in effects_list:
-		if not (raw_fx is Dictionary):
-			continue
-		var target = (raw_fx as Dictionary).get("target", null)
-		if not (target is Dictionary):
-			continue
-		var scope := str((target as Dictionary).get("scope", ""))
-		if (
-			scope
-			in [
-				"opposing_unit",
-				"opposing_infrastructure",
-				"any_opponent",
-				"any_permanent",
-				"opposing_graveyard_card",
-				"opponent_exile_card",
-				"any_graveyard_card",
-				"any_exile_card",
-			]
-		):
-			return "opposing"
-		if (
-			scope
-			in [
-				"friendly_unit",
-				"friendly_infrastructure",
-				"friendly_leader",
-				"friendly_permanent",
-				"own_processed",
-				"own_graveyard_card",
-				"own_exile_card",
-			]
-		):
-			return "friendly"
-		if scope in ["opposing_processed"]:
-			return "opposing"
-		if scope in ["any_unit", "any_infrastructure", "any_processed"]:
-			return "opposing"
-	return ""
-
-
-static func _target_preference_score(engine, action: Dictionary, preferred_side: String) -> int:
-	var payload = action.get("payload", {})
-	if not (payload is Dictionary):
-		return 0
-	var targets = (payload as Dictionary).get("targets", [])
-	if not (targets is Array):
-		return 0
-	var score := 0
-	for raw_target in targets:
-		if not (raw_target is Dictionary):
-			continue
-		var target: Dictionary = raw_target
-		var side := ""
-		if target.has("seat"):
-			side = "friendly" if int(target.get("seat", -1)) == PLAYER_SEAT else "opposing"
-		elif target.has("instance_id"):
-			var card: Dictionary = engine.state.card_instances.get(str(int(target.get("instance_id", -1))), {})
-			var owner_seat := int(card.get("controller_seat", -1))
-			side = "friendly" if owner_seat == PLAYER_SEAT else "opposing"
-		if side == preferred_side:
-			score += 1
-		elif side != "":
-			score -= 1
-	return score
-
-
-static func _payload_matches(action: Dictionary, required: Dictionary) -> bool:
-	if required.is_empty():
-		return true
-	var payload = action.get("payload", {})
-	if not (payload is Dictionary):
-		return false
-	for key in required.keys():
-		if key == "timing":
-			continue
-		if int((payload as Dictionary).get(str(key), -999999)) != int(required[key]):
-			return false
-	return true
-
-
-static func _submit(engine, action: Dictionary) -> Dictionary:
-	var a: Dictionary = action.duplicate(true)
-	a["action_id"] = engine.state.next_action_id
-	return engine.submit_action(a)
-
-
-static func _drain_pending(engine) -> void:
-	for _i in range(24):
-		var pending = engine.state.pending_decision
-		var has_triggers: bool = not engine.state.pending_triggers.is_empty()
-		if pending.is_empty() and not has_triggers:
-			return
-		var legal: Array = LegalActionsScript.list_legal_actions(engine)
-		var chosen := _pick_pending_action(legal)
-		if chosen.is_empty():
-			return
-		var result := _submit(engine, chosen)
-		if not bool(result.get("ok", false)):
-			return
-
-
-static func _pick_pending_action(legal: Array) -> Dictionary:
-	var preferred_order: Array[String] = [
-		"resolve_trigger",
-		"resolve_operation",
-		"declare_attackers",
-		"assign_blockers",
-		"skip_blocks",
-		"resolve_combat",
-		"end_phase",
-	]
-	for action_type in preferred_order:
-		for raw_action in legal:
-			if (
-				raw_action is Dictionary
-				and str((raw_action as Dictionary).get("type", "")) == action_type
-				and str((raw_action as Dictionary).get("type", "")) != "concede"
-			):
-				return raw_action
-	for raw_action2 in legal:
-		if raw_action2 is Dictionary and str((raw_action2 as Dictionary).get("type", "")) != "concede":
-			return raw_action2
-	return {}
-
-
-static func _events_since(engine, baseline_size: int) -> Array:
-	if baseline_size >= engine.event_log.size():
-		return []
-	return engine.event_log.slice(baseline_size)
-
-
-static func _summarize_events(events: Array, engine) -> Dictionary:
-	var fake := {"event_log": events, "state": engine.state}
-	return BalanceMetricsScript.summarize(fake)
-
-
-static func _ability_key(source_id: String, ability_index: int) -> String:
-	return "%s#%d" % [source_id, ability_index]
-
-
-static func _first_faction(def: Dictionary) -> String:
-	var factions = def.get("factions", [])
-	if factions is Array and not (factions as Array).is_empty():
-		return str((factions as Array)[0])
-	return str(def.get("faction", ""))
-
-
 static func run_decision_probes() -> Dictionary:
 	return DecisionProbes.run()
 
@@ -969,6 +822,113 @@ static func run_reset_hook_probes() -> Dictionary:
 
 static func run_combat_extension_probes() -> Dictionary:
 	return CombatExtensionProbes.run()
+
+
+static func run_launch_mechanic_probes() -> Dictionary:
+	return LaunchMechanicProbesScript.run()
+
+
+static func _load_compiled_dev_content() -> Dictionary:
+	var base := "res://data/generations/gen-01/compiled/dev/"
+	var generation = _read_json_file(base + "generation.json")
+	var factions = _read_json_file(base + "factions.json")
+	var leaders = _read_json_file(base + "leaders.json")
+	var doctrines = _read_json_file(base + "doctrines.json")
+	var keywords = _read_json_file(base + "keywords.json")
+	var tiers = _read_json_file(base + "tiers.json")
+	var tokens = _read_json_file(base + "tokens.json")
+	var cards_result := ContentDBScript.load_cards_dir(base + "cards")
+	if not bool(cards_result.get("ok", false)):
+		return {"ok": false, "error": str(cards_result.get("error", "DEV_CONTENT_LOAD_FAILED"))}
+	if not (generation is Dictionary) or not (factions is Array) or not (leaders is Array):
+		return {"ok": false, "error": "DEV_CONTENT_LOAD_FAILED"}
+	if not (doctrines is Array) or not (keywords is Array) or not (tiers is Array) or not (tokens is Array):
+		return {"ok": false, "error": "DEV_CONTENT_LOAD_FAILED"}
+	var cards: Array = cards_result.get("cards", [])
+	return {
+		"ok": true,
+		"error": "",
+		"schema_version": 2,
+		"rules_version": "0.2-reset",
+		"generation": generation,
+		"factions": factions,
+		"leaders": leaders,
+		"doctrines": doctrines,
+		"keywords": keywords,
+		"tiers": tiers,
+		"tokens": tokens,
+		"cards": cards,
+		"cards_by_id": _by_id_list(cards),
+		"leaders_by_id": _by_id_list(leaders),
+		"doctrines_by_id": _by_id_list(doctrines),
+		"keywords_by_id": _by_id_list(keywords),
+		"tokens_by_id": _by_id_list(tokens),
+	}
+
+
+static func _read_json_file(path: String) -> Variant:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return null
+	var parsed = JSON.parse_string(file.get_as_text())
+	file.close()
+	return parsed
+
+
+static func _by_id_list(items: Array) -> Dictionary:
+	var out: Dictionary = {}
+	for raw in items:
+		if raw is Dictionary:
+			out[str((raw as Dictionary).get("id", ""))] = raw
+	return out
+
+
+static func run_dev_content_probes() -> Dictionary:
+	var content := _load_compiled_dev_content()
+	if not bool(content.get("ok", false)):
+		return {
+			"ok": false,
+			"error": str(content.get("error", "DEV_CONTENT_LOAD_FAILED")),
+			"errors": [{"error": str(content.get("error", "DEV_CONTENT_LOAD_FAILED"))}],
+			"cards": {},
+			"leaders": {},
+			"doctrines": {},
+			"abilities": {},
+		}
+	var cards_out: Dictionary = {}
+	var leaders_out: Dictionary = {}
+	var doctrines_out: Dictionary = {}
+	var abilities_out: Dictionary = {}
+	var errors: Array = []
+	var event_totals: Dictionary = BalanceMetricsScript.new_counters()
+	for raw_card in content.get("cards", []):
+		if raw_card is Dictionary:
+			var card_def: Dictionary = raw_card
+			var result := _probe_card(card_def, content)
+			cards_out[str(card_def.get("id", ""))] = result
+			_collect_probe(result, abilities_out, event_totals, errors)
+	for raw_leader in content.get("leaders", []):
+		if raw_leader is Dictionary:
+			var leader_def: Dictionary = raw_leader
+			var result2 := _probe_leader(leader_def, content)
+			leaders_out[str(leader_def.get("id", ""))] = result2
+			_collect_probe(result2, abilities_out, event_totals, errors)
+	for raw_doctrine in content.get("doctrines", []):
+		if raw_doctrine is Dictionary:
+			var doctrine_def: Dictionary = raw_doctrine
+			var result3 := _probe_doctrine(doctrine_def, content)
+			doctrines_out[str(doctrine_def.get("id", ""))] = result3
+			_collect_probe(result3, abilities_out, event_totals, errors)
+	return {
+		"ok": errors.is_empty(),
+		"error": "" if errors.is_empty() else "DEV_SCENARIO_ERRORS",
+		"content": content,
+		"cards": cards_out,
+		"leaders": leaders_out,
+		"doctrines": doctrines_out,
+		"abilities": abilities_out,
+		"errors": errors,
+	}
 
 
 static func _probe_failure(source_id: String, source_kind: String, error: String) -> Dictionary:
