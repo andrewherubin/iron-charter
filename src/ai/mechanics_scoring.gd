@@ -112,7 +112,7 @@ static func action_deals_lethal(
 		if blocker_cards_by_seat.has(target_seat):
 			blockers = _as_array(blocker_cards_by_seat[target_seat])
 		var cards_for_attacker: Array = []
-		if not blockers.is_empty():
+		if not blockers.is_empty() and not CapabilityRules.cannot_be_blocked(attacker):
 			cards_for_attacker = blockers.duplicate(true)
 		else:
 			cards_for_attacker = []

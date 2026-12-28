@@ -1561,8 +1561,10 @@ class ContentValidator:
             elif isinstance(selector_name, dict):
                 # Inline selector object (choose/for_each).
                 pass
-            elif op in TARGET_REQUIRING_OPS:
-                errors.append(f"{where}: target-requiring effect '{op}' must reference a named selector")
+            elif op in TARGET_REQUIRING_OPS and not str(effect.get("target_from", "")):
+                errors.append(
+                    f"{where}: target-requiring effect '{op}' must reference a named selector (or target_from)"
+                )
             if op == "move_counter":
                 for pair_field in ("source", "destination"):
                     pair_ref = effect.get(pair_field)

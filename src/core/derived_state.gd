@@ -9,8 +9,15 @@ const COUNTER_PLUS_ONE_PLUS_ONE := "+1/+1"
 const STATUS_PINNED := "pinned"
 const CAPABILITY_CANNOT_BLOCK := "cannot_block"
 const CAPABILITY_MUST_ATTACK := "must_attack"
+const CAPABILITY_CANNOT_BE_BLOCKED := "cannot_be_blocked"
+const CAPABILITY_MUST_BE_BLOCKED := "must_be_blocked"
 
-const CAPABILITY_FLAGS: Array[String] = ["cannot_block", "must_attack"]
+const CAPABILITY_FLAGS: Array[String] = [
+	"cannot_be_blocked",
+	"cannot_block",
+	"must_attack",
+	"must_be_blocked",
+]
 const LEGACY_PLAYER_COUNTER_ALIASES: Array[String] = ["shield", "debt"]
 const MAX_GRANTED_ABILITIES := 4
 const MAX_GRANT_LAYERS := 1
@@ -669,14 +676,7 @@ static func _clear_pin(engine, card: Dictionary, events: Array, options: Diction
 
 
 static func _has_capability(card: Dictionary, flag: String) -> bool:
-	if card.is_empty() or flag == "":
-		return false
-	var raw = card.get("capability_flags", null)
-	if raw is Array:
-		return (raw as Array).has(flag)
-	if raw is Dictionary:
-		return bool((raw as Dictionary).get(flag, false))
-	return false
+	return CapabilityRules.has_flag(card, flag)
 
 
 static func _is_combat_capable(card: Dictionary, actor: int = -1) -> bool:
@@ -696,20 +696,25 @@ static func can_attack(card: Dictionary, actor: int = -1) -> bool:
 
 
 static func can_block(card: Dictionary, actor: int = -1) -> bool:
-	return _is_combat_capable(card, actor) and not _has_capability(card, CAPABILITY_CANNOT_BLOCK)
+	return _is_combat_capable(card, actor) and CapabilityRules.can_block(card)
 
 
 static func capabilities(card: Dictionary, actor: int = -1) -> Dictionary:
 	return {
 		"can_attack": can_attack(card, actor),
 		"can_block": can_block(card, actor),
-		"must_attack": _has_capability(card, CAPABILITY_MUST_ATTACK),
-		"cannot_block": _has_capability(card, CAPABILITY_CANNOT_BLOCK),
+		"can_be_blocked": CapabilityRules.can_be_blocked(card),
+		"must_attack": CapabilityRules.must_attack(card),
+		"cannot_block": CapabilityRules.action_denied(card, "block"),
+		"cannot_be_blocked": CapabilityRules.action_denied(card, "be_blocked"),
+		"must_be_blocked": _has_capability(card, CAPABILITY_MUST_BE_BLOCKED),
+		"must_be_blocked_effective": CapabilityRules.must_be_blocked(card),
+		"flags": CapabilityRules.flags(card),
 	}
 
 
 static func _must_attack_now(card: Dictionary, actor: int = -1) -> bool:
-	return _has_capability(card, CAPABILITY_MUST_ATTACK) and can_attack(card, actor)
+	return CapabilityRules.must_attack(card) and can_attack(card, actor)
 
 
 # ---------------------------------------------------------------------------

@@ -26,11 +26,11 @@
       "type": "array",
       "items": {
         "type": "string",
-        "enum": ["cannot_block", "must_attack"]
+        "enum": ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked"]
       },
-      "maxItems": 2,
+      "maxItems": 4,
       "uniqueItems": true,
-      "description": "Token-definition intrinsic capability flags (cannot_block, must_attack); not removable statuses."
+      "description": "Token-definition intrinsic capability flags (cannot_block, must_attack, cannot_be_blocked, must_be_blocked); not removable statuses."
     },
     "abilities": {
       "type": "array",

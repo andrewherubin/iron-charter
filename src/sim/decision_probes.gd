@@ -16,6 +16,7 @@ static func run() -> Dictionary:
 	_probe_choose_targets(results, errors)
 	_probe_confirm(results, errors)
 	_probe_pay_cost(results, errors)
+	_probe_pay_cost_components(results, errors)
 	_probe_order_items(results, errors)
 	_probe_for_each_ast(results, errors)
 	var ast_exercised: Array = []
@@ -293,6 +294,72 @@ static func _probe_pay_cost(results: Dictionary, errors: Array) -> void:
 	var engine = _engine([directive])
 	_run_decision_probe(
 		"pay_cost", engine, _play_directive(engine, "decision_probe_pay_cost"), ["may"], results, errors
+	)
+
+
+static func _probe_pay_cost_components(results: Dictionary, errors: Array) -> void:
+	var directive := _directive_runtime(
+		[
+			{
+				"op": "may",
+				"prompt": "Pay 1 life for 2 life?",
+				"cost": [{"type": "lose_life", "amount": 1}],
+				"then": [{"op": "gain_life", "amount": 2}],
+			}
+		],
+		"decision_probe_pay_cost_components"
+	)
+	var engine = _engine([directive])
+	var trigger_result := _submit(engine, _play_directive(engine, "decision_probe_pay_cost_components"))
+	var ok := bool(trigger_result.get("ok", false))
+	var decision: Dictionary = DecisionManager.active(engine)
+	if not ok or str(decision.get("kind", "")) != "pay_cost":
+		ok = false
+		errors.append({"probe": "pay_cost_components", "error": "NO_COMPONENT_PAY_COST_DECISION"})
+	var answer_action := _find_answer(engine) if ok else {}
+	if ok and answer_action.is_empty():
+		ok = false
+		errors.append({"probe": "pay_cost_components", "error": "NO_LEGAL_ANSWER"})
+	if not answer_action.is_empty():
+		var answer_result := _submit(engine, answer_action)
+		if not bool(answer_result.get("ok", false)):
+			ok = false
+			errors.append({"probe": "pay_cost_components", "error": "ANSWER_REJECTED"})
+	var events := _decision_events(engine, "pay_cost")
+	if ok and (not bool(events.get("requested", false)) or not bool(events.get("resolved", false))):
+		ok = false
+		errors.append({"probe": "pay_cost_components", "error": "MISSING_DECISION_EVENTS"})
+	results["pay_cost"] = {
+		"ok": ok,
+		"kind": "pay_cost",
+		"requested": bool(events.get("requested", false)),
+		"answered": bool(events.get("resolved", false)),
+		"ast_nodes": ["may"],
+		"decision": decision.duplicate(true),
+	}
+	# Exercise choose_one from a schema-v2 directive through ContentRuntime AST mapping.
+	var modal_directive := _directive_runtime(
+		[
+			{
+				"op": "choose_one",
+				"prompt": "Choose a mode",
+				"modes":
+				[
+					{"label": "Gain 1", "effects": [{"op": "gain_life", "amount": 1}]},
+					{"label": "Gain 2", "effects": [{"op": "gain_life", "amount": 2}]},
+				],
+			}
+		],
+		"decision_probe_choose_mode_modal"
+	)
+	var modal_engine = _engine([modal_directive])
+	_run_decision_probe(
+		"choose_mode",
+		modal_engine,
+		_play_directive(modal_engine, "decision_probe_choose_mode_modal"),
+		["choose_one"],
+		results,
+		errors,
 	)
 
 

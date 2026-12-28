@@ -164,3 +164,55 @@ func test_heuristic_bot_without_breakthrough_avoids_suicidal_blocked_attack() ->
 	var legal: Array = LegalActionsScript.list_legal_actions(engine)
 	var chosen: Dictionary = HeuristicBotScript.choose_action(view, legal, 0)
 	assert_eq(str(chosen.get("type", "")), "end_phase", "no Breakthrough means blocker prevents lethal")
+
+
+func test_ai_valuations_respect_cannot_be_blocked_and_must_be_blocked() -> void:
+	# Unblockable attacker: lethal search ignores blockers and bot attacks for lethal.
+	var engine = _start()
+	_inject_unit(engine, 0, 820, 3, 2, {"capability_flags": ["cannot_be_blocked"]})
+	_inject_unit(engine, 1, 821, 2, 2)
+	engine.state.get_player(1)["life"] = 3
+	_to_combat(engine)
+	var view: Dictionary = engine.get_player_view(0)
+	var declare_action := {
+		"type": "declare_attackers",
+		"payload": {"attackers": [{"instance_id": 820, "target_seat": 1}]},
+	}
+	assert_true(
+		MechanicsScoringScript.action_deals_lethal(view, 0, declare_action),
+		"unblockable attacker cannot be chump-blocked for lethal search",
+	)
+	# Declare with the unblockable attacker rather than skipping against a blocker.
+	var legal: Array = LegalActionsScript.list_legal_actions(engine)
+	var chosen: Dictionary = HeuristicBotScript.choose_action(view, legal, 0)
+	assert_eq(str(chosen.get("type", "")), "declare_attackers", "bot attacks with unblockable attacker")
+	var chosen_attackers: Array = (chosen.get("payload", {}) as Dictionary).get("attackers", [])
+	assert_true(chosen_attackers.size() >= 1)
+	assert_eq(int((chosen_attackers[0] as Dictionary).get("instance_id", -1)), 820)
+	# Defender must block the must_be_blocked attacker: bot chooses assign_blockers, not skip.
+	var engine2 = _start()
+	_inject_unit(engine2, 0, 830, 2, 2, {"capability_flags": ["must_be_blocked"]})
+	_inject_unit(engine2, 1, 831, 1, 2)
+	_to_combat(engine2)
+	assert_true(
+		(
+			engine2
+			. submit_action(
+				{
+					"action_id": int(engine2.state.next_action_id),
+					"actor": 0,
+					"type": "declare_attackers",
+					"payload": {"attackers": [{"instance_id": 830, "target_seat": 1}]},
+				}
+			)
+			. get("ok", false)
+		)
+	)
+	var defender_view: Dictionary = engine2.get_player_view(1)
+	var defender_legal: Array = LegalActionsScript.list_legal_actions(engine2)
+	var defender_action: Dictionary = HeuristicBotScript.choose_action(defender_view, defender_legal, 1)
+	assert_eq(
+		str(defender_action.get("type", "")),
+		"assign_blockers",
+		"defender bot must assign a blocker to a must_be_blocked attacker",
+	)
