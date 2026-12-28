@@ -39,7 +39,7 @@ tags:
 - gen01
 - reset_alpha
 design:
-  intent: 'Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane defensive combat math, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.'
+  intent: 'Reset Standard preset for Military: the full 13-card pool with 27 Units, Marshal Vane coordinated-attack aura and defensive block debuff, Officer Cadre Command bursts, Conscription Drive, and a Killing Ground trap.'
   role:
   - standard_preset
   assumptions:

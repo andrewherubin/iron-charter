@@ -29,5 +29,5 @@ design:
   - starter
   assumptions:
   - Exactly 3 tier_1 Unit designs x8 (Notice Server, Ledger Runner, Repossession Crew), 1 tier_1 Infrastructure x8 (Counting House), and 1 tier_1 Directive x8 (Collection Notice).
-  - Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Creditors' Docket.
+  - Uses Bailiff Sera Quill + Compound Ledger; the paired Commerce Standard preset uses Guildmaster Orla Vey + Vested Interests.
   source_decision: reset-alpha-decks

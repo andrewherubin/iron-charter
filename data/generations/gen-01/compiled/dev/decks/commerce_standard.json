@@ -6,7 +6,7 @@
   "primary_faction": "commerce",
   "secondary_faction": null,
   "leader": "com_l_guildmaster_orla_vey",
-  "doctrine": "com_d_creditors_docket",
+  "doctrine": "com_d_vested_interests",
   "cards": [
     {
       "card": "com_u_notice_server",

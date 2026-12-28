@@ -416,25 +416,104 @@ func test_artificer_guilds_exert_and_counter_triggers_chain_once() -> void:
 	assert_eq(DerivedState.get_card_counter(opp_card, "+1/+1"), 1, "opponent unit keeps only its own counter")
 
 
-func test_creditors_docket_another_player_pays_debt_creates_citizen() -> void:
+func test_vested_interests_optional_sacrifice_cost_pay_decline_and_owner_only() -> void:
 	var dev := Fixture._load_dev()
-	var engine = _doctrine_engine(dev, "com_d_creditors_docket", "commerce")
-	assert_true(Fixture._start_to_development(engine), "reaches development")
-	# Self paying Debt via remove_counter does not trigger.
-	_give_debt(engine, 1, 0, 1)
-	assert_eq(_count_tokens(engine, 0, "citizen_token"), 0, "self debt payment no Citizen")
-	# Another player pays Debt through a card-driven payment.
-	_give_debt(engine, 0, 1, 1)
-	var events: Array = []
-	DebtHook.pay_debt_card(engine, 0, 1, 1, events, {"cause": "effect", "reason": "test"})
-	_resolve_triggers(engine)
-	assert_eq(_count_tokens(engine, 0, "citizen_token"), 1, "other player paying Debt creates Citizen")
-	# Second payment by another player same turn is capped.
-	_give_debt(engine, 0, 1, 1)
-	var events2: Array = []
-	DebtHook.pay_debt_card(engine, 0, 1, 1, events2, {"cause": "effect", "reason": "test"})
-	_resolve_triggers(engine)
-	assert_eq(_count_tokens(engine, 0, "citizen_token"), 1, "second payment same turn no extra Citizen")
+	# Paying 1 Commerce creates a Citizen and spends the resource.
+	var engine = _doctrine_engine(dev, "com_d_vested_interests", "commerce")
+	assert_true(Fixture._start_to_development(engine), "Vested Interests probe reaches development")
+	assert_true(Fixture._find_legal_doctrine(engine).is_empty(), "passive Vested Interests offers no activation")
+	var p1: Dictionary = engine.state.get_player(0)
+	var unit := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("vested_sacrifice", "commerce", 1, 1), true, false
+	)
+	var sacrifice_events: Array = []
+	Checkpoint.sacrifice_permanent(engine, p1, unit, sacrifice_events, "test")
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	var pay_decision: Dictionary = (
+		engine.state.pending_decisions[0] if not engine.state.pending_decisions.is_empty() else {}
+	)
+	assert_eq(str(pay_decision.get("kind", "")), "pay_cost", "Vested Interests offers a pay_cost decision")
+	Fixture._drain_pending(engine, {"pay": true})
+	assert_eq(_count_tokens(engine, 0, "citizen_token"), 1, "paying 1 Commerce creates one Citizen")
+	assert_eq(
+		int(p1.get("resources", {}).get("commerce", {}).get("available", -1)),
+		0,
+		"paying Vested Interests spends 1 Commerce",
+	)
+	# Second friendly sacrifice same turn does not trigger.
+	var unit2 := Fixture._spawn_on_battlefield(
+		engine, 0, Fixture._unit_runtime("vested_sacrifice_2", "commerce", 1, 1), true, false
+	)
+	var sacrifice_events2: Array = []
+	Checkpoint.sacrifice_permanent(engine, p1, unit2, sacrifice_events2, "test")
+	var resolve_events2: Array = []
+	engine._resolve_pending_triggers(resolve_events2)
+	Fixture._drain_pending(engine, {"pay": true})
+	assert_eq(_count_tokens(engine, 0, "citizen_token"), 1, "second sacrifice same turn creates no extra Citizen")
+	assert_true(engine.state.pending_decisions.is_empty(), "second sacrifice same turn opens no cost decision")
+	# Declining pays nothing and creates no token.
+	var decline_engine = _doctrine_engine(dev, "com_d_vested_interests", "commerce")
+	assert_true(Fixture._start_to_development(decline_engine), "Vested Interests decline probe reaches development")
+	var decline_unit := Fixture._spawn_on_battlefield(
+		decline_engine, 0, Fixture._unit_runtime("vested_decline", "commerce", 1, 1), true, false
+	)
+	var decline_events: Array = []
+	Checkpoint.sacrifice_permanent(
+		decline_engine, decline_engine.state.get_player(0), decline_unit, decline_events, "test"
+	)
+	var decline_resolve_events: Array = []
+	decline_engine._resolve_pending_triggers(decline_resolve_events)
+	Fixture._drain_pending(decline_engine, {"pay": false})
+	assert_eq(_count_tokens(decline_engine, 0, "citizen_token"), 0, "declining creates no Citizen")
+	assert_eq(
+		int(decline_engine.state.get_player(0).get("resources", {}).get("commerce", {}).get("available", -1)),
+		1,
+		"declining keeps the Commerce resource",
+	)
+	# Opponent sacrifice does not trigger the owner's Doctrine and does not consume the limit.
+	var owner_only_engine = _doctrine_engine(dev, "com_d_vested_interests", "commerce")
+	assert_true(Fixture._start_to_development(owner_only_engine), "owner-only probe reaches development")
+	var opponent_unit := Fixture._spawn_on_battlefield(
+		owner_only_engine, 1, Fixture._unit_runtime("opp_sacrifice", "military", 1, 1), true, false
+	)
+	var opponent_events: Array = []
+	Checkpoint.sacrifice_permanent(
+		owner_only_engine, owner_only_engine.state.get_player(1), opponent_unit, opponent_events, "test"
+	)
+	var opponent_resolve_events: Array = []
+	owner_only_engine._resolve_pending_triggers(opponent_resolve_events)
+	assert_true(owner_only_engine.state.pending_decisions.is_empty(), "opponent sacrifice opens no owner cost decision")
+	assert_eq(_count_tokens(owner_only_engine, 0, "citizen_token"), 0, "opponent sacrifice creates no owner Citizen")
+	var owner_unit := Fixture._spawn_on_battlefield(
+		owner_only_engine, 0, Fixture._unit_runtime("owner_sacrifice", "commerce", 1, 1), true, false
+	)
+	var owner_events: Array = []
+	Checkpoint.sacrifice_permanent(
+		owner_only_engine, owner_only_engine.state.get_player(0), owner_unit, owner_events, "test"
+	)
+	var owner_resolve_events: Array = []
+	owner_only_engine._resolve_pending_triggers(owner_resolve_events)
+	Fixture._drain_pending(owner_only_engine, {"pay": true})
+	assert_eq(
+		_count_tokens(owner_only_engine, 0, "citizen_token"),
+		1,
+		"owner sacrifice still triggers after an opponent sacrifice",
+	)
+	# Unaffordable optional cost auto-declines without a prompt or token.
+	var broke_engine = _doctrine_engine(dev, "com_d_vested_interests", "commerce")
+	assert_true(Fixture._start_to_development(broke_engine), "unaffordable probe reaches development")
+	var broke_p1: Dictionary = broke_engine.state.get_player(0)
+	broke_p1["resources"]["commerce"]["available"] = 0
+	var broke_unit := Fixture._spawn_on_battlefield(
+		broke_engine, 0, Fixture._unit_runtime("vested_broke", "commerce", 1, 1), true, false
+	)
+	var broke_events: Array = []
+	Checkpoint.sacrifice_permanent(broke_engine, broke_p1, broke_unit, broke_events, "test")
+	var broke_resolve_events: Array = []
+	broke_engine._resolve_pending_triggers(broke_resolve_events)
+	assert_true(broke_engine.state.pending_decisions.is_empty(), "unaffordable Vested Interests opens no decision")
+	assert_eq(_count_tokens(broke_engine, 0, "citizen_token"), 0, "unaffordable Vested Interests creates no Citizen")
 
 
 func test_compound_ledger_attack_against_indebted_player() -> void:

@@ -23,37 +23,43 @@ abilities:
     token: citizen_token
     count: 1
     controller: controller
-- kind: activated
+- kind: triggered
   name: Work the Floor
-  timing: development
+  trigger: unit_committed
   once_per_turn: true
-  cost:
-  - type: commit
-    target: friendly_unit
-  selectors:
-    self_leader:
-      controller: self
-      zone: battlefield
-      kinds:
-      - leader
-      count: 1
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: reason
+      right: exert
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: player.self.seat
   effects:
-  - op: add_counter
-    counter: +1/+1
-    amount: 1
-    selector: self_leader
+  - op: create_token
+    token: citizen_token
+    count: 1
+    controller: controller
 rules_text: 'Whenever you process a Unit card, create a 1/1 Citizen token.
 
-  Development: Exert a friendly unit: Put a +1/+1 counter on this Leader. (once each turn)'
+  The first time each turn you exert a friendly unit, create a 1/1 Citizen token.'
 design:
-  intent: Second Industry Leader; processing payoff that adds a Citizen body, plus a once-per-turn Exert labor activation that grows the Director with +1/+1 counters.
+  intent: Second Industry reset baseline Leader; processing creates a Citizen, and the first Exert each turn adds another Citizen without an activated ability.
   role:
   - leader
   - processing_payoff
   - token_maker
-  - counter_growth
+  - exert_payoff
   assumptions:
-  - Experimental reset alpha Industry Leader; printed costs are derived by the deterministic cost model.
-  - Leader uses plain abilities only (keywords are unit-only); processes trigger once per processed Unit card.
-  - Exert cost requires a ready, non-summoning-sick friendly Unit and does not allow the Leader itself to be exerted as the cost.
-  source_decision: reset-alpha-ind
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - Processing trigger fires once per processed Unit card; the Exert trigger is bounded once per turn and keyed on unit_committed reason exert with actor_seat == owner.
+  - No activated ability remains; Leader uses plain closed-vocabulary triggered abilities only.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

@@ -133,7 +133,7 @@ func test_cipher_wire_leverage_gated_start_trigger_and_sabotage_sink() -> void:
 	)
 
 
-func test_dockboss_sable_token_aura_and_leverage_sink() -> void:
+func test_dockboss_sable_token_aura_and_token_death_leverage() -> void:
 	var dev := Fixture._load_dev()
 	var sable_rt := Fixture._leader_runtime(dev, "und_l_dockboss_sable")
 	var engine = Fixture._new_engine(dev, {"p1_faction": "underworld"})
@@ -148,32 +148,51 @@ func test_dockboss_sable_token_aura_and_leverage_sink() -> void:
 		. apply_effect(
 			engine,
 			0,
-			{"op": "create_token", "token": "citizen_token", "count": 1, "controller": "controller"},
+			{"op": "create_token", "token": "citizen_token", "count": 2, "controller": "controller"},
 			{},
 			token_events,
 			{"source_instance_id": sable},
 		)
 	)
 	StatEffects.recompute(engine)
-	var token := Fixture._find_battlefield_card(engine, 0, "citizen_token")
-	assert_true(token > 0, "Citizen token on battlefield")
-	assert_eq(int(engine.state.card_instances[str(token)].get("power", 0)), 2, "Sable buffs token power +1")
+	var tokens: Array = []
+	for raw_iid in engine.state.get_player(0)["zones"]["battlefield"]:
+		var card: Dictionary = engine.state.card_instances[str(int(raw_iid))]
+		if str(card.get("card_id", "")) == "citizen_token":
+			tokens.append(int(raw_iid))
+	assert_eq(tokens.size(), 2, "two Citizen tokens on battlefield")
+	assert_eq(int(engine.state.card_instances[str(int(tokens[0]))].get("power", 0)), 2, "Sable buffs token power +1")
 	assert_eq(
-		int(engine.state.card_instances[str(token)].get("toughness", 0)), 1, "Sable does not buff token toughness"
+		int(engine.state.card_instances[str(int(tokens[0]))].get("toughness", 0)),
+		1,
+		"Sable does not buff token toughness",
 	)
 	assert_eq(
 		int(engine.state.card_instances[str(non_token)].get("power", 0)),
 		1,
 		"Sable token-only aura ignores non-token units",
 	)
-	# Activated Leverage sink: 2 Leverage -> 1 Citizen, once per turn.
-	assert_true(Fixture._find_legal_ability(engine, sable).is_empty(), "Sable activation illegal without Leverage")
-	_set_counter(engine, 0, "leverage", 2)
-	var ability := Fixture._find_legal_ability(engine, sable)
-	assert_false(ability.is_empty(), "Sable activation legal with 2 Leverage")
-	assert_true(bool(Fixture._submit_legal(engine, ability).get("ok", false)), "Sable creates a Citizen")
-	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "leverage"), 0, "2 Leverage spent")
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 2, "second Citizen created")
+	assert_true(Fixture._find_legal_ability(engine, sable).is_empty(), "Sable has no activated ability")
+	var destroy_events: Array = []
+	Checkpoint.destroy_nonleader(engine, engine.state.get_player(0), int(tokens[0]), destroy_events, "test")
+	var resolve_events: Array = []
+	engine._resolve_pending_triggers(resolve_events)
+	_drain_all(engine)
+	assert_eq(
+		DerivedState.get_player_counter(engine.state.get_player(0), "leverage"),
+		1,
+		"first friendly token destroyed gains 1 Leverage",
+	)
+	var destroy_events2: Array = []
+	Checkpoint.destroy_nonleader(engine, engine.state.get_player(0), int(tokens[1]), destroy_events2, "test")
+	var resolve_events2: Array = []
+	engine._resolve_pending_triggers(resolve_events2)
+	_drain_all(engine)
+	assert_eq(
+		DerivedState.get_player_counter(engine.state.get_player(0), "leverage"),
+		1,
+		"second friendly token destroyed same turn gains no extra Leverage",
+	)
 
 
 func test_command_spend_counter_abilities_signal_relay_and_siege_bombard() -> void:

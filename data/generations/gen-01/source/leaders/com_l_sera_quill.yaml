@@ -29,31 +29,42 @@ abilities:
     counter: debt
     amount: 1
     selector: defending_player
-- kind: activated
+- kind: triggered
   name: Call the Note
-  timing: development
+  trigger: debt_paid
   once_per_turn: true
+  condition:
+    op: neq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: player.self.seat
   selectors:
-    target_opponent:
-      controller: opposing
+    payer:
+      controller: event_subject
       kinds:
       - player
       count: 1
+      all: true
   effects:
   - op: lose_life
     amount: 1
-    selector: target_opponent
+    selector: payer
 rules_text: 'Whenever this Leader attacks, the defending player gains 1 Debt.
 
-  Development: Pay 1 Commerce: Target opponent loses 1 life. (once each turn)'
+  The first time each turn another player pays Debt, that player loses 1 life.'
 flavor: 'She keeps two books: one for what is owed, one for what is overdue.'
 design:
-  intent: Commerce Leader carried from the vertical slice; taxes the defending player with Debt on attack and converts obligation into direct life loss reach.
+  intent: Commerce reset baseline Leader; taxes the defending player with Debt on attack and turns another player's Debt payment into unpreventable life loss.
   role:
   - leader
   - debt_source
   - reach
   assumptions:
-  - Carried over from the RESET-30 vertical slice as one of the two reset-alpha Commerce Leaders.
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - Passive/triggered only; no activated pay-life-loss ability. Debt-payment trigger uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).
   - Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.
-  source_decision: reset-alpha-com
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

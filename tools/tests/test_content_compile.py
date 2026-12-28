@@ -184,6 +184,21 @@ class RepositorySourceTests(unittest.TestCase):
         )
         self.assertEqual(street_network["abilities"][0]["once_per_turn"], True)
         self.assertEqual(street_network["abilities"][1]["once_per_turn"], True)
+        vested = next(d for d in bundle.doctrines if d["id"] == "com_d_vested_interests")
+        self.assertEqual([a["kind"] for a in vested["abilities"]], ["triggered"])
+        vested_ability = vested["abilities"][0]
+        self.assertEqual(vested_ability["trigger"], "unit_sacrificed")
+        self.assertEqual(vested_ability["once_per_turn"], True)
+        vested_may = vested_ability["effects"][0]
+        self.assertEqual(vested_may["op"], "may")
+        self.assertEqual(vested_may["cost"], {"generic": 0, "pips": {"commerce": 1}})
+        self.assertEqual(vested_may["then"][0]["op"], "create_token")
+        kessler = next(l for l in bundle.leaders if l["id"] == "ind_l_foreman_kessler")
+        kessler_static = next(a for a in kessler["abilities"] if a["kind"] == "static")
+        self.assertEqual(
+            kessler_static["selectors"]["invested_allies"]["filters"],
+            [{"id": "has_counter", "params": {"counter": "+1/+1", "n": 1}}],
+        )
         call_in_favors = cards["und_x_call_in_favors"]
         may_effect = next(e for e in call_in_favors["abilities"][0]["effects"] if e["op"] == "may")
         self.assertEqual(

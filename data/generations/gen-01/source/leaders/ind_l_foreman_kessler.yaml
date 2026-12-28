@@ -10,44 +10,77 @@ abilities:
 - kind: static
   name: Line Discipline
   selectors:
-    allies:
+    invested_allies:
       controller: friendly
       zone: battlefield
       kinds:
       - unit
+      filters:
+      - id: has_counter
+        params:
+          counter: +1/+1
+          n: 1
       all: true
   effects:
   - op: modify_stats
-    selector: allies
+    selector: invested_allies
     power: 0
     toughness: 1
     duration: while_source_on_battlefield
-- kind: activated
+- kind: triggered
   name: Invest in the Line
-  timing: development
+  trigger: counter_added
   once_per_turn: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: counter_id
+      right: +1/+1
+    - op: eq
+      left:
+        op: event_field
+        field: actor_seat
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: controller
+      right:
+        op: ref
+        path: player.self.seat
+    - op: card_kind
+      target: event_subject
+      kind: unit
   selectors:
-    target_unit:
-      controller: friendly
+    invested_unit:
+      controller: event_subject
       zone: battlefield
       kinds:
       - unit
       count: 1
   effects:
-  - op: add_counter
-    counter: +1/+1
-    amount: 1
-    selector: target_unit
-rules_text: 'Friendly units get +0/+1.
+  - op: modify_stats
+    selector: invested_unit
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
+rules_text: 'Friendly units with a +1/+1 counter get +0/+1.
 
-  Development: Pay 1 Industry: Put a +1/+1 counter on target friendly unit. (once each turn)'
+  The first time each turn you put one or more +1/+1 counters on a friendly unit, that unit gets +1/+0 until end of turn.'
 design:
-  intent: Industry alpha Leader; defensive aura plus repeatable +1/+1 counter investment on a friendly unit.
+  intent: Industry reset baseline Leader; rewards invested +1/+1 counters with a defensive aura on carriers and a once-per-turn attack pump on the first unit you invest each turn.
   role:
   - leader
   - defense
   - counter_growth
   assumptions:
-  - Retained from the RESET-30 vertical slice with identical mechanics and stats.
-  - +1/+1 is the only launch card counter; base stats are never mutated.
-  source_decision: reset-alpha-ind
+  - Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).
+  - +1/+1 is the only launch card counter; base stats are never mutated. Static aura applies only to friendly units that have at least one +1/+1 counter (has_counter filter).
+  - Triggered pump resolves on counter_added (+1/+1) where the owner is actor and controller and the event subject is a unit; no activated ability remains.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

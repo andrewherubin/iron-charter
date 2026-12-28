@@ -134,6 +134,9 @@ static func apply_declare_attackers(engine: GameEngine, actor: int, action: Dict
 		"block_submissions": {},
 	}
 	engine.state.step = GameState.Step.COMBAT_DECLARE_ATTACKERS
+	# Conditional static auras/grants keyed on is_attacking (for example Marshal
+	# Vane's Field Logistics) must apply as soon as attackers are declared.
+	StatEffects.recompute(engine)
 	var canonical_declarations: Variant = GameState.canonicalize(declarations)
 	engine._append_event(events, "attackers_declared", actor, {"declarations": canonical_declarations})
 	EventEmittersCombat.emit_attack_declared(engine, events, actor, declarations)
@@ -699,6 +702,8 @@ static func apply_resolve_combat(engine: GameEngine, actor: int, action: Diction
 	cleanup_lethal(engine, events)
 	engine.state.pending_decision = {}
 	engine.state.step = GameState.Step.NONE
+	# Clear attacking-only static modifiers after combat ends.
+	StatEffects.recompute(engine)
 	engine._append_event(events, "combat_resolved", actor, {})
 	for seat in eliminated:
 		if engine.state.is_player_alive(int(seat)):

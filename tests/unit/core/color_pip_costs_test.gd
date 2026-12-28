@@ -242,11 +242,25 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 	var leader_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(
 		leaders_by_id["gov_l_magistrate_aldous"], keywords_by_id
 	)
-	var leader_cost: Dictionary = {}
+	var aldous_activated := 0
 	for raw_ability in leader_rt.get("abilities", []):
 		if str((raw_ability as Dictionary).get("kind", "")) == "activated":
-			leader_cost = _normalize_cost((raw_ability as Dictionary).get("cost", {}))
-	assert_eq(leader_cost, {"generic": 0, "pips": {"government": 1}})
+			aldous_activated += 1
+	assert_eq(aldous_activated, 0, "Aldous is passive/triggered only after the baseline")
+	assert_eq(
+		_normalize_cost(leader_rt.get("cost", {})), {"generic": 0, "pips": {"government": 2}}, "Aldous leader cost"
+	)
+	var works_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(
+		leaders_by_id["gov_l_master_of_works"], keywords_by_id
+	)
+	var works_activated: Dictionary = {}
+	for raw_works_ability in works_rt.get("abilities", []):
+		if str((raw_works_ability as Dictionary).get("kind", "")) == "activated":
+			works_activated = raw_works_ability
+	assert_false(works_activated.is_empty(), "Master of Works retains its Exert activation")
+	var works_cost: Array = works_activated.get("cost_components", []) as Array
+	assert_eq(works_cost.size(), 1, "Master of Works activation uses one commit component")
+	assert_eq(str((works_cost[0] as Dictionary).get("type", "")), "commit", "Master of Works cost is Exert")
 	var doctrine_rt: Dictionary = ContentRuntimeScript.doctrine_def_to_runtime(doctrines_by_id["gov_d_civic_ledger"])
 	assert_false(bool(doctrine_rt.get("has_activated_ability", true)))
 	assert_eq(doctrine_rt.get("effects", []), [])
