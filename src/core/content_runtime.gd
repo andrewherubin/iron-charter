@@ -682,6 +682,8 @@ static func _v2_effect_to_legacy(effect: Dictionary, selectors: Dictionary) -> D
 			# trigger event's blocked attacker (Vigil template) without a player prompt.
 			if selector.has("event_binding"):
 				target_spec["event_binding"] = str(selector.get("event_binding", ""))
+			if selector.has("chooser"):
+				target_spec["chooser"] = str(selector.get("chooser", "controller"))
 			out["target"] = target_spec
 	return out
 

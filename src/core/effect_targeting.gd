@@ -86,11 +86,20 @@ static func _is_ast_effect(effect: Dictionary) -> bool:
 	return AST_NODE_IDS.has(str(effect.get("op", "")))
 
 
+static func _effect_uses_opponent_chooser(effect: Dictionary) -> bool:
+	return SelectorResolver._target_spec_uses_opponent_chooser(effect.get("target", null))
+
+
 static func _effects_have_ast(effects: Array) -> bool:
 	for item in effects:
 		if item is Dictionary:
 			var effect: Dictionary = item
-			if _is_ast_effect(effect) or effect.has("target_from") or CombatModifiers.has_implicit_event_target(effect):
+			if (
+				_is_ast_effect(effect)
+				or effect.has("target_from")
+				or CombatModifiers.has_implicit_event_target(effect)
+				or _effect_uses_opponent_chooser(effect)
+			):
 				return true
 	return false
 
@@ -277,6 +286,22 @@ static func target_options_for_effects(
 ) -> Array:
 	if _effects_have_ast(effects):
 		return [[]]
+	return _compute_target_options(engine, actor, effects, source, context)
+
+
+## Candidate targets for one atomic effect resolved at resolution time (used
+## by AST target decisions, including chooser-routed targets).
+static func _target_options_for_atomic_effect(
+	engine: GameEngine, actor: int, effect: Dictionary, source: Dictionary = {}, context: Dictionary = {}
+) -> Array:
+	if effect.has("target_from") or CombatModifiers.has_implicit_event_target(effect):
+		return [[]]
+	return _compute_target_options(engine, actor, [effect], source, context)
+
+
+static func _compute_target_options(
+	engine: GameEngine, actor: int, effects: Array, source: Dictionary = {}, context: Dictionary = {}
+) -> Array:
 	var target_indices: Array[int] = []
 	for i in range(effects.size()):
 		var item = effects[i]
