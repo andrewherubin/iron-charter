@@ -47,14 +47,14 @@ Use the smallest tier that gives confidence, and run the full Tier 2 gate once p
 
 Tier 0 `--fast` checks:
 - changed `.gd` files with `gdformat --check` and `gdlint` (changed files only);
-- changed content/schema/tool paths via the impact mapper: content compile/format/lint/manifest/cost/site checks, targeted Python test module(s), and `py_compile` for changed tools;
+- changed content/schema/tool paths via the impact mapper: content compile/format/lint/manifest/cost/site checks or visual token/asset checks, targeted Python test module(s), and `py_compile` for changed tools;
 - optionally one Godot test file via `--file <res://path-or-substring>` (repeatable) and/or `--godot-filter <text>`; reuses an existing `.godot` import if present, otherwise imports first;
 - skips full Python/Godot suites and full-tree format/lint unless the changed path is unknown/global (which forces the full gate). Docs-only changes select no checks.
 
 Tier 1 `--since REF`/`--files` uses the deterministic impact mapper in `tools/test_select.py`: source/data/tool/test paths map to content checks, Python test modules, changed-file format/lint, and Godot test files/directories; unknown, config, framework, workflow, and `tools/ci.py`/`tools/test_select.py` paths force the full Tier 2 gate. The mapper is advisory; CI always runs the full gate.
 
 `tools/ci.py` options:
-- `--step <names>` / repeated `--step` (or comma-separated) selects logical steps: `validate`, `compile`, `content_format`, `content_lint`, `manifest`, `cost`, `site`, `import`, `py_compile`, `python`, `format`, `lint`, `godot`, `smoke`, `deep`; aliases `content`, `lint-format`, `all`; `--list-steps` prints the registry. Godot test/smoke/deep steps automatically add the `import` dependency (unless `--fast` reuses an existing `.godot` directory).
+- `--step <names>` / repeated `--step` (or comma-separated) selects logical steps: `validate`, `compile`, `content_format`, `content_lint`, `manifest`, `cost`, `site`, `visual_tokens`, `asset_build`, `asset_lint`, `import`, `py_compile`, `python`, `format`, `lint`, `godot`, `smoke`, `deep`; aliases `content` (all content + visual/asset checks), `lint-format`, `all`; `--list-steps` prints the registry. Godot test/smoke/deep steps automatically add the `import` dependency (unless `--fast` reuses an existing `.godot` directory).
 - `--jobs N` runs independent steps/subprocesses in parallel (default `min(12, max(2, CPU-2))`; use `--jobs 1` for sequential streaming, or lower `--jobs` when sharing the host). Format/lint file lists are chunked deterministically; the Python suite runs per module; Godot processes are serialized through an exclusive `.godot` resource and always run after `--import`. Results print in deterministic plan order; failures skip dependents and exit 1.
 - `--timings` prints a per-step timing summary; `--timings-json PATH` writes machine-readable timings (not committed).
 - `--shard i/n` (1-based) selects a deterministic shard of sorted files/modules for `python`, `format`, `lint`, and passes `--shard i/n` to the Godot runner for `godot`/`deep`.
@@ -103,6 +103,36 @@ python tools/build_site_cards.py --check
 # Regenerate/check the deterministic generation manifest contract artifact
 python tools/build_manifest.py
 python tools/build_manifest.py --check
+
+# Visual foundations (Phase 0; see docs/visual-spikes/VISUAL_PIPELINE.md). All three
+# --check/lint commands are also in tools/ci.py before Godot import.
+python tools/build_visual_tokens.py
+python tools/build_visual_tokens.py --check
+python tools/asset_build.py
+python tools/asset_build.py --check
+python tools/asset_lint.py --check --stats
+python tools/fetch_fonts.py --check
+python tools/asset_new.py --kind card_art --id gov_u_tax_assessor --status planned --dry-run
+python -m unittest tools.tests.test_visual_tokens tools.tests.test_visual_fonts tools.tests.test_asset_new tools.tests.test_asset_build tools.tests.test_asset_lint -v
+
+# Visual checks are fast standalone steps (no Godot/rendering/network/Pillow):
+#   visual_tokens -> build_visual_tokens.py --check       (~0.25-0.45 s)
+#   asset_build   -> asset_build.py --check               (~0.7-0.9 s)
+#   asset_lint    -> asset_lint.py --check --stats        (~0.9-1.2 s)
+# Total ~2.0-2.5 s with no image assets (target <= 5 s); stats report
+# "0 image file(s) header-checked" when no raster derivatives exist.
+# Impact mapping for tiered/incremental runs (and future ci.py --fast/--since/--step):
+#   palette/typography JSON, generated tokens, build_visual_tokens.py -> visual_tokens + test_visual_tokens
+#   data/visual/**, data/schemas/visual/**, tools/asset_*.py, visual_common.py -> asset_build + asset_lint + test_asset_*
+#   assets/**, site/assets/**, fonts, fetch_fonts.py -> asset_build + asset_lint + test_visual_fonts
+#   docs-only changes -> no visual runtime command; unknown/ci/config paths -> full Tier 2 gate
+# Default visual Python tests use tiny synthetic temp fixtures and synthetic 30-byte headers;
+# they copy no repo assets/fonts, decode no pixels, do no network, no wall-clock assertions,
+# and do not scan the full repository. Font bundle tests use stat/hash only and skip safely
+# if fonts are absent (fetch_fonts.py --check is offline; fetch_fonts.py download is manual).
+# Opt-in / deep / nightly / manual (never default CI): Pillow/libwebp derivative rendering,
+# real-image decode/quality checks, contact sheets with thumbnails, readability/blur tests,
+# UI screenshots/visual regression, font metrics screenshots, standee rendering/perf smoke.
 
 # Legacy v1->v2 compiler (fixture-only after reset cutover; NOT a live CI gate)
 python tools/legacy_v2_compiler.py --root tests/fixtures/archive/gen-01-iteration-1 --check
@@ -431,20 +461,24 @@ The release profile is configured in `data/sim/release-requirements.json` (curre
 
 `.github/workflows/ci.yml` triggers on pushes to `main`, pull requests targeting `main`, and manual dispatch (no workflow-level `paths:` filter; docs-only fast path is deferred). It runs four independent jobs in parallel and a small aggregate job named **`quality-gate`**:
 
-- **`content`** — checks out repo, sets up Python 3.13 with pip cache, installs `tools/requirements-dev.txt`, runs `python tools/ci.py --step content --jobs 4`: content validator + fixtures, YAML source compile check, canonical YAML source format check, YAML source lint, generation manifest check, card/keyword cost check, and GitHub Pages card-list check.
+- **`content`** — checks out repo, sets up Python 3.13 with pip cache, installs `tools/requirements-dev.txt`, runs `python tools/ci.py --step content --jobs 4`: content validator + fixtures, YAML source compile check, canonical YAML source format check, YAML source lint, generation manifest check, card/keyword cost check, GitHub Pages card-list check, visual-token check, visual asset manifest check, and visual asset/budget lint.
 - **`python`** — Python 3.13 + pip cache + requirements, runs `python tools/ci.py --step python --jobs 4`: per-module sharded unittest suite (validator/cost-model/manifest/content-contract/YAML-compiler/vocabulary-drift/keyword-template/reset-lint/token-counter-schema/CI/impact-mapper suites).
 - **`lint-format`** — Python 3.13 + pip cache + requirements, runs `python tools/ci.py --step format lint --jobs 4`: deterministic file chunks of `gdformat --check` and `gdlint` over `src`, `tests`, `tools` (including `tests/deep`).
 - **`godot`** — Python 3.13 (no pip tooling needed), restores the pinned Godot 4.8 stable binary cache (SHA-512 verified download on cache miss), runs `python tools/ci.py --step import godot smoke --jobs 1`: headless `--import` must complete before the default GDScript suite (`res://tests/run_tests.gd`, 638 default tests across 104 files; excludes `tests/deep`) and `tools/ci_smoke.gd`.
 - **`quality-gate`** — `needs: [content, python, lint-format, godot]`, `if: always()`, checks every needed job result is `success` via `toJSON(needs)`; fails if any job failed/cancelled/skipped. It is the only required check context name; do not rename it, add `continue-on-error`, or add a workflow-level path filter. Timeouts are 45 minutes per job (5 for aggregate); concurrency cancels stale PR runs.
 
-The local no-argument `python tools/ci.py` still runs the full default gate (now parallel by default through a safe DAG; `--jobs 1` restores sequential streaming and its full coverage). The gate's ordered step list and names are authoritative in `tools/ci.py`; the default gate checks content validation/fixtures, YAML compilation + canonical format + lint, manifest, card/keyword costs, site card list, headless Godot import, Python tests, chunked `gdformat --check` + `gdlint`, default headless GDScript tests, and smoke.
+The local no-argument `python tools/ci.py` still runs the full default gate (now parallel by default through a safe DAG; `--jobs 1` restores sequential streaming and its full coverage). The gate's ordered step list and names are authoritative in `tools/ci.py`; the default gate checks content validation/fixtures (`validate`), YAML compilation (`compile`), canonical YAML format (`content_format`), YAML source lint (`content_lint`), generation manifest (`manifest`), card/keyword costs (`cost`), site card list (`site`), visual tokens (`visual_tokens`), visual asset manifest (`asset_build`), asset/provenance/budget lint (`asset_lint`), headless Godot import (`import`), Python tests (`python`), chunked `gdformat --check` (`format`) + `gdlint` (`lint`), default headless GDScript tests (`godot`), and smoke (`smoke`). The `content` alias includes the visual foundation steps, so the CI `content` job runs all content + asset checks.
+
+Visual foundations (merged from visual Phase 0):
+- fast standalone steps under the same gate (`visual_tokens` -> `python tools/build_visual_tokens.py --check`, `asset_build` -> `python tools/asset_build.py --check`, `asset_lint` -> `python tools/asset_lint.py --check --stats`), ~2-2.5 s total with no image assets, no Godot/rendering/network/Pillow; default Python tests use tiny synthetic fixtures, while rendered/real-image/perf checks are opt-in/deep/nightly/manual only (see `docs/visual-spikes/VISUAL_PIPELINE.md` section 11).
+- impact mapping: palette/typography JSON + generated tokens + `tools/build_visual_tokens.py` -> `visual_tokens` + `test_visual_tokens`; `data/visual/**` + `data/schemas/visual/**` + `tools/asset_*.py` + `tools/visual_common.py` -> `asset_build` + `asset_lint` + asset tests; `assets/**` + `site/assets/**` (other than generated `tokens.css`) + `tools/fetch_fonts.py` -> `asset_build` + `asset_lint` + `test_visual_fonts`; `src/ui/ui_tokens.gd` -> `visual_tokens` + UI tests; `tools/tests/visual_test_support.py` -> visual tests.
+- CI Python suites include visual-token/font/asset-pipeline suites (`test_visual_tokens`, `test_visual_fonts`, `test_asset_new`, `test_asset_build`, `test_asset_lint`); Godot suite includes `tests/unit/ui/ui_tokens_test.gd` and `tests/unit/architecture/visual_tokens_boundary_test.gd`.
 
 Content tooling optimizations (coverage preserved):
 - `content_compile --check` reuses its compiled `SourceBundle` for the text-only lint pass instead of loading/compiling the YAML source twice; `ContentLinter`/`lint_source` accept an optional cached bundle.
 - YAML strict loading uses libyaml's `CSafeLoader` when available (same strict alias/duplicate-key checks).
 - `validate_content.ContentValidator` caches compiled schema validators by schema content hash across temp copies; `content_compile` schema/validator caches are content-keyed (not path-keyed).
 - Compiler/linter/scaffolder rule tests use a tiny fixture (`tools/tests/content_fixtures.py`: minimal set + launch keywords/tokens + two cards) while dedicated full-pool/repository tests keep asserting the 65-card live pool, compiled-output currentness, and determinism (`tools/tests/repo_snapshot.py` caches the read-only repo compile bundle/lint snapshot per test process).
-
 Reset validation/format suites and traceability are documented in section 3.1 ("Gen-1 reset validation, cutover, and test docs") and `docs/rules-traceability.md` (reset section is the live map). All launch hooks and the RESET-50 cutover (2026-12-28) are live and tested; the legacy compiler is fixture-only and `legacy_v2_compiler.py --check` is no longer a live CI step. Remaining follow-ups are RESET-46 cost calibration, RESET-47/51 balance confirmation/tuning, and designer balance review (not rule gaps).
 
 CI check context name: `quality-gate`. Keep this check green on `main` after every direct push and on every pull request. Remote workflow syntax/behavior is verified when the PR runs in GitHub Actions.

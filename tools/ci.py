@@ -19,12 +19,15 @@ Default full-gate steps:
   5. Check the generated generation manifest.
   6. Validate card and keyword costs.
   7. Check the generated GitHub Pages card list.
-  8. Import the Godot project headlessly.
-  9. Run Python validator/contract tests.
-  10. Check GDScript formatting with gdformat.
-  11. Lint GDScript with gdlint.
-  12. Run the headless GDScript test suite.
-  13. Run the headless smoke check.
+  8. Check generated visual tokens (visual_tokens).
+  9. Check the visual asset manifest (asset_build).
+  10. Lint visual assets, provenance, licences, and budgets (asset_lint).
+  11. Import the Godot project headlessly.
+  12. Run Python validator/contract tests.
+  13. Check GDScript formatting with gdformat.
+  14. Lint GDScript with gdlint.
+  15. Run the headless GDScript test suite.
+  16. Run the headless smoke check.
 
 Deep/nightly-only step (not run by default): `--step import deep` runs the
 excluded tests under `tests/deep` (full 7-format BalanceSuite.run_all).
@@ -389,6 +392,9 @@ STEP_ORDER: tuple[str, ...] = (
     "manifest",
     "cost",
     "site",
+    "visual_tokens",
+    "asset_build",
+    "asset_lint",
     "import",
     "py_compile",
     "python",
@@ -407,6 +413,9 @@ STEP_NAMES: dict[str, str] = {
     "manifest": "Check generation manifest",
     "cost": "Validate card and keyword costs",
     "site": "Check GitHub Pages card list",
+    "visual_tokens": "Check visual tokens (visual_tokens)",
+    "asset_build": "Check visual asset manifest (asset_build)",
+    "asset_lint": "Lint visual assets and budgets (asset_lint)",
     "import": "Import Godot project headlessly",
     "py_compile": "Compile changed Python tools",
     "python": "Run Python validator tests",
@@ -426,6 +435,12 @@ CONTENT_STEP_IDS: tuple[str, ...] = (
     "cost",
     "site",
 )
+VISUAL_STEP_IDS: tuple[str, ...] = (
+    "visual_tokens",
+    "asset_build",
+    "asset_lint",
+)
+CONTENT_JOB_STEP_IDS: tuple[str, ...] = CONTENT_STEP_IDS + VISUAL_STEP_IDS
 DEFAULT_STEP_IDS: tuple[str, ...] = (
     "validate",
     "compile",
@@ -434,6 +449,9 @@ DEFAULT_STEP_IDS: tuple[str, ...] = (
     "manifest",
     "cost",
     "site",
+    "visual_tokens",
+    "asset_build",
+    "asset_lint",
     "import",
     "python",
     "format",
@@ -444,7 +462,7 @@ DEFAULT_STEP_IDS: tuple[str, ...] = (
 GODOT_DEPENDENT_STEPS = frozenset({"godot", "smoke", "deep"})
 STEP_ALIASES: dict[str, tuple[str, ...]] = {
     "all": DEFAULT_STEP_IDS,
-    "content": CONTENT_STEP_IDS,
+    "content": CONTENT_JOB_STEP_IDS,
     "lint-format": ("format", "lint"),
 }
 
@@ -921,6 +939,9 @@ def build_tasks(
         "manifest": [python, "tools/build_manifest.py", "--check"],
         "cost": [python, "tools/card_cost.py", "--check"],
         "site": [python, "tools/build_site_cards.py", "--check"],
+        "visual_tokens": [python, "tools/build_visual_tokens.py", "--check"],
+        "asset_build": [python, "tools/asset_build.py", "--check"],
+        "asset_lint": [python, "tools/asset_lint.py", "--check", "--stats"],
     }
 
     for step in STEP_ORDER:

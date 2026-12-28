@@ -115,14 +115,20 @@ class CiArgumentParsingTests(unittest.TestCase):
         self.assertEqual(args.step, ["content", "python", "format", "lint"])
         self.assertEqual(
             ci.normalize_step_names(args.step),
-            list(ci.CONTENT_STEP_IDS) + ["python", "format", "lint"],
+            list(ci.CONTENT_JOB_STEP_IDS) + ["python", "format", "lint"],
         )
         args_commas = ci.parse_args(["--step", "python", "format", "--step", "lint"])
         self.assertEqual(ci.normalize_step_names(args_commas.step), ["python", "format", "lint"])
 
     def test_step_aliases_and_unknown_steps(self) -> None:
-        self.assertEqual(ci.normalize_step_names(["content"]), list(ci.CONTENT_STEP_IDS))
+        self.assertEqual(ci.normalize_step_names(["content"]), list(ci.CONTENT_JOB_STEP_IDS))
         self.assertEqual(ci.normalize_step_names(["all"]), list(ci.DEFAULT_STEP_IDS))
+        self.assertEqual(ci.normalize_step_names(["visual_tokens"]), ["visual_tokens"])
+        self.assertIn("visual_tokens", ci.DEFAULT_STEP_IDS)
+        self.assertEqual(
+            ci.normalize_step_names(["content"]),
+            list(ci.CONTENT_STEP_IDS) + list(ci.VISUAL_STEP_IDS),
+        )
         self.assertEqual(ci.normalize_step_names(["lint-format"]), ["format", "lint"])
         self.assertEqual(ci.normalize_step_names(["python", "python"]), ["python"])
         with self.assertRaises(ValueError) as ctx:
@@ -226,11 +232,16 @@ class CiChunkAndTaskPlanTests(unittest.TestCase):
 
     def test_content_plan_has_all_content_steps_without_deps(self) -> None:
         tasks = ci.build_tasks(["content"], tooling={"python": "python"}, full_scope=True)
-        self.assertEqual([task.step for task in tasks], list(ci.CONTENT_STEP_IDS))
-        self.assertEqual([task.id for task in tasks], list(ci.CONTENT_STEP_IDS))
+        self.assertEqual([task.step for task in tasks], list(ci.CONTENT_JOB_STEP_IDS))
+        self.assertEqual([task.id for task in tasks], list(ci.CONTENT_JOB_STEP_IDS))
         for task in tasks:
             self.assertEqual(task.deps, ())
             self.assertEqual(task.resource, "")
+        visual = next(task for task in tasks if task.step == "asset_lint")
+        self.assertEqual(
+            list(visual.command),
+            ["python", "tools/asset_lint.py", "--check", "--stats"],
+        )
 
     def test_godot_plan_adds_import_dependency_and_resource_lock(self) -> None:
         tasks = ci.build_tasks(

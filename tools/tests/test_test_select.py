@@ -137,6 +137,47 @@ class TestSelectDataAndToolMappingTests(unittest.TestCase):
                 )
                 self.assertTrue(result["godot_smoke"])
 
+    def test_visual_foundation_mapping(self) -> None:
+        tokens = test_select.select(["data/visual/style/palette.json"])
+        self.assertFalse(tokens["full"])
+        self.assertEqual(tokens["content_steps"], ["visual_tokens"])
+        self.assertIn("tools.tests.test_visual_tokens", tokens["python_modules"])
+        typography = test_select.select(["data/visual/style/typography.json"])
+        self.assertEqual(typography["content_steps"], ["visual_tokens"])
+        generated_css = test_select.select(["site/assets/tokens.css"])
+        self.assertEqual(generated_css["content_steps"], ["visual_tokens"])
+        self.assertEqual(generated_css["python_modules"], ["tools.tests.test_visual_tokens"])
+        tokens_gd = test_select.select(["src/ui/ui_tokens.gd"])
+        self.assertIn("visual_tokens", tokens_gd["content_steps"])
+        self.assertIn("tools.tests.test_visual_tokens", tokens_gd["python_modules"])
+        self.assertIn("res://tests/unit/ui", tokens_gd["godot_dirs"])
+        for path in ("data/visual/source/emblem/industry.yaml", "data/schemas/visual/asset-descriptor.schema.json"):
+            with self.subTest(path=path):
+                visual = test_select.select([path])
+                self.assertFalse(visual["full"])
+                self.assertEqual(visual["content_steps"], ["asset_build", "asset_lint"])
+                for module in test_select.ASSET_TEST_MODULES:
+                    self.assertIn(f"tools.tests.{module}", visual["python_modules"])
+        for path in ("assets/fonts/IBMPlexSans-Regular.woff2", "site/assets/other.css"):
+            with self.subTest(path=path):
+                assets = test_select.select([path])
+                self.assertFalse(assets["full"])
+                self.assertEqual(assets["content_steps"], ["asset_build", "asset_lint"])
+                self.assertIn("tools.tests.test_visual_fonts", assets["python_modules"])
+        build_tokens = test_select.select(["tools/build_visual_tokens.py"])
+        self.assertEqual(build_tokens["content_steps"], ["visual_tokens"])
+        self.assertEqual(build_tokens["python_modules"], ["tools.tests.test_visual_tokens"])
+        common = test_select.select(["tools/visual_common.py"])
+        self.assertEqual(common["content_steps"], ["asset_build", "asset_lint"])
+        for module in test_select.VISUAL_TEST_MODULES:
+            self.assertIn(f"tools.tests.{module}", common["python_modules"])
+        fonts = test_select.select(["tools/fetch_fonts.py"])
+        self.assertEqual(fonts["python_modules"], ["tools.tests.test_visual_fonts"])
+        support = test_select.select(["tools/tests/visual_test_support.py"])
+        self.assertIn("tools.tests.test_visual_fonts", support["python_modules"])
+        asset_new = test_select.select(["tools/asset_new.py"])
+        self.assertIn("tools.tests.test_asset_new", asset_new["python_modules"])
+
     def test_sim_data_and_site(self) -> None:
         sim = test_select.select(["data/sim/release-requirements.json"])
         self.assertFalse(sim["full"])

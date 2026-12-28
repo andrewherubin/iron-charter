@@ -58,6 +58,51 @@ BALANCE_PY_MODULES = (
     "test_deck_space",
 )
 
+VISUAL_STEPS = ("visual_tokens", "asset_build", "asset_lint")
+ASSET_TEST_MODULES = (
+    "test_asset_build",
+    "test_asset_lint",
+    "test_asset_new",
+)
+VISUAL_TEST_MODULES = (*ASSET_TEST_MODULES, "test_visual_fonts", "test_visual_tokens")
+VISUAL_TOKEN_FILES = frozenset(
+    {
+        "data/visual/style/palette.json",
+        "data/visual/style/typography.json",
+        "site/assets/tokens.css",
+    }
+)
+VISUAL_TOOL_MAP: dict[str, dict[str, object]] = {
+    "build_visual_tokens.py": {
+        "content_steps": ("visual_tokens",),
+        "python_modules": ("test_visual_tokens",),
+    },
+    "asset_build.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": ASSET_TEST_MODULES,
+    },
+    "asset_lint.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": ASSET_TEST_MODULES,
+    },
+    "asset_new.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": ASSET_TEST_MODULES,
+    },
+    "asset_review.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": ASSET_TEST_MODULES,
+    },
+    "visual_common.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": VISUAL_TEST_MODULES,
+    },
+    "fetch_fonts.py": {
+        "content_steps": ("asset_build", "asset_lint"),
+        "python_modules": ("test_visual_fonts",),
+    },
+}
+
 CONTENT_SOURCE_PY_MODULES = (
     "test_build_manifest",
     "test_card_cost",
@@ -269,6 +314,9 @@ def _classify_source_gd(selection: dict, path: str, repo_root: Path) -> bool:
         _add_godot_dir(selection, repo_root, "tests/unit/ui")
         _add_godot_file(selection, "tests/unit/sim/slice_smoke_test.gd")
         selection["godot_smoke"] = True
+        if path == "src/ui/ui_tokens.gd":
+            selection["content_steps"].add("visual_tokens")
+            _add_python(selection, ("test_visual_tokens",))
         return True
     return False
 
@@ -400,6 +448,18 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             _add_godot_dir(selection, repo_root, "tests/unit/core")
             _add_godot_file(selection, "tests/unit/sim/deck_space_reset_test.gd")
             continue
+        if path in VISUAL_TOKEN_FILES:
+            selection["content_steps"].add("visual_tokens")
+            _add_python(selection, ("test_visual_tokens",))
+            continue
+        if path.startswith("data/schemas/visual/") or path.startswith("data/visual/"):
+            selection["content_steps"].update(("asset_build", "asset_lint"))
+            _add_python(selection, ASSET_TEST_MODULES)
+            continue
+        if path.startswith("assets/") or path.startswith("site/assets/"):
+            selection["content_steps"].update(("asset_build", "asset_lint"))
+            _add_python(selection, ("test_visual_fonts",))
+            continue
         if path in (
             "data/content/effect-vocabulary.json",
             "data/sim/card-cost-model.json",
@@ -424,6 +484,9 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             if name.endswith(".py") and name.startswith("test_"):
                 _add_python(selection, (_test_stem(name),))
                 selection["py_compile_files"].add(path)
+            elif name == "visual_test_support.py":
+                _add_python(selection, VISUAL_TEST_MODULES)
+                selection["py_compile_files"].add(path)
             elif name.endswith(".py"):
                 _add_python(selection, CONTENT_PY_MODULES)
                 selection["py_compile_files"].add(path)
@@ -434,6 +497,11 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             name = path[len("tools/") :]
             if name.endswith(".py"):
                 selection["py_compile_files"].add(path)
+                visual_mapping = VISUAL_TOOL_MAP.get(name)
+                if visual_mapping is not None:
+                    selection["content_steps"].update(visual_mapping.get("content_steps", ()))
+                    _add_python(selection, visual_mapping.get("python_modules", ()))
+                    continue
                 test_stems = CONTENT_TOOL_TEST_MAP.get(name)
                 if test_stems is None:
                     _scan_unknown_reason(selection, path)
