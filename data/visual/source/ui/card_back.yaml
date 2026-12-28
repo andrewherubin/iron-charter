@@ -1,0 +1,17 @@
+schema_version: 1
+asset_id: ui.card_back
+kind: ui
+id: card_back
+status: placeholder
+title: Charter Card Back
+style_version: black-plate-charter-v1
+brief: 'Shared neutral card back for face-down cards and piles: stamped enamel/brass charter hardware with the five-socket Charter Seal motif, no baked OPERATION or SET text (the UI draws a SET latch tag).'
+prompt_file: data/visual/prompts/ui/card_back.md
+provenance:
+  source_kind: procedural
+  license: pending-U-01
+review:
+  approved_by: null
+  approved_on: null
+  batch: null
+derivatives: []

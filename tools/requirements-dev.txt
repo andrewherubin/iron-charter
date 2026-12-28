@@ -1,3 +1,5 @@
 gdtoolkit==4.8.0
 jsonschema==4.26.0
 PyYAML==6.0.5
+# Phase 0 visual pipeline is stdlib + PyYAML/jsonschema only (no image codec).
+# Pin Pillow (+ optional fonttools/brotli/oxipng) when Phase 2 derivative export lands.

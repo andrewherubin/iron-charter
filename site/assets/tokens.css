@@ -1,0 +1,126 @@
+/* GENERATED FILE - DO NOT EDIT.
+ * Source: data/visual/style/palette.json (sha256 a3569e8cba81205f760bf529dbfe0bc26a4a2c2a04263f800b0e7f5b2557cfd2)
+ * Source: data/visual/style/typography.json (sha256 ea8ee2f82592cf44bd49c2b1858a3d5a7c43f873d824c7f4c34892c452632d8a)
+ * Regenerate: python tools/build_visual_tokens.py
+ */
+:root {
+  --ic-style-version: "black-plate-charter-v1";
+
+  /* Materials */
+  --ic-material-soot: #0B0D11;
+  --ic-material-graphite: #141A22;
+  --ic-material-iron: #2B323D;
+  --ic-material-steel: #7D8A99;
+  --ic-material-vellum: #E9DEC6;
+  --ic-material-brass: #C89A4D;
+  --ic-material-ember: #E3812F;
+  --ic-material-parchment-shadow: #C8B89A;
+  --ic-material-brass-light: #EBC77F;
+  --ic-material-ember-light: #FFB65F;
+
+  /* Surfaces */
+  --ic-surface-ink: #1B1610;
+  --ic-surface-vellum-ink: #17130E;
+  --ic-surface-inkwell: #0E1218;
+  --ic-surface-inkwell-text: #EDE5D6;
+  --ic-surface-scrim: #080B10;
+
+  /* Faction plates, arcane accents, and UI signal accents */
+  --ic-faction-government-deep: #11273F;
+  --ic-faction-government-mid: #2E5B86;
+  --ic-faction-government-light: #7FB3DD;
+  --ic-faction-government-arcane: #C8ECF2;
+  --ic-faction-government-ui: #8CC7EF;
+  --ic-faction-government-brass: #C89A4D;
+  --ic-faction-government-wax-red: #A6372F;
+  --ic-faction-government-vellum: #E7DCC4;
+  --ic-faction-military-deep: #1E261F;
+  --ic-faction-military-mid: #5A6A4E;
+  --ic-faction-military-light: #AEB89A;
+  --ic-faction-military-arcane: #FFE08A;
+  --ic-faction-military-ui: #E07070;
+  --ic-faction-military-gunmetal: #3B434C;
+  --ic-faction-military-signal-vermilion: #C44A32;
+  --ic-faction-military-khaki: #C9B98E;
+  --ic-faction-industry-deep: #2C1A12;
+  --ic-faction-industry-mid: #D27A2E;
+  --ic-faction-industry-light: #F3B45F;
+  --ic-faction-industry-arcane: #6AD4F0;
+  --ic-faction-industry-ui: #F59E5B;
+  --ic-faction-industry-soot: #13161A;
+  --ic-faction-industry-steel: #6F7B87;
+  --ic-faction-industry-blueprint-cyan: #86C7D9;
+  --ic-faction-industry-hazard-chalk: #E9DEC6;
+  --ic-faction-commerce-deep: #0E2928;
+  --ic-faction-commerce-mid: #2F8A80;
+  --ic-faction-commerce-light: #7EC9BD;
+  --ic-faction-commerce-arcane: #9FE8B8;
+  --ic-faction-commerce-ui: #F2D975;
+  --ic-faction-commerce-brass: #C89A4D;
+  --ic-faction-commerce-burgundy: #7A2E3A;
+  --ic-faction-commerce-ledger-cream: #E8DCC2;
+  --ic-faction-underworld-deep: #1D1324;
+  --ic-faction-underworld-mid: #7A3F78;
+  --ic-faction-underworld-light: #C39AD0;
+  --ic-faction-underworld-arcane: #C693FF;
+  --ic-faction-underworld-ui: #B49BF2;
+  --ic-faction-underworld-copper: #C57C49;
+  --ic-faction-underworld-gaslight-gold: #D8B45E;
+  --ic-faction-underworld-soot: #0D0B10;
+  --ic-faction-underworld-bone-paper: #D9CDBB;
+
+  /* Semantic tokens */
+  --ic-semantic-ready: #65B98C;
+  --ic-semantic-ward: #5FD6D0;
+  --ic-semantic-debt: #FFB85C;
+  --ic-semantic-command: #E88F70;
+  --ic-semantic-leverage: #C2A3FA;
+  --ic-semantic-buff: #7FEA9E;
+  --ic-semantic-danger: #D24B40;
+  --ic-semantic-pin: #A27BD0;
+  --ic-semantic-life-loss: #D8CCFF;
+
+  /* Typography families */
+  --ic-font-barlow-condensed: "Barlow Condensed", sans-serif;
+  --ic-font-ibm-plex-sans: "IBM Plex Sans", sans-serif;
+  --ic-font-ibm-plex-mono: "IBM Plex Mono", monospace;
+  --ic-font-source-serif-4: "Source Serif 4", serif;
+
+  /* Typography role sizes */
+  --ic-font-size-card-name-board: 9px;
+  --ic-font-size-card-name-hand: 8.5px;
+  --ic-font-size-card-name-zoom-min: 30px;
+  --ic-font-size-card-name-zoom-max: 32px;
+  --ic-font-size-card-name-auto-shrink-floor: 24px;
+  --ic-font-size-pt-board: 10px;
+  --ic-font-size-pt-hand: 9px;
+  --ic-font-size-pt-zoom: 30px;
+  --ic-font-size-keyword-chip-board: 7.5px;
+  --ic-font-size-keyword-chip-hand: 7px;
+  --ic-font-size-keyword-chip-zoom: 13px;
+  --ic-font-size-card-microcopy-min: 7px;
+  --ic-font-size-rules-reminder-zoom: 14px;
+  --ic-font-size-rules-reminder-min: 12px;
+  --ic-font-size-flavour-zoom: 12.5px;
+  --ic-font-size-board-chrome-label-min: 10px;
+  --ic-font-size-board-chrome-label-zone-header-min: 10px;
+  --ic-font-size-board-chrome-label-zone-header-max: 11px;
+  --ic-font-size-board-body-body-min: 13px;
+  --ic-font-size-board-body-body-max: 14px;
+  --ic-font-size-board-body-status-min: 12px;
+  --ic-font-size-board-body-status-max: 13px;
+  --ic-font-size-numerals-life-min: 22px;
+  --ic-font-size-numerals-life-max: 24px;
+  --ic-font-size-numerals-count-min: 11px;
+  --ic-font-size-numerals-count-max: 13px;
+  --ic-font-size-charter-title-min: 18px;
+  --ic-font-size-charter-title-max: 34px;
+
+  /* Typography minimums */
+  --ic-min-text-px: 7px;
+  --ic-min-rules-px: 12px;
+  --ic-rules-target-px: 14px;
+  --ic-rules-line-height: 1.35;
+  --ic-contrast-primary: 7;
+  --ic-contrast-secondary: 4.5;
+}

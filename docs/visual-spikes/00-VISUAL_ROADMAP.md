@@ -3,6 +3,8 @@
 **Status:** Visual synthesis report + proposed roadmap (report only; no existing file, code, content, or test was modified).
 **Role:** **Authoritative for visual sequence, conflict resolution, and designer decisions.** Detailed art direction, layout specs, architecture, and tooling remain in the five source spikes; this document links to them instead of duplicating them.
 **Target content set:** the **reset alpha** — 65 cards / 10 Leaders / 10 Doctrines / 13 keywords / 2 tokens / 5 factions (Godot 4.8, GL Compatibility, 1280×720 base viewport, `canvas_items`/`expand`, 2D custom-drawn UI, headless deterministic tests, rules-free UI, repository licence unresolved at **U-01**, Windows desktop + GitHub Pages + installer). Concurrent content-cutover work in other worktrees is ignored; the reset alpha is treated as the content set. All IDs in examples are reset IDs.
+
+> **Status pointer (2026-12-28):** Designer/lead review accepted VD-01..VD-12 with recorded budget and production-timing adjustments. See [DECISIONS.md](DECISIONS.md) for the authoritative decision record and [IMPLEMENTATION_STATUS.md](IMPLEMENTATION_STATUS.md) for Phase 0 implementation status. The report below is unchanged except for this pointer.
 **Sources reconciled:**
 
 | # | Report | Primary contribution |
