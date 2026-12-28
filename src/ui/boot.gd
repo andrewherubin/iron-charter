@@ -101,6 +101,7 @@ func _build_ui() -> void:
 	_content_holder.add_child(_arena)
 	_setup_screen = UiSetupScreenScript.new()
 	_setup_screen.z_index = 10
+	_setup_screen.visible = true
 	_content_holder.add_child(_setup_screen)
 	_build_modal_layer()
 	_arena.card_clicked.connect(_on_card_clicked)
@@ -368,6 +369,8 @@ func _human_legal_actions() -> Array:
 func _render_actions() -> void:
 	if _arena == null:
 		return
+	if _engine == null and _setup_screen != null and not _setup_screen.is_open():
+		_open_setup()
 	var human_legal := _human_legal_actions()
 	_arena.update_view(
 		_view,

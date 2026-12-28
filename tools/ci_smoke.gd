@@ -1,30 +1,38 @@
 extends SceneTree
 
-## Headless smoke check for Milestone 1.
+## Headless smoke check for Milestone 1 and the live boot flow.
 ##
 ## Usage:
 ##   godot --headless --path . --script res://tools/ci_smoke.gd
 ##
 ## Verifies that the project loads without autoload singletons, that the core
 ## deterministic RNG matches fixed reference values, and that the configured main
-## scene loads and instantiates without a display.
+## scene loads, opens Match Setup, starts a real reset-alpha match from the UI,
+## deals both opening hands, and reaches the first Development phase with cards
+## rendered in hand.
 ## Exit codes: 0 = smoke passed; 1 = smoke failed.
 
 const Rng = preload("res://src/core/rng.gd")
+const GameStateScript = preload("res://src/core/state/game_state.gd")
 const BOOT_SCENE_PATH: String = "res://src/ui/boot.tscn"
 const EXPECTED_D6_ROLLS: Array[int] = [1, 2, 3, 1, 1, 1, 5, 5, 1, 3]
+const BOOT_START_TIMEOUT_SECONDS := 3.0
 
 var _failures: Array[String] = []
 
 
 func _initialize() -> void:
+	_run.call_deferred()
+
+
+func _run() -> void:
 	_check_no_autoloads()
 	_check_main_scene_setting()
 	_check_deterministic_rng()
-	_check_boot_scene()
+	await _check_boot_scene_flow()
 
 	if _failures.is_empty():
-		print("SMOKE PASS: headless bootstrap, deterministic RNG, and boot scene are healthy.")
+		print("SMOKE PASS: headless bootstrap, deterministic RNG, and live boot flow are healthy.")
 		quit(0)
 		return
 
@@ -61,20 +69,118 @@ func _check_deterministic_rng() -> void:
 		_failures.append("RNG clone diverged: %d != %d" % [clone_next, expected_next])
 
 
-func _check_boot_scene() -> void:
+func _check_boot_scene_flow() -> void:
+	var instance: Node = _instantiate_boot_scene()
+	if instance == null:
+		return
+	root.add_child(instance)
+	_check_boot_setup_stage(instance)
+	if _check_boot_start_stage(instance):
+		await _check_boot_development_stage(instance)
+	await _free_boot(instance)
+
+
+func _instantiate_boot_scene() -> Node:
 	if not ResourceLoader.exists(BOOT_SCENE_PATH):
 		_failures.append("boot scene not found: %s" % BOOT_SCENE_PATH)
-		return
+		return null
 	var packed: PackedScene = load(BOOT_SCENE_PATH) as PackedScene
 	if packed == null:
 		_failures.append("boot scene could not be loaded: %s" % BOOT_SCENE_PATH)
-		return
+		return null
 	var instance: Node = packed.instantiate()
 	if instance == null:
 		_failures.append("boot scene could not be instantiated")
-		return
+		return null
 	if instance.get_script() == null:
 		_failures.append("boot scene root has no attached script")
-	root.add_child(instance)
-	root.remove_child(instance)
-	instance.free()
+		instance.free()
+		return null
+	return instance
+
+
+func _check_boot_setup_stage(instance: Node) -> void:
+	if not bool(instance.get("_content_ok")):
+		_failures.append("boot could not load live reset-alpha content")
+	var setup = instance.get("_setup_screen")
+	if setup == null:
+		_failures.append("boot did not build the Match Setup screen")
+		return
+	if not bool(instance.get("_setup_open")) or not bool(setup.get("visible")):
+		_failures.append("boot must open Match Setup instead of showing an empty board")
+	if instance.get("_engine") != null:
+		_failures.append("boot must wait for Start Match before creating a match")
+
+
+func _check_boot_start_stage(instance: Node) -> bool:
+	var setup = instance.get("_setup_screen")
+	var start_button: Button = null
+	if setup != null:
+		start_button = setup.get("_start_button") as Button
+	if start_button == null:
+		_failures.append("Match Setup has no Start Match button")
+		return false
+	start_button.pressed.emit()
+
+	var engine = instance.get("_engine")
+	if engine == null:
+		_failures.append("Start Match did not create a match")
+		return false
+	if setup != null and (bool(instance.get("_setup_open")) or bool(setup.get("visible"))):
+		_failures.append("Match Setup stayed open after Start Match")
+	if int(engine.state.turn_number) != 1:
+		_failures.append("new match did not begin on turn 1 (got %d)" % int(engine.state.turn_number))
+	for seat: int in [0, 1]:
+		var player: Dictionary = engine.state.get_player(seat)
+		var zones: Dictionary = player.get("zones", {})
+		var hand_count: int = (zones.get("hand", []) as Array).size()
+		var deck_count: int = (zones.get("deck", []) as Array).size()
+		if hand_count != 5:
+			_failures.append("seat %d opening hand has %d cards, expected 5" % [seat, hand_count])
+		if deck_count != 35:
+			_failures.append("seat %d deck has %d cards after opening hand, expected 35" % [seat, deck_count])
+	return true
+
+
+func _check_boot_development_stage(instance: Node) -> void:
+	var engine = instance.get("_engine")
+	var waited: float = 0.0
+	while waited < BOOT_START_TIMEOUT_SECONDS and int(engine.state.phase) != int(GameStateScript.Phase.DEVELOPMENT):
+		await create_timer(0.05).timeout
+		waited += 0.05
+	if int(engine.state.phase) != int(GameStateScript.Phase.DEVELOPMENT):
+		_failures.append(
+			"match did not reach Development after Start/Draw auto-phases (phase %d)" % int(engine.state.phase)
+		)
+	if int(engine.state.active_seat) != 0:
+		_failures.append("human seat 0 should be active in first Development (got %d)" % int(engine.state.active_seat))
+
+	var view: Dictionary = instance.get("_view")
+	var you: Dictionary = view.get("you", {})
+	var you_hand: Dictionary = (you.get("zones", {}) as Dictionary).get("hand", {})
+	var hand_cards: Array = you_hand.get("cards", [])
+	if hand_cards.size() != 5:
+		_failures.append("human PlayerView hand has %d cards, expected 5" % hand_cards.size())
+
+	var arena = instance.get("_arena")
+	var hand_box = arena.get("_hand_box") if arena != null else null
+	if not (hand_box is HBoxContainer):
+		_failures.append("arena hand container is missing")
+	else:
+		var rendered_hand_widgets: int = 0
+		for child: Node in (hand_box as HBoxContainer).get_children():
+			if not child.is_queued_for_deletion() and child is Control:
+				rendered_hand_widgets += 1
+		if rendered_hand_widgets != 5:
+			_failures.append("arena rendered %d hand cards, expected 5" % rendered_hand_widgets)
+
+	var log_lines = instance.get("_log_lines")
+	if log_lines is Array and not (log_lines as Array).has("New match: Industry (You) vs Military (CPU) - seed 1"):
+		_failures.append("boot log is missing the New match entry")
+
+
+func _free_boot(instance: Node) -> void:
+	if instance == null or not is_instance_valid(instance):
+		return
+	instance.queue_free()
+	await process_frame
