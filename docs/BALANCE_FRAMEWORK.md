@@ -47,6 +47,21 @@ below remains **Proposed**; the `solo` format is synthetic in-memory only
 (DS-U3), and gate/profile/bot-tier/seed-bank roadmap items remain deferred
 (U-18).
 
+**Reset telemetry extension (RESET-05, implementation choice, 2026-12-27):**
+simulation telemetry now also records `reset-telemetry/v1` fields per game/seat
+(viewed as additive keys alongside existing metrics; no gates/thresholds added):
+`actions_taken` (total and per player-turn), `prompts`/`decisions` by kind,
+`triggers_fired`, `units_deployed`, `cards_played_by_type`, `processed_count`,
+combat vs effect damage to players plus `life_lost` by cause, stalled turns
+(no attackers after turn 4) and `turns_without_attack`, units on battlefield at
+start of each player's own turn 5, board-unit histogram by turn start, peak
+board units, first elimination round, `second_player_bonus_spent` placeholder
+(0 until the mechanic exists), and `hidden_info_decisions` (0 until such
+decisions exist). Readers (`tools/balance_stats.py`,
+`tools/balance_report_*.py`) default missing fields safely for older reports and
+game records. These remain diagnostics; thresholds in §3/§4/§5 stay
+**Proposed** until designer acceptance and bot-coverage prerequisites.
+
 ## 0. Classification conventions
 
 Labels follow `DECISIONS.md` and `AGENTS.md`:

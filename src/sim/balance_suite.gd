@@ -7,6 +7,7 @@ const BatchRunnerScript = preload("res://src/sim/batch_runner.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const BalanceFormatsScript = preload("res://src/sim/balance_formats.gd")
 const BalanceRecordsScript = preload("res://src/sim/balance_records.gd")
+const BalanceTelemetryScript = preload("res://src/sim/balance_telemetry.gd")
 const ContentDBScript = preload("res://src/content/content_db.gd")
 
 const FACTIONS: Array[String] = ["industry", "military", "commerce", "government", "underworld"]
@@ -183,6 +184,7 @@ static func run_faction_matrix(
 		pod_index += 1
 	out["coverage"] = _coverage(content, out["cards"], out["mechanics"])
 	BalanceRecordsScript.finalize_distributions(out)
+	BalanceTelemetryScript._finalize_telemetry(out)
 	out["ok"] = (out["errors"] as Array).is_empty()
 	out["error"] = "" if out["ok"] else "SIMULATION_ERRORS"
 	return out
@@ -322,6 +324,7 @@ static func _run_roster_matrix(
 				_accumulate_roster_game(entry_dict, out, res, entry_seat, str(opponent), roster_kind, entry_id)
 				game_counter += 1
 	BalanceRecordsScript.finalize_distributions(out)
+	BalanceTelemetryScript._finalize_telemetry(out)
 	out["ok"] = (out["errors"] as Array).is_empty()
 	out["error"] = "" if out["ok"] else "SIMULATION_ERRORS"
 	return out
@@ -355,6 +358,7 @@ static func _accumulate_roster_game(
 	out["total_turns"] = int(out["total_turns"]) + int(res.get("turn_number", 0))
 	out["total_actions"] = int(out["total_actions"]) + int(res.get("actions", 0))
 	BalanceRecordsScript.record_result_distributions(out, res)
+	BalanceTelemetryScript._accumulate_telemetry(out, res)
 	if not bool(res.get("game_over", false)):
 		out["unfinished"] = int(out["unfinished"]) + 1
 		(
@@ -445,6 +449,7 @@ static func _new_matrix_output(
 		"mirror_first_player": {"games": 0, "first_player_wins": 0, "second_player_wins": 0, "draws": 0},
 		"cards": {},
 		"mechanics": _new_mechanics_output(content),
+		"telemetry": BalanceTelemetryScript._new_telemetry_output(),
 		"coverage": {},
 	}
 	out["games_requested"] = BalanceFormatsScript.format_pods(format_id).size() * maxi(0, games_per_pairing)
@@ -575,6 +580,7 @@ static func _new_roster_output(
 		"entries": {},
 		"matchups": {},
 		"first_player": {"games": 0, "first_player_wins": 0, "second_player_wins": 0, "draws": 0},
+		"telemetry": BalanceTelemetryScript._new_telemetry_output(),
 	}
 
 
@@ -778,6 +784,7 @@ static func _accumulate_matrix_game(
 			if stats is Dictionary:
 				_accumulate_card_stats(out["cards"], str(card_id2), stats, is_draw, seat_won)
 	_accumulate_mechanics(out["mechanics"], telemetry, roles)
+	BalanceTelemetryScript._accumulate_telemetry(out, res)
 
 
 static func _accumulate_mechanics(mechanics: Dictionary, telemetry: Dictionary, roles: Array) -> void:

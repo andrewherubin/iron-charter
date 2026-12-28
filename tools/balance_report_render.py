@@ -423,6 +423,8 @@ def _metadata_lines(report: dict) -> list[str]:
             lines.append(f"- Content hash: `{report.get('content_hash')}`")
         if report.get("engine_hash"):
             lines.append(f"- Engine hash: `{report.get('engine_hash')}`")
+        if report.get("telemetry_schema"):
+            lines.append(f"- Telemetry schema: `{report.get('telemetry_schema')}`")
         if report.get("games_file"):
             lines.append(f"- Per-game records: `{report.get('games_file')}` ({report.get('games_count', '?')} games)")
         lines.append("")
@@ -438,6 +440,162 @@ def _end_reason_line(fm: dict) -> str:
     deck_out = int(fm.get("deck_out_games", 0) or 0)
     rate = (100.0 * deck_out / completed) if completed else 0.0
     return f"- End reasons ({completed} games): {parts}; deck-out games: {deck_out} ({rate:.1f}%)"
+
+
+def _format_count_map(counts: dict, empty: str = "none") -> str:
+    if not isinstance(counts, dict) or not counts:
+        return empty
+    items = [(str(k), int(v or 0)) for k, v in counts.items() if int(v or 0) != 0]
+    if not items:
+        return empty
+    return ", ".join(f"{k}={v}" for k, v in items)
+
+
+def _telemetry_lines(fm: dict, format_id: str) -> list[str]:
+    summary = balance_stats.telemetry_summary(fm)
+    if not summary.get("available"):
+        return []
+    lines: list[str] = []
+    add = lines.append
+    add(f"### Reset pacing & interaction telemetry ({format_id})")
+    add("")
+    apt = summary["actions_per_player_turn_stats"]
+    add(
+        f"- Actions: {summary['actions_taken']} total, mean {summary['actions_per_player_turn']:.2f} "
+        f"per player-turn; per-game mean {apt['mean']:.2f}, median {apt['median']:.2f}, "
+        f"p90 {apt['p90']:.2f}, max {apt['max']:.0f}"
+    )
+    add(
+        f"- Prompts/decisions: prompts {summary['prompts']} "
+        f"({summary['prompt_rate_per_player_turn']:.2f}/player-turn; "
+        f"{_format_count_map(summary['prompts_by_kind'])}); decisions {summary['decisions']} "
+        f"({summary['decision_rate_per_player_turn']:.2f}/player-turn; "
+        f"{_format_count_map(summary['decisions_by_kind'])}); hidden-info decisions "
+        f"{summary['hidden_info_decisions']}"
+    )
+    add(
+        f"- Triggers fired: {summary['triggers_fired']}; tokens created: {summary['tokens_created']}; "
+        f"second-player bonus spent: {summary['second_player_bonus_spent']} (placeholder until mechanic exists)"
+    )
+    add(
+        f"- Deployment/processing: units deployed {summary['units_deployed']} "
+        f"({summary['units_deployed_per_player_game']:.2f}/player-game); processed "
+        f"{summary['processed_count']} ({summary['processing_rate_per_own_turn']:.2f}/own turn); "
+        f"cards played by type: {_format_count_map(summary['cards_played_by_type'])}"
+    )
+    add(
+        f"- Board/pacing: own-turn-5 board mean {summary['units_on_battlefield_at_turn5_mean']:.2f} "
+        f"(observed {summary['units_on_battlefield_at_turn5_observed']}); peak board mean "
+        f"{summary['peak_board_units_mean']:.2f}; stalled turns after turn 4 "
+        f"{summary['stalled_turns']}/{summary['turns_after_turn4']} "
+        f"({100.0 * summary['stalled_turn_share']:.1f}%); turns without attack "
+        f"{summary['turns_without_attack']}/{summary['player_turns']} "
+        f"({100.0 * summary['turns_without_attack_share']:.1f}%)"
+    )
+    first_stats = summary["first_elimination_round_stats"]
+    add(
+        f"- First elimination round: mean {summary['first_elimination_round_mean']:.2f}, "
+        f"median {first_stats['median']:.2f}, p90 {first_stats['p90']:.2f} "
+        f"(observed {summary['first_elimination_round_games']} games)"
+    )
+    add(
+        f"- Player damage split: combat {summary['combat_damage_to_player']} "
+        f"({100.0 * summary['combat_damage_share']:.1f}%), effect {summary['effect_damage_to_player']} "
+        f"({100.0 * summary['effect_damage_share']:.1f}%), life loss {summary['life_lost']} "
+        f"({100.0 * summary['life_loss_share']:.1f}%); life_lost by cause: "
+        f"{_format_count_map(summary['life_lost_by_cause'])}"
+    )
+    board_turns = summary.get("board_units_by_turn_start", {})
+    if isinstance(board_turns, dict) and board_turns:
+        turn_parts = [
+            f"t{k}={board_turns[k]['mean']:.2f}" for k in sorted(board_turns.keys(), key=lambda v: float(v))
+        ]
+        add(f"- Board units by turn start (mean): {', '.join(turn_parts)}")
+    add(
+        f"- Board-unit histogram by turn start: {_format_count_map(summary['board_unit_histogram'])}"
+    )
+    add("")
+    by_seat = summary.get("by_seat", {})
+    if isinstance(by_seat, dict) and by_seat:
+        add(f"Per-seat telemetry ({format_id}):")
+        add("")
+        rows = []
+        for seat_key in sorted(by_seat.keys(), key=lambda v: int(v) if str(v).lstrip("-").isdigit() else 999):
+            bucket = by_seat[seat_key]
+            rows.append(
+                [
+                    str(seat_key),
+                    str(bucket["games"]),
+                    f"{bucket['actions_per_player_turn']:.2f}",
+                    f"{bucket['prompts_per_player_turn']:.2f}",
+                    f"{bucket['decisions_per_player_turn']:.2f}",
+                    f"{bucket['units_deployed_per_player_game']:.2f}",
+                    f"{bucket['processed_per_own_turn']:.2f}",
+                    f"{bucket['combat_damage_to_player']}/{bucket['effect_damage_to_player']}/"
+                    f"{bucket['life_lost']}",
+                    f"{100.0 * bucket['stalled_turn_share']:.1f}%",
+                    f"{bucket['units_on_battlefield_at_turn5_mean']:.2f}",
+                    f"{bucket['peak_board_units_mean']:.2f}",
+                ]
+            )
+        lines.extend(
+            table(
+                [
+                    "Seat",
+                    "Seat-games",
+                    "Actions/turn",
+                    "Prompts/turn",
+                    "Decisions/turn",
+                    "Units deployed/game",
+                    "Processed/own turn",
+                    "Combat/effect/life-loss",
+                    "Stalled turns",
+                    "Board@own turn5",
+                    "Peak board",
+                ],
+                rows,
+            )
+        )
+        add("")
+    by_faction = summary.get("by_faction", {})
+    if isinstance(by_faction, dict) and by_faction:
+        add(f"Per-faction telemetry ({format_id}):")
+        add("")
+        rows = []
+        for faction in sorted(by_faction.keys()):
+            bucket = by_faction[faction]
+            rows.append(
+                [
+                    faction,
+                    str(bucket["games"]),
+                    f"{bucket['actions_per_player_turn']:.2f}",
+                    f"{bucket['prompts_per_player_turn']:.2f}",
+                    f"{bucket['units_deployed_per_player_game']:.2f}",
+                    f"{bucket['processed_per_own_turn']:.2f}",
+                    f"{bucket['combat_damage_to_player']}/{bucket['effect_damage_to_player']}/"
+                    f"{bucket['life_lost']}",
+                    f"{100.0 * bucket['stalled_turn_share']:.1f}%",
+                    f"{bucket['units_on_battlefield_at_turn5_mean']:.2f}",
+                ]
+            )
+        lines.extend(
+            table(
+                [
+                    "Faction",
+                    "Seat-games",
+                    "Actions/turn",
+                    "Prompts/turn",
+                    "Units deployed/game",
+                    "Processed/own turn",
+                    "Combat/effect/life-loss",
+                    "Stalled turns",
+                    "Board@own turn5",
+                ],
+                rows,
+            )
+        )
+        add("")
+    return lines
 
 
 def _turn_stats_line(fm: dict) -> str:
@@ -879,6 +1037,8 @@ def build_markdown(report: dict, meta: dict) -> str:
             if never:
                 add(f"- Never played in this sample ({len(never)}): " + ", ".join(str(c) for c in never))
             add("")
+
+        lines.extend(_telemetry_lines(fm, format_id))
 
         add(f"### Card signals ({format_id})")
         add("")

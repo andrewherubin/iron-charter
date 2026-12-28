@@ -198,6 +198,130 @@ func test_balance_metrics_summarize_counts_public_events() -> void:
 	assert_eq(int(summary["counters_by_seat"]["0"]["eliminations_concede"]), 1)
 
 
+func test_balance_metrics_reset_telemetry_counts_and_defaults() -> void:
+	var events: Array = [
+		{"type": "start_phase_began", "actor": 0, "turn_number": 1, "payload": {"turn_number": 1, "active_seat": 0}},
+		{"type": "action_accepted", "actor": 0, "payload": {"type": "start_match"}},
+		{"type": "action_accepted", "actor": 0, "payload": {"type": "deploy_unit"}},
+		{"type": "unit_deployed", "actor": 0, "payload": {"instance_id": 100, "card_id": "ind_card_01"}},
+		{
+			"type": "tokens_created",
+			"actor": 0,
+			"payload": {"token": "ind_worker_token", "count": 1, "instance_ids": [101]},
+		},
+		{"type": "card_processed", "actor": 0, "payload": {"card_id": "ind_card_02"}},
+		{"type": "combat_damage_to_player", "actor": 0, "payload": {"damage": 3, "target_seat": 1}},
+		{"type": "effect_damage_to_player", "actor": 0, "payload": {"amount": 2, "target_seat": 1}},
+		{"type": "life_lost", "actor": 1, "payload": {"amount": 1, "cause": "effect"}},
+		{
+			"type": "ability_trigger_resolved",
+			"actor": 0,
+			"payload": {"card_id": "ind_card_07", "ability_index": 0, "trigger": "turn_started"},
+		},
+		{
+			"type": "ability_trigger_pending",
+			"actor": 0,
+			"payload": {"source_instance_id": 7, "ability_index": 0},
+		},
+		{"type": "action_accepted", "actor": 0, "payload": {"type": "resolve_trigger"}},
+		{"type": "trigger_order_pending", "actor": 1, "payload": {"count": 2}},
+		{"type": "action_accepted", "actor": 1, "payload": {"type": "order_triggers"}},
+		{"type": "blocks_window_opened", "actor": 0, "payload": {}},
+		{"type": "action_accepted", "actor": 0, "payload": {"type": "skip_blocks"}},
+		{"type": "start_phase_began", "actor": 1, "turn_number": 2, "payload": {"turn_number": 2, "active_seat": 1}},
+		{
+			"type": "attackers_declared",
+			"actor": 1,
+			"payload": {"declarations": [{"instance_id": 5, "target_seat": 0}]},
+		},
+		{"type": "start_phase_began", "actor": 0, "turn_number": 3, "payload": {"turn_number": 3, "active_seat": 0}},
+		{"type": "unit_destroyed", "actor": 0, "payload": {"instance_id": 100, "card_id": "ind_card_01"}},
+		{"type": "start_phase_began", "actor": 1, "turn_number": 4, "payload": {"turn_number": 4, "active_seat": 1}},
+		{
+			"type": "attackers_declared",
+			"actor": 1,
+			"payload": {"declarations": [{"instance_id": 6, "target_seat": 0}]},
+		},
+		{"type": "start_phase_began", "actor": 0, "turn_number": 5, "payload": {"turn_number": 5, "active_seat": 0}},
+		{"type": "start_phase_began", "actor": 1, "turn_number": 6, "payload": {"turn_number": 6, "active_seat": 1}},
+		{"type": "start_phase_began", "actor": 0, "turn_number": 7, "payload": {"turn_number": 7, "active_seat": 0}},
+		{"type": "start_phase_began", "actor": 1, "turn_number": 8, "payload": {"turn_number": 8, "active_seat": 1}},
+		{"type": "start_phase_began", "actor": 0, "turn_number": 9, "payload": {"turn_number": 9, "active_seat": 0}},
+		{"type": "start_phase_began", "actor": 1, "turn_number": 10, "payload": {"turn_number": 10, "active_seat": 1}},
+		{
+			"type": "player_eliminated",
+			"actor": 1,
+			"turn_number": 10,
+			"payload": {"seat": 1, "reason": "life_zero"},
+		},
+	]
+	var fake_engine := {
+		"event_log": events,
+		"state": {"players": [{"seat": 0}, {"seat": 1}], "card_instances": {"100": {"kind": "unit"}}},
+	}
+	var summary: Dictionary = BalanceMetricsScript.summarize(fake_engine)
+	var game: Dictionary = summary["game_telemetry"]
+	assert_eq(int(game.get("actions_taken", 0)), 5)
+	assert_eq(int(game.get("player_turns", 0)), 10)
+	assert_in_delta(float(game.get("actions_per_player_turn", 0.0)), 0.5, 0.0001)
+	assert_eq(
+		game.get("actions_by_type", {}) as Dictionary,
+		{
+			"deploy_unit": 1,
+			"order_triggers": 1,
+			"resolve_trigger": 1,
+			"skip_blocks": 1,
+			"start_match": 1,
+		}
+	)
+	assert_eq(int(game.get("prompts", 0)), 3)
+	assert_eq(int(game.get("decisions", 0)), 3)
+	assert_eq(int((game.get("prompts_by_kind", {}) as Dictionary).get("ability_trigger", 0)), 1)
+	assert_eq(int((game.get("prompts_by_kind", {}) as Dictionary).get("combat", 0)), 1)
+	assert_eq(int((game.get("decisions_by_kind", {}) as Dictionary).get("trigger_order", 0)), 1)
+	assert_eq(int(game.get("hidden_info_decisions", -1)), 0)
+	assert_eq(int(game.get("triggers_fired", 0)), 1)
+	assert_eq(int(game.get("units_deployed", 0)), 1)
+	assert_eq(int((game.get("cards_played_by_type", {}) as Dictionary).get("unit", 0)), 1)
+	assert_eq(int(game.get("processed_count", 0)), 1)
+	assert_eq(int(game.get("combat_damage_to_player", 0)), 3)
+	assert_eq(int(game.get("effect_damage_to_player", 0)), 2)
+	assert_eq(int(game.get("life_lost", 0)), 1)
+	assert_eq(int((game.get("life_lost_by_cause", {}) as Dictionary).get("effect", 0)), 1)
+	assert_eq(int(game.get("tokens_created", 0)), 1)
+	assert_eq(int(game.get("turns_without_attack", 0)), 8)
+	assert_eq(int(game.get("stalled_turns", 0)), 6)
+	assert_eq(int(game.get("turns_after_turn4", 0)), 6)
+	assert_in_delta(float(game.get("stalled_turn_share", 0.0)), 1.0, 0.0001)
+	assert_eq(int((game.get("units_on_battlefield_at_turn5", {}) as Dictionary).get("0", -9)), 1)
+	assert_eq(int((game.get("units_on_battlefield_at_turn5", {}) as Dictionary).get("1", -9)), 0)
+	assert_eq(int((game.get("board_units_by_turn_start", {}) as Dictionary).get("1", -1)), 0)
+	assert_eq(int((game.get("board_units_by_turn_start", {}) as Dictionary).get("2", -1)), 2)
+	assert_eq(int((game.get("board_units_by_turn_start", {}) as Dictionary).get("4", -1)), 1)
+	assert_eq(int((game.get("board_unit_histogram", {}) as Dictionary).get("0", 0)), 1)
+	assert_eq(int((game.get("board_unit_histogram", {}) as Dictionary).get("1", 0)), 7)
+	assert_eq(int((game.get("board_unit_histogram", {}) as Dictionary).get("2", 0)), 2)
+	assert_eq(int(game.get("peak_board_units", 0)), 2)
+	assert_eq(int(game.get("first_elimination_round", -1)), 5)
+	assert_eq(int(game.get("second_player_bonus_spent", -1)), 0)
+	var seats: Dictionary = summary["seat_telemetry"]
+	assert_eq(int((seats["0"] as Dictionary).get("actions_taken", 0)), 4)
+	assert_eq(int((seats["1"] as Dictionary).get("actions_taken", 0)), 1)
+	assert_eq(int((seats["0"] as Dictionary).get("turns_taken", 0)), 5)
+	assert_eq(int((seats["0"] as Dictionary).get("peak_board_units", 0)), 2)
+	assert_eq(int((seats["1"] as Dictionary).get("units_on_battlefield_at_turn5", -1)), 0)
+	assert_eq(int((seats["1"] as Dictionary).get("life_lost", 0)), 1)
+	var empty_summary: Dictionary = BalanceMetricsScript.summarize(
+		{"event_log": [], "state": {"players": [], "card_instances": {}}}
+	)
+	var empty_game: Dictionary = empty_summary["game_telemetry"]
+	assert_eq(int(empty_game.get("actions_taken", 0)), 0)
+	assert_eq(int(empty_game.get("hidden_info_decisions", 0)), 0)
+	assert_eq(int(empty_game.get("second_player_bonus_spent", 0)), 0)
+	assert_eq(int(empty_game.get("first_elimination_round", -1)), -1)
+	assert_true(empty_game.get("board_units_by_turn_start", {}) is Dictionary)
+
+
 func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_player() -> void:
 	var opts := {"bot": "random", "max_actions": 1500, "telemetry": true, "record_games": true}
 	var a: Dictionary = BalanceSuiteScript.run_faction_matrix(11, 1, opts)
@@ -234,14 +358,71 @@ func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_pla
 	assert_true(a.has("action_stats") and int(a["action_stats"].get("count", 0)) == 25)
 	assert_true(int(a["turn_stats"].get("p90", 0)) >= int(a["turn_stats"].get("median", 0)))
 	assert_true(a.has("deck_out_games"))
+	var telemetry: Dictionary = a.get("telemetry", {})
+	assert_true(not telemetry.is_empty(), "reset telemetry aggregate should be present")
+	assert_eq(int(telemetry.get("games", 0)), 25)
+	assert_true(int(telemetry.get("actions_taken", 0)) > 0, "actions should be recorded")
+	assert_true(int(telemetry.get("player_turns", 0)) > 0, "player turns should be recorded")
+	assert_true(float(telemetry.get("actions_per_player_turn", 0.0)) > 0.0)
+	assert_true(telemetry.get("prompts_by_kind", {}) is Dictionary)
+	assert_true(telemetry.get("decisions_by_kind", {}) is Dictionary)
+	assert_true((telemetry.get("cards_played_by_type", {}) as Dictionary).has("unit"))
+	assert_true(telemetry.get("by_seat", {}) is Dictionary)
+	assert_true((telemetry.get("by_seat", {}) as Dictionary).has("0"))
+	var seat_zero: Dictionary = (telemetry.get("by_seat", {}) as Dictionary)["0"]
+	assert_eq(int(seat_zero.get("games", 0)), 25)
+	assert_true(seat_zero.has("actions_per_player_turn"))
+	assert_true(seat_zero.has("units_deployed_per_player_game"))
+	assert_true(seat_zero.has("processed_per_own_turn"))
+	assert_true(telemetry.get("board_units_by_turn_start", {}) is Dictionary)
+	assert_true(telemetry.get("board_unit_histogram", {}) is Dictionary)
+	assert_true(telemetry.get("units_on_battlefield_at_turn5_stats", {}) is Dictionary)
+	assert_true(telemetry.get("first_elimination_round_stats", {}) is Dictionary)
+	assert_true(telemetry.get("actions_per_player_turn_stats", {}) is Dictionary)
+	assert_eq(int(telemetry.get("hidden_info_decisions", -1)), 0)
+	assert_eq(int(telemetry.get("second_player_bonus_spent", -1)), 0)
+	assert_true(telemetry.get("life_lost_by_cause", {}) is Dictionary)
 	var records: Array = a.get("game_records", [])
 	assert_eq(records.size(), 25, "record_games should emit one compact record per game")
 	var first_record: Dictionary = records[0]
 	for field in [
-		"seed", "format", "matrix", "pod_id", "first_player_seat", "seats", "end_reason", "turns", "state_hash"
+		"seed",
+		"format",
+		"matrix",
+		"pod_id",
+		"first_player_seat",
+		"seats",
+		"end_reason",
+		"turns",
+		"state_hash",
+		"actions_taken",
+		"actions_per_player_turn",
+		"player_turns",
+		"prompts_by_kind",
+		"decisions_by_kind",
+		"hidden_info_decisions",
+		"triggers_fired",
+		"units_deployed_by_seat",
+		"cards_played_by_type",
+		"processed_count_by_seat",
+		"combat_damage_to_player",
+		"effect_damage_to_player",
+		"life_lost_by_cause",
+		"tokens_created",
+		"stalled_turns",
+		"board_units_by_turn_start",
+		"units_on_battlefield_at_turn5",
+		"peak_board_units",
+		"first_elimination_round",
+		"second_player_bonus_spent",
+		"seat_telemetry",
 	]:
 		assert_true(first_record.has(field), "game record missing %s" % field)
 	assert_eq((first_record.get("seats", []) as Array).size(), 2)
+	assert_true(int(first_record.get("actions_taken", 0)) >= 1)
+	assert_true(first_record.get("seat_telemetry", {}) is Dictionary)
+	assert_eq(int(first_record.get("hidden_info_decisions", -1)), 0)
+	assert_eq(int(first_record.get("second_player_bonus_spent", -1)), 0)
 	var card_with_draws: Dictionary = {}
 	for card in a["cards"].values():
 		if int(card.get("games_drawn", 0)) > 0:
