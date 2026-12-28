@@ -40,10 +40,17 @@ static func clear_combat_state(card: Dictionary) -> void:
 	card["ready"] = false
 	card["summoning_sick"] = false
 	card.erase("pinned")
+	if card.get("statuses", null) is Dictionary:
+		(card["statuses"] as Dictionary).clear()
+	if card.get("counters", null) is Dictionary:
+		(card["counters"] as Dictionary).clear()
 
 
 static func clear_battlefield_statuses(card: Dictionary) -> void:
 	card.erase("exile_on_death")
+	if card.get("statuses", null) is Dictionary:
+		(card["statuses"] as Dictionary).clear()
+	card.erase("pinned")
 
 
 static func has_exile_on_death(engine, card: Dictionary) -> bool:
@@ -116,37 +123,50 @@ static func exile_card(engine, actor: int, instance_id: int, events: Array, reas
 			var holder: Dictionary = {}
 			if not owner_player.is_empty():
 				holder = _holding_player(engine, zone, instance_id, owner)
-			if not holder.is_empty() and engine._remove_from_zone(holder, zone, instance_id):
+			if not holder.is_empty():
 				var card_id := str(card.get("card_id", ""))
 				var is_token := bool(card.get("is_token", false))
 				var is_leader := str(card.get("kind", "")) == "leader" and zone == "battlefield"
-				if is_leader and not is_token:
-					_leader_left_event(engine, owner_player, card, instance_id, "exiled", events)
-				if is_token:
-					engine.state.card_instances.erase(str(instance_id))
-				else:
-					clear_combat_state(card)
-					card["face_up"] = true
-					engine._add_to_zone(owner_player, "exile", instance_id)
-				StatEffects.recompute(engine)
-				(
-					engine
-					. _append_event(
-						events,
-						"card_exiled",
-						actor,
+				var move_result: Dictionary = (
+					ZoneMover
+					. move_card(
+						engine,
+						instance_id,
+						"exile",
 						{
-							"instance_id": instance_id,
-							"card_id": card_id,
-							"owner_seat": owner,
-							"from_zone": zone,
+							"events": events,
+							"actor_seat": actor,
 							"reason": reason,
-							"token": is_token,
-							"to_exile": not is_token,
-						},
+							"source": reason,
+							"to_seat": owner,
+							"face_up": true,
+						}
 					)
 				)
-				result = {"ok": true}
+				if bool(move_result.get("ok", false)):
+					if is_leader and not is_token:
+						_leader_left_event(engine, owner_player, card, instance_id, "exiled", events)
+					if not is_token:
+						card["face_up"] = true
+					StatEffects.recompute(engine)
+					(
+						engine
+						. _append_event(
+							events,
+							"card_exiled",
+							actor,
+							{
+								"instance_id": instance_id,
+								"card_id": card_id,
+								"owner_seat": owner,
+								"from_zone": zone,
+								"reason": reason,
+								"token": is_token,
+								"to_exile": not is_token,
+							},
+						)
+					)
+					result = {"ok": true}
 	return result
 
 
@@ -236,17 +256,25 @@ static func return_from_exile(
 	var holder := _holding_player(engine, "exile", instance_id, owner)
 	if holder.is_empty():
 		return {"ok": false, "error": INVALID_TARGET}
-	if not engine._remove_from_zone(holder, "exile", instance_id):
-		return {"ok": false, "error": INVALID_TARGET}
 	var card_id := str(card.get("card_id", ""))
+	var move_options: Dictionary = {
+		"events": events,
+		"actor_seat": actor,
+		"reason": reason,
+		"source": reason,
+		"to_seat": owner,
+	}
 	if destination == "battlefield":
-		engine._add_to_zone(owner_player, "battlefield", instance_id)
-		card["face_up"] = true
-		card["ready"] = true
-		card["committed"] = false
-		card["summoning_sick"] = true
-		card["damage"] = 0
-		card.erase("pinned")
+		move_options["face_up"] = true
+		move_options["ready"] = true
+		move_options["committed"] = false
+		move_options["summoning_sick"] = true
+	else:
+		move_options["face_up"] = destination == "leader_zone"
+	var move_result: Dictionary = ZoneMover.move_card(engine, instance_id, destination, move_options)
+	if not bool(move_result.get("ok", false)):
+		return {"ok": false, "error": INVALID_TARGET}
+	if destination == "battlefield":
 		(
 			engine
 			. _append_event(
@@ -264,8 +292,6 @@ static func return_from_exile(
 		)
 		emit_enter_battlefield(engine, owner, card, events, reason)
 	elif destination == "hand":
-		engine._add_to_zone(owner_player, "hand", instance_id)
-		card["face_up"] = false
 		clear_combat_state(card)
 		clear_battlefield_statuses(card)
 		(
@@ -284,8 +310,6 @@ static func return_from_exile(
 			)
 		)
 	else:
-		engine._add_to_zone(owner_player, "leader_zone", instance_id)
-		card["face_up"] = true
 		clear_combat_state(card)
 		clear_battlefield_statuses(card)
 		if str(card.get("kind", "")) == "leader":

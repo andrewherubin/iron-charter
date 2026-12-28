@@ -56,9 +56,11 @@ static func _move_processed_card(
 	if card.is_empty():
 		return false
 	var faction := ZoneRules.processed_faction_for_card(card)
-	if not engine._remove_from_zone(owner, "processing_zone", instance_id, events):
-		return false
-	if bool(card.get("is_token", false)) and destination != "battlefield":
+	var is_token := bool(card.get("is_token", false))
+	if is_token and destination != "battlefield":
+		var leave_result := ZoneMover.remove_from_zone(engine, owner, "processing_zone", instance_id, events)
+		if not bool(leave_result.get("ok", false)):
+			return false
 		(
 			engine
 			. _append_event(
@@ -68,30 +70,35 @@ static func _move_processed_card(
 				{"target_instance_id": instance_id, "card_id": str(card.get("card_id", ""))},
 			)
 		)
-		engine.state.card_instances.erase(str(instance_id))
+		if engine.state.card_instances.has(str(instance_id)):
+			engine.state.card_instances.erase(str(instance_id))
 		return true
-	if destination == "deck_top":
-		var deck: Array = owner.get("zones", {}).get("deck", [])
-		deck.insert(0, instance_id)
-		card["zone"] = "deck"
-	else:
-		engine._add_to_zone(owner, destination, instance_id)
-	card["processed_faction"] = ""
-	card["damage"] = 0
-	card["committed"] = false
-	card.erase("pinned")
+	var card_destination := "deck" if destination == "deck_top" else destination
+	var options: Dictionary = {
+		"events": events,
+		"actor_seat": actor,
+		"reason": "reclaim_processed",
+		"source": "reclaim_processed",
+		"to_seat": int(owner.get("seat", -1)),
+		"position": "top",
+	}
 	if destination == "battlefield":
-		card["face_up"] = true
-		card["ready"] = true
-		card["summoning_sick"] = true
+		options["face_up"] = true
+		options["ready"] = true
+		options["committed"] = false
+		options["summoning_sick"] = true
 	elif destination == "graveyard":
-		card["face_up"] = true
-		card["ready"] = false
-		card["summoning_sick"] = false
+		options["face_up"] = true
+		options["ready"] = false
+		options["summoning_sick"] = false
 	else:
-		card["face_up"] = false
-		card["ready"] = false
-		card["summoning_sick"] = false
+		options["face_up"] = false
+		options["ready"] = false
+		options["summoning_sick"] = false
+	var move_result: Dictionary = ZoneMover.move_card(engine, instance_id, card_destination, options)
+	if not bool(move_result.get("ok", false)):
+		return false
+	card["processed_faction"] = ""
 	(
 		engine
 		. _append_event(

@@ -523,23 +523,15 @@ static func _build_block_combos(
 
 
 static func _is_combat_capable(card: Dictionary, actor: int) -> bool:
-	return (
-		not card.is_empty()
-		and int(card.get("controller_seat", -1)) == actor
-		and str(card.get("zone", "")) == "battlefield"
-		and str(card.get("kind", "")) in ["unit", "leader"]
-		and bool(card.get("ready", false))
-		and not bool(card.get("committed", false))
-		and not bool(card.get("pinned", false))
-	)
+	return DerivedState._is_combat_capable(card, actor)
 
 
 static func _can_attack(card: Dictionary, actor: int) -> bool:
-	return _is_combat_capable(card, actor) and not bool(card.get("summoning_sick", false))
+	return DerivedState.can_attack(card, actor)
 
 
 static func _can_block(card: Dictionary, actor: int) -> bool:
-	return _is_combat_capable(card, actor)
+	return DerivedState.can_block(card, actor)
 
 
 static func _legal_targets(state: GameState, actor: int) -> Array:

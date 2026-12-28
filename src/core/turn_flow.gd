@@ -13,7 +13,7 @@ static func begin_start_phase(engine, seat: int, events: Array) -> void:
 	collect_debt(engine, seat, events)
 	player["turn"]["has_processed"] = false
 	player["turn"]["doctrine_activated"] = false
-	ready_battlefield_cards(engine, player)
+	ready_battlefield_cards(engine, player, events)
 	StatEffects.recompute(engine)
 	(
 		engine
@@ -31,7 +31,7 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 	var player: Dictionary = engine.state.get_player(seat)
 	if player.is_empty():
 		return
-	var debt := maxi(0, int(player.get("debt", 0)))
+	var debt := DerivedState.get_player_counter(player, "debt")
 	if debt <= 0:
 		return
 	var primary := str(player.get("primary_faction", ""))
@@ -43,7 +43,7 @@ static func collect_debt(engine, seat: int, events: Array) -> void:
 		var available := int(resources[primary].get("available", 0))
 		paid = mini(available, debt)
 		resources[primary]["available"] = available - paid
-	player["debt"] = 0
+	DerivedState.set_player_counter(player, "debt", 0)
 	(
 		engine
 		. _append_event(
@@ -65,7 +65,7 @@ static func refresh_resources(player: Dictionary) -> void:
 		resources[resource_id]["available"] = int(resources[resource_id].get("capacity", 0))
 
 
-static func ready_battlefield_cards(engine, player: Dictionary) -> void:
+static func ready_battlefield_cards(engine, player: Dictionary, events: Array = []) -> void:
 	var zones: Dictionary = player.get("zones", {})
 	for instance_id in zones.get("battlefield", []):
 		var card: Dictionary = engine.state.card_instances.get(str(int(instance_id)), {})
@@ -74,7 +74,10 @@ static func ready_battlefield_cards(engine, player: Dictionary) -> void:
 		card["ready"] = true
 		card["committed"] = false
 		card["summoning_sick"] = false
-		card.erase("pinned")
+		if DerivedState.has_status(card, DerivedState.STATUS_PINNED):
+			DerivedState._clear_pin(engine, card, events, {"reason": "start_s5"})
+		else:
+			card.erase("pinned")
 
 
 static func clear_end_of_turn_damage(engine) -> void:
@@ -115,17 +118,29 @@ static func destroy_or_sacrifice_leader(
 	if reason == "destroyed" and ExileHelper.has_exile_on_death(engine, card):
 		ExileHelper.exile_card(engine, seat, instance_id, events, "exile_on_death")
 		return
-	engine._remove_from_zone(player, "battlefield", instance_id, events)
-	ExileHelper.clear_battlefield_statuses(card)
-	engine._add_to_zone(player, "leader_zone", instance_id)
-	card["ready"] = false
-	card["committed"] = false
-	card["summoning_sick"] = false
-	card["damage"] = 0
-	var leader: Dictionary = player.get("leader", {})
-	leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
 	var card_id := str(card.get("card_id", ""))
 	var owner_seat := int(card.get("owner_seat", seat))
+	var move_result: Dictionary = (
+		ZoneMover
+		. move_card(
+			engine,
+			instance_id,
+			"leader_zone",
+			{
+				"events": events,
+				"actor_seat": seat,
+				"reason": reason,
+				"source": source,
+				"to_seat": seat,
+				"face_up": true,
+			}
+		)
+	)
+	var leader: Dictionary = player.get("leader", {})
+	# Legacy compatibility: repeated destroy/sacrifice helper calls on an
+	# already-returned Leader still applied tax; ZoneMover handles battlefield exits.
+	if (reason == "destroyed" or reason == "sacrificed") and int(move_result.get("leader_tax_gained", 0)) == 0:
+		leader["tax_generic"] = int(leader.get("tax_generic", 0)) + 2
 	(
 		engine
 		. _append_event(
