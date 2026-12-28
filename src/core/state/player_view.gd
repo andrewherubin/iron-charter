@@ -25,6 +25,7 @@ static func build(engine_state: GameState, seat: int) -> Dictionary:
 		"is_draw": engine_state.is_draw,
 		"winner_seat": engine_state.winner_seat,
 		"pending_decision": _project_pending(engine_state, seat),
+		"pending_decisions": _project_decisions(engine_state, seat),
 		"you": _project_player(engine_state, player, true),
 		"players": public_players,
 	}
@@ -49,6 +50,29 @@ static func _project_pending(engine_state: GameState, seat: int) -> Dictionary:
 			# only type and controlling seat, never hidden Operation identities/effects.
 			projected = {"type": pending_type, "seat": owner_seat}
 	return projected
+
+
+static func _project_decisions(engine_state: GameState, seat: int) -> Array:
+	var projected: Array = []
+	for raw in engine_state.pending_decisions:
+		if raw is Dictionary:
+			projected.append(_project_decision(engine_state, raw, seat))
+	return projected
+
+
+static func _project_decision(engine_state: GameState, decision: Dictionary, seat: int) -> Dictionary:
+	var owner_seat := int(decision.get("seat", -1))
+	if owner_seat != seat:
+		# Opponents see only a minimal marker: never option identities, prompts,
+		# legal responses, source/context details, or hidden-zone information.
+		return {
+			"decision_id": int(decision.get("decision_id", 0)),
+			"kind": str(decision.get("kind", "")),
+			"seat": owner_seat,
+		}
+	var view: Dictionary = GameState.canonicalize(decision)
+	view["legal_responses"] = DecisionManager.legal_responses_for_state(engine_state, decision)
+	return view
 
 
 static func _project_player(engine_state: GameState, player: Dictionary, reveal_private: bool) -> Dictionary:

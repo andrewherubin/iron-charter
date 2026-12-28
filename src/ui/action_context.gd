@@ -168,6 +168,9 @@ static func signature_set(actions: Array) -> Dictionary:
 static func auto_end_phase_action(legal: Array, view: Dictionary, human_seat: int) -> Dictionary:
 	if view.is_empty() or bool(view.get("game_over", false)):
 		return {}
+	var raw_decisions = view.get("pending_decisions", [])
+	if raw_decisions is Array and not (raw_decisions as Array).is_empty():
+		return {}
 	var raw_pending = view.get("pending_decision", {})
 	if raw_pending is Dictionary and not (raw_pending as Dictionary).is_empty():
 		return {}

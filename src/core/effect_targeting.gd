@@ -15,20 +15,40 @@ const EXILE_CARD_OPS := ["exile", "blink", "exile_on_death", "return_from_exile"
 const TARGET_PLAYER_OPS := ["deal_damage_to_player", "discard_random", "add_debt"]
 const UNIT_LIKE_KINDS := ["unit", "leader"]
 const SACRIFICABLE_KINDS := ["unit", "leader", "infrastructure"]
+const AST_NODE_IDS := ["if", "may", "choose_one", "for_each", "choose"]
 
 
 static func is_target_card_op(op: String) -> bool:
 	return op in TARGET_CARD_OPS or op in EXILE_CARD_OPS
 
 
+static func _is_ast_effect(effect: Dictionary) -> bool:
+	if effect.has("node"):
+		return AST_NODE_IDS.has(str(effect.get("node", "")))
+	return AST_NODE_IDS.has(str(effect.get("op", "")))
+
+
+static func _effects_have_ast(effects: Array) -> bool:
+	for item in effects:
+		if item is Dictionary:
+			var effect: Dictionary = item
+			if _is_ast_effect(effect) or effect.has("target_from"):
+				return true
+	return false
+
+
 static func effect_requires_target(effect: Dictionary) -> bool:
 	if bool(effect.get("each", false)):
+		return false
+	if _is_ast_effect(effect) or effect.has("target_from"):
 		return false
 	var op := str(effect.get("op", ""))
 	return is_target_card_op(op) or op in TARGET_PLAYER_OPS
 
 
 static func effects_need_target(effects: Array) -> bool:
+	if _effects_have_ast(effects):
+		return false
 	for item in effects:
 		if item is Dictionary and effect_requires_target(item):
 			return true
@@ -174,6 +194,8 @@ static func resolve_named_selectors(
 static func target_options_for_effects(
 	engine: GameEngine, actor: int, effects: Array, source: Dictionary = {}, context: Dictionary = {}
 ) -> Array:
+	if _effects_have_ast(effects):
+		return [[]]
 	var target_indices: Array[int] = []
 	for i in range(effects.size()):
 		var item = effects[i]
@@ -211,6 +233,8 @@ static func target_options_for_effects(
 static func has_any_legal_target(
 	engine: GameEngine, actor: int, effects: Array, source: Dictionary = {}, context: Dictionary = {}
 ) -> bool:
+	if _effects_have_ast(effects):
+		return AstNodes.validate_effects_shape(effects).get("ok", false)
 	var ctx := normalize_context(engine, context, source)
 	for item in effects:
 		if not (item is Dictionary):

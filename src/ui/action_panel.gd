@@ -99,8 +99,7 @@ func render_actions(host, legal: Array) -> void:
 	var turn_text := "Turn %d · %s" % [int(view.get("turn_number", 0)), UiPresenter.phase_name(phase).capitalize()]
 	_header_sub.text = turn_text
 	_header_sub.tooltip_text = turn_text
-	var raw_pending = view.get("pending_decision", {})
-	var pending: Dictionary = raw_pending if raw_pending is Dictionary else {}
+	var pending: Dictionary = UiActionView.pending_decision_for_view(view)
 	var deciding := UiActionView.deciding_seat_for_view(view)
 	if bool(view.get("game_over", false)):
 		_set_prompt(

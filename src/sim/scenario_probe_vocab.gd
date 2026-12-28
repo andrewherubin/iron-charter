@@ -33,6 +33,14 @@ static func mechanics_summary(
 	var selector_filters_exercised: Array = []
 	var expression_operators_defined: Array = []
 	var expression_operators_exercised: Array = []
+	var decision_kinds_defined: Array = DecisionManager.IMPLEMENTED_DECISION_KINDS.duplicate()
+	var decision_kinds_exercised: Array = []
+	var ast_nodes_defined: Array = AstNodes.IMPLEMENTED_AST_NODE_IDS.duplicate()
+	var ast_nodes_exercised: Array = []
+	for raw_decision_kind in options.get("decision_probes_exercised", []):
+		_add_unique(decision_kinds_exercised, str(raw_decision_kind))
+	for raw_ast_node in options.get("ast_nodes_exercised", []):
+		_add_unique(ast_nodes_exercised, str(raw_ast_node))
 	for raw_ability in abilities.values():
 		if not (raw_ability is Dictionary):
 			continue
@@ -190,6 +198,10 @@ static func mechanics_summary(
 	selector_filters_exercised.sort()
 	expression_operators_defined.sort()
 	expression_operators_exercised.sort()
+	decision_kinds_defined.sort()
+	decision_kinds_exercised.sort()
+	ast_nodes_defined.sort()
+	ast_nodes_exercised.sort()
 	return {
 		"source": "scenario_probe",
 		"abilities_total": abilities.size(),
@@ -209,6 +221,10 @@ static func mechanics_summary(
 		"selector_filters_exercised": selector_filters_exercised,
 		"expression_operators_defined": expression_operators_defined,
 		"expression_operators_exercised": expression_operators_exercised,
+		"decision_kinds_defined": decision_kinds_defined,
+		"decision_kinds_exercised": decision_kinds_exercised,
+		"ast_nodes_defined": ast_nodes_defined,
+		"ast_nodes_exercised": ast_nodes_exercised,
 		"event_totals": event_totals,
 		"options": options.duplicate(true),
 	}
