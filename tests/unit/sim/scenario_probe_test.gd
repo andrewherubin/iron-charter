@@ -2,16 +2,22 @@ extends "res://tests/framework/test_case.gd"
 ## Scenario-driven coverage test: every alpha card, Leader, Doctrine, and ability
 ## is exercised in a deterministic synthetic board and produces measurable deltas.
 
+const ContentDBScript = preload("res://src/content/content_db.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 
 
 func test_scenario_probe_covers_every_card_leader_doctrine_and_ability() -> void:
+	var manifest = ContentDBScript.load_manifest("gen-01")
+	assert_true(manifest is Dictionary, "manifest should load")
+	var counts: Dictionary = (manifest as Dictionary).get("counts", {}) if manifest is Dictionary else {}
 	var result: Dictionary = ScenarioProbeScript.run_all({})
 	var errors: Array = result.get("errors", [])
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(errors.slice(0, 8)))
-	assert_eq((result.get("cards", {}) as Dictionary).size(), 56, "all 56 cards probed")
-	assert_eq((result.get("leaders", {}) as Dictionary).size(), 10, "all 10 Leaders probed")
-	assert_eq((result.get("doctrines", {}) as Dictionary).size(), 10, "all 10 Doctrines probed")
+	assert_eq((result.get("cards", {}) as Dictionary).size(), int(counts.get("cards", -1)), "all cards probed")
+	assert_eq((result.get("leaders", {}) as Dictionary).size(), int(counts.get("leaders", -1)), "all Leaders probed")
+	assert_eq(
+		(result.get("doctrines", {}) as Dictionary).size(), int(counts.get("doctrines", -1)), "all Doctrines probed"
+	)
 	for card_id in (result.get("cards", {}) as Dictionary).keys():
 		var probe: Dictionary = result["cards"][card_id]
 		assert_true(

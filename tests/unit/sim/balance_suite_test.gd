@@ -1,9 +1,18 @@
 extends "res://tests/framework/test_case.gd"
 ## Deterministic tests for balance simulation telemetry and aggregation.
 
+const ContentDBScript = preload("res://src/content/content_db.gd")
 const BalanceMetricsScript = preload("res://src/sim/balance_metrics.gd")
 const BalanceFormatsScript = preload("res://src/sim/balance_formats.gd")
 const BalanceSuiteScript = preload("res://src/sim/balance_suite.gd")
+
+
+func _manifest_counts() -> Dictionary:
+	var manifest = ContentDBScript.load_manifest("gen-01")
+	assert_true(manifest is Dictionary, "manifest should load")
+	if not (manifest is Dictionary):
+		return {}
+	return (manifest as Dictionary).get("counts", {}) as Dictionary
 
 
 func test_balance_formats_cover_all_team_compositions_and_parse_options() -> void:
@@ -342,10 +351,12 @@ func test_balance_suite_faction_matrix_is_deterministic_and_alternates_first_pla
 		int(a["first_player"]["games"]),
 		"first-player totals must sum to games"
 	)
-	assert_eq(int(a["cards"].size()), 56, "every content card should be represented in card stats")
+	var manifest_counts := _manifest_counts()
+	var expected_cards := int(manifest_counts.get("cards", -1))
+	assert_eq(int(a["cards"].size()), expected_cards, "every content card should be represented in card stats")
 	var coverage: Dictionary = a.get("coverage", {})
 	assert_true(coverage.has("cards_total"), "coverage summary should exist")
-	assert_eq(int(coverage.get("cards_total", 0)), 56)
+	assert_eq(int(coverage.get("cards_total", 0)), expected_cards)
 	assert_true(int(coverage.get("cards_drawn", 0)) > 0, "cards should be drawn in simulation")
 	assert_true(int(a["mechanics"]["counters"]["draws"]) > 0, "mechanic counters should be aggregated")
 	assert_true(a["mechanics"]["by_faction"]["industry"].has("counters"))
@@ -443,21 +454,27 @@ func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
 	}
 	var result: Dictionary = BalanceSuiteScript.run_all(opts)
 	assert_true(result.get("ok", false), "suite should run: %s" % str(result.get("errors", [])))
+	var manifest_counts := _manifest_counts()
+	var expected_cards := int(manifest_counts.get("cards", -1))
+	var expected_factions := int(manifest_counts.get("factions", -1))
+	var expected_leaders := int(manifest_counts.get("leaders", -1))
+	var expected_doctrines := int(manifest_counts.get("doctrines", -1))
+	var other_factions := maxi(0, expected_factions - 1)
 	var fm: Dictionary = result["faction_matrix"]
 	assert_eq(int(fm.get("games_completed", 0)), 25)
 	assert_eq(int(fm.get("errors", []).size()), 0)
 	var lm: Dictionary = result["leader_matrix"]
-	assert_eq(int(lm.get("games_completed", 0)), 40)
+	assert_eq(int(lm.get("games_completed", 0)), expected_leaders * other_factions)
 	assert_eq(int(lm.get("errors", []).size()), 0)
-	assert_eq(int(lm["entries"].size()), 10, "all leaders measured")
+	assert_eq(int(lm["entries"].size()), expected_leaders, "all leaders measured")
 	for leader in lm["entries"].values():
-		assert_eq(int(leader["games"]), 4, "each leader should play 4 cross-faction games")
+		assert_eq(int(leader["games"]), other_factions, "each leader should play every cross-faction matchup")
 	var dm: Dictionary = result["doctrine_matrix"]
-	assert_eq(int(dm.get("games_completed", 0)), 40)
+	assert_eq(int(dm.get("games_completed", 0)), expected_doctrines * other_factions)
 	assert_eq(int(dm.get("errors", []).size()), 0)
-	assert_eq(int(dm["entries"].size()), 10, "all doctrines measured")
+	assert_eq(int(dm["entries"].size()), expected_doctrines, "all doctrines measured")
 	for doctrine in dm["entries"].values():
-		assert_eq(int(doctrine["games"]), 4, "each doctrine should play 4 cross-faction games")
+		assert_eq(int(doctrine["games"]), other_factions, "each doctrine should play every cross-faction matchup")
 	var formats_out: Dictionary = result.get("formats", {})
 	assert_eq(formats_out.keys().size(), 7, "run_all should cover 1v1, 2v2, 3v3, and ffa3-6 by default")
 	for format_id in ["2v2", "3v3"]:
@@ -484,15 +501,15 @@ func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
 			var games := int((leader_entry as Dictionary).get("games", 0))
 			assert_true(games > 0, "%s Leaders should be rotated across team seats" % format_id)
 			leader_games += games
-		assert_eq(leader_games, 10 * players, "every seat has a Leader attribution")
+		assert_eq(leader_games, int(tfm.get("games_completed", 0)) * players, "every seat has a Leader attribution")
 		var doctrine_games := 0
 		for doctrine_entry in (tfm.get("doctrines", {}) as Dictionary).values():
 			var games := int((doctrine_entry as Dictionary).get("games", 0))
 			assert_true(games > 0, "%s Doctrines should be rotated across team seats" % format_id)
 			doctrine_games += games
-		assert_eq(doctrine_games, 10 * players, "every seat has a Doctrine attribution")
+		assert_eq(doctrine_games, int(tfm.get("games_completed", 0)) * players, "every seat has a Doctrine attribution")
 		assert_eq(int((tfm.get("first_player", {}) as Dictionary).get("games", 0)), 10)
-		assert_eq((tfm.get("cards", {}) as Dictionary).size(), 56)
+		assert_eq((tfm.get("cards", {}) as Dictionary).size(), expected_cards)
 		assert_true(int(tfm.get("total_turns", 0)) > 0)
 	for format_id in ["ffa3", "ffa4", "ffa5", "ffa6"]:
 		var section: Dictionary = formats_out.get(format_id, {})
@@ -523,5 +540,5 @@ func test_balance_suite_run_all_covers_factions_leaders_and_doctrines() -> void:
 			doctrine_games += games
 		assert_eq(doctrine_games, expected_games * players)
 		assert_eq(int((tfm.get("first_player", {}) as Dictionary).get("games", 0)), expected_games)
-		assert_eq((tfm.get("cards", {}) as Dictionary).size(), 56)
+		assert_eq((tfm.get("cards", {}) as Dictionary).size(), expected_cards)
 		assert_true(int(tfm.get("total_turns", 0)) > 0)

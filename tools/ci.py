@@ -3,12 +3,16 @@
 
 Steps:
   1. Validate content and schema fixtures.
-  2. Run Python validator/contract tests.
-  3. Check GDScript formatting with gdformat.
-  4. Lint GDScript with gdlint.
-  5. Import the Godot project headlessly.
-  6. Run the headless GDScript test suite.
-  7. Run the headless smoke check.
+  2. Check compiled schema v2 legacy content (--check).
+  3. Check the generated generation manifest (--check).
+  4. Validate card and keyword costs.
+  5. Check the generated GitHub Pages card list.
+  6. Import the Godot project headlessly.
+  7. Run Python validator/contract tests.
+  8. Check GDScript formatting with gdformat.
+  9. Lint GDScript with gdlint.
+  10. Run the headless GDScript test suite.
+  11. Run the headless smoke check.
 
 Godot 4.8 is located through the GODOT_BIN environment variable or PATH.
 gdformat and gdlint are resolved next to the running Python interpreter first,
@@ -140,6 +144,10 @@ def main() -> int:
         (
             "Check compiled schema v2 legacy content",
             [sys.executable, "tools/legacy_v2_compiler.py", "--check"],
+        ),
+        (
+            "Check generation manifest",
+            [sys.executable, "tools/build_manifest.py", "--check"],
         ),
         (
             "Validate card and keyword costs",

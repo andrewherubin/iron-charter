@@ -505,7 +505,7 @@ class VocabularyRegistryTests(unittest.TestCase):
         self.assertEqual(errors, [], "\n".join(errors))
 
     def test_top_level_metadata(self) -> None:
-        self.assertEqual(self.registry["classification"], "Proposed")
+        self.assertEqual(self.registry["classification"], "Accepted")
         self.assertEqual(self.registry["rules_version"], "0.2-reset")
         self.assertTrue(self.registry["registry_version"])
         self.assertEqual(self.registry["authority"], "docs/design-reset/CANONICAL_LEXICON.md")

@@ -1,11 +1,11 @@
 # Iron Charter — Gen-1 Canonical Lexicon (Reset v1)
 
-**Status:** Reset synthesis report (report only; no repo code, content, schema, or existing doc was changed).
-**Snapshot:** `main` at `84c1c0a` (2026-12-27), legacy 56-card Gen-1 iteration.
-**Authority:** This file is the **authoritative reset lexicon for names, definitions, collisions, and vocabulary disposition**. Where the reset spikes, critiques, or legacy docs use conflicting or duplicate terms, this file wins. `ROADMAP.md` links here and quotes the key decisions inline.
-**Classification (per `DECISIONS.md`):** The reset *direction* (unit-forward, slightly faster pacing, ownerless composable keywords, faction redesign) is designer-stated. Everything below marked **Proposed** is a synthesis recommendation awaiting designer sign-off; **Unresolved** = needs designer answer (`ROADMAP.md` §3); **Implementation choice** = technical shape owned by the coding agent. Nothing Proposed here is Established. Accepted baseline rules (`P-01..P-10`, `P-14..P-16`) remain in force for live legacy content until the reset cutover.
+**Status:** Reset synthesis lexicon (report/plan); **decisions accepted 2026-12-27**. Designer accepted D-01..D-16 with **D-11 resolved to option B — Edicts deferred to post-alpha expansion (not launch)** after the grounding review (`docs/design-reset/grounding-review.md`). Launch set is otherwise unchanged: **13 keywords**, **4 player counters**, **1 card counter**, **1 status**, **2 token profiles**, **1 new cost verb (Exert)**, **0 new zones**, **0 attachments**, **0 replacement framework**, **0 cost modifiers**, **0 private top-deck look**, **0 temporary resources**, **0 opponent-seat decisions**, **no Edict subsystem**. Historical "Proposed" markers in this file are retained for provenance and are read as accepted-for-reset launch scope via `DECISIONS.md` §4; reserved/cut items remain outside launch scope.
+**Snapshot:** `main` at `84c1c0a` / decisions recorded against `eb76ba6` (2026-12-27), legacy 56-card Gen-1 iteration.
+**Authority:** This file is the **authoritative reset lexicon for names, definitions, collisions, and vocabulary disposition**. Where the reset spikes, critiques, or legacy docs use conflicting or duplicate terms, this file wins. `ROADMAP.md` links here and quotes the key decisions inline. Grounding review: `docs/design-reset/grounding-review.md`.
+**Classification (per `DECISIONS.md`):** The reset *direction* (unit-forward, slightly faster pacing, ownerless composable keywords, faction redesign) is designer-stated. **Accepted** (2026-12-27, `DECISIONS.md` §4) = ratified reset launch scope for decisions D-01..D-16 (D-11 = Edicts deferred) and guardrails G-R1..G-R6; historical **Proposed** = synthesis recommendation recorded before sign-off (now accepted for reset launch scope via the decision record unless cut/reserved); **Unresolved** = historical pre-resolution designer question (`ROADMAP.md` §3, all D-xx now resolved); **Implementation choice** = technical shape owned by the coding agent; **Reserved** = deliberately excluded from reset alpha (Edicts, attachments, new zones, replacement, cost modifiers, temp resources, private look, opponent-seat decisions). Accepted baseline rules (`P-01..P-10`, `P-14..P-16`) remain in force for live legacy content until the reset cutover.
 
-> **Read with:** `ROADMAP.md` (why, when, who), the ten input reports in `docs/design-reset/`, `GAME_RULES.md` v0.1, `DECISIONS.md`. The launch set defined here is **13 keywords**, **4 player counters**, **1 card counter**, **1 status**, **2 token profiles**, **0 new zones**, **0 attachments**, **0 replacement framework**, **0 cost modifiers**, **0 private top-deck look**, **0 temporary resources**, **0 opponent-seat decisions**.
+> **Read with:** `ROADMAP.md` (why, when, who), `grounding-review.md` (same-game grounding review + guardrails G-R1..G-R6), the ten input reports in `docs/design-reset/`, `GAME_RULES.md` v0.1, `DECISIONS.md`. The launch set defined here is **13 keywords**, **4 player counters**, **1 card counter**, **1 status**, **2 token profiles**, **1 new cost verb (Exert)**, **0 new zones**, **0 attachments**, **0 replacement framework**, **0 cost modifiers**, **0 private top-deck look**, **0 temporary resources**, **0 opponent-seat decisions**, **no Edict subsystem (deferred by D-11)**.
 
 ---
 
@@ -22,7 +22,7 @@
 
 ---
 
-## 1. Launch vocabulary at a glance (Proposed)
+## 1. Launch vocabulary at a glance (Accepted 2026-12-27; D-11 defers Edicts)
 
 ### 1.1 Launch keywords — 13 unique, ownerless
 
@@ -48,7 +48,7 @@ Full definitions, parameters, target scopes, limits, and edge cases: **§4**. �
 
 | Counter (id) | Cap | Expiry / persistence | Launch status | Used by |
 | --- | ---: | --- | --- | --- |
-| **Debt** (`debt`) | 3 | Persists until paid; auto-collected at Start | Launch — one global rule | Assess, Collect, Edict Defy (optional), card text |
+| **Debt** (`debt`) | 3 | Persists until paid; auto-collected at Start | Launch — one global rule | Assess, Collect, card text (no Edict Defy; Edicts deferred by D-11) |
 | **Ward** (`ward`) | none | Expires at Start of warded player's next turn | Launch — sole prevention mechanic | Reprisal text, defensive cards |
 | **Command** (`command`) | 5 | Persists; never expires | Launch | Command, Military Command-spend abilities |
 | **Leverage** (`leverage`) | 6 | Persists; never expires | Launch | Extort, Underworld Leverage sinks |
@@ -98,7 +98,7 @@ Flavor names *Informant, Agent, Worker, Recruit, Clerk, Porter, Thug* are **not*
 | Debt | `debt_added`, `debt_paid`, `debt_unpaid` |
 | Destruction / sacrifice | `unit_destroyed`, `permanent_destroyed`, `leader_destroyed`, `unit_sacrificed`, `permanent_sacrificed`, `leader_sacrificed` |
 | Operations | `operation_triggered`, `operation_resolved` |
-| Edicts (module only) | `edict_created`, `edict_complied`, `edict_defied`, `edict_removed` (reason: `repealed` / `issuer_left` / `eliminated`) |
+| Edicts — **reserved expansion module only, deferred by D-11 (not emitted at launch)** | `edict_created`, `edict_complied`, `edict_defied`, `edict_removed` (reason: `repealed` / `issuer_left` / `eliminated`) |
 | Match | `player_eliminated`, `game_ended` |
 
 Exact definitions, context payload, and aliases: **§3.12**. Every triggerable event in the registry must have an emitter, a cost weight, a scenario probe, and at least one test; log/telemetry-only events need an emitter and at least one test; no dead enum values.
@@ -108,7 +108,7 @@ Exact definitions, context payload, and aliases: **§3.12**. Every triggerable e
 | Module | Launch status | Summary |
 | --- | --- | --- |
 | Core launch mechanics (Debt, Ward, Pin, +1/+1 counters, Command, Leverage, tokens, Exert, Breakthrough, block-trigger window) | **Launch** | §3 |
-| Simplified **Edicts** | **Conditional launch / designer-blocking (D-11)**; default recommended simplified launch at reset alpha, not required for vertical slice | §3.13; safe fallback = defer, use one-shot law Directives |
+| Simplified **Edicts** | **Reserved expansion module — deferred by D-11 (accepted 2026-12-27); NOT built in reset alpha** | §3.13 spec retained for a future designer-approved module; launch Government uses one-shot law Directives |
 | Processing + capacity (P-01/P-14/I-51) | **Launch unchanged** | §3.6 |
 | Everything else in the spikes | **Reserved or Cut** | §6, §7 |
 
@@ -131,11 +131,11 @@ Exact definitions, context payload, and aliases: **§3.12**. Every triggerable e
 
 ## 3. Canonical core mechanics, definitions, and rules (reset launch)
 
-This section is authoritative for the rules semantics the reset engine must implement. Everything is **Proposed** as a reset rules change over `GAME_RULES.md` v0.1; accepted baseline items are noted.
+This section is authoritative for the rules semantics the reset engine must implement. The reset rules changes below were accepted on 2026-12-27 (`DECISIONS.md` §4, D-01..D-16; guardrails G-R1..G-R6 in `grounding-review.md` §7) for reset scope; historical "Proposed" markers in table/row text are read as accepted-for-reset launch scope. Accepted baseline items are noted. Reserved items (Edicts, attachments, new zones, replacement, cost modifiers, temp resources, private look, opponent-seat decisions) remain excluded until a future designer-approved module. Normative `GAME_RULES.md` v0.2 text merges with cutover/RESET-23; legacy v0.1 stays normative for live legacy content until then.
 
 ### 3.1 Zones, card types, deck basics
 
-- **Eight zones, unchanged:** `deck`, `hand`, `battlefield`, `processing_zone`, `operation_zone`, `graveyard`, `exile`, `leader_zone`. No Reserve/Stockpile/Works/Market/Escrow/Stash/command zone. Edicts are player-attached status entries, not a zone or card.
+- **Eight zones, unchanged:** `deck`, `hand`, `battlefield`, `processing_zone`, `operation_zone`, `graveyard`, `exile`, `leader_zone`. No Reserve/Stockpile/Works/Market/Escrow/Stash/command zone. No Edict player-attached status entries at launch (Edicts deferred by D-11; reserved module only).
 - **Five card types, unchanged:** Leader, Unit, Infrastructure, Directive, Operation. No Order/stack card type. No new card type.
 - **Deck:** 40 cards, max 4 copies per card, 1 primary Leader + 1 primary Doctrine outside the deck; primary/secondary/dual limits unchanged unless D-07/D-09 adopted. **Opening hand 5, no mulligan** (UF-U12 recommended keep). Empty-deck draw = elimination (P-10).
 - **Tier caps:** proposed **ceilings 24/16/12** (max 4 copies/card) replacing exact 20/12/8 quotas; tier ratios 1.0/1.2/1.4 unchanged pending simulation (UF-U5).
@@ -149,11 +149,11 @@ This section is authoritative for the rules semantics the reset engine must impl
 | Type / visibility | Public player counter. Starts at 0. Not a resource, not damage, not life. |
 | Cap | **3.** Gains that would exceed 3 are ignored and logged (`debt_overflow`); excess never converts to life loss. |
 | Add | Card/keyword effect: “target/defending player gains N Debt” → add N up to cap; emits `debt_added` once per effect resolution with payer seat, amount added, cause. Self-directed Debt is legal (a player may be instructed to gain Debt; used only if a launch card says so). |
-| Start collection | At Start step **S7** (after refresh, initiative, ready/pin, Ward expiry; before Edict step and start triggers): the active player pays **1 available primary-faction resource per Debt**, automatically and as much as possible, up to their Debt total. No optional underpay, no prompt, no other resource (not generic, not secondary) may pay Debt. |
+| Start collection | At Start step **S7** (after refresh, initiative, ready/pin, Ward expiry; before start triggers): the active player pays **1 available primary-faction resource per Debt**, automatically and as much as possible, up to their Debt total. No optional underpay, no prompt, no other resource (not generic, not secondary) may pay Debt. |
 | Unpaid penalty | Each unpaid Debt point causes **1 life loss** via `lose_life` (unpreventable; Ward never absorbs it), emitted as `debt_unpaid` (payer, amount) and `life_lost` (source `debt`). |
 | Persistence | **Debt persists until paid**; it does not clear after collection. Paying reduces Debt by the amount paid. |
 | Events | `debt_added`, `debt_paid`, `debt_unpaid` — at most one `debt_paid` and one `debt_unpaid` per payer per Start step; card-driven payments emit `debt_paid`. |
-| Elimination | Loss of life from Debt is resolved in S7; elimination is checked immediately after S7 (before Edicts/start triggers). Eliminated players' Debt is removed from play. |
+| Elimination | Loss of life from Debt is resolved in S7; elimination is checked immediately after S7 (before start triggers). Eliminated players' Debt is removed from play. |
 | FFA scope | Card text decides the payer; keywords/cards default to **defending player** or **target opponent**. Never “each opponent” on a per-attack trigger. |
 | Lethality | Debt default at low life is lethal: a player at life ≤ unpaid Debt is eliminated in S7. This is intended and visible in PlayerView (projected payment and projected life loss) and must be valued by the bot. |
 
@@ -165,8 +165,8 @@ Rulings: a second Debt add in the same turn stacks up to the cap; paying at Star
 | --- | --- |
 | Type / visibility | Public player counter. Starts at 0. Player-level only. Not Shield, not life. |
 | Gain | “You gain N Ward” / “target player gains N Ward” adds N. Multiple gains accumulate (no cap; expiry bounds it). |
-| Absorption | When a player would be dealt damage (combat damage or effect damage, from any source), Ward absorbs up to that much damage 1-for-1 before life is reduced; emit `ward_absorbed` (seat, amount, source). Ward does **not** absorb damage dealt to units or Leaders; it does not absorb `lose_life`; it does not prevent Debt, Edict Defy, or any loss of life. |
-| Expiry | All Ward on a player expires at **step S6 of that player's next Start Phase** (before Debt collection, Edict step, and start-of-turn triggers); emit `ward_expired` (seat, amount). Ward does not carry over. A unit's Ward is not in launch vocabulary; unit damage prevention is reserved. |
+| Absorption | When a player would be dealt damage (combat damage or effect damage, from any source), Ward absorbs up to that much damage 1-for-1 before life is reduced; emit `ward_absorbed` (seat, amount, source). Ward does **not** absorb damage dealt to units or Leaders; it does not absorb `lose_life`; it does not prevent Debt or any loss of life. |
+| Expiry | All Ward on a player expires at **step S6 of that player's next Start Phase** (before Debt collection and start-of-turn triggers); emit `ward_expired` (seat, amount). Ward does not carry over. A unit's Ward is not in launch vocabulary; unit damage prevention is reserved. |
 | Timing examples | Ward gained on your turn protects through each opponent's turns until S6 of your next turn. Ward gained during an opponent's turn expires at S6 of your next turn — it covers the current combat/round, then is gone. |
 | Shield | `shield` is retired from reset content. New cards must not reference or generate Shield. Legacy `shield` behavior remains only in the archived legacy fixture path; if both somehow exist, Ward absorbs before legacy Shield (implementation safeguard; never occurs in reset). |
 
@@ -219,8 +219,8 @@ Per-faction `capacity`/`available`, generic pool, start 1 primary, refresh at St
 ### 3.5 Life, damage, life loss, elimination
 
 - “Deal N damage to a player”: absorbed by Ward (1-for-1), remainder reduces life; emit `damage_dealt{kind}` and `ward_absorbed` as applicable. Combat damage has `kind:"combat"`; effect damage `kind:"effect"`.
-- “Lose N life”: **not damage**; bypasses Ward; reduces life directly; emits `life_lost` with cause (`debt`, `edict`, `effect`, `cost`). All non-combat drain/tax/penalty text must compile to `lose_life` (content lint checks text ↔ op alignment; text saying “loses life” may never compile to `deal_damage`).
-- A player at 0 or less life is eliminated at the next elimination checkpoint (after each effect/damage batch and after Start S7 and after Edict/Defy effects).
+- “Lose N life”: **not damage**; bypasses Ward; reduces life directly; emits `life_lost` with cause (`debt`, `effect`, `cost`; `edict` is reserved only for the deferred Edicts module and never emitted at launch). All non-combat drain/tax/penalty text must compile to `lose_life` (content lint checks text ↔ op alignment; text saying “loses life” may never compile to `deal_damage`).
+- A player at 0 or less life is eliminated at the next elimination checkpoint (after each effect/damage batch and after Start S7 and other life-loss effects).
 - Empty-deck draw = elimination (P-10). No life gain on Industry/Commerce/Underworld at launch baseline; Government defensive above.
 
 ### 3.6 Processing and capacity (accepted baseline; kept unchanged)
@@ -235,26 +235,25 @@ Per-faction `capacity`/`available`, generic pool, start 1 primary, refresh at St
 
 Phases remain Start → Draw → Development → Combat → End (P-05, accepted). The reset adds deterministic sub-steps only where the launch mechanics require them.
 
-**Start Phase (canonical order, Proposed):**
+**Start Phase (canonical order; Accepted 2026-12-27; Edicts deferred by D-11):**
 
 | Step | Action | Events / notes |
 | --- | --- | --- |
 | S1 | Start Phase begins | `phase_started{phase:"start"}` |
 | S2 | **Refresh:** active player’s resources refresh to capacity (available = capacity). | P-01 |
-| S3 | **Second-player initiative** (format-configurable, D-08): if active player is the designated initiative seat and the turn count is within the configured number of turns, add +1 temporary capacity and +1 available in their primary faction, tagged for expiry. | `resource_capacity_gained{source:"initiative"}`; not a card resource; removed at End E4 |
-| S4 | **Per-turn reset:** reset once-per-turn allowances (processing, Doctrine activation, limits ledger for this turn) and open the new turn’s once-per-turn window. | `turn_started` is emitted at S9 (after cleanup) |
+| S3 | **Second-player initiative** (format-configurable, D-08): if active player is the designated initiative seat and the turn count is within the configured number of turns, add +1 temporary capacity and +1 available in their primary faction, tagged for expiry. | `resource_capacity_gained{source:"initiative"}`; not a card resource; removed at End E3 |
+| S4 | **Per-turn reset:** reset once-per-turn allowances (processing, Doctrine activation, limits ledger for this turn) and open the new turn’s once-per-turn window. | `turn_started` is emitted at S8 (after cleanup) |
 | S5 | **Ready and clean:** all active player’s battlefield cards become ready; clear Pin; summoning sickness ends for cards that entered before this turn. | `unit_ready` on committed→ready; `status_removed` for cleared pins |
 | S6 | **Ward expiry:** remove all Ward from the active player. | `ward_expired` |
 | S7 | **Debt collection:** pay up to available primary; unpaid → `lose_life`; Debt persists; elimination check. | `debt_paid`, `debt_unpaid`, `life_lost`; elimination ends turn if active player is eliminated |
-| S8 | **Edict step** (only if simplified Edicts module is active): for each Edict on the active player in creation order: Comply (pay cost) or Defy (penalty); Edicts remain. If Comply is unaffordable, Defy is auto-applied without a prompt. | `edict_complied`/`edict_defied`; one decision per Edict |
-| S9 | **Start-of-turn triggers:** `turn_started` is emitted for the active player; start-of-turn abilities (including Assemble N, start-of-turn tax/roll card text) are queued APNAP and resolve with player-chosen order. | `turn_started`; standard trigger batch rules |
-| S10 | Start Phase ends; Draw Phase begins. | `phase_started{phase:"draw"}` |
+| S8 | **Start-of-turn triggers:** `turn_started` is emitted for the active player; start-of-turn abilities (including Assemble N, start-of-turn tax/roll card text) are queued APNAP and resolve with player-chosen order. | `turn_started`; standard trigger batch rules |
+| S9 | Start Phase ends; Draw Phase begins. | `phase_started{phase:"draw"}` |
 
-Design notes: ready/pin/sickness cleanup (S5) occurs before Ward expiry (S6) and Debt (S7) so start-of-turn triggers and actions see the correct ready state; Ward expiry occurs before Debt/Edict/start triggers so expired Ward never absorbs new-turn penalties; Debt uses `lose_life` which bypasses Ward anyway; Edict Defy penalties must be `lose_life`/Debt/token creation — never damage absorbed by old Ward. Existing legacy content order is superseded only for reset; legacy fixtures keep archive behavior.
+Design notes: ready/pin/sickness cleanup (S5) occurs before Ward expiry (S6) and Debt (S7) so start-of-turn triggers and actions see the correct ready state; Ward expiry occurs before Debt and start triggers so expired Ward never absorbs new-turn penalties; Debt uses `lose_life` which bypasses Ward anyway. There is **no Edict step at launch** (D-11 deferred Edicts; a reserved Edict step would insert after S7 only if a future designer-approved module is built, with Defy penalties restricted to `lose_life`/Debt/token creation). Existing legacy content order is superseded only for reset; legacy fixtures keep archive behavior.
 
 **Draw Phase:** active player draws one card except the first player’s first turn (P-04); draw triggers resolve. Initiative bonus does not change draws at launch (extra-first-draw alternative remains an untaken escalation lever).
 
-**Development Phase:** as accepted §5.1 of GAME_RULES plus `repeal_edict` action when the Edict module is active; exert is paid inside ability costs, not a standalone action; process action once per turn.
+**Development Phase:** as accepted §5.1 of GAME_RULES; no `repeal_edict` action at launch (Edicts deferred by D-11; action reserved); exert is paid inside ability costs, not a standalone action; process action once per turn.
 
 **Combat Phase:** §3.8.
 
@@ -304,7 +303,7 @@ Every event payload uses: `event_id`, `type`, `actor_seat`, `subject` (affected 
 
 | Canonical event | Fires when / context | Used by (launch) | Aliases (compiler only) |
 | --- | --- | --- | --- |
-| `turn_started` | Start step S9; `active_seat` | Assemble, start-of-turn texts | `opponent_turn_started`/`any_turn_started` → `turn_started` + filter |
+| `turn_started` | Start step S8; `active_seat` | Assemble, start-of-turn texts | `opponent_turn_started`/`any_turn_started` → `turn_started` + filter |
 | `turn_ended` | End step E5 | (telemetry) | — |
 | `phase_started` / `phase_ended` | Each phase boundary; `phase` | telemetry/Operations | — |
 | `unit_deployed` | A Unit **card** is deployed from hand to battlefield (play action; not tokens, not reanimation/blink/return, not Leader) | Muster, Command, Refit, Buyout | “deploy from hand” wording |
@@ -314,11 +313,11 @@ Every event payload uses: `event_id`, `type`, `actor_seat`, `subject` (affected 
 | `unit_processed` | A Unit card is moved from hand to Processing Zone by the process action or an explicit extra-processing effect; `actor_seat`, `card`, `faction`, `source` | Mobilize | `card_processed` → `unit_processed` |
 | `processing_left` | Card leaves Processing Zone by any effect; `card`, `faction`, `reason`, `destination` | reclaim/capacity telemetry | `card_left_processing` → `processing_left` |
 | `attack_declared` / `unit_attacks` | `attack_declared`: controller-level once per declaration (attacker list); `unit_attacks`: once per declared attacker (subject = attacker, `defending_player`) | Assess, Warrant, Collect, Extort | `this_attacks` → `unit_attacks` |
-| `attacked` | Once per defending player per attack declaration that targets them (attacker list, attacking player) | card-text Reprisal; Edict-like Operations | per-attacker variants are card text, not events |
+| `attacked` | Once per defending player per attack declaration that targets them (attacker list, attacking player) | card-text Reprisal; one-shot law Directives | per-attacker variants are card text, not events |
 | `unit_blocks` | Once per blocker after block declaration (subject = blocker, `attacker`) | Vigil | `blocks`, `this_blocks` → `unit_blocks` |
 | `unit_blocked` | Once per attacker that has ≥1 blocker (subject = attacker, blocker list) | emit only if a launch card uses it | `becomes_blocked`, `unit_becomes_blocked` → `unit_blocked` |
 | `damage_dealt` | Any damage dealt; `source`, `target`, `amount`, `kind` ∈ `combat`/`effect` | telemetry, card payoffs | `combat_damage_dealt`, `this_deals_combat_damage`, `unit_deals_combat_damage` → `damage_dealt{kind:"combat"}` |
-| `life_lost` / `life_gained` | Life total changes; `seat`, `amount`, `cause` (`debt`, `edict`, `effect`, `cost`) | Debt, Edicts, drain payoffs | — |
+| `life_lost` / `life_gained` | Life total changes; `seat`, `amount`, `cause` (`debt`, `effect`, `cost`; `edict` reserved only for the deferred Edicts module, never emitted at launch) | Debt, drain payoffs | — |
 | `ward_absorbed` / `ward_expired` | Ward absorbs damage / expires at S6; `seat`, `amount`, `source` | Ward telemetry | `shield_absorbed` legacy only |
 | `counter_added` / `counter_removed` / `counter_moved` | Card or player counter change; `target`, `counter_id`, `amount`, `reason`; `counter_moved` must not emit added/removed | Buyout (+1/+1), Command/Leverage gain/spend, Refit | `counter_changed`, `leverage_spent`, `gain_command` etc. → generic counter events |
 | `status_added` / `status_removed` | Named status changes; `target`, `status_id` (`pinned`) | Warrant/pin/clear | — |
@@ -329,23 +328,25 @@ Every event payload uses: `event_id`, `type`, `actor_seat`, `subject` (affected 
 | `card_played` / `ability_activated` / `operation_triggered` / `operation_resolved` | Play/activation/Operation lifecycle (must actually emit if in registry) | Operations, telemetry | — |
 | `resource_capacity_gained` / `resource_spent` | Resource pool changes; `seat`, `resource`, `amount`, `source` | processing, initiative, telemetry | `resource_available_gained` only for temporary (not launch) |
 | `debt_added` / `debt_paid` / `debt_unpaid` | Debt lifecycle; `seat`, `amount`, `cause`; paid/unpaid at most once per payer per S7 (and card-payment once per resolution) | Assess/Collect/Debt payoffs | `debt_collected` → `debt_paid`/`debt_unpaid`; `debt_defaulted` → `debt_unpaid` |
-| `edict_created` / `edict_complied` / `edict_defied` / `edict_removed` | Edict module only; `subject`, `edict_id`, `issuer`, `amount`; removed reason `repealed`/`issuer_left`/`eliminated` | simplified Edicts | `edict_repealed` → `edict_removed{reason:"repealed"}` |
+| `edict_created` / `edict_complied` / `edict_defied` / `edict_removed` | **Reserved expansion module only — deferred by D-11 (not emitted at launch)**; `subject`, `edict_id`, `issuer`, `amount`; removed reason `repealed`/`issuer_left`/`eliminated` | — (no launch card; future module only) | `edict_repealed` → `edict_removed{reason:"repealed"}` |
 | `player_eliminated` / `game_ended` | Lifecycle | telemetry | — |
 
 Rules: one event per change (not per target in a batch); `unit_destroyed` and `card_entered_graveyard` both fire for a destroyed non-token unit (documented double); `debt_unpaid` additionally emits `life_lost{cause:"debt"}` and must not double-fire triggers; `counter_moved` never emits add/remove; events are deterministic and ordered by fixed seat/instance order.
 
-### 3.13 Edicts — simplified launch module (conditional; D-11)
+### 3.13 Edicts — reserved expansion module (deferred by D-11)
 
-If the designer approves simplified Edicts (recommended launch at reset alpha, after the vertical slice; safe fallback: defer module and use one-shot “law” Directives):
+**Status: RESERVED — deferred to post-alpha expansion (D-11 resolved to option B, accepted 2026-12-27). NOT built in reset alpha.** Edicts are not part of launch rules, content, engine scope, Start pipeline, actions, events, or life-loss causes; there is no Edict step, no `repeal_edict` action, no `issue_edict` hook, no Edict definitions, and no `edict_*` events at launch. Government's launch identity uses shared mechanics (Muster/Assess/Warrant, Ward/Debt/Exert, Reprisal card text) plus one-shot "law" Directives. This specification is retained **unchanged as the starting point for a future designer-approved expansion module**, which requires a new decision, registry PR, engine/tests/probe/weight/AI/UI work, and G-R2/G-R6 compliance (cut something of comparable weight).
+
+If a future module is approved, the reserved design is:
 
 - **Edict** = public, named, player-attached obligation (status entry on the subject player, not a card/zone/permanent). Stored in a per-player list with `edict_id`, `subject_seat`, `issuer_instance_id` (or null for Directive-issued), `created_turn`.
-- **Definition fields:** `id`, `name`, `comply` (cost the subject may pay at S8), `defy` (effect if not complying: `lose_life` and/or `add_debt`/create token — never damage, never Shield), `repeal` (cost during the subject’s Development Phase).
-- **Caps:** at most **1 Edict of each name per subject**; at most **2 Edicts per player** total at any time. An Edict that would be applied beyond the cap is not applied (logged wasted). Launch definitions (2, numbers Proposed for tuning): **Tax Lien** — Comply: pay 1 primary-faction resource; Defy: lose 2 life; Repeal: pay 2 generic. **Census Writ** — Comply: pay 1 generic; Defy: the issuer creates a 1/1 Citizen token; Repeal: pay 2 generic. Defy never grants Mandate (cut).
-- **Start step S8:** for each Edict on the active player in creation order, Comply or Defy (if Comply unaffordable, auto-Defy with no prompt). The Edict remains after either choice. One active decision per Edict; no other prompts at S8.
-- **Issuer link:** an Edict created by a permanent (Unit/Infrastructure/Leader) ends immediately when that issuer leaves the battlefield (`edict_removed{reason:"issuer_left"}`); Edicts created by a Directive/Operation have no issuer link and persist until repealed/eliminated. Edicts cannot be created on yourself at launch; only opposing players.
+- **Definition fields:** `id`, `name`, `comply` (cost the subject may pay at the reserved Start step), `defy` (effect if not complying: `lose_life` and/or `add_debt`/create token — never damage, never Shield), `repeal` (cost during the subject’s Development Phase).
+- **Caps:** at most **1 Edict of each name per subject**; at most **2 Edicts per player** total at any time. An Edict that would be applied beyond the cap is not applied (logged wasted). Candidate definitions (2, numbers for future tuning): **Tax Lien** — Comply: pay 1 primary-faction resource; Defy: lose 2 life; Repeal: pay 2 generic. **Census Writ** — Comply: pay 1 generic; Defy: the issuer creates a 1/1 Citizen token; Repeal: pay 2 generic. Defy never grants Mandate (cut).
+- **Reserved Start step (would insert after S7):** for each Edict on the active player in creation order, Comply or Defy (if Comply unaffordable, auto-Defy with no prompt). The Edict remains after either choice. One active decision per Edict; no other prompts at that step.
+- **Issuer link:** an Edict created by a permanent (Unit/Infrastructure/Leader) ends immediately when that issuer leaves the battlefield (`edict_removed{reason:"issuer_left"}`); Edicts created by a Directive/Operation have no issuer link and persist until repealed/eliminated. Edicts cannot be created on yourself; only opposing players.
 - **Repeal:** during the subject’s Development Phase, the subject may take the validated `repeal_edict` action on one Edict on themselves, paying its repeal cost; removes the Edict (`edict_removed{reason:"repealed"}`). Any number of repeals per turn is limited only by resources (or the card text; default any number).
-- **Events:** `edict_created`, `edict_complied`, `edict_defied`, `edict_removed`.
-- **No cross-faction Edict cards at launch**; only Government prints Edict issuers in alpha. Generic issue effects are written through a closed library hook (`issue_edict edict_id`), not a per-card op.
+- **Events:** `edict_created`, `edict_complied`, `edict_defied`, `edict_removed` (reserved only; not emitted at launch).
+- **No cross-faction Edict cards at launch**; if ever approved, only chosen issuers print them. Generic issue effects are written through a closed library hook (`issue_edict edict_id`), not a per-card op.
 - **Dialogue with the core request primitive:** Edicts are **not** `Demand`/`Offer`; the generic opponent-choice primitive is still deferred. Edicts use only own-seat start-phase decisions (subject chooses Comply/Defy on their own turn) + a Development action (repeal).
 
 ---
@@ -505,7 +506,7 @@ Conventions for all 13 keywords: allowed on **Unit** cards in reset alpha (Leade
 | **Tall-unit enablers: Refit / Rig / Buyout / Build counters** | Industry Refit (move +1/+1 counters), Rig N (Augment attachments), Build/Charge counters; Commerce Buyout (sacrifice → permanent +N/+N). | Overlapping stat-growth layers; base-stat mutation conflicts with counters. | **Launch: Refit N keyword (move counters), Buyout N keyword (add +1/+1 counters), +1/+1 counters are the only growth counter.** Rig/Augments/Build/Charge and permanent base-stat buffs are **not launch**. Refit moves counters (never emits add/remove), Buyout adds counters. |
 | **Defensive reactions: Vigil / Reprisal / Volley / Bulwark / Entrench / Overwatch** | Vigil N (block → −N power), Reprisal N (attacked → Debt + Ward), Volley N (attacked → damage each attacker), Bulwark example (block → Shield), Entrench (posture + Vigil), Overwatch (hold reaction). | Four overlapping defense keywords; stall risk; timing changes. | **Launch: `Vigil N` keyword + card-text Reprisal template.** Volley, Bulwark, Entrench/Entrenched, Overwatch are **reserved/cut**. Only one defense keyword. |
 | **Attack-pin: Warrant vs Coerce** | Warrant N: attack → may pin opposing unit power ≤ N. Coerce N: attack → may spend N Leverage to pin target. | Two pin-on-attack keywords. | **Keep `Warrant N` (Government). Coerce is not launch** (card text allowed at most 1 card; not a keyword). |
-| **Pay-or-suffer: Demand / Offer** | Government Demand NP-6; Commerce Offer C-09: target opponent chooses pay X or suffer. | Same primitive; opponent-seat decisions & prompts. | **Merged concept deferred entirely** as `demand`/`offer` primitive; no launch keywords or cards; Edicts (own-seat Start choices) are the only pay-or-suffer at launch if approved. |
+| **Pay-or-suffer: Demand / Offer** | Government Demand NP-6; Commerce Offer C-09: target opponent chooses pay X or suffer. | Same primitive; opponent-seat decisions & prompts. | **Merged concept deferred entirely** as `demand`/`offer` primitive; no launch keywords or cards and **no pay-or-suffer subsystem at launch**; Edicts are deferred by D-11 (reserved §3.13 only). |
 | **Cost modifiers: Operate / Surcharge / unit cost modifier / generic discount** | Industry Operate N (commit up to N → −1 generic each); Commerce C-08 Surcharge (first unit costs +1); Military N-20 unit discount. | Needs cost-modifier layer; prompt/legality/AI/cost-model changes. | **All cut from launch.** No card may modify printed costs or add alternative/additional resource discounts at launch. (Exert is a cost paid for an ability, not a cost modifier.) |
 | **Temporary resources: Financed / Borrow / Credit / gain_resource** | Commerce C-07: generic available-only, expires End Phase, generic-only, etc. | New resource state/UI/payment priority; reserved by core. | **Cut from launch.** No card gains temporary resources at launch. Format-level initiative bonus is a primary-pool temporary capacity bonus, not a card resource. |
 | **New zones: Reserve / Stockpile / Works / Market / Escrow / Stash** | Military N-12 Reserve Zone; Industry PC-15 Stockpile/Works; Commerce C-13 Market/Escrow; UW Stash/Contraband. | Each a new zone, visibility/cleanup/UI/AI; violates keep-eight. | **No new zones at launch; eight zones only.** All cut/reserved. |
@@ -539,7 +540,7 @@ Conventions for all 13 keywords: allowed on **Unit** cards in reset alpha (Leade
 | `life_lost`/`life_gained` | `lose_life_event`, `drain` | cause field |
 | `ward_absorbed`/`ward_expired` | `shield_absorbed`/`shield_expired` legacy only | Ward only in reset |
 | `token_created` | — | profile id/count |
-| `edict_created`/`edict_complied`/`edict_defied`/`edict_removed` | `edict_repealed` → `edict_removed{reason:"repealed"}` | module only |
+| `edict_created`/`edict_complied`/`edict_defied`/`edict_removed` | `edict_repealed` → `edict_removed{reason:"repealed"}` | **reserved expansion module only (deferred by D-11; never emitted at launch)** |
 | `unit_sacrificed`/`permanent_sacrificed`/`leader_sacrificed` | `scrap` → sacrifice event | sacrifice is not destruction |
 | `unit_destroyed`/`permanent_destroyed`/`leader_destroyed` | `dies`, `destroyed` | snapshots abilities before removal |
 | removed/never emit | `card_played`, `block_declared`, `operation_triggered` until emitters exist; `custom` op; `search_deck`/`move_to_processing`/`set_operation` unless implemented | every registry entry needs emitter + probe + weight |
@@ -562,8 +563,8 @@ Note: this lexicon resolves the two critiques’ naming differences as follows �
 | `cost` | Card `{generic,pips}` vs cost component list | Internal canonical component list; `{generic,pips}` is compiler shorthand; cost phrase generated. |
 | `abilities` | Card-type flattening (Directive first ability, Operation first trigger, `keyword_ability` duplicate) | One uniform `abilities: [AbilitySpec]` on every definition (Unit, Leader, Infrastructure, Directive, Operation, Doctrine, token, keyword); no flattening. |
 | `limits` / `once_per_turn` | Ad-hoc `once_per_turn`, `abilities_used`, `has_processed`, `doctrine_activated` vs limits ledger | Canonical limits ledger keyed (seat, source/ability/shared key); processing + Doctrine allowances stay shared keys; global-turn reset semantics documented. |
-| `pending_decision` | Single dict with bespoke types (`operation_trigger`, `ability_trigger`, `trigger_order`, `combat`, `demand_choice`, `resolve_debt`, `repeal_edict`) | Canonical `pending_decisions` + plain-data `resolution_frames` + `answer_decision`; closed kinds; no per-mechanic decision types. |
-| `action` names | Per-kind verbs + proposed `resolve_debt`, `repeal_edict`, etc. | Keep stable hot-path verbs; add `answer_decision`; add `repeal_edict` only with Edict module; no `resolve_debt` action (automatic S7). |
+| `pending_decision` | Single dict with bespoke types (`operation_trigger`, `ability_trigger`, `trigger_order`, `combat`, `demand_choice`, `resolve_debt`, `repeal_edict`) | Canonical `pending_decisions` + plain-data `resolution_frames` + `answer_decision`; closed kinds; no per-mechanic decision types; `repeal_edict`/Edict decisions are **reserved only with deferred Edicts (D-11)**, not launch kinds. |
+| `action` names | Per-kind verbs + proposed `resolve_debt`, `repeal_edict`, etc. | Keep stable hot-path verbs; add `answer_decision`; **no `repeal_edict` at launch** (`repeal_edict` is reserved with the deferred Edicts module, D-11); no `resolve_debt` action (automatic S7). |
 | `tokens` | Faction-tagged tokens; neutral needs | Token schema allows neutral (no faction); profiles reference token id only; `citizen_token`, `conscript_token`. |
 | `replacement`/`exile_on_death` | Generic replacement vs closed hook | No public replacement in reset; legacy `exile_on_death` closed hook only. |
 | `source` | Trigger source, event subject, effect source, damage source, attacker/blocker | Event contract fixes `subject`, `source`, `controller`, `actor_seat`; selectors reference `event.subject`/`source` explicitly. |
@@ -574,7 +575,7 @@ Note: this lexicon resolves the two critiques’ naming differences as follows �
 
 ## 6. Disposition index — every proposed concept
 
-Legend: **Launch** (in reset alpha vocabulary), **Card text** (allowed as ordinary hand-authored card ability only), **Conditional** (module pending decision), **Reserved** (expansion; name held), **Cut** (not planned), **Legacy** (archived only).
+Legend: **Launch** (accepted reset alpha vocabulary), **Card text** (allowed as ordinary hand-authored card ability only), **Conditional** (historical pre-resolution label; none in launch after D-11 deferral), **Reserved** (expansion; name held; not launch), **Cut** (not planned), **Legacy** (archived only).
 
 ### 6.1 Keywords
 
@@ -641,8 +642,8 @@ Legend: **Launch** (in reset alpha vocabulary), **Card text** (allowed as ordina
 | Drill counters (Mil) | Reserved/Cut | no launch |
 | Lien (Commerce) | Reserved | no launch |
 | Exert (Gov) | Launch cost verb | §3.3; engine `commit` |
-| Edict (`Tax Lien`, `Census Writ`) | Conditional launch module | §3.13 |
-| Tax Lien / Census Writ definitions | Conditional | §3.13 (Defy has no Mandate) |
+| Edict (`Tax Lien`, `Census Writ`) | Reserved expansion (deferred by D-11) | §3.13 spec retained; not built in reset alpha |
+| Tax Lien / Census Writ definitions | Reserved (deferred by D-11) | §3.13 candidate definitions only; Defy has no Mandate; not launch content |
 | Detain / token promotion / attack-muster / enters-committed tokens | Reserved/Cut | no launch |
 | Reserve Zone (Mil) | Cut/Reserved | no new zones |
 | Stockpile/Works zone (Ind) | Cut/Reserved | no new zones |
@@ -675,7 +676,7 @@ Legend: **Launch** (in reset alpha vocabulary), **Card text** (allowed as ordina
 
 **Reserved expansion menu (each requires a new registry PR + engine module + tests + AI/telemetry + designer approval):**
 
-1. **Edicts full module** (if D-11 declined): Edicts are §3.13-ready; expansion kinds could add more definitions/cross-faction issuers.
+1. **Edicts module — deferred by D-11 (accepted 2026-12-27; post-alpha expansion only):** not built in reset alpha; §3.13 spec retained for a future designer-approved module (requires registry PR + tests/probes/AI/UI + G-R2/G-R6 cut); expansion kinds could add more definitions/cross-faction issuers.
 2. **Racket N** (Leverage threshold token engine), **Reprisal N**, **Conscript N**, **Garnish N** (Debt-payment payoff, renamed from Gov Collect).
 3. **Overhaul N / Recall N / Archive N** (processed reclaim keyword), **Haggle N** (draw N/discard N), **Financed N / Borrow / Credit** (temporary resources), **Surcharge / Operate N** (cost modifiers), **Rig N / Augments / Order attachments** (attachments), **Case N / Survey N / Appraise N** (public then private top-deck look), **Slip N** (post-destruction trigger or replacement), **Coerce N** (Leverage pin), **Volley / Entrench / Overwatch / Marked / Drill / Suppression** (combat/status extensions).
 4. **New zones** (Reserve, Stockpile/Works, Market/Escrow, Stash) only as standalone designer-approved milestones.
@@ -685,7 +686,7 @@ Legend: **Launch** (in reset alpha vocabulary), **Card text** (allowed as ordina
 8. **Capacity ramp / extra processing** cards (≤+1/turn, costed; explicit designer exception).
 9. **Shield return** (never without retiring Ward or explicit dual-order spec).
 
-**No-launch capabilities (hard list — no launch card or registry entry may depend on these):** attachments; new zones (any 9th zone/row as zone); general replacement/prevention framework; private top-deck look/search/reorder; temporary resources/Credit/Borrow; opponent-pay or opponent-seat choices; cost modifiers/discounts/surcharges/alternative costs; hidden-zone choices (except own hand discard); control change; copy/transform/face-down battlefield; token entering attacking/committed; variable “spend all” counter effects; “each opponent” per-attack triggers; named statuses beyond `pinned`; counters beyond `+1/+1` (card) and `debt`,`ward`,`command`,`leverage` (player); keywords beyond the 13; escalation combats/multiple combat phases; stack/priority/Order card type; mulligan; alternate win conditions.
+**No-launch capabilities (hard list — no launch card or registry entry may depend on these):** Edicts subsystem (player-attached Edict list, Edict Start step, `repeal_edict`, `issue_edict`, `edict_*` events, Edict definitions — deferred by D-11); attachments; new zones (any 9th zone/row as zone); general replacement/prevention framework; private top-deck look/search/reorder; temporary resources/Credit/Borrow; opponent-pay or opponent-seat choices; cost modifiers/discounts/surcharges/alternative costs; hidden-zone choices (except own hand discard); control change; copy/transform/face-down battlefield; token entering attacking/committed; variable “spend all” counter effects; “each opponent” per-attack triggers; named statuses beyond `pinned`; counters beyond `+1/+1` (card) and `debt`,`ward`,`command`,`leverage` (player); keywords beyond the 13; escalation combats/multiple combat phases; stack/priority/Order card type; mulligan; alternate win conditions.
 
 ---
 
@@ -698,7 +699,7 @@ Each item must have a permanent deterministic headless test (plus scenario probe
 | E-01 | **Debt default lethal at low life.** Player at life ≤ unpaid Debt at Start S7. | `lose_life` (unpreventable) applied at S7; elimination checkpoint immediately after S7; turn ends if active player eliminated; PlayerView projects payment and projected life loss; visible to bots. |
 | E-02 | **Debt auto-pay + initiative/partial resources.** | S7 pays min(Debt, available primary) automatically; no prompt; generic/secondary cannot pay; initiative bonus is primary available and usable at S7 if applied in S3; no manual `resolve_debt` action. |
 | E-03 | **Debt cap overflow / negative / stacking.** | Gain above 3 ignored (logged), never life loss; Debt persists after partial payment; `debt_paid`/`debt_unpaid` fire once each per payer per S7; Debt removed on elimination. |
-| E-04 | **Ward bypass / ordering.** | Damage (combat/effect incl. Breakthrough) absorbed 1-for-1; `lose_life` (Debt/Edict/effect) bypasses; Ward never absorbs damage to units; multiple Ward stacks; expires S6 before Debt/Edicts/start triggers; Ward gained on opponent’s turn expires at your next S6 (covers current round only). |
+| E-04 | **Ward bypass / ordering.** | Damage (combat/effect incl. Breakthrough) absorbed 1-for-1; `lose_life` (Debt/effect/cost) bypasses; Ward never absorbs damage to units; multiple Ward stacks; expires S6 before Debt/start triggers; Ward gained on opponent’s turn expires at your next S6 (covers current round only). (Reserved Edict module only, if ever approved: `lose_life` from an Edict penalty bypasses Ward too.) |
 | E-05 | **Shield/ Ward coexistence.** | Reset cards cannot create Shield; legacy archived fixtures may keep Shield separately; no reset state has both; engine guard: Ward absorbs before legacy Shield if both exist (never in reset). |
 | E-06 | **Exert on summoning-sick / pinned / already-committed.** | Only ready, non-summoning-sick friendly unit; pinned may exert; committed cannot; exerting commits, emits `unit_committed{reason:"exert"}`, no attack/block triggers; sick Assemble unit cannot exist at S9 (entered after Start), deployed-last-turn unit can; repeated exert attempts rejected. |
 | E-07 | **Token ETB recursion / loop guard.** | Tokens emit `permanent_entered_battlefield{reason:"token"}` and `token_created`, never `unit_deployed`; tokens lack keywords by default; Fallback never on tokens; tokens cannot be processed or returned to hand/exile; they cease to exist on any leave (including sacrifice; still emits `unit_sacrificed`). |
@@ -708,16 +709,16 @@ Each item must have a permanent deterministic headless test (plus scenario probe
 | E-11 | **Breakthrough multi-blocker arithmetic.** | Lethal-first to each blocker in order; `X = max(0, power − total_lethal)`; `min(N, X)` to defending player, rest excess to last blocker; total damage ≤ power; final power after Vigil; Ward absorbs; no prompt; no breakthrough when unblocked; cap N per combat per attacker; blocked attacker with 0/negative power gives 0. |
 | E-12 | **Vigil / block-trigger timing.** | Block-trigger window after all blockers declared, before lethal/damage; APNAP order; power reduction applies to all blockers' damage and Breakthrough; stacks; attacker removed or no longer attacking → fizzle; modifier expires End E2; no Suppression status. |
 | E-13 | **Attack-trigger saturation & ordering.** | Multiple `unit_attacks` triggers from one attacker/army queue once each; owner orders; default UI hint Assess before Collect; Collect checks Debt at resolution; blocking does not stop triggers; no per-attack “each opponent”; pool density guardrail enforced at content review. |
-| E-14 | **FFA/team scaling.** | Assess = defending player; attacked-trigger card text = once per attacking opponent per combat; “each opponent” only explicit bounded effects; Edicts on subject only; teammates never auto-help/block; turn order/APNAP preserved; no per-attacker×each-opponent multiplication. |
+| E-14 | **FFA/team scaling.** | Assess = defending player; attacked-trigger card text = once per attacking opponent per combat; “each opponent” only explicit bounded effects; teammates never auto-help/block; turn order/APNAP preserved; no per-attacker×each-opponent multiplication. (Edicts are deferred by D-11 and have no launch FFA behavior; reserved-module note only: Edicts on subject only.) |
 | E-15 | **Hidden information & pending decisions.** | `seed` absent from all seat views; decisions carry per-seat legal options only; opponent hand/deck/face-down Operations never exposed; stale/duplicate/out-of-turn `answer_decision` rejected without state change; launch has no private look/search; PlayerView projects derived stats but not definitions. |
-| E-16 | **Mandatory actions & prompt budget.** | Start S7 automatic; S8 auto-Defy when Comply unaffordable; optional triggers with no legal choice auto-decline (no prompt); singleton mandatory auto-resolve + log; no nested mandatory chain >2; per-turn extra prompts tracked (target ≤1.5, review >3.0); no opponent-seat decisions. |
+| E-16 | **Mandatory actions & prompt budget.** | Start S7 automatic; no Edict step/auto-Defy at launch (Edicts deferred by D-11; reserved module only); optional triggers with no legal choice auto-decline (no prompt); singleton mandatory auto-resolve + log; no nested mandatory chain >2; per-turn extra prompts tracked (target ≤1.5, review >3.0); no opponent-seat decisions. |
 | E-17 | **Token flood / board clutter / free blockers.** | No repeatable free blocker engine; token creation is bounded (ETB once, start-of-turn per source, destruction once); Assemble costs the source’s combat turn; Assemble tokens can block immediately (documented; monitor stalled turns; fallback via designer-approved enter-committed rule); pool limits on token makers; `tokens_created` telemetry. |
 | E-18 | **First-player fairness & initiative.** | Bonus applies only to seat after first; +1 temp primary capacity & +1 available at S3; expires End E3; format field `second_player_bonus_capacity_turns` 0/1/2; no first-player handicap; no stacking with extra card unless paired test; first-player rates two-bank gated. |
 | E-19 | **No replacement / “instead” text in launch.** | Launch card text cannot contain “instead” replacement for destruction/damage; only library hooks: Ward absorb, token vanish, Leader return+tax, legacy exile. General replacement deferred. |
 | E-20 | **No cost modifiers / temp resources.** | Printed costs are fixed; no additional-cost discounts; no temporary generic card resources; initiative bonus is a primary-pool bonus, not generic and cannot pay pips outside primary or counters. |
 | E-21 | **Effective power / filters.** | Warrant threshold, lethal, Vigil, Breakthrough use current effective stats (base + counters + modifiers); toughness ≤ 0 destruction; power floor 0 for damage; temporary modifiers expire at End E2 before cleanup. |
 | E-22 | **Limits semantics & trigger order.** | Once-per-turn = once per global turn (documented); processing/Doctrine shared allowances unchanged; triggers queued APNAP; one event per change; re-entrant triggers from a batch resolve at the next checkpoint. |
-| E-23 | **Elimination cleanup.** | Eliminated player’s cards/tokens/Edicts/Debt/Ward/Command/Leverage/resources/pending decisions removed or discarded; pending combat discarded; next living seat starts cleanly; simultaneous elimination = draw per P-10. |
+| E-23 | **Elimination cleanup.** | Eliminated player’s cards/tokens/Debt/Ward/Command/Leverage/resources/pending decisions removed or discarded; pending combat discarded; next living seat starts cleanly; simultaneous elimination = draw per P-10. (Edicts are deferred by D-11; no Edict entries exist at launch; reserved-module cleanup applies only if ever approved.) |
 | E-24 | **Arithmetic bounds.** | Counter caps clamp (0..cap); life floor 0; toughness ≤0 destroyed; cost non-negative integers; no negative N; power negative allowed but damage floor 0; `debt_overflow` logged when clamped. |
 | E-25 | **AI fairness & completeness.** | AI sees only PlayerView/legal actions; forced attackers enumerated; every new op/counter/status/keyword has bot scoring/probe; heuristic bot covers Debt, Ward, tokens, Pin, Command, Leverage, Exert opportunity cost, Breakthrough, Vigil, Assemble timing, Refit. Balance claims invalid until coverage gate passes. |
 | E-26 | **Deck legality vs content.** | 24-Unit floor counts only Unit cards in the 40-card deck (not tokens/Leader/Doctrine); dual/secondary Units count as Units; max 4 copies/card; tier ceilings; coalition ≥8 secondary/dual Units and pip cap (if adopted); Operations optional. |
@@ -730,9 +731,9 @@ Each item must have a permanent deterministic headless test (plus scenario probe
 
 ## 9. Change control
 
-- **Freeze point:** the launch vocabulary (13 keywords, 4 player counters, 1 card counter, 1 status, 2 tokens, launch ops/events/decisions) freezes at designer ratification of `ROADMAP.md` §3 decisions D-01..D-15. Until then, cards are `experimental` at highest; engine work uses this lexicon as the Proposed target.
-- **Change rule:** any rename/merge/removal after freeze requires a registry PR, engine handler, tests/probes, cost-weight/AI note, docs + `DECISIONS.md`/traceability update, and collision check against reserved names. Card PRs cannot add vocabulary.
+- **Freeze point — RESOLVED 2026-12-27:** the launch vocabulary (13 keywords, 4 player counters, 1 card counter, 1 status, 2 tokens, launch ops/events/decisions, Exert cost verb, no Edict subsystem) is **accepted/frozen** by the designer's acceptance of `ROADMAP.md` §3 decisions **D-01..D-16** (`DECISIONS.md` §4 "Accepted Gen-1 design reset decisions (2026-12-27)"): D-01..D-10 and D-12..D-16 accepted as recommended defaults; **D-11 resolved to option B — Edicts deferred to post-alpha expansion (NOT launch)**. Grounding review (`grounding-review.md`) accepted with guardrails **G-R1..G-R6** (G-R2 freezes launch vocabulary; G-R6 keeps reserved subsystems out). Until reset content is batch-accepted (D-13), new cards stay `experimental`; engine work targets this lexicon as accepted for reset scope (`DECISIONS.md` §4 scope note: legacy v0.1 remains normative until cutover; `GAME_RULES.md` v0.2 merges with cutover/RESET-23).
+- **Change rule:** any rename/merge/removal/add after freeze requires designer approval, a registry PR, engine handler, tests/probes, cost-weight/AI note, docs + `DECISIONS.md`/traceability update, and collision check against reserved names; additions should cut something of comparable weight (G-R2). Card PRs cannot add vocabulary.
 - **Deprecation:** retired/renamed names go in the alias table only; they are never emitted, printed, or used as ids.
-- **Open lexicon questions for designer:** D-01 (keyword slate & caps), D-02 (Debt numbers/persistence), D-03 (Ward), D-04 (Command/Leverage caps), D-05 (Exert sickness rule), D-10 (Breakthrough/Vigil timing), D-11 (Edicts), and the token display name “Citizen” vs another neutral noun (safe to proceed with Citizen; rename is a compile-time data change at any time before content freeze).
+- **Resolved lexicon questions (no open D-xx):** D-01 (keyword slate & caps), D-02 (Debt numbers/persistence), D-03 (Ward), D-04 (Command/Leverage caps), D-05 (Exert sickness rule), D-10 (Breakthrough/Vigil timing), D-11 (Edicts — deferred/reserved) all accepted 2026-12-27. The only pre-freeze data question noted historically is the token display name “Citizen” vs another neutral noun (safe to proceed with Citizen; a future rename would be a compile-time data change requiring designer approval + registry update, not a rules change).
 
 *End of `CANONICAL_LEXICON.md`. Companion roadmap: `ROADMAP.md`.*
