@@ -1,0 +1,33 @@
+id: com_i_collection_office
+name: Collection Office
+set: core
+status: experimental
+faction: commerce
+type: infrastructure
+tier: tier_2
+abilities:
+- kind: activated
+  name: Serve Notice
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: target_opponent
+rules_text: 'Development: Pay 1 Commerce: Target opponent gains 1 Debt. (once each turn)'
+design:
+  intent: Commerce vertical slice Infrastructure; repeatable Debt pressure that turns on Collect attacks and the Start-phase Debt clock.
+  role:
+  - infrastructure
+  - debt_source
+  assumptions:
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Debt is a public player counter capped at 3; excess is ignored and logged.
+  source_decision: reset-r30-vertical-slice

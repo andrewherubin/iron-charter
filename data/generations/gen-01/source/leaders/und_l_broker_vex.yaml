@@ -1,0 +1,59 @@
+id: und_l_broker_vex
+name: Broker Vex
+set: core
+status: experimental
+faction: underworld
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Call in Debts
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: leverage
+    amount: 1
+    selector: controller_player
+- kind: activated
+  name: Quiet Pressure
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: lose_life
+    amount: 1
+    selector: target_opponent
+rules_text: 'Whenever this Leader attacks, gain 1 Leverage.
+
+  Development: Pay 1 Underworld: Target opponent loses 1 life. (once each turn)'
+design:
+  intent: Underworld vertical slice Leader; builds Leverage on attack (Extort-style plain text) and provides true lose_life reach.
+  role:
+  - leader
+  - currency_source
+  - reach
+  assumptions:
+  - Experimental vertical slice Leader only; not part of any accepted reset alpha batch.
+  - Launch keywords are unit-only, so the Leader uses hand-authored abilities implementing Extort-style Leverage gain and reach.
+  - Life loss uses lose_life so Ward never absorbs it.
+  source_decision: reset-r30-vertical-slice

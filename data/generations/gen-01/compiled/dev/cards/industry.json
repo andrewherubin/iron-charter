@@ -44,5 +44,168 @@
       "tier_2"
     ],
     "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_u_line_crew",
+    "name": "Line Crew",
+    "generation": "gen-01",
+    "factions": [
+      "industry"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)\nRefit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assemble 1",
+        "trigger": "turn_started",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "active_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "create_token",
+                "count": 1,
+                "token": "citizen_token",
+                "controller": "controller"
+              }
+            ],
+            "cost": [
+              {
+                "type": "commit",
+                "target": "self_unit"
+              }
+            ],
+            "prompt": "Exert this unit to create 1 1/1 Citizen tokens?"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assemble"
+      },
+      {
+        "kind": "triggered",
+        "name": "Refit 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "choose",
+                "selector": "other_unit",
+                "min": 1,
+                "max": 1,
+                "optional": true,
+                "purpose": "refit",
+                "store": "refit_other"
+              },
+              {
+                "op": "move_counter",
+                "amount": 1,
+                "counter": "+1/+1",
+                "destination": "other_unit",
+                "source": "source_unit",
+                "up_to": true,
+                "direction": "either"
+              }
+            ],
+            "prompt": "Move up to 1 +1/+1 counters between this unit and another friendly unit?"
+          }
+        ],
+        "selectors": {
+          "other_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "other"
+              }
+            ],
+            "count": 1,
+            "min": 0,
+            "optional": true
+          },
+          "source_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "refit"
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "gen01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "assemble",
+        "params": {
+          "n": 1
+        }
+      },
+      {
+        "id": "refit",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
   }
 ]

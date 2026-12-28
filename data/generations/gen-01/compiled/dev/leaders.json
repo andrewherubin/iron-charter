@@ -1,12 +1,103 @@
 [
   {
     "schema_version": 2,
+    "id": "com_l_sera_quill",
+    "name": "Bailiff Sera Quill",
+    "generation": "gen-01",
+    "faction": "commerce",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nDevelopment: Pay 1 Commerce: Target opponent loses 1 life. (once each turn)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Leverage the Debt",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Call the Note",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "leader",
+      "commerce",
+      "gen01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
+    "tier": "leader"
+  },
+  {
+    "schema_version": 2,
     "id": "gov_l_magistrate_aldous",
     "name": "Magistrate Aldous",
     "generation": "gen-01",
     "faction": "government",
     "cost": {
-      "generic": 1,
+      "generic": 0,
       "pips": {
         "government": 2
       }
@@ -15,17 +106,109 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Friendly units get +1/+0.\nDevelopment: Pay 1 Government: Draw a card (once each turn).",
+    "rules_text": "Whenever this Leader attacks, the defending player gains 1 Debt.\nDevelopment: Pay 1 Government: You gain 2 Ward. (once each turn)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Tax the Wary",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Draw the Ward",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "ward_target",
+            "amount": 2,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "ward_target": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "leader",
+      "government",
+      "gen01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
+    "tier": "leader"
+  },
+  {
+    "schema_version": 2,
+    "id": "ind_l_foreman_kessler",
+    "name": "Foreman Kessler",
+    "generation": "gen-01",
+    "faction": "industry",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 4
+    },
+    "rules_text": "Friendly units get +0/+1.\nDevelopment: Pay 1 Industry: Put a +1/+1 counter on target friendly unit. (once each turn)",
     "abilities": [
       {
         "kind": "static",
-        "name": "Rally the Ward",
+        "name": "Line Discipline",
         "effects": [
           {
             "op": "modify_stats",
             "selector": "allies",
-            "power": 1,
-            "toughness": 0,
+            "power": 0,
+            "toughness": 1,
             "duration": "while_source_on_battlefield"
           }
         ],
@@ -44,30 +227,235 @@
       },
       {
         "kind": "activated",
-        "name": "Call the Levy",
+        "name": "Invest in the Line",
         "cost": {
           "generic": 0,
           "pips": {
-            "government": 1
+            "industry": 1
           }
         },
         "effects": [
           {
-            "op": "draw_cards",
-            "count": 1
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
           }
         ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
         "once_per_turn": true,
         "timing": "development"
       }
     ],
     "tags": [
       "leader",
-      "government",
+      "industry",
       "gen01",
       "leader_tier"
     ],
     "mana_value": 3,
+    "tier": "leader"
+  },
+  {
+    "schema_version": 2,
+    "id": "mil_l_marshal_vane",
+    "name": "Marshal Vane",
+    "generation": "gen-01",
+    "faction": "military",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "When this Leader blocks, the blocked attacker gets -1 power until end of turn.\nWhenever you process a Unit card, this Leader gets +1/+0 until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Hold the Line",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": -1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        }
+      },
+      {
+        "kind": "triggered",
+        "name": "Field Logistics",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "leader",
+      "military",
+      "gen01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
+    "tier": "leader"
+  },
+  {
+    "schema_version": 2,
+    "id": "und_l_broker_vex",
+    "name": "Broker Vex",
+    "generation": "gen-01",
+    "faction": "underworld",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "underworld": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Whenever this Leader attacks, gain 1 Leverage.\nDevelopment: Pay 1 Underworld: Target opponent loses 1 life. (once each turn)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Call in Debts",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Quiet Pressure",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "leader",
+      "underworld",
+      "gen01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
     "tier": "leader"
   }
 ]

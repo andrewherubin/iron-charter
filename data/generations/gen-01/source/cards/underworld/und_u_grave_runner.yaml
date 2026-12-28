@@ -6,16 +6,22 @@ faction: underworld
 type: unit
 tier: tier_1
 stats:
-  power: 1
-  toughness: 2
+  power: 2
+  toughness: 1
 keywords:
+- id: extort
+  n: 1
 - id: fallback
   n: 1
 design:
-  intent: Sample Underworld Fallback carrier; generated keyword reminder and model-derived cost.
+  intent: Underworld vertical slice unit; Extort banks Leverage on attack and Fallback leaves a Citizen token when destroyed.
   role:
+  - attacker
+  - currency_source
   - resilience
-  - token_maker
   assumptions:
-  - Sample experimental card only; not part of the live legacy pool or reset alpha batch.
-  source_decision: reset-r19-yaml-compiler-sample
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Underworld).
+  - Printed costs are derived by the deterministic cost model.
+  keyword_pair_approval: RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)
+  source_decision: reset-r30-vertical-slice

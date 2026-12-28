@@ -588,16 +588,17 @@ and design-index entries; they are recorded in `archived_ids` and
 `design-index.json.archived` (with `replaced_by`/`archive_reason` in `design`).
 The compiler never reads legacy JSON definitions or the legacy manifest.
 
-Initial sample source: two launch keyword templates (`muster`, `fallback`),
-one neutral token profile (`citizen_token`), three experimental cards
-(`gov_u_tax_assessor`, `ind_i_assembly_jig`, `und_u_grave_runner`), one Leader
-(`gov_l_magistrate_aldous`), and one Doctrine (`gov_d_civic_ledger`). These
-prove generated keyword reminders, generated text, a hand-authored rules-text
-drift check, derived card costs, derived activated ability costs, and schema-v2
-validation without touching the live pool. The full 13-keyword template set
-and probes remain RESET-16; token capability flags (`cannot_block`,
-`must_attack`) await RESET-17B token schema support (the source token schema
-currently carries only schema-v2 fields).
+Initial source (RESET-19) was two launch keyword templates, one token profile,
+three experimental cards, one Leader, and one Doctrine. It has since grown into
+the **RESET-30 vertical slice**: all 13 launch keyword templates
+(`data/generations/gen-01/source/keywords/`), both token profiles
+(`citizen_token`, `conscript_token`), 10 experimental cards (2 per faction, 1
+Unit + 1 non-Unit), 5 Leaders, and 5 Doctrines, documented in
+`docs/design-reset/slice-review.md`. These prove generated keyword reminders,
+generated text, hand-authored rules-text drift checks, derived card/ability
+costs, schema-v2 validation, and closed-vocabulary runtime probes without
+touching the live pool. Token capability flags (`cannot_block`, `must_attack`)
+are carried by the `conscript_token` source profile (RESET-17B).
 
 ### 9.2 Source schemas and strictness
 

@@ -1,0 +1,25 @@
+id: mil_x_conscription_drive
+name: Conscription Drive
+set: core
+status: experimental
+faction: military
+type: directive
+tier: tier_2
+abilities:
+- kind: activated
+  name: Press Gangs
+  timing: development
+  effects:
+  - op: create_token
+    token: conscript_token
+    count: 2
+    controller: controller
+design:
+  intent: Military one-shot Directive using the card-text Conscript template to create two flagged Conscript tokens.
+  role:
+  - token_maker
+  - attack_pressure
+  assumptions:
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Conscript is a card-text template and token profile, never a keyword; tokens carry cannot_block and must_attack.
+  source_decision: reset-r30-vertical-slice

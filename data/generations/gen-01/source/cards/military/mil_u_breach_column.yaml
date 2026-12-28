@@ -1,0 +1,26 @@
+id: mil_u_breach_column
+name: Breach Column
+set: core
+status: experimental
+faction: military
+type: unit
+tier: tier_2
+stats:
+  power: 3
+  toughness: 2
+keywords:
+- id: command
+  n: 1
+- id: breakthrough
+  n: 1
+design:
+  intent: Military vertical slice unit; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.
+  role:
+  - attacker
+  - currency_source
+  assumptions:
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Military).
+  - Printed costs are derived by the deterministic cost model.
+  keyword_pair_approval: RESET-30 vertical slice approved pair (Military, one of up to two per faction)
+  source_decision: reset-r30-vertical-slice

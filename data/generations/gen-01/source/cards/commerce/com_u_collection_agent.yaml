@@ -1,0 +1,26 @@
+id: com_u_collection_agent
+name: Collection Agent
+set: core
+status: experimental
+faction: commerce
+type: unit
+tier: tier_2
+stats:
+  power: 2
+  toughness: 2
+keywords:
+- id: collect
+  n: 1
+- id: buyout
+  n: 1
+design:
+  intent: Commerce vertical slice unit; Collect scales on attack when the defending player has Debt, Buyout sacrifices another friendly unit for +1/+1 counters.
+  role:
+  - attacker
+  - counter_growth
+  assumptions:
+  - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
+  - Two-keyword pair approved for the RESET-30 vertical slice coverage budget (one approved pair for Commerce).
+  - Printed costs are derived by the deterministic cost model.
+  keyword_pair_approval: RESET-30 vertical slice approved pair (Commerce, one of up to two per faction)
+  source_decision: reset-r30-vertical-slice

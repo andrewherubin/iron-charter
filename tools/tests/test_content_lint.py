@@ -300,6 +300,11 @@ class ContentLintRuleTests(LintFixtures):
 
     def test_keyword_count_caps_pair_approval_and_faction_cap(self) -> None:
         self.add_keyword()
+        # Isolate the fixture from repository cards so the pair cap counts only test cards.
+        military_dir = content_compile.source_dir(self.root) / "cards" / "military"
+        if military_dir.is_dir():
+            for existing in sorted(military_dir.glob("*.yaml")):
+                existing.unlink()
         # 3 keywords is never allowed.
         write_source_yaml(
             self.root,
