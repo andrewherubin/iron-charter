@@ -16,10 +16,13 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any
+from unittest import mock
 
-TOOLS_DIR = Path(__file__).resolve().parents[1]
-if str(TOOLS_DIR) not in sys.path:
-    sys.path.insert(0, str(TOOLS_DIR))
+TESTS_DIR = Path(__file__).resolve().parent
+TOOLS_DIR = TESTS_DIR.parent
+for p in (TOOLS_DIR, TESTS_DIR):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
 import build_manifest  # noqa: E402
 import card_cost  # noqa: E402
@@ -27,45 +30,17 @@ import content_compile  # noqa: E402
 import content_io  # noqa: E402
 import content_lint  # noqa: E402
 import validate_content  # noqa: E402
+from content_fixtures import (  # noqa: E402
+    copy_minimal_repo,
+    copy_tiny_content_repo,
+    sample_unit,
+    write_source_text,
+    write_source_yaml,
+)
+from repo_snapshot import compiled_repo  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 HASH_RE = re.compile(r"^sha256:[0-9a-f]{64}$")
-
-
-def copy_minimal_repo(destination: Path) -> Path:
-    """Copy the minimal repository tree required to compile/lint YAML source."""
-    shutil.copytree(REPO_ROOT / "data" / "schemas", destination / "data" / "schemas")
-    (destination / "data" / "content").mkdir(parents=True)
-    shutil.copy2(
-        REPO_ROOT / "data" / "content" / "effect-vocabulary.json",
-        destination / "data" / "content" / "effect-vocabulary.json",
-    )
-    (destination / "data" / "sim").mkdir(parents=True)
-    shutil.copy2(
-        REPO_ROOT / "data" / "sim" / "card-cost-model.json",
-        destination / "data" / "sim" / "card-cost-model.json",
-    )
-    shutil.copytree(
-        REPO_ROOT / "data" / "generations" / "gen-01" / "source",
-        destination / "data" / "generations" / "gen-01" / "source",
-    )
-    # Isolate fixture suites from the repository's authored deck presets: tests
-    # that want decks write their own into the temporary source tree.
-    decks_dir = destination / "data" / "generations" / "gen-01" / "source" / "decks"
-    for deck_path in sorted(decks_dir.glob("*.yaml")):
-        deck_path.unlink()
-    return destination
-
-
-def write_source_text(root: Path, rel_in_source: str, text: str) -> Path:
-    path = content_compile.source_dir(root) / rel_in_source
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8", newline="\n")
-    return path
-
-
-def write_source_yaml(root: Path, rel_in_source: str, value: Any) -> Path:
-    return write_source_text(root, rel_in_source, content_compile.dump_yaml_text(value))
 
 
 def read_json(path: Path) -> Any:
@@ -76,24 +51,20 @@ def compiled_path(root: Path, *parts: str) -> Path:
     return content_compile.compiled_dir(root).joinpath(*parts)
 
 
-def sample_unit(definition_id: str, *, faction: str = "military", name: str = "Test Unit", **extra: Any) -> dict[str, Any]:
-    value: dict[str, Any] = {
-        "id": definition_id,
-        "name": name,
-        "set": "core",
-        "status": "experimental",
-        "faction": faction,
-        "type": "unit",
-        "tier": "tier_1",
-        "stats": {"power": 1, "toughness": 1},
-        "design": {"intent": "Test fixture card.", "source_decision": "test"},
-    }
-    value.update(extra)
-    return value
-
-
 class TempRepoCase(unittest.TestCase):
+    use_tiny_repo = False
+
     def setUp(self) -> None:
+        self._temp_dir = tempfile.TemporaryDirectory()
+        self.root = Path(self._temp_dir.name)
+        if self.use_tiny_repo:
+            copy_tiny_content_repo(self.root)
+        else:
+            copy_minimal_repo(self.root)
+
+    def use_full_repo(self) -> None:
+        """Replace the current fixture with the full 65-card live source copy."""
+        self._temp_dir.cleanup()
         self._temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self._temp_dir.name)
         copy_minimal_repo(self.root)
@@ -104,7 +75,7 @@ class TempRepoCase(unittest.TestCase):
 
 class RepositorySourceTests(unittest.TestCase):
     def test_repository_source_compiles_and_compiled_output_is_current(self) -> None:
-        bundle, files = content_compile.compile_source(REPO_ROOT)
+        bundle, files = compiled_repo()
         self.assertEqual([d.render() for d in bundle.diagnostics], [])
         self.assertTrue(files)
         self.assertIn("data/generations/gen-01/compiled/manifest.json", files)
@@ -133,7 +104,7 @@ class RepositorySourceTests(unittest.TestCase):
 
     def test_repository_sample_cards_validate_schema_v2_and_cost_model(self) -> None:
         validator = validate_content.ContentValidator(REPO_ROOT)
-        bundle, files = content_compile.compile_source(REPO_ROOT)
+        bundle, files = compiled_repo()
         self.assertEqual(bundle.diagnostics, [])
         self.assertEqual(len(bundle.cards), 65)
         self.assertEqual(len(bundle.leaders), 10)
@@ -317,6 +288,22 @@ class RepositorySourceTests(unittest.TestCase):
 
 
 class CompileBehaviorTests(TempRepoCase):
+    use_tiny_repo = True
+
+    def test_check_reuses_single_source_bundle_load(self) -> None:
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(content_compile.main(["--root", str(self.root), "compile"]), 0)
+        with mock.patch.object(
+            content_compile,
+            "load_source_bundle",
+            wraps=content_compile.load_source_bundle,
+        ) as spy:
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(content_compile.main(["--root", str(self.root), "--check"]), 0)
+        self.assertEqual(spy.call_count, 1, "content_compile --check must compile the source once")
+        self.assertIn("up to date", stdout.getvalue())
+
     def test_determinism_idempotence_and_format_round_trip(self) -> None:
         first_bundle, first_files = content_compile.compile_source(self.root)
         second_bundle, second_files = content_compile.compile_source(self.root)
@@ -399,6 +386,7 @@ class CompileBehaviorTests(TempRepoCase):
         self.assertFalse(stale.exists())
 
     def test_status_filtering_runtime_vs_dev_vs_archived(self) -> None:
+        self.use_full_repo()
         source = content_compile.source_dir(self.root)
         # Isolate this fixture from the repository's accepted live statuses.
         for card_path in sorted((source / "cards").rglob("*.yaml")):
@@ -848,6 +836,7 @@ class CompileBehaviorTests(TempRepoCase):
         self.assertIn("TEXT_COST_MISMATCH", [issue.code for issue in issues])
 
     def test_deck_source_compiles_to_dev_only_manifest_entry(self) -> None:
+        self.use_full_repo()
         write_source_yaml(
             self.root,
             "decks/gov_sample.yaml",
@@ -880,6 +869,7 @@ class CompileBehaviorTests(TempRepoCase):
         self.assertEqual(len(manifest["active_pool"]["cards"]), 65)
 
     def test_manifest_integration_preserves_reset07_contract(self) -> None:
+        self.use_full_repo()
         _bundle, files = content_compile.compile_source(self.root)
         manifest = json.loads(files["data/generations/gen-01/compiled/manifest.json"])
         for key in (

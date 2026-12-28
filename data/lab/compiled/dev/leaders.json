@@ -1,0 +1,195 @@
+[
+  {
+    "schema_version": 2,
+    "id": "lab_gov_l_justiciar",
+    "name": "Lab Justiciar",
+    "generation": "lab-01",
+    "faction": "government",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "Whenever unit attacks happens, defending player gains 1 Debt.\nDevelopment: Pay 1 Government: This player gains 2 Ward (once each turn).",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Lab Levy",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Lab Ward",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "ward_target",
+            "amount": 2,
+            "counter": "ward"
+          }
+        ],
+        "selectors": {
+          "ward_target": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "leader",
+      "government",
+      "lab01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
+    "tier": "leader"
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_l_captain",
+    "name": "Lab Captain",
+    "generation": "lab-01",
+    "faction": "military",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 3
+    },
+    "rules_text": "Whenever unit blocks happens, that unit gets -1/+0 until end of turn.\nWhenever unit processed happens, this unit gets +1/+0 until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Lab Hold the Line",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": -1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        }
+      },
+      {
+        "kind": "triggered",
+        "name": "Lab Field Logistics",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "leader",
+      "military",
+      "lab01",
+      "leader_tier"
+    ],
+    "mana_value": 2,
+    "tier": "leader"
+  }
+]

@@ -1,0 +1,15 @@
+{
+  "schema_version": 2,
+  "id": "lab-01",
+  "name": "Mechanic Lab 01",
+  "description": "Opt-in mechanic lab lane for prototype cards, abilities, keywords, and decks. Never loaded by live content boot; separate source, compiled bundle, formats, and lint profile.",
+  "factions": [
+    "government",
+    "military"
+  ],
+  "status": "draft",
+  "tags": [
+    "mechanic_lab",
+    "lab"
+  ]
+}

@@ -173,6 +173,109 @@ static func load_dev_content(generation_id: String = "gen-01") -> Dictionary:
 	return content
 
 
+static func load_lab_content(generation_id: String = "lab-01") -> Dictionary:
+	## Opt-in loader for the isolated mechanic lab lane (`data/lab/`).
+	## Never used by live content boot; lab bundles are compiled from
+	## `data/lab/source/` and carry generation id `lab-01`, their own formats,
+	## and optional `design.mechanics` tags for scorecard telemetry.
+	if generation_id != "lab-01":
+		return {"ok": false, "error": "UNKNOWN_LAB_GENERATION"}
+	var base := "res://data/lab/compiled/dev/"
+	var generation = _load_json(base + "generation.json")
+	var factions = _load_json(base + "factions.json")
+	var leaders = _load_json(base + "leaders.json")
+	var doctrines = _load_json(base + "doctrines.json")
+	var keywords = _load_json(base + "keywords.json")
+	var tiers = _load_json(base + "tiers.json")
+	var tokens = _load_json(base + "tokens.json")
+	var cards_result := load_cards_dir(base + "cards")
+	if not bool(cards_result.get("ok", false)):
+		return {"ok": false, "error": str(cards_result.get("error", "CONTENT_LAB_LOAD_FAILED"))}
+	var cards: Array = cards_result.get("cards", [])
+	var formats := _load_lab_formats()
+	if formats.is_empty():
+		return {"ok": false, "error": "CONTENT_LAB_FORMATS_MISSING"}
+	var format = formats.get("lab_skirmish", formats.get("standard", {}))
+	if (
+		not (generation is Dictionary)
+		or not (factions is Array)
+		or not (leaders is Array)
+		or not (doctrines is Array)
+		or not (keywords is Array)
+		or not (tiers is Array)
+		or not (tokens is Array)
+		or not (cards is Array)
+		or not (format is Dictionary)
+	):
+		return {"ok": false, "error": "CONTENT_LAB_LOAD_FAILED"}
+	var content := _build_content_dict(
+		generation,
+		factions,
+		leaders,
+		doctrines,
+		keywords,
+		tiers,
+		tokens,
+		cards,
+		formats,
+		{"schema_version": 2, "rules_version": "0.2-reset"}
+	)
+	content["lane"] = "lab"
+	content["mechanics_by_card"] = _load_lab_mechanics()
+	content["content_hash"] = ContentRuntime.content_hash(content)
+	return content
+
+
+static func _load_lab_formats() -> Dictionary:
+	var formats: Dictionary = {}
+	var dir := DirAccess.open("res://data/lab/formats")
+	if dir == null:
+		return formats
+	var names: Array[String] = []
+	for file_name in dir.get_files():
+		if file_name.ends_with(".json"):
+			names.append(file_name)
+	names.sort()
+	for file_name in names:
+		var format_id := file_name.get_basename()
+		var loaded = _load_json("res://data/lab/formats/%s" % file_name)
+		if not (loaded is Dictionary) or str((loaded as Dictionary).get("id", "")) != format_id:
+			return {}
+		formats[format_id] = loaded
+	return formats
+
+
+static func _load_lab_mechanics() -> Dictionary:
+	## Map definition id -> mechanic tags from the lab design index (`design.mechanics`).
+	var out: Dictionary = {}
+	var index = _load_json("res://data/lab/compiled/design-index.json")
+	if not (index is Dictionary):
+		return out
+	var entries = (index as Dictionary).get("entries", {})
+	if not (entries is Dictionary):
+		return out
+	var keys: Array = (entries as Dictionary).keys()
+	keys.sort()
+	for raw_key in keys:
+		var entry = (entries as Dictionary)[raw_key]
+		if not (entry is Dictionary):
+			continue
+		var design = (entry as Dictionary).get("design", {})
+		if not (design is Dictionary):
+			continue
+		var raw_mechanics = (design as Dictionary).get("mechanics", [])
+		if not (raw_mechanics is Array):
+			continue
+		var tags: Array = []
+		for raw_tag in raw_mechanics:
+			var tag := str(raw_tag)
+			if tag != "" and not tags.has(tag):
+				tags.append(tag)
+		if not tags.is_empty():
+			out[str((entry as Dictionary).get("id", raw_key))] = tags
+	return out
+
+
 static func _load_formats() -> Dictionary:
 	var formats: Dictionary = {}
 	for format_id in _format_ids():

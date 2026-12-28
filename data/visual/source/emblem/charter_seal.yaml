@@ -1,0 +1,18 @@
+schema_version: 1
+asset_id: emblem.charter_seal
+kind: emblem
+id: charter_seal
+status: placeholder
+title: Charter Seal
+faction: neutral
+style_version: black-plate-charter-v1
+brief: 'Neutral Charter Seal medallion: ratchet gear ring, three towers, five equal unlit sockets, turn numeral drawn by UI; no faction ownership or colour.'
+prompt_file: data/visual/prompts/emblem/charter_seal.md
+provenance:
+  source_kind: procedural
+  license: pending-U-01
+review:
+  approved_by: null
+  approved_on: null
+  batch: null
+derivatives: []

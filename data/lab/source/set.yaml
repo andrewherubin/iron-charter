@@ -1,0 +1,49 @@
+generation:
+  id: lab-01
+  name: Mechanic Lab 01
+  description: Opt-in mechanic lab lane for prototype cards, abilities, keywords, and decks. Never loaded by live content boot; separate source, compiled bundle, formats, and lint profile.
+  status: draft
+  tags:
+  - mechanic_lab
+  - lab
+sets:
+- id: lab
+  name: Lab Prototypes
+  status: draft
+policy:
+  rules_version: 0.2-reset
+  active_statuses:
+  - experimental
+  dev_statuses:
+  - experimental
+  - draft
+factions:
+- id: government
+  name: Government
+  description: Lab government faction for prototype fixtures.
+  resource_name: Government
+- id: military
+  name: Military
+  description: Lab military faction for prototype fixtures.
+  resource_name: Military
+tiers:
+- id: tier_1
+  name: Line
+  rank: 1
+  shared_copy_limit: 20
+  mana_worth_ratio: 1.0
+- id: tier_2
+  name: Specialist
+  rank: 2
+  shared_copy_limit: 12
+  mana_worth_ratio: 1.2
+- id: tier_3
+  name: Elite
+  rank: 3
+  shared_copy_limit: 8
+  mana_worth_ratio: 1.4
+- id: leader
+  name: Leader
+  rank: 4
+  shared_copy_limit: 1
+  mana_worth_ratio: 1.6

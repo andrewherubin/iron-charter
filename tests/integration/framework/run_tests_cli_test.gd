@@ -74,6 +74,51 @@ func test_empty_tests_and_engine_errors_fail_the_run() -> void:
 	assert_true(output.contains("SUMMARY passed=0 failed=2 total=2 files=1"), output)
 
 
+func test_file_option_runs_only_selected_file() -> void:
+	var pass_file: String = PASS_FIXTURE_DIR + "/pass_suite_test.gd"
+	var result: Dictionary = _run_suite(["--file", pass_file])
+	var output: String = _output(result)
+
+	assert_eq(result["exit_code"], 0, output)
+	assert_true(output.contains("PASS %s::" % pass_file), output)
+	assert_false(output.contains("fail_suite_test.gd::"), "unselected files should not load")
+	assert_true(output.contains("SUMMARY passed=2 failed=0 total=2 files=1"), output)
+
+
+func test_file_substring_option_and_missing_selector() -> void:
+	var matched: Dictionary = _run_suite(["--dir", FILTER_FIXTURE_DIR, "--file", "filter_suite"])
+	assert_eq(matched["exit_code"], 0, _output(matched))
+	assert_true(_output(matched).contains("SUMMARY passed=2 failed=0 total=2 files=1"), _output(matched))
+	var missing: Dictionary = _run_suite(["--file", "res://tests/fixtures/runner/pass/no_such_test.gd"])
+	assert_eq(missing["exit_code"], 1)
+	assert_true(_output(missing).contains("No test files matched"), _output(missing))
+
+
+func test_shard_option_selects_deterministic_subset() -> void:
+	var shard_two: Dictionary = _run_suite(["--dir", FAIL_FIXTURE_DIR, "--dir", PASS_FIXTURE_DIR, "--shard", "2/2"])
+	var shard_two_output: String = _output(shard_two)
+
+	assert_eq(shard_two["exit_code"], 0, shard_two_output)
+	assert_true(shard_two_output.contains("pass_suite_test.gd::"), shard_two_output)
+	assert_false(shard_two_output.contains("fail_suite_test.gd::"), shard_two_output)
+	assert_true(shard_two_output.contains("SUMMARY passed=2 failed=0 total=2 files=1"), shard_two_output)
+	var invalid: Dictionary = _run_suite(["--shard", "2/1"])
+	assert_eq(invalid["exit_code"], 2)
+	assert_true(_output(invalid).contains("--shard expects"), _output(invalid))
+	var missing: Dictionary = _run_suite(["--shard"])
+	assert_eq(missing["exit_code"], 2)
+	assert_true(_output(missing).contains("--shard requires a value"), _output(missing))
+
+
+func test_timings_option_prints_timing_lines() -> void:
+	var result: Dictionary = _run_suite(["--dir", PASS_FIXTURE_DIR, "--timings"])
+	var output: String = _output(result)
+
+	assert_eq(result["exit_code"], 0, output)
+	assert_true(output.contains("TIMING test %s/" % PASS_FIXTURE_DIR), output)
+	assert_true(output.contains("TIMING file %s/" % PASS_FIXTURE_DIR), output)
+
+
 func _run_suite(extra_args: Array[String]) -> Dictionary:
 	var output: Array = []
 	var arguments: PackedStringArray = PackedStringArray(

@@ -1,0 +1,503 @@
+{
+  "manifest_version": 1,
+  "schema_version": 2,
+  "rules_version": "0.2-reset",
+  "generation": "lab-01",
+  "generation_name": "Mechanic Lab 01",
+  "active_set": {
+    "id": "lab-01",
+    "generation": "lab-01",
+    "active_statuses": [
+      "experimental"
+    ],
+    "kinds": [
+      "cards",
+      "leaders",
+      "doctrines",
+      "keywords",
+      "tokens"
+    ]
+  },
+  "content_hash": "sha256:c460a575dfabbb6b24278057eb51e49418d55e333b1c2c14f61eec8f2d12d984",
+  "content_fingerprint": "sha256:ec0343086700aab7d83204493f817c84219055f21da9a12cef763c39e629c83b",
+  "counts": {
+    "cards": 10,
+    "leaders": 2,
+    "doctrines": 2,
+    "keywords": 6,
+    "tokens": 2,
+    "tiers": 4,
+    "factions": 2,
+    "formats": 0,
+    "decks": 2,
+    "cards_by_type": {
+      "directive": 2,
+      "infrastructure": 2,
+      "operation": 0,
+      "unit": 6
+    },
+    "cards_by_tier": {
+      "leader": 0,
+      "tier_1": 10,
+      "tier_2": 0,
+      "tier_3": 0
+    },
+    "cards_by_faction": {
+      "government": 5,
+      "military": 5
+    },
+    "leaders_by_faction": {
+      "government": 1,
+      "military": 1
+    },
+    "doctrines_by_faction": {
+      "government": 1,
+      "military": 1
+    },
+    "active_by_kind": {
+      "cards": 10,
+      "leaders": 2,
+      "doctrines": 2,
+      "keywords": 6,
+      "tokens": 2
+    },
+    "entries_by_status": {
+      "accepted": 6,
+      "experimental": 24
+    }
+  },
+  "active_pool": {
+    "cards": [
+      "lab_gov_i_ledger_office",
+      "lab_gov_u_assessor",
+      "lab_gov_u_notary",
+      "lab_gov_u_warden",
+      "lab_gov_x_seizure_order",
+      "lab_mil_i_armory",
+      "lab_mil_u_runner",
+      "lab_mil_u_sentry",
+      "lab_mil_u_skirmisher",
+      "lab_mil_x_strike"
+    ],
+    "leaders": [
+      "lab_gov_l_justiciar",
+      "lab_mil_l_captain"
+    ],
+    "doctrines": [
+      "lab_gov_d_ledger",
+      "lab_mil_d_cadre"
+    ],
+    "keywords": [
+      "assess",
+      "breakthrough",
+      "mobilize",
+      "muster",
+      "vigil",
+      "warrant"
+    ],
+    "tokens": [
+      "citizen_token",
+      "conscript_token"
+    ]
+  },
+  "entries": {
+    "cards": [
+      {
+        "id": "lab_gov_i_ledger_office",
+        "name": "Lab Ledger Office",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "lab_gov_u_assessor",
+        "name": "Lab Assessor",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "assess"
+        ]
+      },
+      {
+        "id": "lab_gov_u_notary",
+        "name": "Lab Notary",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "muster"
+        ]
+      },
+      {
+        "id": "lab_gov_u_warden",
+        "name": "Lab Warden",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "warrant"
+        ]
+      },
+      {
+        "id": "lab_gov_x_seizure_order",
+        "name": "Lab Seizure Order",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "government"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "lab_mil_i_armory",
+        "name": "Lab Armory",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "lab_mil_u_runner",
+        "name": "Lab Runner",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "mobilize"
+        ]
+      },
+      {
+        "id": "lab_mil_u_sentry",
+        "name": "Lab Sentry",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "vigil"
+        ]
+      },
+      {
+        "id": "lab_mil_u_skirmisher",
+        "name": "Lab Skirmisher",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": [
+          "breakthrough"
+        ]
+      },
+      {
+        "id": "lab_mil_x_strike",
+        "name": "Lab Strike",
+        "kind": "card",
+        "type": "directive",
+        "factions": [
+          "military"
+        ],
+        "tier": "tier_1",
+        "status": "experimental",
+        "keywords": []
+      }
+    ],
+    "leaders": [
+      {
+        "id": "lab_gov_l_justiciar",
+        "name": "Lab Justiciar",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "government"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      },
+      {
+        "id": "lab_mil_l_captain",
+        "name": "Lab Captain",
+        "kind": "leader",
+        "type": "leader",
+        "factions": [
+          "military"
+        ],
+        "tier": "leader",
+        "status": "experimental",
+        "keywords": []
+      }
+    ],
+    "doctrines": [
+      {
+        "id": "lab_gov_d_ledger",
+        "name": "Lab Civic Ledger",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "lab_mil_d_cadre",
+        "name": "Lab Field Cadre",
+        "kind": "doctrine",
+        "type": "doctrine",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "name": "Assess",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "breakthrough",
+        "name": "Breakthrough",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "mobilize",
+        "name": "Mobilize",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "muster",
+        "name": "Muster",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "vigil",
+        "name": "Vigil",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "warrant",
+        "name": "Warrant",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "tokens": [
+      {
+        "id": "citizen_token",
+        "name": "Citizen",
+        "kind": "token",
+        "type": "token",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "conscript_token",
+        "name": "Conscript",
+        "kind": "token",
+        "type": "token",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      }
+    ],
+    "tiers": [
+      {
+        "id": "leader",
+        "name": "Leader",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 4,
+        "shared_copy_limit": 1,
+        "mana_worth_ratio": 1.6
+      },
+      {
+        "id": "tier_1",
+        "name": "Line",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 1,
+        "shared_copy_limit": 20,
+        "mana_worth_ratio": 1.0
+      },
+      {
+        "id": "tier_2",
+        "name": "Specialist",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 2,
+        "shared_copy_limit": 12,
+        "mana_worth_ratio": 1.2
+      },
+      {
+        "id": "tier_3",
+        "name": "Elite",
+        "kind": "tier",
+        "type": "tier",
+        "factions": [],
+        "tier": null,
+        "status": "accepted",
+        "rank": 3,
+        "shared_copy_limit": 8,
+        "mana_worth_ratio": 1.4
+      }
+    ],
+    "factions": [
+      {
+        "id": "government",
+        "name": "Government",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Government"
+      },
+      {
+        "id": "military",
+        "name": "Military",
+        "kind": "faction",
+        "type": "faction",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "accepted",
+        "resource_name": "Military"
+      }
+    ],
+    "formats": [],
+    "decks": [
+      {
+        "id": "lab_gov_skirmish",
+        "name": "Lab Government Skirmish",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "government"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/lab/compiled/dev/decks/lab_gov_skirmish.json",
+        "format": "lab_skirmish",
+        "primary_faction": "government",
+        "secondary_faction": null,
+        "leader": "lab_gov_l_justiciar",
+        "doctrine": "lab_gov_d_ledger",
+        "card_entries": 5,
+        "card_count": 20
+      },
+      {
+        "id": "lab_mil_skirmish",
+        "name": "Lab Military Skirmish",
+        "kind": "deck",
+        "type": "deck",
+        "factions": [
+          "military"
+        ],
+        "tier": null,
+        "status": "experimental",
+        "file": "data/lab/compiled/dev/decks/lab_mil_skirmish.json",
+        "format": "lab_skirmish",
+        "primary_faction": "military",
+        "secondary_faction": null,
+        "leader": "lab_mil_l_captain",
+        "doctrine": "lab_mil_d_cadre",
+        "card_entries": 5,
+        "card_count": 20
+      }
+    ]
+  },
+  "compiler": "content_compile",
+  "compiler_version": "1",
+  "source_hash": "sha256:15d025806ac108a4ef35b35a856aaa64865b42d7899dbc0fdc832a5d2dc32b5c",
+  "source_status_filter": {
+    "runtime_statuses": [
+      "experimental"
+    ],
+    "dev_statuses": [
+      "experimental",
+      "draft"
+    ]
+  },
+  "sets": [
+    {
+      "id": "lab",
+      "name": "Lab Prototypes",
+      "status": "draft"
+    }
+  ],
+  "source_file_count": 25,
+  "archived_ids": []
+}

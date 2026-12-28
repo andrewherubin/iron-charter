@@ -24,12 +24,13 @@ if str(TESTS_DIR) not in sys.path:
 
 import content_compile  # noqa: E402
 import content_lint  # noqa: E402
-from test_content_compile import (  # noqa: E402
-    copy_minimal_repo,
+from content_fixtures import (  # noqa: E402
+    copy_tiny_content_repo,
     sample_unit,
     write_source_text,
     write_source_yaml,
 )
+from repo_snapshot import repo_bundle  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -169,10 +170,11 @@ class LintFixtures(unittest.TestCase):
     def setUp(self) -> None:
         self._temp_dir = tempfile.TemporaryDirectory()
         self.root = Path(self._temp_dir.name)
-        copy_minimal_repo(self.root)
+        copy_tiny_content_repo(self.root)
 
     def tearDown(self) -> None:
         self._temp_dir.cleanup()
+
     def add_keyword(self, keyword_id: str = "muster_two", name: str = "Muster Two") -> None:
         write_source_yaml(
             self.root,
@@ -201,8 +203,9 @@ class LintFixtures(unittest.TestCase):
 
 class ContentLintRepositoryTests(unittest.TestCase):
     def test_repository_source_is_lint_clean_and_deterministic(self) -> None:
-        first = content_lint.lint_source(REPO_ROOT)
-        second = content_lint.lint_source(REPO_ROOT)
+        bundle = repo_bundle()
+        first = content_lint.lint_source(REPO_ROOT, bundle=bundle)
+        second = content_lint.lint_source(REPO_ROOT, bundle=bundle)
         self.assertEqual([], [issue.render() for issue in first])
         self.assertEqual(first, second)
         stdout = io.StringIO()
@@ -211,6 +214,18 @@ class ContentLintRepositoryTests(unittest.TestCase):
         self.assertIn("0 issue(s)", stdout.getvalue())
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(content_lint.main(["--root", str(REPO_ROOT), "--all-statuses"]), 0)
+
+    def test_lint_source_reuses_supplied_bundle_without_recompiling(self) -> None:
+        from unittest import mock
+
+        bundle = repo_bundle()
+        with mock.patch.object(
+            content_compile,
+            "load_source_bundle",
+            side_effect=AssertionError("cached bundle should be reused"),
+        ):
+            issues = content_lint.lint_source(REPO_ROOT, bundle=bundle)
+        self.assertEqual(issues, [])
 
     def test_lint_issue_rendering_and_shared_linter_entry_point(self) -> None:
         issue = content_lint.LintIssue("CODE", "path.yaml", "message", "id")
@@ -1199,7 +1214,7 @@ class ContentLintRuleTests(LintFixtures):
         self.assertIn("cross_exemplar_keywords", report)
 
     def test_repository_source_auto_checks_complete_pool_and_cli_flag_works(self) -> None:
-        linter = content_lint.ContentLinter(REPO_ROOT)
+        linter = content_lint.ContentLinter(REPO_ROOT, bundle=repo_bundle())
         issues = linter.run()
         self.assertEqual([], [issue.render() for issue in issues])
         self.assertTrue(linter.pool_shape_report.get("checked"))

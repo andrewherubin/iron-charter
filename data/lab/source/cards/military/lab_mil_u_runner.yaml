@@ -1,0 +1,24 @@
+id: lab_mil_u_runner
+name: Lab Runner
+set: lab
+status: experimental
+faction: military
+type: unit
+tier: tier_1
+stats:
+  power: 2
+  toughness: 1
+keywords:
+- id: mobilize
+  n: 1
+design:
+  intent: Lab smoke Unit with Mobilize 1; processing a Unit card grants +1/+0 until end of turn.
+  role:
+  - attacker
+  - processing_payoff
+  mechanics:
+  - lab_mobilize
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Printed cost is derived by the deterministic cost model.
+  source_decision: mechanic-lab-wp01

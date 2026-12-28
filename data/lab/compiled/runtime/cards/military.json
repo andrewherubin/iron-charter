@@ -1,0 +1,319 @@
+[
+  {
+    "schema_version": 2,
+    "id": "lab_mil_i_armory",
+    "name": "Lab Armory",
+    "generation": "lab-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Military: Friendly unit gets +1/+1 until end of turn (once each turn).",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Lab Issue Kit",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target_unit",
+            "power": 1,
+            "toughness": 1,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "military",
+      "lab01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_u_runner",
+    "name": "Lab Runner",
+    "generation": "lab-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Mobilize 1",
+        "trigger": "unit_processed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "actor_seat"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.controller"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "self_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "mobilize"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "mobilize",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_u_sentry",
+    "name": "Lab Sentry",
+    "generation": "lab-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Vigil 1",
+        "trigger": "unit_blocks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "attacker",
+            "power": -1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "attacker": {
+            "controller": "event_subject",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "event_binding": "attacker"
+          }
+        },
+        "keyword_id": "vigil"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "vigil",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_u_skirmisher",
+    "name": "Lab Skirmisher",
+    "generation": "lab-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 1
+    },
+    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Breakthrough 1",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": 1
+          }
+        ],
+        "keyword_id": "breakthrough"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "breakthrough",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_mil_x_strike",
+    "name": "Lab Strike",
+    "generation": "lab-01",
+    "factions": [
+      "military"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Deal 2 damage to opposing unit.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Lab Strike",
+        "effects": [
+          {
+            "op": "deal_damage",
+            "selector": "target_unit",
+            "amount": 2
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "military",
+      "lab01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  }
+]

@@ -1,0 +1,45 @@
+id: mobilize
+name: Mobilize
+set: lab
+status: experimental
+origin: military
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+reminder: Whenever you process a Unit card, this unit gets +{n}/+0 until end of turn.
+abilities:
+- kind: triggered
+  name: Mobilize {n}
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: self_unit
+    power: '{n}'
+    toughness: 0
+    duration: until_end_of_turn
+design:
+  intent: Lab copy of the launch Mobilize template used by smoke fixtures.
+  role:
+  - keyword_template
+  - processing_payoff
+  assumptions:
+  - Shared launch keyword template copied into the isolated lab bundle; not a new mechanic.
+  source_decision: mechanic-lab-wp01

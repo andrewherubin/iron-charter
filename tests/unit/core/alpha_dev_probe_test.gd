@@ -9,6 +9,7 @@ extends "res://tests/framework/test_case.gd"
 ## direction/selection, and Warrant filter parameters execute through the real runtime.
 
 const Fixture = preload("res://tests/unit/core/alpha_dev_fixture.gd")
+const ProbeCache = preload("res://tests/framework/probe_cache.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 
 const EXPECTED_IDS := [
@@ -872,7 +873,7 @@ func test_slice_derived_entries_curated_probe_covers_every_ability() -> void:
 
 
 func test_alpha_dev_scenario_probe_covers_all_85_entries_and_112_abilities() -> void:
-	var result: Dictionary = ScenarioProbeScript.run_all({})
+	var result: Dictionary = ProbeCache.run_all_default()
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var dev_cards: Dictionary = result.get("dev_cards", {})
 	var dev_leaders: Dictionary = result.get("dev_leaders", {})

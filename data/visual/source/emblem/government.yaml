@@ -1,0 +1,18 @@
+schema_version: 1
+asset_id: emblem.government
+kind: emblem
+id: government
+status: placeholder
+title: Charter Gate
+faction: government
+style_version: black-plate-charter-v1
+brief: 'Government emblem: pediment, three columns, and wax-seal/star above; stamped blue enamel roundel with brass rim.'
+prompt_file: data/visual/prompts/emblem/government.md
+provenance:
+  source_kind: procedural
+  license: pending-U-01
+review:
+  approved_by: null
+  approved_on: null
+  batch: null
+derivatives: []

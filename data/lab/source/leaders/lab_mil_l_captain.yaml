@@ -1,0 +1,68 @@
+id: lab_mil_l_captain
+name: Lab Captain
+set: lab
+status: experimental
+faction: military
+stats:
+  power: 3
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Lab Hold the Line
+  trigger: unit_blocks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    attacker:
+      controller: event_subject
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+      event_binding: attacker
+  effects:
+  - op: modify_stats
+    selector: attacker
+    power: -1
+    toughness: 0
+    duration: until_end_of_turn
+- kind: triggered
+  name: Lab Field Logistics
+  trigger: unit_processed
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: actor_seat
+    right:
+      op: ref
+      path: source.controller
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: self_unit
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
+design:
+  intent: Lab Military smoke fixture Leader; block debuff plus processing payoff (same shape as live Marshal Vane).
+  role:
+  - leader
+  - defender
+  mechanics:
+  - lab_block_tax
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic.
+  source_decision: mechanic-lab-wp01

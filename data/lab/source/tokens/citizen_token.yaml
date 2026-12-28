@@ -1,0 +1,17 @@
+id: citizen_token
+name: Citizen
+set: lab
+status: experimental
+factions: []
+power: 1
+toughness: 1
+capability_flags: []
+rules_text: ''
+abilities: []
+design:
+  intent: Neutral 1/1 vanilla Unit token profile used by lab fixtures.
+  role:
+  - token_profile
+  assumptions:
+  - Shared launch token profile copied into the isolated lab bundle for lab simulations.
+  source_decision: mechanic-lab-wp01

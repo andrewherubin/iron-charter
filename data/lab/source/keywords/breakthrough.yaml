@@ -1,0 +1,27 @@
+id: breakthrough
+name: Breakthrough
+set: lab
+status: experimental
+origin: military
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 2
+    default: 1
+    elite_max: 3
+reminder: When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt to the defending player.
+abilities:
+- kind: static
+  name: Breakthrough {n}
+  effects:
+  - op: breakthrough
+    amount: '{n}'
+design:
+  intent: Lab copy of the launch Breakthrough template used by smoke fixtures.
+  role:
+  - keyword_template
+  - combat_capability
+  assumptions:
+  - Shared launch keyword template copied into the isolated lab bundle; not a new mechanic.
+  source_decision: mechanic-lab-wp01

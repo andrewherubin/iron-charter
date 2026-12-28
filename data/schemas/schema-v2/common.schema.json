@@ -18,8 +18,8 @@
     },
     "generation_id": {
       "type": "string",
-      "pattern": "^gen-[0-9]{2}$",
-      "description": "Generation identifier such as gen-01."
+      "pattern": "^(?:gen|lab)-[0-9]{2}$",
+      "description": "Generation identifier such as gen-01 (live/release) or lab-01 (mechanic lab lane)."
     },
     "faction_id": {
       "type": "string",
