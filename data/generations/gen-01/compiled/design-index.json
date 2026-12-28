@@ -1011,7 +1011,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
       "design": {
-        "intent": "Military vertical slice Doctrine; offensive aura plus a Conscript engine with a temporary Command sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.",
+        "intent": "Military vertical slice Doctrine; offensive aura plus a Conscript engine that spends Command as a canonical activated-ability cost component.",
         "role": [
           "doctrine",
           "token_maker",
@@ -1019,7 +1019,7 @@
         ],
         "assumptions": [
           "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
-          "Source abilities cannot yet author spend_counter cost components; the Command sink is a temporary remove_counter effect and is flagged for replacement once cost components are authorable."
+          "Command is spent as a real spend_counter ability cost (2 Command plus 2 Military paid on activation; no if-gated remove_counter stand-in and no fallback activation without Command)."
         ],
         "source_decision": "reset-r30-vertical-slice"
       },
@@ -1044,17 +1044,23 @@
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "military": 2
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "military": 2
+              }
+            },
+            {
+              "type": "spend_counter",
+              "counter": "command",
+              "amount": 2
             }
-          },
-          "selectors": [
-            "self_player"
           ],
+          "selectors": [],
           "effects": [
-            "if"
+            "create_token"
           ]
         }
       ]
@@ -1339,7 +1345,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/und_d_street_network.yaml",
       "design": {
-        "intent": "Underworld vertical slice Doctrine; a Leverage-threshold token engine (Standing Racket-like card text) with a temporary remove_counter Leverage sink stand-in pending source-authorable spend_counter costs.",
+        "intent": "Underworld vertical slice Doctrine; a Leverage-spending token engine with a canonical activated-ability spend_counter cost component.",
         "role": [
           "doctrine",
           "token_maker",
@@ -1347,7 +1353,7 @@
         ],
         "assumptions": [
           "Experimental vertical slice Doctrine only; not part of any accepted reset alpha batch.",
-          "Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable."
+          "Leverage is spent as a real spend_counter ability cost (2 Leverage plus 2 Underworld paid on activation; no if-gated remove_counter stand-in and no fallback activation without Leverage)."
         ],
         "source_decision": "reset-r30-vertical-slice"
       },
@@ -1358,17 +1364,23 @@
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
-          "cost": {
-            "generic": 0,
-            "pips": {
-              "underworld": 2
+          "cost": [
+            {
+              "type": "resources",
+              "generic": 0,
+              "pips": {
+                "underworld": 2
+              }
+            },
+            {
+              "type": "spend_counter",
+              "counter": "leverage",
+              "amount": 2
             }
-          },
-          "selectors": [
-            "self_player"
           ],
+          "selectors": [],
           "effects": [
-            "if"
+            "create_token"
           ]
         }
       ]
@@ -1515,7 +1527,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/underworld/und_x_call_in_favors.yaml",
       "design": {
-        "intent": "Underworld one-shot Directive; reach via lose_life with a Leverage sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.",
+        "intent": "Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component.",
         "role": [
           "removal",
           "reach",
@@ -1523,7 +1535,8 @@
         ],
         "assumptions": [
           "Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.",
-          "Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable.",
+          "Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.",
+          "Optional component-cost payment runtime depends on the RESET-14/15 pay_cost wiring follow-up (AST may component costs).",
           "Life loss uses lose_life so Ward never absorbs it."
         ],
         "source_decision": "reset-r30-vertical-slice"
@@ -1545,11 +1558,11 @@
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "self_player",
             "target_opponent"
           ],
           "effects": [
-            "if"
+            "lose_life",
+            "may"
           ]
         }
       ]

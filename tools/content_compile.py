@@ -144,6 +144,49 @@ EFFECT_FIELD_ORDER = (
 PLACEHOLDER_RE = re.compile(r"^-?\{([a-z][a-z0-9_]*)\}$")
 ANY_PLACEHOLDER_RE = re.compile(r"\{([a-z][a-z0-9_]*)\}")
 PLACEHOLDER_VALUE_FIELDS = ("amount", "count", "power", "toughness")
+COST_COMPONENT_TYPES = frozenset(
+    {
+        "resources",
+        "commit",
+        "sacrifice",
+        "discard",
+        "exile",
+        "lose_life",
+        "spend_counter",
+        "remove_counter",
+    }
+)
+_COST_COMPONENT_FIELD_ORDER = {
+    "resources": ("type", "generic", "pips"),
+    "commit": ("type", "target"),
+    "sacrifice": ("type", "target"),
+    "discard": ("type", "selector"),
+    "exile": ("type", "selector"),
+    "lose_life": ("type", "amount", "player"),
+    "spend_counter": ("type", "counter", "amount", "player"),
+    "remove_counter": ("type", "counter", "amount", "target"),
+}
+# Mirrors CostTargets.LEGACY_SELECTOR_ALIASES plus the implicit source refs.
+COST_SELECTOR_ALIASES = frozenset(
+    {
+        "self",
+        "source",
+        "friendly_unit",
+        "friendly_leader",
+        "friendly_permanent",
+        "friendly_infrastructure",
+        "opposing_unit",
+        "opposing_infrastructure",
+        "any_unit",
+        "any_permanent",
+        "own_hand",
+        "own_graveyard",
+        "own_graveyard_card",
+        "opposing_graveyard_card",
+        "own_processed",
+        "opposing_processed",
+    }
+)
 
 # Trigger-requiring/effect rules shared with validate_content.
 TARGET_REQUIRING_OPS = validate_content.TARGET_REQUIRING_OPS
@@ -436,31 +479,179 @@ def _validate_source(
 # ---------------------------------------------------------------------------
 
 
-def render_cost_phrase(cost: dict[str, Any] | None) -> str:
-    """Deterministic player-facing cost phrase from a compiled cost object."""
-    if not isinstance(cost, dict):
-        return "0 generic"
-    generic = cost.get("generic", 0)
+def _render_resource_phrase(generic_value: Any, pips_value: Any) -> str:
+    generic = generic_value
     if isinstance(generic, bool) or not isinstance(generic, int):
         generic = 0
-    pips = cost.get("pips", {})
+    pips = pips_value if isinstance(pips_value, dict) else {}
     parts: list[str] = []
     if generic:
         parts.append(f"{generic} generic")
-    if isinstance(pips, dict):
-        ordered = [f for f in FACTION_ORDER if f in pips]
-        ordered.extend(sorted(f for f in pips if f not in FACTION_ORDER))
-        for faction in ordered:
-            count = pips.get(faction, 0)
-            if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
-                continue
-            label = FACTION_DISPLAY.get(str(faction), str(faction).capitalize())
-            parts.append(f"{count} {label}")
+    ordered = [f for f in FACTION_ORDER if f in pips]
+    ordered.extend(sorted(f for f in pips if f not in FACTION_ORDER))
+    for faction in ordered:
+        count = pips.get(faction, 0)
+        if isinstance(count, bool) or not isinstance(count, int) or count <= 0:
+            continue
+        label = FACTION_DISPLAY.get(str(faction), str(faction).capitalize())
+        parts.append(f"{count} {label}")
     if not parts:
         return "0 generic"
     if len(parts) == 1:
         return parts[0]
     return ", ".join(parts[:-1]) + " and " + parts[-1]
+
+
+def _capitalize_first(text: str) -> str:
+    if not text:
+        return text
+    return text[0].upper() + text[1:]
+
+
+def _lower_first(text: str) -> str:
+    if not text:
+        return text
+    return text[0].lower() + text[1:]
+
+
+def _with_article(phrase: str) -> str:
+    if not phrase:
+        return phrase
+    lower = phrase.lower()
+    for prefix in ("this ", "that ", "target ", "each ", "your ", "a ", "an ", "the "):
+        if lower.startswith(prefix):
+            return phrase
+    if lower[0] in "aeiou":
+        return "an " + phrase
+    return "a " + phrase
+
+
+_COST_TARGET_ALIAS_PHRASES = {
+    "friendly_unit": "a friendly unit",
+    "friendly_leader": "a friendly leader",
+    "friendly_permanent": "a friendly permanent",
+    "friendly_infrastructure": "a friendly infrastructure",
+    "opposing_unit": "an opposing unit",
+    "opposing_infrastructure": "an opposing infrastructure",
+    "any_unit": "a unit",
+    "any_permanent": "a permanent",
+    "own_hand": "a card from your hand",
+    "own_graveyard": "a card from your graveyard",
+    "own_graveyard_card": "a card from your graveyard",
+    "opposing_graveyard_card": "a card from an opponent's graveyard",
+    "own_processed": "a processed card you own",
+    "opposing_processed": "an opponent's processed card",
+}
+
+
+def _cost_target_phrase(
+    ref: Any,
+    selectors: dict[str, Any] | None,
+    *,
+    default: str = "this unit",
+) -> str:
+    if ref is None:
+        return default
+    if isinstance(ref, dict):
+        try:
+            return _with_article(selector_phrase(ref))
+        except Exception:
+            return "a permanent"
+    if isinstance(ref, str):
+        if ref in ("self", "source"):
+            return default
+        if ref in _COST_TARGET_ALIAS_PHRASES:
+            return _COST_TARGET_ALIAS_PHRASES[ref]
+        if selectors and ref in selectors and isinstance(selectors[ref], dict):
+            try:
+                return _with_article(selector_phrase(selectors[ref]))
+            except Exception:
+                pass
+        return _with_article(ref.replace("_", " "))
+    return default
+
+
+def _resources_component_is_zero(component: dict[str, Any]) -> bool:
+    if isinstance(component.get("generic", 0), bool) or not isinstance(component.get("generic", 0), int):
+        return False
+    generic = int(component.get("generic", 0))
+    pips = component.get("pips", {})
+    if generic != 0:
+        return False
+    if isinstance(pips, dict):
+        for count in pips.values():
+            if isinstance(count, bool) or not isinstance(count, int) or count > 0:
+                return False
+    return True
+
+
+def _render_cost_component_phrase(
+    component: dict[str, Any], selectors: dict[str, Any] | None = None
+) -> str:
+    ctype = str(component.get("type", ""))
+    if ctype == "resources":
+        return "Pay " + _render_resource_phrase(component.get("generic", 0), component.get("pips", {}))
+    if ctype == "commit":
+        return "Exert " + _cost_target_phrase(component.get("target", "self"), selectors, default="this unit")
+    if ctype == "sacrifice":
+        return "Sacrifice " + _cost_target_phrase(component.get("target"), selectors, default="this permanent")
+    if ctype == "discard":
+        return "Discard " + _cost_target_phrase(component.get("selector"), selectors, default="a card from your hand")
+    if ctype == "exile":
+        return "Exile " + _cost_target_phrase(component.get("selector"), selectors, default="a card")
+    if ctype == "lose_life":
+        amount = component.get("amount", 0)
+        return f"Lose {amount} life"
+    if ctype == "spend_counter":
+        amount = component.get("amount", 0)
+        counter = str(component.get("counter", "")).capitalize()
+        return f"Spend {amount} {counter}"
+    if ctype == "remove_counter":
+        amount = component.get("amount", 0)
+        counter = str(component.get("counter", ""))
+        noun = "counter" if amount == 1 else "counters"
+        target = _cost_target_phrase(component.get("target"), selectors, default="this unit")
+        return f"Remove {amount} {counter} {noun} from {target}"
+    return ctype.replace("_", " ")
+
+
+def render_cost_phrase(cost: Any, selectors: dict[str, Any] | None = None) -> str:
+    """Deterministic player-facing cost phrase for a resource map or component list.
+
+    Legacy resource maps keep returning only the resource phrase (for example
+    ``2 Military``) so existing generated text and lint checks stay byte-stable.
+    Explicit component lists return the complete action clause (for example
+    ``Pay 2 Military and spend 2 Command``).
+    """
+    if isinstance(cost, dict):
+        return _render_resource_phrase(cost.get("generic", 0), cost.get("pips", {}))
+    if isinstance(cost, list):
+        phrases: list[str] = []
+        for raw_component in cost:
+            if not isinstance(raw_component, dict):
+                continue
+            if str(raw_component.get("type", "")) == "resources" and len(cost) > 1 and _resources_component_is_zero(raw_component):
+                continue
+            phrases.append(_render_cost_component_phrase(raw_component, selectors))
+        if not phrases:
+            return "0 generic"
+        rendered = [_capitalize_first(phrases[0])]
+        rendered.extend(_lower_first(phrase) for phrase in phrases[1:])
+        if len(rendered) == 1:
+            return rendered[0]
+        if len(rendered) == 2:
+            return f"{rendered[0]} and {rendered[1]}"
+        return ", ".join(rendered[:-1]) + ", and " + rendered[-1]
+    return "0 generic"
+
+
+def render_cost_clause(cost: Any, selectors: dict[str, Any] | None = None) -> str:
+    """Action clause for an ability/may cost, with legacy resource maps prefixed by Pay."""
+    if isinstance(cost, dict):
+        return f"Pay {render_cost_phrase(cost, selectors)}"
+    if isinstance(cost, list):
+        return render_cost_phrase(cost, selectors)
+    return ""
 
 
 def substitute_placeholders(template: str, values: dict[str, Any]) -> str:
@@ -794,7 +985,18 @@ def render_effect_phrase(effect: dict[str, Any], selectors: dict[str, Any]) -> s
     if op == "breakthrough":
         return f"up to {amount} excess combat damage is dealt to the defending player"
     if op == "may":
-        return "you may " + _join_phrases([render_effect_phrase(child, selectors) for child in effect.get("then", []) if isinstance(child, dict)]) if effect.get("then") else "you may do nothing"
+        then_effects = [child for child in effect.get("then", []) if isinstance(child, dict)]
+        then_body = (
+            _join_phrases([render_effect_phrase(child, selectors) for child in then_effects])
+            if then_effects
+            else "do nothing"
+        )
+        cost = effect.get("cost", None)
+        if cost is not None:
+            cost_clause = render_cost_clause(cost, selectors)
+            if cost_clause:
+                return "you may " + _lower_first(cost_clause) + " to " + then_body
+        return "you may " + then_body
     if op == "choose":
         return "choose a legal option"
     if op == "if":
@@ -871,7 +1073,11 @@ def render_ability_line(ability: dict[str, Any]) -> str:
             timing, "Activated"
         )
         cost = ability.get("cost")
-        cost_clause = f"Pay {render_cost_phrase(cost)}: " if isinstance(cost, dict) else ""
+        cost_clause = ""
+        if isinstance(cost, dict):
+            cost_clause = f"Pay {render_cost_phrase(cost, selectors)}: "
+        elif isinstance(cost, list):
+            cost_clause = f"{render_cost_clause(cost, selectors)}: "
         suffix = " (once each turn)" if bool(ability.get("once_per_turn", False)) else ""
         body_capitalized = body[0].upper() + body[1:] if body else body
         sentence = f"{timing_label}: {cost_clause}{body_capitalized}{suffix}."
@@ -979,6 +1185,266 @@ def _collect_placeholders(value: Any) -> set[str]:
     return found
 
 
+def _order_cost_pips(raw_pips: Any) -> dict[str, int]:
+    pips: dict[str, int] = {}
+    if not isinstance(raw_pips, dict):
+        return pips
+    for faction in FACTION_ORDER:
+        if faction in raw_pips:
+            pips[faction] = int(raw_pips[faction])
+    for faction in sorted(str(key) for key in raw_pips):
+        if faction not in pips:
+            pips[faction] = int(raw_pips[faction])
+    return pips
+
+
+def _normalize_cost_selector_ref(
+    value: Any,
+    bundle: SourceBundle,
+    rel_path: str,
+    owner_id: str,
+    *,
+    selectors: dict[str, Any],
+    context_label: str,
+) -> tuple[bool, Any]:
+    if isinstance(value, dict):
+        try:
+            return True, _normalize_selector(value)
+        except Exception:
+            bundle.add(
+                "INVALID_ABILITY_COST",
+                rel_path,
+                f"{context_label} has an invalid inline selector",
+                owner_id,
+            )
+            return False, None
+    if isinstance(value, str):
+        if value in COST_SELECTOR_ALIASES or value in selectors:
+            return True, value
+        bundle.add(
+            "UNKNOWN_SELECTOR",
+            rel_path,
+            f"{context_label} references unknown cost selector '{value}'",
+            owner_id,
+        )
+        return False, None
+    bundle.add(
+        "INVALID_ABILITY_COST",
+        rel_path,
+        f"{context_label} has an invalid selector reference",
+        owner_id,
+    )
+    return False, None
+
+
+def _normalize_cost(
+    raw_cost: Any,
+    bundle: SourceBundle,
+    rel_path: str,
+    owner_id: str,
+    *,
+    selectors: dict[str, Any],
+    context_label: str,
+) -> Any | None:
+    """Validate/normalize a source resource map or explicit component cost list."""
+    if isinstance(raw_cost, dict):
+        generic = raw_cost.get("generic", 0)
+        if isinstance(generic, bool) or not isinstance(generic, int) or generic < 0 or generic > 20:
+            bundle.add(
+                "INVALID_ABILITY_COST",
+                rel_path,
+                f"{context_label} generic cost must be an integer 0..20",
+                owner_id,
+            )
+            return None
+        return {"generic": generic, "pips": _order_cost_pips(raw_cost.get("pips", {}))}
+    if not isinstance(raw_cost, list):
+        bundle.add(
+            "INVALID_ABILITY_COST",
+            rel_path,
+            f"{context_label} must be a resource cost map or component list",
+            owner_id,
+        )
+        return None
+    if len(raw_cost) > 8:
+        bundle.add(
+            "INVALID_ABILITY_COST",
+            rel_path,
+            f"{context_label} has more than 8 cost components",
+            owner_id,
+        )
+        return None
+    components: list[dict[str, Any]] = []
+    ok = True
+    for index, raw_component in enumerate(raw_cost):
+        label = f"{context_label}[{index}]"
+        if not isinstance(raw_component, dict):
+            bundle.add("INVALID_ABILITY_COST", rel_path, f"{label} must be an object", owner_id)
+            ok = False
+            continue
+        ctype = str(raw_component.get("type", ""))
+        if ctype not in COST_COMPONENT_TYPES:
+            bundle.add(
+                "INVALID_ABILITY_COST",
+                rel_path,
+                f"{label} has unknown cost component type '{ctype}'",
+                owner_id,
+            )
+            ok = False
+            continue
+        comp: dict[str, Any] = {"type": ctype}
+        if ctype == "resources":
+            generic = raw_component.get("generic", 0)
+            if isinstance(generic, bool) or not isinstance(generic, int) or generic < 0 or generic > 20:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} generic cost must be an integer 0..20",
+                    owner_id,
+                )
+                ok = False
+                continue
+            if "generic" in raw_component:
+                comp["generic"] = generic
+            if "pips" in raw_component:
+                comp["pips"] = _order_cost_pips(raw_component.get("pips", {}))
+        elif ctype in ("commit", "sacrifice"):
+            if "target" in raw_component:
+                ref_ok, ref = _normalize_cost_selector_ref(
+                    raw_component.get("target"),
+                    bundle,
+                    rel_path,
+                    owner_id,
+                    selectors=selectors,
+                    context_label=label,
+                )
+                if not ref_ok:
+                    ok = False
+                    continue
+                comp["target"] = ref
+            elif ctype == "sacrifice":
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} sacrifice cost requires a target selector",
+                    owner_id,
+                )
+                ok = False
+                continue
+        elif ctype in ("discard", "exile"):
+            if "selector" not in raw_component:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} {ctype} cost requires a selector",
+                    owner_id,
+                )
+                ok = False
+                continue
+            ref_ok, ref = _normalize_cost_selector_ref(
+                raw_component.get("selector"),
+                bundle,
+                rel_path,
+                owner_id,
+                selectors=selectors,
+                context_label=label,
+            )
+            if not ref_ok:
+                ok = False
+                continue
+            comp["selector"] = ref
+        elif ctype == "lose_life":
+            amount = raw_component.get("amount", 0)
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1 or amount > 99:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} lose_life amount must be an integer 1..99",
+                    owner_id,
+                )
+                ok = False
+                continue
+            comp["amount"] = amount
+            if "player" in raw_component:
+                comp["player"] = str(raw_component["player"])
+        elif ctype == "spend_counter":
+            counter = str(raw_component.get("counter", ""))
+            if counter not in ("command", "leverage"):
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} spend_counter counter must be command or leverage",
+                    owner_id,
+                )
+                ok = False
+                continue
+            amount = raw_component.get("amount", 0)
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1 or amount > 99:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} spend_counter amount must be an integer 1..99",
+                    owner_id,
+                )
+                ok = False
+                continue
+            comp["counter"] = counter
+            comp["amount"] = amount
+            if "player" in raw_component:
+                comp["player"] = str(raw_component["player"])
+        elif ctype == "remove_counter":
+            counter = str(raw_component.get("counter", ""))
+            if counter != "+1/+1":
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} remove_counter counter must be +1/+1",
+                    owner_id,
+                )
+                ok = False
+                continue
+            amount = raw_component.get("amount", 0)
+            if isinstance(amount, bool) or not isinstance(amount, int) or amount < 1 or amount > 99:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} remove_counter amount must be an integer 1..99",
+                    owner_id,
+                )
+                ok = False
+                continue
+            if "target" not in raw_component:
+                bundle.add(
+                    "INVALID_ABILITY_COST",
+                    rel_path,
+                    f"{label} remove_counter cost requires a target selector",
+                    owner_id,
+                )
+                ok = False
+                continue
+            ref_ok, ref = _normalize_cost_selector_ref(
+                raw_component.get("target"),
+                bundle,
+                rel_path,
+                owner_id,
+                selectors=selectors,
+                context_label=label,
+            )
+            if not ref_ok:
+                ok = False
+                continue
+            comp["counter"] = counter
+            comp["amount"] = amount
+            comp["target"] = ref
+        order = _COST_COMPONENT_FIELD_ORDER[ctype]
+        ordered = {key: comp[key] for key in order if key in comp}
+        for key in sorted(comp):
+            if key not in ordered:
+                ordered[key] = comp[key]
+        components.append(ordered)
+    return components if ok else None
+
+
 def _normalize_effect_list(
     raw_effects: Any,
     bundle: SourceBundle,
@@ -1000,6 +1466,19 @@ def _normalize_effect_list(
         effect = copy.deepcopy(raw_effect)
         label = f"{context_label}[{index}] effect '{effect.get('op')}'"
         op = str(effect.get("op", ""))
+        if "cost" in effect and effect.get("cost") is not None:
+            normalized_cost = _normalize_cost(
+                effect["cost"],
+                bundle,
+                rel_path,
+                owner_id,
+                selectors=selectors,
+                context_label=f"{label} cost",
+            )
+            if normalized_cost is None:
+                ok = False
+            else:
+                effect["cost"] = normalized_cost
         # Recurse into nested AST lists / modes.
         for key in ("then", "else", "body"):
             if isinstance(effect.get(key), list):
@@ -1156,6 +1635,29 @@ def _normalize_ability(
         }
 
     declared = keyword_param_names or set()
+    cost_ok = True
+    if raw.get("cost", None) is not None:
+        if kind != "activated":
+            bundle.add(
+                "ABILITY_COST_NOT_ALLOWED",
+                rel_path,
+                f"{kind or 'unknown'} ability cannot author a cost; use an AST 'may' effect cost for triggered/optional costs",
+                owner_id,
+            )
+            cost_ok = False
+        else:
+            normalized_cost = _normalize_cost(
+                raw.get("cost"),
+                bundle,
+                rel_path,
+                owner_id,
+                selectors=selectors,
+                context_label="ability cost",
+            )
+            if normalized_cost is None:
+                cost_ok = False
+            else:
+                out["cost"] = normalized_cost
     effects, ok = _normalize_effect_list(
         raw.get("effects", []) or [],
         bundle,
@@ -1166,6 +1668,7 @@ def _normalize_ability(
         selectors=selectors,
         context_label="ability",
     )
+    ok = ok and cost_ok
     # Placeholders in ability-level fields (name / event_filter / condition / selectors).
     if allow_placeholders:
         ability_placeholders = set()
@@ -1333,7 +1836,11 @@ def _assign_activated_costs(
     result: list[dict[str, Any]] = []
     for ability in abilities:
         updated = copy.deepcopy(ability)
-        if updated.get("kind") == "activated" and not directive:
+        if (
+            updated.get("kind") == "activated"
+            and not directive
+            and updated.get("cost") is None
+        ):
             updated["cost"] = _derive_ability_cost(updated, factions, model)
         result.append(_order_ability(updated))
     return result
@@ -2012,6 +2519,15 @@ def _compile_cards_and_abilities(
                     subject_kind=card_type,
                 )
                 if ability is None:
+                    ok = False
+                    continue
+                if card_type == "directive" and ability.get("kind") == "activated" and ability.get("cost") is not None:
+                    bundle.add(
+                        "ABILITY_COST_NOT_ALLOWED",
+                        rel_path,
+                        "Directive one-shot abilities are card-play effects and cannot author an activation cost; use a may effect cost or card cost",
+                        definition_id,
+                    )
                     ok = False
                     continue
                 abilities.append(ability)

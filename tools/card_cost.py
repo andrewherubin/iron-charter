@@ -73,12 +73,61 @@ def load_tiers(path: Path = TIERS_PATH) -> list[dict[str, Any]]:
     return load_json(path)
 
 
-def mana_value(cost: dict[str, Any] | None) -> int:
-    if not isinstance(cost, dict):
-        return 0
-    pips = cost.get("pips", {})
-    pip_total = sum(int(value) for value in pips.values()) if isinstance(pips, dict) else 0
-    return int(cost.get("generic", 0)) + pip_total
+def _resource_cost_mana(generic: Any, pips: Any) -> int:
+    generic_value = int(generic) if isinstance(generic, (int, float)) and not isinstance(generic, bool) else 0
+    pip_total = 0
+    if isinstance(pips, dict):
+        for value in pips.values():
+            if isinstance(value, (int, float)) and not isinstance(value, bool):
+                pip_total += int(value)
+    return generic_value + pip_total
+
+
+def mana_value(cost: dict[str, Any] | list[dict[str, Any]] | None) -> int:
+    """Total resource mana of a legacy resource map or component-list resources part."""
+    if isinstance(cost, dict):
+        return _resource_cost_mana(cost.get("generic", 0), cost.get("pips", {}))
+    if isinstance(cost, list):
+        total = 0
+        for component in cost:
+            if isinstance(component, dict) and str(component.get("type", "")) == "resources":
+                total += _resource_cost_mana(component.get("generic", 0), component.get("pips", {}))
+        return total
+    return 0
+
+
+def _non_resource_cost_points(cost: Any, model: dict[str, Any]) -> float:
+    """Cost-component-model value of non-resource components (RESET-14)."""
+    if not isinstance(cost, list):
+        return 0.0
+    weights = model.get("cost_component_points", {}) if isinstance(model.get("cost_component_points"), dict) else {}
+    total = 0.0
+    for component in cost:
+        if not isinstance(component, dict):
+            continue
+        ctype = str(component.get("type", ""))
+        if ctype == "resources":
+            continue
+        if ctype == "commit":
+            total += float(weights.get("commit", 1.0))
+        elif ctype == "sacrifice":
+            total += float(weights.get("sacrifice", 1.2))
+        elif ctype == "discard":
+            total += float(weights.get("discard", 1.0))
+        elif ctype == "exile":
+            total += float(weights.get("exile", 1.4))
+        elif ctype == "lose_life":
+            total += float(component.get("amount", 0)) * float(weights.get("lose_life_per_point", 0.3))
+        elif ctype == "spend_counter":
+            total += float(component.get("amount", 0)) * float(weights.get("spend_counter_per_point", 0.5))
+        elif ctype == "remove_counter":
+            total += float(component.get("amount", 0)) * float(weights.get("remove_counter_per_counter", 0.4))
+    return total
+
+
+def cost_component_points(cost: Any, model: dict[str, Any]) -> float:
+    """Cost-model points for a cost map/list (shared by optional and activated costs)."""
+    return _cost_points(cost, model)
 
 
 def substitute_amount(value: Any, amount: int) -> Any:
@@ -473,7 +522,10 @@ def ability_points(ability: dict[str, Any], model: dict[str, Any]) -> float:
         value = points * float(config["multiplier"])
         if bool(ability.get("once_per_turn", False)):
             value *= float(config["once_per_turn_multiplier"])
-        value -= mana_value(ability.get("cost", {})) * float(config["ability_cost_credit_per_mana"])
+        cost = ability.get("cost", {})
+        credit_per_mana = float(config["ability_cost_credit_per_mana"])
+        value -= mana_value(cost) * credit_per_mana
+        value -= _non_resource_cost_points(cost, model) * credit_per_mana
         return max(float(config["minimum_points"]), value)
     return 0.0
 

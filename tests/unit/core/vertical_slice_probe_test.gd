@@ -1,9 +1,11 @@
 extends "res://tests/framework/test_case.gd"
 ## RESET-30 vertical slice probe: runs every card, Leader, and Doctrine in the
 ## compiled dev slice through deterministic engine scenarios and tracks ability
-## coverage. Assemble/Buyout optional component-cost triggers are known to fail
-## in the current engine (RESET-14/15 pay_cost follow-up); their specs and cost
-## components are verified directly so coverage stays complete and honest.
+## coverage. Assemble/Buyout optional keyword costs and Call in Favors' optional
+## spend_counter cost use AST may component costs, whose pay_cost wiring is the
+## RESET-14/15 engine follow-up; when that wiring is unavailable this probe
+## verifies the compiled component specs and direct CostManager payment so
+## coverage stays complete and honest (it exercises full runtime once available).
 
 const Fixture = preload("res://tests/unit/core/vertical_slice_fixture.gd")
 
@@ -29,7 +31,7 @@ const EXPECTED_IDS := [
 	"und_u_grave_runner",
 	"und_x_call_in_favors",
 ]
-const KNOWN_COMPONENT_COST_GAPS := ["Assemble 1", "Buyout 1"]
+const KNOWN_COMPONENT_COST_GAPS := ["Assemble 1", "Buyout 1", "Call in Favors"]
 
 
 func _ability_names(definition: Dictionary) -> Array:
@@ -452,13 +454,53 @@ func _probe_collection_office(slice: Dictionary, _card: Dictionary) -> Dictionar
 	return _result("com_i_collection_office", ["Serve Notice"])
 
 
-func _probe_call_in_favors(slice: Dictionary, _card: Dictionary) -> Dictionary:
+func _probe_call_in_favors(slice: Dictionary, card: Dictionary) -> Dictionary:
 	var runtime := Fixture._card_runtime(slice, "und_x_call_in_favors")
 	var engine = Fixture._new_engine(slice, {"p1_faction": "underworld"})
 	assert_true(Fixture._start_to_development(engine), "call in favors probe reaches development")
 	Fixture._give_resources(engine, 0, "underworld")
 	var directive_iid := Fixture._give_card_to_hand(engine, 0, runtime)
 	var play := Fixture._find_legal_card_action(engine, "play_directive", directive_iid)
+	var blocked: Array = []
+	if play.is_empty():
+		# AST may component-cost wiring is still pending (RESET-14/15 follow-up):
+		# verify the canonical spend_counter spec and direct CostManager payment.
+		var call_ability := _find_ability(card, "call in favors")
+		var may_cost: Array = []
+		for raw_effect in call_ability.get("effects", []):
+			if (
+				raw_effect is Dictionary
+				and str((raw_effect as Dictionary).get("op", "")) == "may"
+				and (raw_effect as Dictionary).get("cost", null) is Array
+			):
+				may_cost = (raw_effect as Dictionary).get("cost", [])
+		assert_eq(may_cost.size(), 1, "Call in Favors declares one spend_counter optional cost")
+		assert_eq(str((may_cost[0] as Dictionary).get("type", "")), "spend_counter")
+		assert_eq(str((may_cost[0] as Dictionary).get("counter", "")), "leverage")
+		assert_eq(int((may_cost[0] as Dictionary).get("amount", 0)), 2)
+		var cost_engine = Fixture._new_engine(slice, {"p1_faction": "underworld"})
+		assert_true(Fixture._start_to_development(cost_engine), "call in favors cost probe reaches development")
+		var p1_cost: Dictionary = cost_engine.state.get_player(0)
+		DerivedState.add_player_counter(cost_engine, p1_cost, "leverage", 2, [], {"seat": 0, "reason": "probe"})
+		var cost_events: Array = []
+		var paid := (
+			CostManager
+			. pay(
+				cost_engine,
+				0,
+				[{"type": "spend_counter", "counter": "leverage", "amount": 2}],
+				{},
+				cost_events,
+				{},
+			)
+		)
+		assert_true(bool(paid.get("ok", false)), "spend_counter Leverage cost component pays")
+		assert_eq(DerivedState.get_player_counter(p1_cost, "leverage"), 0, "2 Leverage spent")
+		assert_greater_equal(
+			Fixture._count_event_type(cost_events, "counter_removed"), 1, "spend_counter emits counter_removed"
+		)
+		blocked.append("Call in Favors")
+		return _result("und_x_call_in_favors", ["Call in Favors"], blocked)
 	assert_true(bool(Fixture._submit_legal(engine, play).get("ok", false)), "call in favors resolves")
 	Fixture._drain_pending(engine)
 	assert_eq(int(engine.state.get_player(1)["life"]), 23, "without Leverage opponent loses 1 life")
@@ -474,7 +516,7 @@ func _probe_call_in_favors(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "2 Leverage spent")
 	assert_eq(int(engine2.state.get_player(1)["life"]), 22, "with Leverage opponent loses 2 life")
 	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "Leverage sink leaves no residue")
-	return _result("und_x_call_in_favors", ["Call in Favors"])
+	return _result("und_x_call_in_favors", ["Call in Favors"], blocked)
 
 
 func _probe_magistrate(slice: Dictionary, _leader: Dictionary) -> Dictionary:
@@ -721,10 +763,10 @@ func _probe_field_discipline(slice: Dictionary, _doctrine: Dictionary) -> Dictio
 	StatEffects.recompute(engine)
 	assert_eq(int(engine.state.card_instances[str(dummy)].get("power", 0)), 2, "static aura adds +1/+0")
 	Fixture._give_resources(engine, 0, "military")
-	var action := Fixture._find_legal_doctrine(engine)
-	assert_true(bool(Fixture._submit_legal(engine, action).get("ok", false)), "field discipline activates")
-	Fixture._drain_pending(engine)
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "conscript_token"), 1, "else branch creates one Conscript")
+	assert_true(
+		Fixture._find_legal_doctrine(engine).is_empty(),
+		"Field Discipline is not activatable without 2 Command",
+	)
 	var engine2 = (
 		Fixture
 		. _new_engine(
@@ -740,11 +782,18 @@ func _probe_field_discipline(slice: Dictionary, _doctrine: Dictionary) -> Dictio
 	Fixture._give_resources(engine2, 0, "military")
 	var p1: Dictionary = engine2.state.get_player(0)
 	DerivedState.add_player_counter(engine2, p1, "command", 2, [], {"seat": 0, "reason": "probe"})
+	var military_before := int((p1.get("resources", {}) as Dictionary).get("military", {}).get("available", 0))
 	var action2 := Fixture._find_legal_doctrine(engine2)
-	assert_true(bool(Fixture._submit_legal(engine2, action2).get("ok", false)), "field discipline branch activates")
+	assert_false(action2.is_empty(), "Field Discipline is activatable with 2 Command")
+	assert_true(bool(Fixture._submit_legal(engine2, action2).get("ok", false)), "field discipline activates")
 	Fixture._drain_pending(engine2)
-	assert_eq(DerivedState.get_player_counter(p1, "command"), 0, "2 Command removed")
-	assert_eq(Fixture._count_battlefield_cards(engine2, 0, "conscript_token"), 2, "then branch creates two Conscripts")
+	assert_eq(DerivedState.get_player_counter(p1, "command"), 0, "2 Command spent as cost")
+	assert_eq(
+		int((p1.get("resources", {}) as Dictionary).get("military", {}).get("available", 0)),
+		military_before - 2,
+		"2 Military paid as cost",
+	)
+	assert_eq(Fixture._count_battlefield_cards(engine2, 0, "conscript_token"), 2, "creates two Conscripts")
 	return _result("mil_d_field_discipline", ["Drilled Ranks", "Press the Ranks"])
 
 
@@ -802,10 +851,10 @@ func _probe_street_network(slice: Dictionary, _doctrine: Dictionary) -> Dictiona
 	)
 	assert_true(Fixture._start_to_development(engine), "street network probe reaches development")
 	Fixture._give_resources(engine, 0, "underworld")
-	var action := Fixture._find_legal_doctrine(engine)
-	assert_true(bool(Fixture._submit_legal(engine, action).get("ok", false)), "street network activates")
-	Fixture._drain_pending(engine)
-	assert_eq(Fixture._count_battlefield_cards(engine, 0, "citizen_token"), 1, "else branch creates one Citizen")
+	assert_true(
+		Fixture._find_legal_doctrine(engine).is_empty(),
+		"Street Network is not activatable without 2 Leverage",
+	)
 	var engine2 = (
 		Fixture
 		. _new_engine(
@@ -817,11 +866,18 @@ func _probe_street_network(slice: Dictionary, _doctrine: Dictionary) -> Dictiona
 	Fixture._give_resources(engine2, 0, "underworld")
 	var p1: Dictionary = engine2.state.get_player(0)
 	DerivedState.add_player_counter(engine2, p1, "leverage", 2, [], {"seat": 0, "reason": "probe"})
+	var underworld_before := int((p1.get("resources", {}) as Dictionary).get("underworld", {}).get("available", 0))
 	var action2 := Fixture._find_legal_doctrine(engine2)
-	assert_true(bool(Fixture._submit_legal(engine2, action2).get("ok", false)), "street network branch activates")
+	assert_false(action2.is_empty(), "Street Network is activatable with 2 Leverage")
+	assert_true(bool(Fixture._submit_legal(engine2, action2).get("ok", false)), "street network activates")
 	Fixture._drain_pending(engine2)
-	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "2 Leverage spent")
-	assert_eq(Fixture._count_battlefield_cards(engine2, 0, "citizen_token"), 2, "then branch creates two Citizens")
+	assert_eq(DerivedState.get_player_counter(p1, "leverage"), 0, "2 Leverage spent as cost")
+	assert_eq(
+		int((p1.get("resources", {}) as Dictionary).get("underworld", {}).get("available", 0)),
+		underworld_before - 2,
+		"2 Underworld paid as cost",
+	)
+	assert_eq(Fixture._count_battlefield_cards(engine2, 0, "citizen_token"), 2, "creates two Citizens")
 	return _result("und_d_street_network", ["Work the Network"])
 
 

@@ -822,6 +822,129 @@ class ContentLintRuleTests(LintFixtures):
         issues = content_lint.lint_source(self.root, card_id="ind_i_cost_probe")
         self.assertIn("TEXT_COST_MISMATCH", codes(issues))
 
+    def test_component_cost_authoring_lint_bounds_and_text_alignment(self) -> None:
+        def cost_card(
+            card_id: str,
+            cost: Any,
+            *,
+            rules_text: str = "Development: Pay 1 Military and spend 2 Command: Draw a card (once each turn).",
+        ) -> dict[str, Any]:
+            return {
+                "id": card_id,
+                "name": card_id.replace("_", " ").title(),
+                "set": "core",
+                "status": "experimental",
+                "faction": "military",
+                "type": "infrastructure",
+                "tier": "tier_1",
+                "abilities": [
+                    {
+                        "kind": "activated",
+                        "name": "Cost Probe",
+                        "timing": "development",
+                        "once_per_turn": True,
+                        "cost": cost,
+                        "effects": [{"op": "draw_cards", "count": 1}],
+                    }
+                ],
+                "rules_text": rules_text,
+                "design": {"intent": "Component cost lint fixture.", "source_decision": "test"},
+            }
+
+        valid = cost_card(
+            "mil_i_component_cost_ok",
+            [
+                {"type": "resources", "generic": 0, "pips": {"military": 1}},
+                {"type": "spend_counter", "counter": "command", "amount": 2},
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_i_component_cost_ok.yaml", valid)
+        issues = content_lint.lint_source(self.root, card_id="mil_i_component_cost_ok")
+        self.assertEqual([issue.render() for issue in issues], [])
+        # Missing or wrong generated component cost phrase is flagged.
+        write_source_yaml(
+            self.root,
+            "cards/military/mil_i_component_cost_ok.yaml",
+            cost_card(
+                "mil_i_component_cost_ok",
+                [
+                    {"type": "resources", "generic": 0, "pips": {"military": 1}},
+                    {"type": "spend_counter", "counter": "command", "amount": 2},
+                ],
+                rules_text="Development: Pay 1 Military: Draw a card (once each turn).",
+            ),
+        )
+        issues = content_lint.lint_source(self.root, card_id="mil_i_component_cost_ok")
+        self.assertIn("TEXT_COST_MISMATCH", codes(issues))
+        # Cost modifier keys are reserved and rejected on components.
+        modifier = cost_card(
+            "mil_i_cost_modifier",
+            [
+                {
+                    "type": "spend_counter",
+                    "counter": "command",
+                    "amount": 2,
+                    "discount": 1,
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_i_cost_modifier.yaml", modifier)
+        issues = content_lint.lint_source(self.root, card_id="mil_i_cost_modifier")
+        self.assertIn("COST_MODIFIER_NOT_ALLOWED", codes(issues))
+        self.assertIn("SOURCE_SCHEMA", codes(issues))
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_i_cost_modifier.yaml").unlink()
+        alternate = cost_card(
+            "mil_i_alternate_cost",
+            [
+                {
+                    "type": "resources",
+                    "generic": 0,
+                    "pips": {"military": 1},
+                    "alternate_cost": {"generic": 0, "pips": {"military": 1}},
+                }
+            ],
+        )
+        write_source_yaml(self.root, "cards/military/mil_i_alternate_cost.yaml", alternate)
+        issues = content_lint.lint_source(self.root, card_id="mil_i_alternate_cost")
+        self.assertIn("COST_MODIFIER_NOT_ALLOWED", codes(issues))
+        self.assertIn("SOURCE_SCHEMA", codes(issues))
+        (content_compile.source_dir(self.root) / "cards" / "military" / "mil_i_alternate_cost.yaml").unlink()
+        # Non-spendable counter (debt), out-of-bound amounts, and wrong card counter are rejected.
+        for card_id, cost, expected_code in (
+            (
+                "mil_i_spend_debt",
+                [{"type": "spend_counter", "counter": "debt", "amount": 1}],
+                "COST_COUNTER_NOT_ALLOWED",
+            ),
+            (
+                "mil_i_spend_over_cap",
+                [{"type": "spend_counter", "counter": "command", "amount": 6}],
+                "COST_PARAM_BOUNDS",
+            ),
+            (
+                "mil_i_spend_zero",
+                [{"type": "spend_counter", "counter": "leverage", "amount": 0}],
+                "COST_PARAM_BOUNDS",
+            ),
+            (
+                "mil_i_remove_wrong_counter",
+                [{"type": "remove_counter", "counter": "command", "amount": 1, "target": "self"}],
+                "COST_COUNTER_NOT_ALLOWED",
+            ),
+        ):
+            write_source_yaml(
+                self.root,
+                f"cards/military/{card_id}.yaml",
+                cost_card(
+                    card_id,
+                    cost,
+                    rules_text="Development: Draw a card (once each turn).",
+                ),
+            )
+            issues = content_lint.lint_source(self.root, card_id=card_id)
+            self.assertIn(expected_code, codes(issues), f"{card_id}: {[i.render() for i in issues]}")
+            (content_compile.source_dir(self.root) / "cards" / "military" / f"{card_id}.yaml").unlink()
+
     def test_text_only_mode_skips_structural_rules_but_keeps_text_drift(self) -> None:
         write_source_yaml(
             self.root,

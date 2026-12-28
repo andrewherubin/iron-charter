@@ -631,11 +631,69 @@ gen01]`), unit-only `stats` (non-units emit `stats: null`), selector
 `count`/`min` defaults (`min: 0` when `optional: true`), activated `timing:
 development`, keyword params default-filled from the keyword definition, and
 `flavor` → `flavor_text`. Printed card/Leader costs, `mana_value`, and
-non-Directive activated ability costs are **always** derived from the
+non-Directive activated ability costs are derived by default from the
 deterministic model in `data/sim/card-cost-model.json` via `tools/card_cost.py`
 (adapter in `content_compile.py` maps schema-v2 selectors back to cost-model
-scopes). Source never authors cost fields; lint rejects them
-(`COST_MODIFIER_NOT_ALLOWED`).
+scopes).
+
+**Authored ability costs (RESET-14 component authoring).** Activated ability
+`cost` and AST `may` effect `cost` may now be authored in source as either:
+
+- the simple legacy resource map `{generic: 0, pips: {military: 2}}`, or
+- an explicit closed component list matching schema-v2 / RESET-14:
+  `resources` (`generic` 0-20, `pips` 0-10 per faction), `commit` (= Exert,
+  optional `target` defaulting to this unit), `sacrifice` (`target`),
+  `discard` (`selector`), `exile` (`selector`), `lose_life` (`amount` 1-99,
+  optional `player`: `controller`/`self`), `spend_counter` (`counter`:
+  `command`/`leverage`, `amount` 1-99, optional `player`),
+  `remove_counter` (`counter`: `+1/+1`, `amount` 1-99, `target`). Component
+  lists hold 1-8 items; cost targets are a declared ability selector slot, a
+  CostTargets legacy alias (`self`, `friendly_unit`, `own_hand`, ...), or an
+  inline selector object. Cost modifiers, discounts, surcharges, alternate
+  costs, and temporary-resource costs are reserved and rejected by both the
+  source schema and lint (`COST_MODIFIER_NOT_ALLOWED`).
+
+The compiler normalizes component key/pip order, validates component shape,
+bounds, and selector references (`INVALID_ABILITY_COST`, `UNKNOWN_SELECTOR`),
+and preserves authored costs instead of deriving a resource cost for that
+ability. Directives are one-shot card-play effects (their `activated` ability
+is flattened into card resolution by the runtime), so they cannot author an
+activation cost (`ABILITY_COST_NOT_ALLOWED`); optional trigger costs belong on
+an AST `may` effect's `cost` and triggered/static abilities cannot carry a
+top-level `cost` (`SOURCE_SCHEMA`/`ABILITY_COST_NOT_ALLOWED`). Cards without an
+authored activated cost keep the model-derived cost unchanged.
+
+Cost text is deterministic for both forms: legacy resource maps render
+`Pay <resource phrase>` (for example `Pay 1 Industry`) and component lists
+render an action clause such as `Pay 2 Military and spend 2 Command` or
+`Spend 2 Leverage` (`render_cost_phrase` / `render_cost_clause` in
+`content_compile.py`). The clause is emitted in generated rules text and
+checked against hand-authored text for ability and non-keyword `may` optional
+costs. Cost-model evaluation is consistent with existing conventions:
+`card_cost.mana_value` sums the resources part of either form, activated
+ability points credit resource mana plus non-resource components via
+`cost_component_points` weights scaled by `ability_cost_credit_per_mana`, and
+`may` effect costs continue to subtract their `cost_component_points` value.
+Example explicit component cost:
+
+```yaml
+- kind: activated
+  name: Press the Ranks
+  timing: development
+  once_per_turn: true
+  cost:
+  - type: resources
+    generic: 0
+    pips: {military: 2}
+  - type: spend_counter
+    counter: command
+    amount: 2
+  effects:
+  - op: create_token
+    token: conscript_token
+    count: 2
+    controller: controller
+```
 
 ### 9.3 Generated text, keyword reminders, and hand-authored rules text
 
@@ -644,14 +702,17 @@ definition (`Name N (reminder with {n} substituted)`) and prepends them to
 `rules_text`. For non-keyword abilities it uses a deterministic renderer for
 the closed schema-v2 effect vocabulary (`render_effect_phrase` /
 `render_ability_line`), including trigger phrases, selector/filter phrases,
-duration suffixes, `(once each turn)`, and the derived cost phrase
+duration suffixes, `(once each turn)`, and the derived or authored cost phrase
 (`render_cost_phrase`, e.g. `{generic: 1, pips: {industry: 2}}` → `1 generic
-and 2 Industry`). Cards with unique abilities whose wording cannot be generated
+and 2 Industry`, and component lists → `Pay 2 Military and spend 2 Command`).
+An AST `may` effect with a `cost` renders as `you may <cost clause> to
+<effects>`. Cards with unique abilities whose wording cannot be generated
 must supply hand-authored `rules_text` for the non-keyword portion
 (`RULES_TEXT_REQUIRED` otherwise); keyword lines are still generated. The
 hand-authored text is preserved in compiled output and lint-checked for:
 keyword names/amounts (`TEXT_KEYWORD_MISSING`, `TEXT_KEYWORD_MISMATCH`), cost
-phrase drift (`TEXT_COST_MISMATCH`), op alignment (`LIFE_LOSS_OP_MISMATCH`,
+phrase drift for ability costs and non-keyword `may` optional costs
+(`TEXT_COST_MISMATCH`), op alignment (`LIFE_LOSS_OP_MISMATCH`,
 `LIFE_LOSS_TEXT_MISMATCH`, `DAMAGE_OP_MISMATCH`, `DAMAGE_TEXT_MISMATCH`,
 `DEBT_OP_MISMATCH`), banned vocabulary, and cost modifiers. This is the only
 text drift gate — there is no free-form NLG for arbitrary ASTs in this MVP
@@ -693,8 +754,21 @@ codes:
   `DAMAGE_OP_MISMATCH`, `DAMAGE_TEXT_MISMATCH`, `DEBT_OP_MISMATCH`;
 - FFA and cost policy: `EACH_OPPONENT_PER_ATTACK` (each_opponent selector/text
   on `unit_attacks`, `attack_declared`, `attacked`, `unit_blocks`,
-  `unit_blocked`), `COST_MODIFIER_NOT_ALLOWED` (source cost fields or text like
-  "costs 1 less");
+  `unit_blocked`), `COST_MODIFIER_NOT_ALLOWED` (cost modifier keys such as
+  `cost_modifier`/`discount`/`alternate_cost`/`surcharge` on abilities,
+  components, or effects, top-level `cost` on non-activated abilities, or
+  source text like "costs 1 less");
+- authored component cost bounds/vocabulary: `COST_COMPONENT_NOT_ALLOWED`
+  (unknown component type), `COST_COUNTER_NOT_ALLOWED` (`spend_counter` must
+  be `command`/`leverage`; `remove_counter` must be `+1/+1`),
+  `COST_PARAM_BOUNDS` (component list 1-8, `resources` generic 0-20 / pips
+  0-10, `spend_counter` within launch caps Command 1-5 / Leverage 1-6,
+  `lose_life`/`remove_counter` amounts 1-99, or invalid legacy resource map
+  bounds), `COST_PARAM_INVALID` (unknown component fields, missing
+  target/selector fields, invalid player enum), plus compiler diagnostics
+  `INVALID_ABILITY_COST`, `ABILITY_COST_NOT_ALLOWED` (cost on a Directive or
+  non-activated ability), and `UNKNOWN_SELECTOR` (cost target not a declared
+  selector slot/CostTargets alias);
 - allow-lists: `TOKEN_NOT_ALLOWED` (token definitions and `create_token` refs
   restricted to launch tokens `citizen_token`/`conscript_token`),
   `COUNTER_NOT_ALLOWED` (`debt`, `ward`, `command`, `leverage`, `+1/+1`),

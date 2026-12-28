@@ -10,45 +10,35 @@ abilities:
   name: Call in Favors
   timing: development
   selectors:
-    self_player:
-      controller: self
-      kinds:
-      - player
-      count: 1
     target_opponent:
       controller: opposing
       kinds:
       - player
       count: 1
   effects:
-  - op: if
-    condition:
-      op: gte
-      left:
-        op: ref
-        path: player.self.leverage
-      right: 2
-    then:
-    - op: remove_counter
+  - op: lose_life
+    amount: 1
+    selector: target_opponent
+  - op: may
+    cost:
+    - type: spend_counter
       counter: leverage
       amount: 2
-      selector: self_player
-    - op: lose_life
-      amount: 2
-      selector: target_opponent
-    else:
+    prompt: Spend 2 Leverage to make that opponent lose 1 additional life?
+    then:
     - op: lose_life
       amount: 1
       selector: target_opponent
-rules_text: If you have 2 or more Leverage, remove 2 Leverage from yourself and target opponent loses 2 life. Otherwise, target opponent loses 1 life.
+rules_text: Target opponent loses 1 life. You may spend 2 Leverage to have that opponent lose 1 additional life.
 design:
-  intent: Underworld one-shot Directive; reach via lose_life with a Leverage sink stand-in (remove_counter as an effect) pending source-authorable spend_counter costs.
+  intent: Underworld one-shot Directive; reach via lose_life with a canonical optional spend_counter Leverage cost component.
   role:
   - removal
   - reach
   - currency_sink
   assumptions:
   - Experimental vertical slice card only; not part of the live legacy pool or accepted reset alpha batch.
-  - Source abilities cannot yet author spend_counter cost components; the Leverage sink is a temporary remove_counter effect gated by a Leverage check and is flagged for replacement once cost components are authorable.
+  - Optional Leverage spend uses an AST may effect cost with a real spend_counter component (2 Leverage for 1 additional life loss); no if-gated remove_counter stand-in.
+  - Optional component-cost payment runtime depends on the RESET-14/15 pay_cost wiring follow-up (AST may component costs).
   - Life loss uses lose_life so Ward never absorbs it.
   source_decision: reset-r30-vertical-slice
