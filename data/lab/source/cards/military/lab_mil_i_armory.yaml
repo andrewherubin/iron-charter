@@ -1,0 +1,36 @@
+id: lab_mil_i_armory
+name: Lab Armory
+set: lab
+status: experimental
+faction: military
+type: infrastructure
+tier: tier_1
+abilities:
+- kind: activated
+  name: Lab Issue Kit
+  timing: development
+  once_per_turn: true
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: target_unit
+    power: 1
+    toughness: 1
+    duration: until_end_of_turn
+design:
+  intent: Lab smoke Infrastructure; once-per-turn activation gives a friendly unit +1/+1 until end of turn.
+  role:
+  - infrastructure
+  - support
+  mechanics:
+  - lab_pump
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
+  - Activation cost and rules text are derived by the deterministic compiler/cost model.
+  source_decision: mechanic-lab-wp01

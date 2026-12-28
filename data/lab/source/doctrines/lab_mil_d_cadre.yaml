@@ -1,0 +1,41 @@
+id: lab_mil_d_cadre
+name: Lab Field Cadre
+set: lab
+status: experimental
+faction: military
+abilities:
+- kind: static
+  name: Lab Drilled Ranks
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: while_source_on_battlefield
+- kind: activated
+  name: Lab Call Conscripts
+  timing: development
+  once_per_turn: true
+  effects:
+  - op: create_token
+    token: conscript_token
+    count: 1
+    controller: controller
+design:
+  intent: Lab Military smoke fixture Doctrine; static +1/+0 aura plus once-per-turn Conscript token activation.
+  role:
+  - doctrine
+  - offense
+  - token_maker
+  mechanics:
+  - lab_token_engine
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic.
+  source_decision: mechanic-lab-wp01

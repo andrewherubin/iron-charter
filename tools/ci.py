@@ -16,18 +16,19 @@ Default full-gate steps:
   2. Check YAML source compilation.
   3. Check YAML source canonical formatting.
   4. Lint YAML source content.
-  5. Check the generated generation manifest.
-  6. Validate card and keyword costs.
-  7. Check the generated GitHub Pages card list.
-  8. Check generated visual tokens (visual_tokens).
-  9. Check the visual asset manifest (asset_build).
-  10. Lint visual assets, provenance, licences, and budgets (asset_lint).
-  11. Import the Godot project headlessly.
-  12. Run Python validator/contract tests.
-  13. Check GDScript formatting with gdformat.
-  14. Lint GDScript with gdlint.
-  15. Run the headless GDScript test suite.
-  16. Run the headless smoke check.
+  5. Check the isolated mechanic lab lane (mechanic_lab).
+  6. Check the generated generation manifest.
+  7. Validate card and keyword costs.
+  8. Check the generated GitHub Pages card list.
+  9. Check generated visual tokens (visual_tokens).
+  10. Check the visual asset manifest (asset_build).
+  11. Lint visual assets, provenance, licences, and budgets (asset_lint).
+  12. Import the Godot project headlessly.
+  13. Run Python validator/contract tests.
+  14. Check GDScript formatting with gdformat.
+  15. Lint GDScript with gdlint.
+  16. Run the headless GDScript test suite.
+  17. Run the headless smoke check.
 
 Deep/nightly-only step (not run by default): `--step import deep` runs the
 excluded tests under `tests/deep` (full 7-format BalanceSuite.run_all).
@@ -389,6 +390,7 @@ STEP_ORDER: tuple[str, ...] = (
     "compile",
     "content_format",
     "content_lint",
+    "mechanic_lab",
     "manifest",
     "cost",
     "site",
@@ -410,6 +412,7 @@ STEP_NAMES: dict[str, str] = {
     "compile": "Check YAML source compilation",
     "content_format": "Check YAML source formatting",
     "content_lint": "Lint YAML source content",
+    "mechanic_lab": "Check mechanic lab content",
     "manifest": "Check generation manifest",
     "cost": "Validate card and keyword costs",
     "site": "Check GitHub Pages card list",
@@ -431,6 +434,7 @@ CONTENT_STEP_IDS: tuple[str, ...] = (
     "compile",
     "content_format",
     "content_lint",
+    "mechanic_lab",
     "manifest",
     "cost",
     "site",
@@ -446,6 +450,7 @@ DEFAULT_STEP_IDS: tuple[str, ...] = (
     "compile",
     "content_format",
     "content_lint",
+    "mechanic_lab",
     "manifest",
     "cost",
     "site",
@@ -936,6 +941,7 @@ def build_tasks(
         "compile": [python, "tools/content_compile.py", "--check"],
         "content_format": [python, "tools/content_compile.py", "format", "--check"],
         "content_lint": [python, "tools/content_lint.py"],
+        "mechanic_lab": [python, "tools/mechanic_lab.py", "check"],
         "manifest": [python, "tools/build_manifest.py", "--check"],
         "cost": [python, "tools/card_cost.py", "--check"],
         "site": [python, "tools/build_site_cards.py", "--check"],

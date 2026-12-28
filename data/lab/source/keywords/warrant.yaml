@@ -1,0 +1,50 @@
+id: warrant
+name: Warrant
+set: lab
+status: experimental
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 3
+    default: 1
+reminder: Whenever this unit attacks, you may pin target opposing unit with power {n} or less.
+abilities:
+- kind: triggered
+  name: Warrant {n}
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    target:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: power_lte
+        params:
+          n: '{n}'
+      count: 1
+  effects:
+  - op: may
+    prompt: Pin target opposing unit with power {n} or less?
+    then:
+    - op: add_status
+      status: pinned
+      selector: target
+design:
+  intent: Lab copy of the launch Warrant template used by smoke fixtures.
+  role:
+  - keyword_template
+  - removal
+  assumptions:
+  - Shared launch keyword template copied into the isolated lab bundle; not a new mechanic.
+  source_decision: mechanic-lab-wp01

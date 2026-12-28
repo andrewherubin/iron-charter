@@ -204,6 +204,9 @@ TOOL_GD_SCRIPT_MAP: dict[str, dict[str, object]] = {
     "run_match.gd": {
         "godot_files": ("tests/unit/sim/match_runner_test.gd",),
     },
+    "mechanic_lab.gd": {
+        "godot_files": ("tests/unit/sim/mechanic_lab_test.gd",),
+    },
     "play_vs_ai.gd": {
         "godot_smoke": True,
     },
@@ -309,6 +312,8 @@ def _classify_source_gd(selection: dict, path: str, repo_root: Path) -> bool:
     if path.startswith("src/sim/"):
         _add_godot_dir(selection, repo_root, "tests/unit/sim")
         _add_python(selection, BALANCE_PY_MODULES)
+        if "mechanic" in Path(path).name:
+            _add_python(selection, ("test_mechanic_lab",))
         return True
     if path.startswith("src/ui/"):
         _add_godot_dir(selection, repo_root, "tests/unit/ui")
@@ -448,6 +453,11 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             _add_godot_dir(selection, repo_root, "tests/unit/core")
             _add_godot_file(selection, "tests/unit/sim/deck_space_reset_test.gd")
             continue
+        if path.startswith("data/lab/"):
+            selection["content_steps"].add("mechanic_lab")
+            _add_python(selection, ("test_mechanic_lab",))
+            _add_godot_file(selection, "tests/unit/sim/mechanic_lab_test.gd")
+            continue
         if path in VISUAL_TOKEN_FILES:
             selection["content_steps"].add("visual_tokens")
             _add_python(selection, ("test_visual_tokens",))
@@ -465,7 +475,11 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             "data/sim/card-cost-model.json",
         ) or path.startswith("data/schemas/"):
             _add_content_all(selection)
+            if path.startswith("data/schemas/"):
+                selection["content_steps"].add("mechanic_lab")
             _add_python(selection, CONTENT_PY_MODULES)
+            if path.startswith("data/schemas/"):
+                _add_python(selection, ("test_mechanic_lab",))
             _add_godot_dir(selection, repo_root, "tests/unit/core")
             _add_godot_dir(selection, repo_root, "tests/unit/architecture")
             for probe in PROBE_GODOT_FILES:
@@ -497,6 +511,10 @@ def select(changed_paths: Iterable[str], repo_root: Path = REPO_ROOT) -> dict:
             name = path[len("tools/") :]
             if name.endswith(".py"):
                 selection["py_compile_files"].add(path)
+                if name == "mechanic_lab.py":
+                    selection["content_steps"].add("mechanic_lab")
+                    _add_python(selection, ("test_mechanic_lab",))
+                    continue
                 visual_mapping = VISUAL_TOOL_MAP.get(name)
                 if visual_mapping is not None:
                     selection["content_steps"].update(visual_mapping.get("content_steps", ()))

@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "lab_skirmish",
+  "name": "Lab Skirmish (20 cards, small fixture games)",
+  "generation": "lab-01",
+  "status": "draft",
+  "deck": {
+    "size": 20,
+    "max_copies": 4,
+    "min_primary_only": 20,
+    "max_secondary_only": 0,
+    "max_dual_faction": 0,
+    "mono_faction": true,
+    "allowed_tiers": [
+      "tier_1"
+    ],
+    "tier_copy_limits": {
+      "tier_1": 20
+    },
+    "min_type_counts": {
+      "unit": 12
+    }
+  },
+  "starting_life": 20,
+  "opening_hand": 4,
+  "mulligan": "none",
+  "first_player_skips_first_draw": true,
+  "second_player_bonus_capacity_turns": 2,
+  "second_player_first_turn_extra_draw": 0,
+  "banned_cards": [],
+  "tags": [
+    "lab",
+    "reset",
+    "skirmish"
+  ]
+}

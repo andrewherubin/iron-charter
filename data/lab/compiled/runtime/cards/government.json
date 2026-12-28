@@ -1,0 +1,346 @@
+[
+  {
+    "schema_version": 2,
+    "id": "lab_gov_i_ledger_office",
+    "name": "Lab Ledger Office",
+    "generation": "lab-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Government: Target opponent gains 1 Debt (once each turn).",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Lab Assess the Books",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "government": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true,
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "lab01",
+      "tier_1"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_gov_u_assessor",
+    "name": "Lab Assessor",
+    "generation": "lab-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Assess 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "assess"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "assess",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_gov_u_notary",
+    "name": "Lab Notary",
+    "generation": "lab-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "Muster 1 (When this unit enters from your hand, create 1 1/1 Citizen tokens.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Muster 1",
+        "trigger": "unit_deployed",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "keyword_id": "muster"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "muster",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_gov_u_warden",
+    "name": "Lab Warden",
+    "generation": "lab-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "Warrant 1 (Whenever this unit attacks, you may pin target opposing unit with power 1 or less.)",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Warrant 1",
+        "trigger": "unit_attacks",
+        "event_filter": {
+          "op": "eq",
+          "left": {
+            "op": "event_field",
+            "field": "subject"
+          },
+          "right": {
+            "op": "ref",
+            "path": "source.instance_id"
+          }
+        },
+        "effects": [
+          {
+            "op": "may",
+            "then": [
+              {
+                "op": "add_status",
+                "selector": "target",
+                "status": "pinned"
+              }
+            ],
+            "prompt": "Pin target opposing unit with power 1 or less?"
+          }
+        ],
+        "selectors": {
+          "target": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "power_lte",
+                "params": {
+                  "n": 1
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "warrant"
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "lab01",
+      "tier_1"
+    ],
+    "keywords": [
+      {
+        "id": "warrant",
+        "params": {
+          "n": 1
+        }
+      }
+    ],
+    "keyword_expansion": "literal",
+    "mana_value": 3
+  },
+  {
+    "schema_version": 2,
+    "id": "lab_gov_x_seizure_order",
+    "name": "Lab Seizure Order",
+    "generation": "lab-01",
+    "factions": [
+      "government"
+    ],
+    "tier": "tier_1",
+    "type": "directive",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 2
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pin opposing unit and create 1 1/1 Citizen tokens.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Lab Seizure Order",
+        "effects": [
+          {
+            "op": "add_status",
+            "selector": "target_unit",
+            "status": "pinned"
+          },
+          {
+            "op": "create_token",
+            "count": 1,
+            "token": "citizen_token",
+            "controller": "controller"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "directive",
+      "government",
+      "lab01",
+      "tier_1"
+    ],
+    "mana_value": 2
+  }
+]

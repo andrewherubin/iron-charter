@@ -1,0 +1,26 @@
+[
+  {
+    "schema_version": 2,
+    "id": "government",
+    "name": "Government",
+    "generation": "lab-01",
+    "description": "Lab government faction for prototype fixtures.",
+    "resource_name": "Government",
+    "tags": [
+      "faction",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "military",
+    "name": "Military",
+    "generation": "lab-01",
+    "description": "Lab military faction for prototype fixtures.",
+    "resource_name": "Military",
+    "tags": [
+      "faction",
+      "lab01"
+    ]
+  }
+]

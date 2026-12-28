@@ -129,13 +129,41 @@ class TestSelectDataAndToolMappingTests(unittest.TestCase):
             with self.subTest(path=path):
                 result = test_select.select([path])
                 self.assertFalse(result["full"])
-                self.assertEqual(set(result["content_steps"]), set(test_select.CONTENT_STEPS))
-                self.assertEqual(set(result["python_modules"]), {f"tools.tests.{name}" for name in test_select.CONTENT_PY_MODULES})
+                expected_steps = set(test_select.CONTENT_STEPS)
+                expected_modules = {f"tools.tests.{name}" for name in test_select.CONTENT_PY_MODULES}
+                if path.startswith("data/schemas/"):
+                    expected_steps.add("mechanic_lab")
+                    expected_modules.add("tools.tests.test_mechanic_lab")
+                self.assertEqual(set(result["content_steps"]), expected_steps)
+                self.assertEqual(set(result["python_modules"]), expected_modules)
                 self.assertEqual(
                     result["godot_dirs"],
                     ["res://tests/unit/architecture", "res://tests/unit/core"],
                 )
                 self.assertTrue(result["godot_smoke"])
+
+    def test_mechanic_lab_mapping(self) -> None:
+        for path in (
+            "data/lab/source/cards/government/lab_gov_u_assessor.yaml",
+            "data/lab/compiled/runtime/leaders.json",
+        ):
+            with self.subTest(path=path):
+                lab = test_select.select([path])
+                self.assertFalse(lab["full"])
+                self.assertEqual(lab["content_steps"], ["mechanic_lab"])
+                self.assertEqual(lab["python_modules"], ["tools.tests.test_mechanic_lab"])
+                self.assertIn("res://tests/unit/sim/mechanic_lab_test.gd", lab["godot_files"])
+        tool = test_select.select(["tools/mechanic_lab.py"])
+        self.assertFalse(tool["full"])
+        self.assertEqual(tool["content_steps"], ["mechanic_lab"])
+        self.assertEqual(tool["python_modules"], ["tools.tests.test_mechanic_lab"])
+        self.assertEqual(tool["py_compile_files"], ["tools/mechanic_lab.py"])
+        gd_tool = test_select.select(["tools/mechanic_lab.gd"])
+        self.assertFalse(gd_tool["full"])
+        self.assertIn("res://tests/unit/sim/mechanic_lab_test.gd", gd_tool["godot_files"])
+        lab_gd = test_select.select(["src/sim/mechanic_lab.gd"])
+        self.assertIn("tools.tests.test_mechanic_lab", lab_gd["python_modules"])
+        self.assertIn("res://tests/unit/sim", lab_gd["godot_dirs"])
 
     def test_visual_foundation_mapping(self) -> None:
         tokens = test_select.select(["data/visual/style/palette.json"])

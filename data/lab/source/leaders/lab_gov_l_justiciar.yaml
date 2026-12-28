@@ -1,0 +1,56 @@
+id: lab_gov_l_justiciar
+name: Lab Justiciar
+set: lab
+status: experimental
+faction: government
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Lab Levy
+  trigger: unit_attacks
+  event_filter:
+    op: eq
+    left:
+      op: event_field
+      field: subject
+    right:
+      op: ref
+      path: source.instance_id
+  selectors:
+    defending_player:
+      controller: defending_player
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: debt
+    amount: 1
+    selector: defending_player
+- kind: activated
+  name: Lab Ward
+  timing: development
+  once_per_turn: true
+  selectors:
+    ward_target:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    counter: ward
+    amount: 2
+    selector: ward_target
+design:
+  intent: Lab Government smoke fixture Leader; attack Debt tax plus once-per-turn Ward (same shape as live Magistrate Aldous).
+  role:
+  - leader
+  - attack_payoff
+  mechanics:
+  - lab_debt_tax
+  assumptions:
+  - Initial lab smoke fixture using only existing launch vocabulary; not a proposed new mechanic.
+  source_decision: mechanic-lab-wp01
