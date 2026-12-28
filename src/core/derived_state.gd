@@ -30,8 +30,8 @@ const COUNTER_META := {
 	"debt":
 	{
 		"scope": "player",
-		"cap": 3,
-		"expiry": "persists_until_paid",
+		"cap": 2,
+		"expiry": "clears_at_start_s7",
 		"overflow_event": "debt_overflow",
 	},
 	"ward":

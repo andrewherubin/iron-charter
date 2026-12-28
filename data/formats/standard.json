@@ -25,7 +25,7 @@
     }
   },
   "starting_life": 24,
-  "opening_hand": 5,
+  "opening_hand": 6,
   "mulligan": "none",
   "first_player_skips_first_draw": true,
   "second_player_bonus_capacity_turns": 2,

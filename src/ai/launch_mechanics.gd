@@ -4,7 +4,7 @@ extends RefCounted
 ## vocabulary: Debt, Ward, Command/Leverage, Exert, Pin, tokens, Assemble,
 ## Refit, Buyout, and keyword card value. Reads only public view dictionaries.
 
-const DEBT_CAP := 3
+const DEBT_CAP := 2
 const COMMAND_CAP := 5
 const LEVERAGE_CAP := 6
 const LIFE_WEIGHT := 8

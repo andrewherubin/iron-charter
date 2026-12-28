@@ -20,11 +20,11 @@ Each faction has 9 Unit designs and 4 non-Unit designs across at least two non-U
 | Government | Law made real: attack Debt, administration, Ward, Exert control | Muster, Assess, Warrant | Magistrate Aldous, Master of Works / Civic Ledger, Schedule of Fines |
 | Underworld | Favors and leverage: Extort, Fallback, Leverage sinks | Extort, Fallback | Broker Vex, Dockboss Sable / Street Network, The Long Ledger |
 
-Pool totals from `data/generations/gen-01/manifest.json`: 65 cards = 5 × 13; types: 45 Unit, 9 Infrastructure, 9 Directive, 2 Operation; tiers: `tier_1` 30, `tier_2` 20, `tier_3` 15 (plus 10 Leaders on `leader` tier). Public counters are `debt` (cap 3), `ward` (uncapped, expires at Start S6), `command` (cap 5), `leverage` (cap 6); the only card counter is `+1/+1`; the only named status is `pinned`. Tokens are `citizen_token` (1/1 vanilla) and `conscript_token` (1/1 with `cannot_block` + `must_attack`); the closed capability-flag vocabulary additionally supports `cannot_be_blocked` and `must_be_blocked` on Units/Leaders/tokens (§4.1). See `GAME_RULES.md` §4 and §10 for rules.
+Pool totals from `data/generations/gen-01/manifest.json`: 65 cards = 5 × 13; types: 45 Unit, 9 Infrastructure, 9 Directive, 2 Operation; tiers: `tier_1` 30, `tier_2` 20, `tier_3` 15 (plus 10 Leaders on `leader` tier). Public counters are `debt` (cap 2, one-shot obligation cleared after Start S7 collection), `ward` (uncapped, expires at Start S6), `command` (cap 5), `leverage` (cap 6); the only card counter is `+1/+1`; the only named status is `pinned`. Tokens are `citizen_token` (1/1 vanilla) and `conscript_token` (1/1 with `cannot_block` + `must_attack`); the closed capability-flag vocabulary additionally supports `cannot_be_blocked` and `must_be_blocked` on Units/Leaders/tokens (§4.1). See `GAME_RULES.md` §4 and §10 for rules.
 
 ## 2. Live formats and deck construction
 
-Formats are active JSON under `data/formats/`. Both live formats are reset formats (`tags` include `"reset"`; starting life 24; `second_player_bonus_capacity_turns: 2`; `second_player_first_turn_extra_draw: 0`; opening hand 5; first player skips first draw).
+Formats are active JSON under `data/formats/`. Both live formats are reset formats (`tags` include `"reset"`; starting life 24; `second_player_bonus_capacity_turns: 2`; `second_player_first_turn_extra_draw: 0`; opening hand **6** (`opening_hand: 6`, provisional default; format → `MatchSetup` config → engine setup; validated 0..20; legacy/custom engine default 5 when omitted); first player skips first draw).
 
 | Rule | `standard` | `solo_starter` |
 | --- | --- | --- |

@@ -3,6 +3,7 @@ extends RefCounted
 ## Turn/phase flow helpers for Iron Charter (M2).
 
 const GameStateScript = preload("res://src/core/state/game_state.gd")
+const DEFAULT_OPENING_HAND := 5
 
 
 static func configure_rules(state, config: Dictionary) -> void:
@@ -13,6 +14,7 @@ static func configure_rules(state, config: Dictionary) -> void:
 	if state.rules_mode == "reset":
 		state.format_rules = {
 			"starting_life": int(config.get("starting_life", 24)),
+			"opening_hand": clampi(int(config.get("opening_hand", DEFAULT_OPENING_HAND)), 0, 20),
 			"second_player_bonus_capacity_turns":
 			clampi(int(config.get("second_player_bonus_capacity_turns", 2)), 0, 2),
 			"second_player_first_turn_extra_draw":
@@ -91,7 +93,7 @@ static func _begin_start_phase_reset(engine, seat: int, player: Dictionary, even
 	StatEffects.recompute(engine)
 	# S6: Ward expiry (all Ward on active player).
 	WardHook.expire_at_start(engine, seat, events)
-	# S7: Debt collection (auto-pay primary; unpaid lose_life; persists).
+	# S7: Debt collection (auto-pay primary; unpaid lose_life; all Debt clears).
 	var debt_result := DebtHook.collect_at_start(engine, seat, events)
 	if bool(debt_result.get("eliminated", false)) or not engine.state.is_player_alive(seat):
 		if engine.state.game_over:

@@ -8,6 +8,7 @@ const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
 const DeckValidationScript = preload("res://src/core/deck_validation.gd")
 const MatchSetupScript = preload("res://src/content/match_setup.gd")
 const GameEngineScript = preload("res://src/core/engine.gd")
+const GameStateScript = preload("res://src/core/state/game_state.gd")
 const UiSetupView = preload("res://src/ui/setup_view.gd")
 
 const FACTIONS := ["industry", "military", "commerce", "government", "underworld"]
@@ -98,9 +99,13 @@ func assert_match_start_and_hash(content: Dictionary) -> void:
 	var config: Dictionary = built.get("config", {})
 	assert_eq(str(config.get("rules_mode", "")), "reset")
 	assert_eq(int(config.get("starting_life", 0)), 24)
+	assert_eq(int(config.get("opening_hand", 0)), 6, "live reset formats deal 6-card opening hands")
 	assert_eq(int(config.get("second_player_bonus_capacity_turns", -1)), 2)
 	assert_eq(str(config.get("content_hash", "")), hash_a, "match config carries live content_hash")
 	var engine = GameEngineScript.create_match(config)
+	for seat in [0, 1]:
+		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 6, "seat %d opening hand" % seat)
+		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 34, "seat %d deck remaining" % seat)
 	var start := engine.submit_action(
 		{"action_id": 1, "actor": int(engine.state.active_seat), "type": "start_match", "payload": {}}
 	)
@@ -232,3 +237,78 @@ func test_all_ten_live_decks_validate_and_build_reset_matches() -> void:
 			)
 		)
 		assert_eq(int(engine.state.get_player(0)["life"]), 24)
+
+
+func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void:
+	var content := _content()
+	var deck_a = ContentDBScript.load_starter_deck("government")
+	var deck_b = ContentDBScript.load_starter_deck("underworld")
+	assert_true(deck_a is Dictionary and deck_b is Dictionary, "live starter decks load")
+	if not (deck_a is Dictionary and deck_b is Dictionary):
+		return
+	var built: Dictionary = MatchSetupScript.build_match_config(
+		[{"name": "P1", "deck_def": deck_a}, {"name": "P2", "deck_def": deck_b}],
+		content,
+		{"match_id": "live_hand_six", "seed": 17, "first_player_seat": 0}
+	)
+	assert_true(built.get("ok", false), "live starter match config builds: %s" % str(built))
+	if not built.get("ok", false):
+		return
+	var config: Dictionary = built["config"]
+	assert_eq(int(config.get("opening_hand", 0)), 6)
+	var engine = GameEngineScript.create_match(config)
+	for seat in [0, 1]:
+		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 6, "opening hand 6")
+		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 34, "40 - 6 = 34 deck")
+	assert_true(
+		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
+	)
+	assert_eq(int(engine.state.first_player_seat), 0)
+	assert_eq(int(engine.state.turn_number), 1)
+	# P1 START -> DRAW skips the first draw: hand stays 6, deck stays 34.
+	var draw_result: Dictionary = engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
+	assert_true(draw_result.get("ok", false))
+	assert_eq(int(engine.state.phase), GameStateScript.Phase.DRAW, "P1 in Draw Phase")
+	assert_eq(engine.state.get_player(0)["zones"]["hand"].size(), 6, "first player skips first draw")
+	assert_eq(engine.state.get_player(0)["zones"]["deck"].size(), 34)
+	var draw_skipped := false
+	for raw_event in draw_result.get("events", []):
+		if raw_event is Dictionary and str((raw_event as Dictionary).get("type", "")) == "draw_skipped":
+			draw_skipped = true
+	assert_true(draw_skipped, "first player first draw is skipped")
+	# Advance P1 through DRAW->DEV->COMBAT->POST->END->P2 START (5 more end-phase actions).
+	for _i in range(5):
+		assert_true(
+			(
+				engine
+				. submit_action(
+					{
+						"action_id": int(engine.state.next_action_id),
+						"actor": 0,
+						"type": "end_phase",
+						"payload": {},
+					}
+				)
+				. get("ok", false)
+			)
+		)
+	assert_eq(int(engine.state.active_seat), 1)
+	assert_eq(int(engine.state.phase), GameStateScript.Phase.START, "P2 in Start Phase")
+	var p2: Dictionary = engine.state.get_player(1)
+	var p2_primary := str(p2.get("primary_faction", ""))
+	assert_eq(int(p2["resources"][p2_primary]["capacity"]), 2, "second-player initiative +1 capacity")
+	assert_eq(int(p2["resources"][p2_primary]["available"]), 2, "second-player initiative +1 available")
+	assert_eq(p2["zones"]["hand"].size(), 6, "P2 has not drawn yet")
+	# P2 START -> DRAW draws one card (no extra draw configured): 7 hand / 33 deck.
+	assert_true(
+		(
+			engine
+			. submit_action(
+				{"action_id": int(engine.state.next_action_id), "actor": 1, "type": "end_phase", "payload": {}}
+			)
+			. get("ok", false)
+		)
+	)
+	assert_eq(int(engine.state.phase), GameStateScript.Phase.DRAW, "P2 in Draw Phase")
+	assert_eq(p2["zones"]["hand"].size(), 7, "second player draws normally")
+	assert_eq(p2["zones"]["deck"].size(), 33)

@@ -150,7 +150,7 @@ static func build_player_bar(arena, role_text: String, prefix: String, is_human:
 	debt_label.custom_minimum_size = Vector2(56, 0)
 	debt_label.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	debt_label.visible = false
-	debt_label.tooltip_text = "Debt is paid from available primary resources at the start of this player's next turn."
+	debt_label.tooltip_text = "Debt is paid from available primary resources at your next turn start, then clears."
 	row.add_child(debt_label)
 	var drop_hint := UiTheme.label(
 		"Your life total - drop self-targeted cards here" if is_human else "Drop attacks or targeted cards here",

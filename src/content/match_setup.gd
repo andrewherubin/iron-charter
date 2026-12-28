@@ -37,12 +37,16 @@ static func format_match_rules(format_def: Dictionary) -> Dictionary:
 		return {
 			"rules_mode": "reset",
 			"starting_life": int(format_def.get("starting_life", 24)),
+			"opening_hand": clampi(int(format_def.get("opening_hand", 6)), 0, 20),
 			"second_player_bonus_capacity_turns":
 			clampi(int(format_def.get("second_player_bonus_capacity_turns", 2)), 0, 2),
 			"second_player_first_turn_extra_draw":
 			clampi(int(format_def.get("second_player_first_turn_extra_draw", 0)), 0, 1),
 		}
-	return {"starting_life": starting_life}
+	var legacy_rules := {"starting_life": starting_life}
+	if format_def.has("opening_hand"):
+		legacy_rules["opening_hand"] = clampi(int(format_def.get("opening_hand", 5)), 0, 20)
+	return legacy_rules
 
 
 static func build_player(entry: Dictionary, content: Dictionary, format_def: Dictionary, seat: int = 0) -> Dictionary:

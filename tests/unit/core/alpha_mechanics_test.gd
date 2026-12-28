@@ -301,8 +301,8 @@ func test_leverage_spend_counter_sinks_tallyhouse_backroom_and_long_ledger() -> 
 
 func test_foreclosure_and_arrears_debt_threshold_conditions() -> void:
 	var dev := Fixture._load_dev()
-	# Arrears Adjudicator: gate fails at 2 Debt, succeeds at 3 Debt.
-	for debt_value in [2, 3]:
+	# Arrears Adjudicator: gate fails at 1 Debt, succeeds at 2 Debt (the Debt cap).
+	for debt_value in [1, 2]:
 		var engine = Fixture._new_engine(dev, {"p1_faction": "commerce"})
 		assert_true(Fixture._start_to_development(engine), "arrears probe reaches development")
 		Fixture._give_resources(engine, 0, "commerce")
@@ -317,9 +317,9 @@ func test_foreclosure_and_arrears_debt_threshold_conditions() -> void:
 		assert_false(action.is_empty(), "Arrears activation legal with %d Debt" % debt_value)
 		assert_true(bool(Fixture._submit_legal(engine, action).get("ok", false)), "Arrears resolves")
 		var enemy_alive: bool = (engine.state.get_player(1)["zones"]["battlefield"] as Array).has(enemy)
-		assert_eq(enemy_alive, debt_value < 3, "Arrears destruction matches 3+ Debt gate")
-	# Receivership Order: always makes a Citizen, destroys only at 3+ Debt.
-	for debt_value2 in [2, 3]:
+		assert_eq(enemy_alive, debt_value < 2, "Arrears destruction matches 2+ Debt gate")
+	# Receivership Order: always makes a Citizen, destroys only at 2+ Debt.
+	for debt_value2 in [1, 2]:
 		var directive_engine = Fixture._new_engine(dev, {"p1_faction": "commerce"})
 		assert_true(Fixture._start_to_development(directive_engine), "receivership probe reaches development")
 		Fixture._give_resources(directive_engine, 0, "commerce")
@@ -339,7 +339,7 @@ func test_foreclosure_and_arrears_debt_threshold_conditions() -> void:
 			"Receivership Order always creates a Citizen",
 		)
 		var target_alive: bool = (directive_engine.state.get_player(1)["zones"]["battlefield"] as Array).has(target)
-		assert_eq(target_alive, debt_value2 < 3, "Receivership destruction matches 3+ Debt gate")
+		assert_eq(target_alive, debt_value2 < 2, "Receivership destruction matches 2+ Debt gate")
 
 
 func test_counting_house_debt_condition_and_ledger_auditor_debt_payoff() -> void:

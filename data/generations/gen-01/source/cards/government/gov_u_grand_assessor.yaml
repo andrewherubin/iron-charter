@@ -20,6 +20,6 @@ design:
   - elite
   assumptions:
   - Experimental reset alpha Government card; not part of the live legacy pool.
-  - Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 3 and unpaid Debt costs 1 life per point at Start S7.
+  - Assess 2 adds 2 Debt to the defending player on attack; Debt is capped at 2, unpaid Debt costs 1 life per point at Start S7, and all Debt clears after S7 collection.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-alpha-gov
