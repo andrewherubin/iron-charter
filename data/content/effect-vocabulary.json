@@ -1,8 +1,8 @@
 {
-  "registry_version": "0.2.0",
+  "registry_version": "0.3.0",
   "rules_version": "0.2-reset",
-  "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Proposed; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
-  "classification": "Proposed",
+  "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Accepted 2026-12-27; D-01..D-16 resolved, D-11 defers Edicts to post-alpha expansion; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
+  "classification": "Accepted",
   "authority": "docs/design-reset/CANONICAL_LEXICON.md",
   "registry_snapshot": {
     "date": "2026-12-27",
@@ -286,7 +286,7 @@
     {
       "id": "issue_edict",
       "status": "reserved",
-      "description": "Closed library hook for issuing a registered Edict definition (module only; not a per-card op).",
+      "description": "Closed library hook for issuing a registered Edict definition; reserved only — Edicts deferred by D-11 (post-alpha expansion), not built in reset alpha and not a per-card op.",
       "follow_up_wp": "RESET-21",
       "params": {
         "edict": "edict_ref"
@@ -588,7 +588,7 @@
     {
       "id": "turn_started",
       "status": "launch",
-      "description": "Turn Start step S9 / turn start init; filter active seat for opponent/any variants.",
+      "description": "Turn Start step S8 / turn start init; filter active seat for opponent/any variants.",
       "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "trigger_multipliers.turn_started",
@@ -873,7 +873,7 @@
     {
       "id": "life_lost",
       "status": "launch",
-      "description": "Life total decreases; context seat, amount, cause (debt/edict/effect/cost).",
+      "description": "Life total decreases; context seat, amount, cause (debt/effect/cost; edict reserved only for deferred Edicts module, never emitted at launch).",
       "emitter_status": "emitted",
       "triggerable": true,
       "cost_weight": "TBD:RESET-46",
@@ -1190,7 +1190,7 @@
     {
       "id": "edict_created",
       "status": "reserved",
-      "description": "An Edict is created and attached to a player (module only, D-11).",
+      "description": "An Edict is created and attached to a player; reserved only — Edicts deferred by D-11 (post-alpha expansion), not emitted at launch.",
       "emitter_status": "module_only",
       "triggerable": true,
       "cost_weight": "TBD:RESET-21",
@@ -1200,7 +1200,7 @@
     {
       "id": "edict_complied",
       "status": "reserved",
-      "description": "Subject player complies with an Edict at Start S8 (module only, D-11).",
+      "description": "Subject player complies with an Edict at the reserved Start step after S7; reserved only — Edicts deferred by D-11 (post-alpha expansion), not emitted at launch.",
       "emitter_status": "module_only",
       "triggerable": true,
       "cost_weight": "TBD:RESET-21",
@@ -1210,7 +1210,7 @@
     {
       "id": "edict_defied",
       "status": "reserved",
-      "description": "Subject player defies an Edict at Start S8 (module only, D-11).",
+      "description": "Subject player defies an Edict at the reserved Start step after S7; reserved only — Edicts deferred by D-11 (post-alpha expansion), not emitted at launch.",
       "emitter_status": "module_only",
       "triggerable": true,
       "cost_weight": "TBD:RESET-21",
@@ -1220,7 +1220,7 @@
     {
       "id": "edict_removed",
       "status": "reserved",
-      "description": "An Edict is removed (repealed/issuer_left/eliminated; module only, D-11).",
+      "description": "An Edict is removed (repealed/issuer_left/eliminated); reserved only — Edicts deferred by D-11 (post-alpha expansion), not emitted at launch.",
       "emitter_status": "module_only",
       "triggerable": true,
       "cost_weight": "TBD:RESET-21",
@@ -3959,7 +3959,7 @@
     {
       "id": "combat_extension",
       "status": "launch",
-      "description": "Combat extension (D-10 Proposed): Breakthrough N automatic capped excess damage to defending player + pre-damage block-trigger window for Vigil; no other combat keywords.",
+      "description": "Combat extension (D-10 Accepted 2026-12-27): Breakthrough N automatic capped excess damage to defending player + pre-damage block-trigger window for Vigil; no other combat keywords.",
       "follow_up_wp": "RESET-17C",
       "conditional_on": "D-10",
       "decision_gate": "D-10"
@@ -3967,7 +3967,7 @@
     {
       "id": "edicts",
       "status": "reserved",
-      "description": "Simplified Edicts module (conditional launch, designer-blocking D-11): Tax Lien and Census Writ definitions, Start S8 Comply/Defy, repeal_edict action, edict events; safe fallback defer and use one-shot law Directives.",
+      "description": "Simplified Edicts module — reserved only; deferred by D-11 (accepted 2026-12-27, option B) to post-alpha expansion and NOT built in reset alpha. Candidate Tax Lien/Census Writ definitions, reserved Start Comply/Defy step (after S7), repeal_edict action, and edict events are future module scope; launch Government uses one-shot law Directives.",
       "follow_up_wp": "RESET-21",
       "conditional_on": "D-11",
       "decision_gate": "D-11"
