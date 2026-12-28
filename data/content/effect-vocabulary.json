@@ -1,0 +1,4676 @@
+{
+  "registry_version": "0.1.0",
+  "rules_version": "0.2-reset",
+  "rules_version_label": "Gen-1 design reset launch vocabulary v0 (Proposed; legacy GAME_RULES.md v0.1 remains normative for live legacy content until cutover)",
+  "classification": "Proposed",
+  "authority": "docs/design-reset/CANONICAL_LEXICON.md",
+  "registry_snapshot": {
+    "date": "2026-12-27",
+    "base_commit": "171a443",
+    "source_branch": "main",
+    "legacy_iteration": "56 cards / 10 Leaders / 10 Doctrines / 15 keywords / 2 tokens",
+    "schema_version": 1,
+    "source_of_drift_truth": "docs/design-reset/ROADMAP.md RESET-04"
+  },
+  "status_values": [
+    "launch",
+    "legacy",
+    "reserved"
+  ],
+  "placeholder_policy": {
+    "cost_weight": "effect_points.<key> | scope_multipliers.<key> | trigger_multipliers.<key> | duration_multipliers.<key> | destination_multipliers.<key> | card_cost:<key> | TBD:RESET-nn | none",
+    "probe": "scenario_probe:<surface> | TBD:RESET-nn | none",
+    "follow_up_wp": "Owning RESET work package (RESET-nn or RESET-nnX) that implements, migrates, or archives the entry."
+  },
+  "ops": [
+    {
+      "id": "create_token",
+      "status": "launch",
+      "description": "Create N token permanents from a registered token profile on the controller's battlefield.",
+      "follow_up_wp": "RESET-17B",
+      "params": {
+        "token": "token_ref",
+        "count": "int",
+        "controller": "player_ref"
+      },
+      "handler": "EffectExecutor.create_token",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.create_token",
+      "probe": "scenario_probe:op:create_token"
+    },
+    {
+      "id": "modify_stats",
+      "status": "launch",
+      "description": "Apply a temporary or permanent power/toughness modifier to a selected card (reset cards use temporary/until_end_of_turn and counter growth, not permanent base mutation).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "power": "int",
+        "toughness": "int",
+        "duration": "duration_ref",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.modify_stats",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.modify_stats_per_point",
+      "probe": "scenario_probe:op:modify_stats"
+    },
+    {
+      "id": "deal_damage",
+      "status": "launch",
+      "description": "Deal N damage to a selected card or player; player damage is absorbed by Ward 1-for-1; emits damage_dealt with kind combat/effect.",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "amount": "int",
+        "target": "selector_ref",
+        "kind": "damage_kind"
+      },
+      "handler": "EffectExecutor.deal_damage",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.deal_damage_per_point",
+      "probe": "scenario_probe:op:deal_damage"
+    },
+    {
+      "id": "lose_life",
+      "status": "launch",
+      "description": "Target player loses N life directly (not damage; bypasses Ward); emits life_lost with cause.",
+      "follow_up_wp": "RESET-17A",
+      "params": {
+        "amount": "int",
+        "target": "player_ref",
+        "cause": "life_loss_cause"
+      },
+      "handler": "EffectExecutor.lose_life",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.lose_life_per_point",
+      "probe": "scenario_probe:op:lose_life"
+    },
+    {
+      "id": "gain_life",
+      "status": "launch",
+      "description": "Target player gains N life (Government defensive baseline only).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "amount": "int",
+        "target": "player_ref"
+      },
+      "handler": "EffectExecutor.gain_life",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.gain_life_per_point",
+      "probe": "scenario_probe:op:gain_life"
+    },
+    {
+      "id": "draw_cards",
+      "status": "launch",
+      "description": "Target player draws N cards; empty-deck draw eliminates (P-10).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "count": "int",
+        "target": "player_ref"
+      },
+      "handler": "EffectExecutor.draw_cards",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.draw_cards_per_card",
+      "probe": "scenario_probe:op:draw_cards"
+    },
+    {
+      "id": "destroy_permanent",
+      "status": "launch",
+      "description": "Destroy a selected permanent (lethal/destroy path; not sacrifice/exile/return).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.destroy_permanent",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.destroy_permanent",
+      "probe": "scenario_probe:op:destroy_permanent"
+    },
+    {
+      "id": "sacrifice",
+      "status": "launch",
+      "description": "Sacrifice a selected friendly permanent as an effect/cost (not destruction; emits *_sacrificed; tokens vanish).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.sacrifice",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.sacrifice",
+      "probe": "scenario_probe:op:sacrifice"
+    },
+    {
+      "id": "return_to_hand",
+      "status": "launch",
+      "description": "Return a selected non-token card to its owner's hand (tokens vanish instead).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.return_to_hand",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.return_to_hand",
+      "probe": "scenario_probe:op:return_to_hand"
+    },
+    {
+      "id": "exile",
+      "status": "launch",
+      "description": "Exile a selected card (not destruction, not sacrifice).",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.exile",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.exile",
+      "probe": "scenario_probe:op:exile"
+    },
+    {
+      "id": "move_from_processing",
+      "status": "launch",
+      "description": "Move a selected card out of its controller's Processing Zone to a legal destination (hand by default), firing the capacity-loss hook and processing_left.",
+      "follow_up_wp": "RESET-12",
+      "params": {
+        "target": "selector_ref",
+        "destination": "processing_destination_ref"
+      },
+      "handler": "EffectExecutor.move_from_processing",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.move_from_processing",
+      "probe": "scenario_probe:op:move_from_processing"
+    },
+    {
+      "id": "add_counter",
+      "status": "launch",
+      "description": "Add N of a registered counter (card counter +1/+1 or player counter debt/ward/command/leverage) to a target; caps/overflow logged; emits counter_added.",
+      "follow_up_wp": "RESET-17B",
+      "params": {
+        "counter": "counter_ref",
+        "amount": "int",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.add_counter",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:op:add_counter"
+    },
+    {
+      "id": "remove_counter",
+      "status": "launch",
+      "description": "Remove N of a registered counter from a target (effect path; cost component remove_counter/spend_counter handled by cost manager); emits counter_removed.",
+      "follow_up_wp": "RESET-17B",
+      "params": {
+        "counter": "counter_ref",
+        "amount": "int",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.remove_counter",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:op:remove_counter"
+    },
+    {
+      "id": "move_counter",
+      "status": "launch",
+      "description": "Move up to N counters of one kind between two selected cards in one direction; emits counter_moved only (never added/removed).",
+      "follow_up_wp": "RESET-17B",
+      "params": {
+        "counter": "counter_ref",
+        "amount": "int",
+        "source": "selector_ref",
+        "destination": "selector_ref"
+      },
+      "handler": "EffectExecutor.move_counter",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:op:move_counter"
+    },
+    {
+      "id": "add_status",
+      "status": "launch",
+      "description": "Apply a registered named status to a selected card/player; emits status_added (launch status: pinned).",
+      "follow_up_wp": "RESET-17A",
+      "params": {
+        "status": "status_ref",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.add_status",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:op:add_status"
+    },
+    {
+      "id": "remove_status",
+      "status": "reserved",
+      "description": "Remove a named status early (status cleanup is an engine hook at launch; not used by launch cards).",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "status": "status_ref",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.remove_status",
+      "handler_status": "reserved",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18",
+      "conditional_on": null
+    },
+    {
+      "id": "grant_keyword",
+      "status": "reserved",
+      "description": "Grant a keyword to a permanent; explicitly not used in alpha; keywords never nest or grant keywords.",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "keyword": "keyword_ref",
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.grant_keyword",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "TBD:RESET-18",
+      "conditional_on": null
+    },
+    {
+      "id": "look_top_select",
+      "status": "reserved",
+      "description": "Reserved top-deck look primitive (look N, take 1, bottom rest; visibility param); public-reveal Survey before private Case.",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "count": "int",
+        "visibility": "enum"
+      },
+      "handler": "EffectExecutor.look_top_select",
+      "handler_status": "reserved",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18",
+      "conditional_on": null
+    },
+    {
+      "id": "issue_edict",
+      "status": "reserved",
+      "description": "Closed library hook for issuing a registered Edict definition (module only; not a per-card op).",
+      "follow_up_wp": "RESET-21",
+      "params": {
+        "edict": "edict_ref"
+      },
+      "handler": "Edicts.issue_edict",
+      "handler_status": "reserved",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18",
+      "conditional_on": "D-11"
+    },
+    {
+      "id": "add_debt",
+      "status": "legacy",
+      "description": "Legacy op adding Debt to a target player (uncapped scalar grow); reset content uses add_counter with counter debt (cap 3).",
+      "follow_up_wp": "RESET-17A",
+      "params": {
+        "amount": "int",
+        "target": "player_ref"
+      },
+      "handler": "EffectExecutor.add_debt",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.add_debt",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "pin_unit",
+      "status": "legacy",
+      "description": "Legacy op pinning a unit bool; reset content uses add_status(pinned) via the generic status map.",
+      "follow_up_wp": "RESET-17A",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "EffectExecutor.pin_unit",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.pin_unit",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "gain_shield",
+      "status": "legacy",
+      "description": "Legacy Shield gain (prevention currency retired from reset; Ward replaces it; legacy fixtures only).",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "amount": "int"
+      },
+      "handler": "EffectExecutor.gain_shield",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.gain_shield",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "deal_damage_to_player",
+      "status": "legacy",
+      "description": "Legacy separate player-damage op; reset card-text alignment uses deal_damage with a player selector and Ward absorption.",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "amount": "int",
+        "target": "player_ref"
+      },
+      "handler": "EffectExecutor.deal_damage_to_player",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.deal_damage_to_player_per_point",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "discard_random",
+      "status": "legacy",
+      "description": "Legacy random discard op; launch uses own-hand discard cost and choose_cards decisions; no random discard in reset alpha.",
+      "follow_up_wp": "RESET-13",
+      "params": {
+        "amount": "int",
+        "target": "player_ref"
+      },
+      "handler": "EffectExecutor.discard_random",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.discard_random",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "spend_resource",
+      "status": "legacy",
+      "description": "Legacy effect op spending resource availability; reset resource spending is a cost, not a card effect.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "amount": "int",
+        "faction": "resource_id"
+      },
+      "handler": "EffectExecutor.spend_resource",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.spend_resource_per_point",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "extra_activation",
+      "status": "legacy",
+      "description": "Legacy op resetting the once-per-turn Doctrine activation allowance.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "player": "player_ref"
+      },
+      "handler": "EffectExecutor.extra_activation",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.extra_activation",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "extra_processing",
+      "status": "reserved",
+      "description": "Extra processing allowance; reserved policy: no printed extra processing in alpha without explicit designer exception (RESET-20 policy). Exists in legacy engine/content.",
+      "follow_up_wp": "RESET-20",
+      "params": {
+        "player": "player_ref"
+      },
+      "handler": "EffectExecutor.extra_processing",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.extra_processing",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "gain_resource_capacity",
+      "status": "reserved",
+      "description": "Capacity ramp; reserved: no printed ramp in alpha without explicit designer exception (<=+1/turn, costed). Exists in legacy engine/content.",
+      "follow_up_wp": "RESET-20",
+      "params": {
+        "amount": "int",
+        "faction": "resource_id"
+      },
+      "handler": "EffectExecutor.gain_resource_capacity",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.gain_resource_capacity_per_point",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "recover_unit",
+      "status": "legacy",
+      "description": "Legacy op returning the latest friendly Unit from Graveyard to hand.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "count": "int"
+      },
+      "handler": "EffectExecutor.recover_unit",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.recover_unit",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "reclaim_processed",
+      "status": "legacy",
+      "description": "Legacy authoring-sugar op reclaiming processed cards; reset path is move_from_processing via ZoneMover.",
+      "follow_up_wp": "RESET-12",
+      "params": {
+        "count": "int",
+        "destination": "processing_destination_ref"
+      },
+      "handler": "ProcessedEffects.reclaim_processed",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.reclaim_processed",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "blink",
+      "status": "legacy",
+      "description": "Legacy blink (exile then return) op; not a launch card-text vocabulary item.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "ExileHelper.apply_effect_op",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.blink",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "exile_on_death",
+      "status": "legacy",
+      "description": "Legacy closed replacement-style exile hook; only archived legacy fixtures may use it.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "target": "selector_ref",
+        "duration": "duration_ref"
+      },
+      "handler": "ExileHelper.apply_effect_op",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.exile_on_death",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "return_from_exile",
+      "status": "legacy",
+      "description": "Legacy op returning a card from exile; not a launch card-text vocabulary item.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "ExileHelper.apply_effect_op",
+      "handler_status": "implemented",
+      "cost_weight": "effect_points.return_from_exile",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "search_deck",
+      "status": "legacy",
+      "description": "Dead legacy schema enum value with no EffectExecutor handler; hidden-zone search is reserved, remove or implement in schema hygiene.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "count": "int",
+        "target": "selector_ref"
+      },
+      "handler": "none",
+      "handler_status": "dead",
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "move_to_processing",
+      "status": "legacy",
+      "description": "Dead legacy schema enum value with no EffectExecutor handler; processing action covers hand -> Processing Zone, remove or implement in schema hygiene.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "none",
+      "handler_status": "dead",
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "set_operation",
+      "status": "legacy",
+      "description": "Dead legacy schema enum value with no EffectExecutor handler; operations are set via their own action, remove or implement in schema hygiene.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler": "none",
+      "handler_status": "dead",
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "custom",
+      "status": "legacy",
+      "description": "Dead legacy schema enum value for named custom handlers; lexicon removes/never emits custom; remove in schema hygiene.",
+      "follow_up_wp": "RESET-06",
+      "params": {
+        "handler": "id"
+      },
+      "handler": "none",
+      "handler_status": "dead",
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics"
+    }
+  ],
+  "ast_nodes": [
+    {
+      "id": "if",
+      "status": "launch",
+      "description": "Conditional branch: evaluate condition at resolution and run then/else children.",
+      "follow_up_wp": "RESET-15",
+      "fields": [
+        "condition",
+        "then",
+        "else"
+      ],
+      "required_fields": [
+        "condition",
+        "then"
+      ],
+      "optional_fields": [
+        "else"
+      ]
+    },
+    {
+      "id": "may",
+      "status": "launch",
+      "description": "Optional effect block; contains all dependent 'if you do' effects in its then block (no separate if_do node). Optional trigger costs offer one pay_cost decision at resolution.",
+      "follow_up_wp": "RESET-15",
+      "fields": [
+        "then"
+      ],
+      "required_fields": [
+        "then"
+      ],
+      "optional_fields": [
+        "cost"
+      ]
+    },
+    {
+      "id": "choose_one",
+      "status": "launch",
+      "description": "Modal choice over up to 2 modes; chosen at resolution by default unless a played card needs mode-specific costs/targets; illegal modes excluded.",
+      "follow_up_wp": "RESET-15",
+      "fields": [
+        "modes"
+      ],
+      "required_fields": [
+        "modes"
+      ],
+      "optional_fields": [],
+      "max_modes": 2
+    },
+    {
+      "id": "for_each",
+      "status": "launch",
+      "description": "Iterate deterministically over a snapshot of the selector's items (for_each node + selector all; legacy boolean each maps here).",
+      "follow_up_wp": "RESET-15",
+      "fields": [
+        "selector",
+        "body"
+      ],
+      "required_fields": [
+        "selector",
+        "body"
+      ],
+      "optional_fields": []
+    },
+    {
+      "id": "choose",
+      "status": "launch",
+      "description": "Choose card(s) from own hand or public zones with min/max bounds; hidden-zone choice is not a launch capability.",
+      "follow_up_wp": "RESET-15",
+      "fields": [
+        "selector",
+        "min",
+        "max"
+      ],
+      "required_fields": [
+        "selector"
+      ],
+      "optional_fields": [
+        "min",
+        "max"
+      ]
+    },
+    {
+      "id": "schedule",
+      "status": "reserved",
+      "description": "Delayed-effect scheduling node; reserved and not built unless a launch card requires it (none expected).",
+      "follow_up_wp": "RESET-61",
+      "fields": [
+        "delay",
+        "body"
+      ],
+      "required_fields": [
+        "delay",
+        "body"
+      ],
+      "optional_fields": []
+    }
+  ],
+  "events": [
+    {
+      "id": "turn_started",
+      "status": "launch",
+      "description": "Turn Start step S9 / turn start init; filter active seat for opponent/any variants.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.turn_started",
+      "probe": "scenario_probe:event:turn_started",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "opponent_turn_started",
+        "any_turn_started"
+      ]
+    },
+    {
+      "id": "turn_ended",
+      "status": "launch",
+      "description": "Turn End step E5.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.turn_ended",
+      "probe": "scenario_probe:event:turn_ended",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "phase_started",
+      "status": "launch",
+      "description": "A phase begins; context phase id.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:phase_started",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "phase_ended",
+      "status": "launch",
+      "description": "A phase ends; context phase id.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:phase_ended",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "unit_deployed",
+      "status": "launch",
+      "description": "A Unit card is deployed from hand to battlefield (play action only; never tokens, reanimation, blink, return, Leader, or processing).",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.unit_deployed",
+      "probe": "scenario_probe:event:unit_deployed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "infrastructure_deployed",
+      "status": "launch",
+      "description": "An infrastructure card is deployed from hand.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.infrastructure_deployed",
+      "probe": "scenario_probe:event:infrastructure_deployed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "leader_deployed",
+      "status": "launch",
+      "description": "A Leader is deployed from the Leader Zone.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.leader_deployed",
+      "probe": "scenario_probe:event:leader_deployed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "permanent_entered_battlefield",
+      "status": "launch",
+      "description": "Any permanent (card or token) enters the battlefield; reason in deploy_from_hand/token/reanimate/blink/return/play_infrastructure/leader_deploy.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:permanent_entered_battlefield",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "enters_battlefield",
+        "ETB",
+        "unit_enters_battlefield"
+      ]
+    },
+    {
+      "id": "token_created",
+      "status": "launch",
+      "description": "Token(s) created; context token_profile, count, controller.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:token_created",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "tokens_created"
+      ]
+    },
+    {
+      "id": "card_played",
+      "status": "launch",
+      "description": "A card is played; must actually emit when in registry.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:card_played",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "ability_activated",
+      "status": "launch",
+      "description": "An activated ability resolves/activates.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:ability_activated",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "card_drawn",
+      "status": "launch",
+      "description": "A card is drawn (non-token card moves deck -> hand).",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:card_drawn",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "card_discarded",
+      "status": "launch",
+      "description": "A card is discarded from hand to Graveyard.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:card_discarded",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "card_entered_graveyard",
+      "status": "launch",
+      "description": "A non-token card enters the Graveyard; also emitted alongside unit_destroyed (documented double).",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.card_entered_graveyard",
+      "probe": "scenario_probe:event:card_entered_graveyard",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "card_exiled",
+      "status": "launch",
+      "description": "A card moves to exile.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:card_exiled",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "unit_processed",
+      "status": "launch",
+      "description": "A Unit card moves from hand to Processing Zone via process action or explicit extra-processing effect only.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_processed",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "card_processed"
+      ]
+    },
+    {
+      "id": "processing_left",
+      "status": "launch",
+      "description": "A card leaves the Processing Zone by any effect; context card, faction, reason, destination.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.processing_left",
+      "probe": "scenario_probe:event:processing_left",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "card_left_processing"
+      ]
+    },
+    {
+      "id": "card_revealed",
+      "status": "launch",
+      "description": "A card is revealed; telemetry/card-text event.",
+      "emitter_status": "planned",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "deck_shuffled",
+      "status": "launch",
+      "description": "A deck is shuffled; telemetry event.",
+      "emitter_status": "planned",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "attack_declared",
+      "status": "launch",
+      "description": "Controller-level once per attack declaration (attacker list).",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.attack_declared",
+      "probe": "scenario_probe:event:attack_declared",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "unit_attacks",
+      "status": "launch",
+      "description": "Once per declared attacker (subject = attacker, defending_player).",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_attacks",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "this_attacks"
+      ]
+    },
+    {
+      "id": "attacked",
+      "status": "launch",
+      "description": "Once per defending player per attack declaration that targets them.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.attacked",
+      "probe": "scenario_probe:event:attacked",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "unit_blocks",
+      "status": "launch",
+      "description": "Once per blocker after block declaration (subject = blocker, context attacker).",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_blocks",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "blocks",
+        "this_blocks"
+      ]
+    },
+    {
+      "id": "unit_blocked",
+      "status": "launch",
+      "description": "Once per attacker with >=1 blocker; emit only if a launch card uses it.",
+      "emitter_status": "emit_if_used",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_blocked",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "becomes_blocked",
+        "unit_becomes_blocked"
+      ]
+    },
+    {
+      "id": "damage_dealt",
+      "status": "launch",
+      "description": "Any damage dealt; context source, target, amount, kind combat/effect.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:damage_dealt",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "combat_damage_dealt",
+        "this_deals_combat_damage",
+        "unit_deals_combat_damage",
+        "this_damage"
+      ]
+    },
+    {
+      "id": "life_lost",
+      "status": "launch",
+      "description": "Life total decreases; context seat, amount, cause (debt/edict/effect/cost).",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:life_lost",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "lose_life_event",
+        "drain"
+      ]
+    },
+    {
+      "id": "life_gained",
+      "status": "launch",
+      "description": "Life total increases; context seat, amount, cause.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:life_gained",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "ward_absorbed",
+      "status": "launch",
+      "description": "Ward absorbs damage 1-for-1; context seat, amount, source. shield_absorbed alias is legacy only.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:ward_absorbed",
+      "follow_up_wp": "RESET-17A",
+      "aliases": [
+        "shield_absorbed"
+      ]
+    },
+    {
+      "id": "ward_expired",
+      "status": "launch",
+      "description": "All Ward on a player expires at Start S6; context seat, amount.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:ward_expired",
+      "follow_up_wp": "RESET-17A",
+      "aliases": [
+        "shield_expired"
+      ]
+    },
+    {
+      "id": "counter_added",
+      "status": "launch",
+      "description": "Card or player counter added; context target, counter_id, amount, reason.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:counter_added",
+      "follow_up_wp": "RESET-17B",
+      "aliases": [
+        "counter_changed",
+        "gain_command",
+        "gain_ward",
+        "gain_leverage",
+        "gain_mandate"
+      ]
+    },
+    {
+      "id": "counter_removed",
+      "status": "launch",
+      "description": "Card or player counter removed; context target, counter_id, amount, reason.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:counter_removed",
+      "follow_up_wp": "RESET-17B",
+      "aliases": [
+        "leverage_spent",
+        "spend_command",
+        "spend_leverage",
+        "spend_mandate"
+      ]
+    },
+    {
+      "id": "counter_moved",
+      "status": "launch",
+      "description": "Counters moved between cards; never also emits counter_added/counter_removed.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:counter_moved",
+      "follow_up_wp": "RESET-17B"
+    },
+    {
+      "id": "status_added",
+      "status": "launch",
+      "description": "Named status applied; context target, status_id (launch: pinned).",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:status_added",
+      "follow_up_wp": "RESET-17A",
+      "aliases": [
+        "pin_unit",
+        "pinned_status"
+      ]
+    },
+    {
+      "id": "status_removed",
+      "status": "launch",
+      "description": "Named status removed/cleared; context target, status_id, reason.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:status_removed",
+      "follow_up_wp": "RESET-17A"
+    },
+    {
+      "id": "unit_committed",
+      "status": "launch",
+      "description": "A card becomes committed; reason attack/block/exert/effect. Exert emits reason=exert; unit_exerted is alias only and never emitted.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_committed",
+      "follow_up_wp": "RESET-14",
+      "aliases": [
+        "unit_exerted",
+        "exert_event"
+      ]
+    },
+    {
+      "id": "unit_ready",
+      "status": "launch",
+      "description": "A committed card becomes ready (committed -> ready transition only).",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:unit_ready",
+      "follow_up_wp": "RESET-17A"
+    },
+    {
+      "id": "resource_capacity_gained",
+      "status": "launch",
+      "description": "Resource pool capacity increased (processing, initiative, effects); context seat, resource, amount, source.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:resource_capacity_gained",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "resource_spent",
+      "status": "launch",
+      "description": "Resource pool availability spent; context seat, resource, amount, source.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:resource_spent",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "debt_added",
+      "status": "launch",
+      "description": "Debt gained up to cap 3 once per effect resolution; context seat, amount added, cause.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:debt_added",
+      "follow_up_wp": "RESET-17A"
+    },
+    {
+      "id": "debt_paid",
+      "status": "launch",
+      "description": "Debt paid (Start S7 at most once per payer, or card-driven payment); context seat, amount, cause.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:debt_paid",
+      "follow_up_wp": "RESET-17A",
+      "aliases": [
+        "debt_collected"
+      ]
+    },
+    {
+      "id": "debt_unpaid",
+      "status": "launch",
+      "description": "Unpaid Debt at Start S7; each unpaid point causes 1 life loss via life_lost cause=debt; context seat, amount.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:debt_unpaid",
+      "follow_up_wp": "RESET-17A",
+      "aliases": [
+        "debt_defaulted"
+      ]
+    },
+    {
+      "id": "debt_overflow",
+      "status": "launch",
+      "description": "Telemetry log when a Debt gain would exceed cap 3 and is ignored.",
+      "emitter_status": "planned",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-17A"
+    },
+    {
+      "id": "leverage_overflow",
+      "status": "launch",
+      "description": "Telemetry log when a Leverage gain would exceed cap 6 and is ignored.",
+      "emitter_status": "planned",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-17A"
+    },
+    {
+      "id": "unit_destroyed",
+      "status": "launch",
+      "description": "Unit destroyed by lethal damage/destroy effect (not sacrifice/exile/return/processing); snapshots abilities before leaving.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.unit_destroyed",
+      "probe": "scenario_probe:event:unit_destroyed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "permanent_destroyed",
+      "status": "launch",
+      "description": "Non-unit permanent destroyed by lethal damage/destroy effect.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:permanent_destroyed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "leader_destroyed",
+      "status": "launch",
+      "description": "Leader destroyed; returns to Leader Zone with +2 generic redeploy tax.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.leader_destroyed",
+      "probe": "scenario_probe:event:leader_destroyed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "unit_sacrificed",
+      "status": "launch",
+      "description": "Unit sacrificed as effect/cost (not destruction); tokens vanish after emitting.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.unit_sacrificed",
+      "probe": "scenario_probe:event:unit_sacrificed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "permanent_sacrificed",
+      "status": "launch",
+      "description": "Non-unit permanent sacrificed as effect/cost.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.permanent_sacrificed",
+      "probe": "scenario_probe:event:permanent_sacrificed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "leader_sacrificed",
+      "status": "launch",
+      "description": "Leader sacrificed; returns to Leader Zone with +2 generic tax.",
+      "emitter_status": "emitted",
+      "triggerable": true,
+      "cost_weight": "trigger_multipliers.leader_sacrificed",
+      "probe": "scenario_probe:event:leader_sacrificed",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "operation_triggered",
+      "status": "launch",
+      "description": "Operation triggered; must actually emit when in registry.",
+      "emitter_status": "planned",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:event:operation_triggered",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "operation_resolved",
+      "status": "launch",
+      "description": "Operation resolved and consumed.",
+      "emitter_status": "emitted",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "player_eliminated",
+      "status": "launch",
+      "description": "Player eliminated (life, empty-deck draw, concede, etc.).",
+      "emitter_status": "emitted",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "game_ended",
+      "status": "launch",
+      "description": "Match ends (win or draw); legacy engine emits game_won/game_drawn.",
+      "emitter_status": "planned",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-13"
+    },
+    {
+      "id": "edict_created",
+      "status": "reserved",
+      "description": "An Edict is created and attached to a player (module only, D-11).",
+      "emitter_status": "module_only",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-21",
+      "probe": "TBD:RESET-18",
+      "follow_up_wp": "RESET-21"
+    },
+    {
+      "id": "edict_complied",
+      "status": "reserved",
+      "description": "Subject player complies with an Edict at Start S8 (module only, D-11).",
+      "emitter_status": "module_only",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-21",
+      "probe": "TBD:RESET-18",
+      "follow_up_wp": "RESET-21"
+    },
+    {
+      "id": "edict_defied",
+      "status": "reserved",
+      "description": "Subject player defies an Edict at Start S8 (module only, D-11).",
+      "emitter_status": "module_only",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-21",
+      "probe": "TBD:RESET-18",
+      "follow_up_wp": "RESET-21"
+    },
+    {
+      "id": "edict_removed",
+      "status": "reserved",
+      "description": "An Edict is removed (repealed/issuer_left/eliminated; module only, D-11).",
+      "emitter_status": "module_only",
+      "triggerable": true,
+      "cost_weight": "TBD:RESET-21",
+      "probe": "TBD:RESET-18",
+      "follow_up_wp": "RESET-21",
+      "aliases": [
+        "edict_repealed"
+      ]
+    },
+    {
+      "id": "ability_trigger_failed",
+      "status": "legacy",
+      "description": "Legacy ability trigger failure log.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "ability_trigger_pending",
+      "status": "legacy",
+      "description": "Legacy pending decision log for ability_trigger.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "ability_trigger_resolved",
+      "status": "legacy",
+      "description": "Legacy ability trigger resolution log; checked by scenario_probe.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "action_accepted",
+      "status": "legacy",
+      "description": "Engine action protocol log (not card vocabulary).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "attackers_declared",
+      "status": "legacy",
+      "description": "Legacy engine log event for attack declaration; canonical trigger/event is attack_declared.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "block_declared",
+      "status": "legacy",
+      "description": "Legacy schema trigger_event enum value with no current engine emitter/trigger (see RESET-06/13).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "blockers_assigned",
+      "status": "legacy",
+      "description": "Legacy engine log event for blocker assignment; block declaration events are unit_blocks/unit_blocked.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "blocks_skipped",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'blocks_skipped' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "blocks_window_opened",
+      "status": "legacy",
+      "description": "Engine combat log for block-trigger window opening.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "card_discarded_random",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'card_discarded_random' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "card_reclaimed",
+      "status": "legacy",
+      "description": "Legacy reclaim log event; reset uses processing_left/move_from_processing telemetry.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "card_recovered",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'card_recovered' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "card_returned_from_exile",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'card_returned_from_exile' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "combat_damage_to_player",
+      "status": "legacy",
+      "description": "Legacy combat damage log; reset uses damage_dealt with kind=combat.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "combat_damage_to_unit",
+      "status": "legacy",
+      "description": "Legacy combat damage log; reset uses damage_dealt with kind=combat.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "combat_resolved",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'combat_resolved' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "directive_played",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'directive_played' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "doctrine_activated",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'doctrine_activated' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "draw_skipped",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'draw_skipped' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "effect_damage_to_player",
+      "status": "legacy",
+      "description": "Legacy effect damage log; reset uses damage_dealt with kind=effect.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "effect_damage_to_unit",
+      "status": "legacy",
+      "description": "Legacy effect damage log; reset uses damage_dealt with kind=effect.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "effect_failed",
+      "status": "legacy",
+      "description": "Engine effect resolution failure log.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "exile_on_death_granted",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'exile_on_death_granted' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "extra_activation_granted",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'extra_activation_granted' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "extra_processing_granted",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'extra_processing_granted' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "game_drawn",
+      "status": "legacy",
+      "description": "Legacy match draw log; reset canonical event is game_ended.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "game_won",
+      "status": "legacy",
+      "description": "Legacy match win log; reset canonical event is game_ended.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "leader_left_battlefield",
+      "status": "legacy",
+      "description": "Legacy Leader leave log; reset uses leader_destroyed/leader_sacrificed/leader return reason.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "match_setup_rejected",
+      "status": "legacy",
+      "description": "Engine setup rejection log (not card vocabulary; present in src even if not appended in normal flow).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "match_started",
+      "status": "legacy",
+      "description": "Engine setup log (not card vocabulary).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_consumed",
+      "status": "legacy",
+      "description": "Legacy operation consumption log; reset canonical lifecycle uses operation_resolved.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_declined",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'operation_declined' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_destroyed",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'operation_destroyed' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_returned_to_hand",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'operation_returned_to_hand' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_trigger_failed",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'operation_trigger_failed' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "operation_trigger_pending",
+      "status": "legacy",
+      "description": "Legacy pending decision log for operation_trigger.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "permanent_returned_to_hand",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'permanent_returned_to_hand' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "phase_changed",
+      "status": "legacy",
+      "description": "Legacy phase boundary log; reset uses phase_started/phase_ended.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "player_conceded",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'player_conceded' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "resource_capacity_lost",
+      "status": "legacy",
+      "description": "Legacy capacity loss log; reset telemetry keeps capacity-loss metrics alongside processing_left.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "shield_gained",
+      "status": "legacy",
+      "description": "Legacy Shield gain log event (Shield retired from reset; Ward replaces it).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "start_phase_began",
+      "status": "legacy",
+      "description": "Legacy start phase log; reset uses phase_started(phase=start) plus Start S1-S9 pipeline events.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "stats_modified",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'stats_modified' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "token_removed",
+      "status": "legacy",
+      "description": "Legacy engine log/event 'token_removed' from the pre-reset 56-card iteration; not part of the reset launch vocabulary.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "trigger_order_chosen",
+      "status": "legacy",
+      "description": "Legacy trigger order decision log.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "trigger_order_pending",
+      "status": "legacy",
+      "description": "Legacy trigger order decision log.",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    },
+    {
+      "id": "unit_pinned",
+      "status": "legacy",
+      "description": "Legacy pin log event; reset uses status_added(status_id=pinned).",
+      "emitter_status": "legacy",
+      "triggerable": false,
+      "cost_weight": "none",
+      "probe": "scenario_probe:metrics",
+      "follow_up_wp": "RESET-06"
+    }
+  ],
+  "selector_filters": [
+    {
+      "id": "power_lte",
+      "status": "launch",
+      "description": "Card effective power <= N (evaluated at resolution).",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:power_lte"
+    },
+    {
+      "id": "power_gte",
+      "status": "launch",
+      "description": "Card effective power >= N.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:power_gte"
+    },
+    {
+      "id": "toughness_lte",
+      "status": "launch",
+      "description": "Card effective toughness <= N.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:toughness_lte"
+    },
+    {
+      "id": "toughness_gte",
+      "status": "launch",
+      "description": "Card effective toughness >= N.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:toughness_gte"
+    },
+    {
+      "id": "has_counter",
+      "status": "launch",
+      "description": "Card has at least N of the given counter (launch: +1/+1 >= N).",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "counter": "counter_ref",
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:has_counter"
+    },
+    {
+      "id": "player_counter_gte",
+      "status": "launch",
+      "description": "Player has at least N of the given player counter (debt/ward/command/leverage).",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "player": "player_ref",
+        "counter": "counter_ref",
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:player_counter_gte"
+    },
+    {
+      "id": "unit_count_gte",
+      "status": "launch",
+      "description": "Controller/scope has at least N matching units.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:unit_count_gte"
+    },
+    {
+      "id": "is_token",
+      "status": "launch",
+      "description": "Card is a token permanent.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_token"
+    },
+    {
+      "id": "is_ready",
+      "status": "launch",
+      "description": "Card is ready (not committed).",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_ready"
+    },
+    {
+      "id": "is_committed",
+      "status": "launch",
+      "description": "Card is committed.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_committed"
+    },
+    {
+      "id": "is_summoning_sick",
+      "status": "launch",
+      "description": "Card is summoning sick.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_summoning_sick"
+    },
+    {
+      "id": "is_attacking",
+      "status": "launch",
+      "description": "Card is attacking in the current combat.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_attacking"
+    },
+    {
+      "id": "is_blocking",
+      "status": "launch",
+      "description": "Card is blocking in the current combat.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:is_blocking"
+    },
+    {
+      "id": "has_status",
+      "status": "launch",
+      "description": "Card/player has the given named status (launch: pinned).",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "status": "status_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:has_status"
+    },
+    {
+      "id": "has_keyword",
+      "status": "launch",
+      "description": "Card has the given keyword (read-only filter; no keyword grants).",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "keyword": "keyword_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:has_keyword"
+    },
+    {
+      "id": "entered_this_turn",
+      "status": "launch",
+      "description": "Card entered the battlefield this turn.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:entered_this_turn"
+    },
+    {
+      "id": "faction_any",
+      "status": "launch",
+      "description": "Card factions intersect the given list.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "factions": "faction_list"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:faction_any"
+    },
+    {
+      "id": "subtype_any",
+      "status": "launch",
+      "description": "Card subtypes/traits intersect the given list.",
+      "follow_up_wp": "RESET-11",
+      "params": {
+        "subtypes": "string_list"
+      },
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:subtype_any"
+    },
+    {
+      "id": "other",
+      "status": "launch",
+      "description": "Selector exclusion of the ability's source card; compiles 'another'/'one other' wording. Implemented now as a legacy restriction string; selector resolver replaces it.",
+      "follow_up_wp": "RESET-11",
+      "params": {},
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:filter:other"
+    },
+    {
+      "id": "cost_lte",
+      "status": "reserved",
+      "description": "Card mana value <= N filter (reserved; not used by launch content).",
+      "follow_up_wp": "RESET-61",
+      "params": {
+        "n": "int"
+      },
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    }
+  ],
+  "expression_operators": [
+    {
+      "id": "all",
+      "status": "launch",
+      "description": "True when every child expression is true.",
+      "follow_up_wp": "RESET-11",
+      "category": "logical",
+      "arity": "1..n",
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:all"
+    },
+    {
+      "id": "any",
+      "status": "launch",
+      "description": "True when any child expression is true.",
+      "follow_up_wp": "RESET-11",
+      "category": "logical",
+      "arity": "1..n",
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:any"
+    },
+    {
+      "id": "not",
+      "status": "launch",
+      "description": "Logical negation of one child expression.",
+      "follow_up_wp": "RESET-11",
+      "category": "logical",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:not"
+    },
+    {
+      "id": "eq",
+      "status": "launch",
+      "description": "Equality comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:eq"
+    },
+    {
+      "id": "neq",
+      "status": "launch",
+      "description": "Inequality comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:neq"
+    },
+    {
+      "id": "lt",
+      "status": "launch",
+      "description": "Less-than comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:lt"
+    },
+    {
+      "id": "lte",
+      "status": "launch",
+      "description": "Less-than-or-equal comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:lte"
+    },
+    {
+      "id": "gt",
+      "status": "launch",
+      "description": "Greater-than comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:gt"
+    },
+    {
+      "id": "gte",
+      "status": "launch",
+      "description": "Greater-than-or-equal comparison of two operands.",
+      "follow_up_wp": "RESET-11",
+      "category": "comparison",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:gte"
+    },
+    {
+      "id": "count",
+      "status": "launch",
+      "description": "Count items produced by a selector expression.",
+      "follow_up_wp": "RESET-11",
+      "category": "aggregate",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:count"
+    },
+    {
+      "id": "ref",
+      "status": "launch",
+      "description": "Reference a value from event context, player, card, stat, counter, or selector result.",
+      "follow_up_wp": "RESET-11",
+      "category": "accessor",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:ref"
+    },
+    {
+      "id": "card_kind",
+      "status": "launch",
+      "description": "Test a card's kind/card type (unit, infrastructure, leader, directive, operation).",
+      "follow_up_wp": "RESET-11",
+      "category": "predicate",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:card_kind"
+    },
+    {
+      "id": "event_field",
+      "status": "launch",
+      "description": "Read a field from the trigger event context.",
+      "follow_up_wp": "RESET-11",
+      "category": "accessor",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:event_field"
+    },
+    {
+      "id": "has_status",
+      "status": "launch",
+      "description": "Shared predicate: card/player has named status (same semantics as selector_filters.has_status).",
+      "follow_up_wp": "RESET-11",
+      "category": "predicate",
+      "arity": 2,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:has_status"
+    },
+    {
+      "id": "has_counter",
+      "status": "launch",
+      "description": "Shared predicate: card/player has at least N of a registered counter.",
+      "follow_up_wp": "RESET-11",
+      "category": "predicate",
+      "arity": 3,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:has_counter"
+    },
+    {
+      "id": "is_token",
+      "status": "launch",
+      "description": "Shared predicate: card is a token.",
+      "follow_up_wp": "RESET-11",
+      "category": "predicate",
+      "arity": 1,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:expr:is_token"
+    }
+  ],
+  "conditions": [
+    {
+      "id": "destroyed_nontoken",
+      "status": "legacy",
+      "description": "Legacy named condition: trigger subject is a destroyed non-token unit; compiles to expression grammar in RESET-10/11.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:trigger_event"
+    },
+    {
+      "id": "another_card",
+      "status": "legacy",
+      "description": "Legacy named condition: event subject is a card other than the ability source; compiles to expression grammar in RESET-10/11.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:trigger_event"
+    },
+    {
+      "id": "sacrificed_nontoken",
+      "status": "legacy",
+      "description": "Legacy named condition: trigger subject is a sacrificed non-token permanent; compiles to expression grammar in RESET-10/11.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:trigger_event"
+    }
+  ],
+  "cost_components": [
+    {
+      "id": "resources",
+      "status": "launch",
+      "description": "Resource cost: generic N plus colored faction pips; generic pays generic only, colored pips require matching faction resources.",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "generic": "int",
+        "pips": "map<faction_id,int>"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "commit",
+      "status": "launch",
+      "description": "Exert cost verb: commit a ready, non-summoning-sick friendly Unit (or deployed Leader only if text says so) you control; pinned units may exert; committed unit emits unit_committed(reason=exert).",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18",
+      "aliases": [
+        "exert"
+      ]
+    },
+    {
+      "id": "sacrifice",
+      "status": "launch",
+      "description": "Sacrifice a selected friendly permanent as a cost (not destruction; emits *_sacrificed; tokens vanish).",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "target": "selector_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "discard",
+      "status": "launch",
+      "description": "Discard a selected card from own hand as a cost.",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "selector": "selector_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "exile",
+      "status": "launch",
+      "description": "Exile a selected card as a cost.",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "selector": "selector_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "lose_life",
+      "status": "launch",
+      "description": "Controller loses N life as a cost (not damage; bypasses Ward).",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "amount": "int",
+        "player": "player_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "spend_counter",
+      "status": "launch",
+      "description": "Spend N of a player counter (command leverage) as an atomic cost; full amount only, no partial payment, resources never substitute.",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "counter": "counter_ref",
+        "amount": "int",
+        "player": "player_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "remove_counter",
+      "status": "launch",
+      "description": "Remove N of a card counter (+1/+1) as an atomic cost.",
+      "follow_up_wp": "RESET-14",
+      "params": {
+        "counter": "counter_ref",
+        "amount": "int",
+        "target": "selector_ref"
+      },
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    }
+  ],
+  "decision_kinds": [
+    {
+      "id": "choose_cards",
+      "status": "launch",
+      "description": "Choose card(s) from own hand or public zones with min/max bounds; never hidden-zone option identities.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:choose_cards"
+    },
+    {
+      "id": "choose_mode",
+      "status": "launch",
+      "description": "Choose one of up to 2 legal modes at resolution unless the played card requires mode-specific costs/targets.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:choose_mode"
+    },
+    {
+      "id": "choose_targets",
+      "status": "launch",
+      "description": "Choose targets for named selector slots.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:choose_targets"
+    },
+    {
+      "id": "confirm",
+      "status": "launch",
+      "description": "Yes/no confirmation decision.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:confirm"
+    },
+    {
+      "id": "pay_cost",
+      "status": "launch",
+      "description": "Pay an optional trigger/ability cost at resolution, or decline.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:pay_cost"
+    },
+    {
+      "id": "order_items",
+      "status": "launch",
+      "description": "Order items (blockers, simultaneous triggers) owned by the deciding seat.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision:order_items"
+    },
+    {
+      "id": "distribute",
+      "status": "reserved",
+      "description": "Reserved distribution decision (damage/counters split); not a launch decision kind.",
+      "follow_up_wp": "RESET-61",
+      "own_seat_only": false,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "demand_offer",
+      "status": "reserved",
+      "description": "Reserved merged Demand/Offer opponent-choice / pay-or-suffer primitive; no opponent-seat decisions at launch.",
+      "follow_up_wp": "RESET-61",
+      "own_seat_only": false,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "hidden_zone_search",
+      "status": "reserved",
+      "description": "Reserved hidden-zone search/choose decision; launch has no private look/search.",
+      "follow_up_wp": "RESET-61",
+      "own_seat_only": true,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "schedule",
+      "status": "reserved",
+      "description": "Reserved delayed-effect scheduling decision; not built unless a launch card requires it.",
+      "follow_up_wp": "RESET-61",
+      "own_seat_only": true,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "combat",
+      "status": "legacy",
+      "description": "Legacy pending decision type for block assignment/combat ordering; reset uses typed combat hot-path actions + choose/order decisions.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision"
+    },
+    {
+      "id": "trigger_order",
+      "status": "legacy",
+      "description": "Legacy pending decision type for trigger ordering; reset canonical decision kind is order_items.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision"
+    },
+    {
+      "id": "operation_trigger",
+      "status": "legacy",
+      "description": "Legacy pending decision type for resolving a triggered Operation; reset projects canonical choose/confirm/pay_cost decisions.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision"
+    },
+    {
+      "id": "ability_trigger",
+      "status": "legacy",
+      "description": "Legacy pending decision type for resolving a triggered ability; reset projects canonical choose/confirm/pay_cost decisions.",
+      "follow_up_wp": "RESET-15",
+      "own_seat_only": true,
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:decision"
+    }
+  ],
+  "statuses": [
+    {
+      "id": "pinned",
+      "status": "launch",
+      "description": "Status on a battlefield unit or deployed Leader: cannot attack or block; can still be targeted and use abilities; does not stack; clears at controller's next Start S5 and on leaving battlefield.",
+      "follow_up_wp": "RESET-17A",
+      "scope": "unit_or_leader",
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "suppression",
+      "status": "reserved",
+      "description": "Reserved/cut named power-debuff status; Vigil uses temporary modify_stats instead.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "entrenched",
+      "status": "reserved",
+      "description": "Reserved/cut posture status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "marked",
+      "status": "reserved",
+      "description": "Reserved/cut next-attack buff status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "strained",
+      "status": "reserved",
+      "description": "Reserved/cut delayed-sacrifice status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "crewed",
+      "status": "reserved",
+      "description": "Reserved/cut assigned-labor status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "exposed",
+      "status": "reserved",
+      "description": "Reserved/cut vulnerability status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "bounty",
+      "status": "reserved",
+      "description": "Reserved/cut contract-mark status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "unit",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "lien",
+      "status": "reserved",
+      "description": "Reserved/cut obligation status; no launch status.",
+      "follow_up_wp": "RESET-61",
+      "scope": "card",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    }
+  ],
+  "counters": {
+    "player": [
+      {
+        "id": "debt",
+        "status": "launch",
+        "description": "Public player counter, starts 0, cap 3; persisted until paid at Start S7 (1 primary resource per Debt); each unpaid point causes lose_life(1).",
+        "follow_up_wp": "RESET-17A",
+        "scope": "player",
+        "cap": 3,
+        "expiry": "persists_until_paid",
+        "overflow_event": "debt_overflow",
+        "handler_status": "planned",
+        "cost_weight": "none",
+        "probe": "TBD:RESET-18"
+      },
+      {
+        "id": "ward",
+        "status": "launch",
+        "description": "Public player counter, starts 0, no cap; absorbs damage 1-for-1 before life loss (never lose_life or damage to cards); expires at Start S6 of warded player's next turn.",
+        "follow_up_wp": "RESET-17A",
+        "scope": "player",
+        "cap": null,
+        "expiry": "start_s6_of_warded_players_next_turn",
+        "overflow_event": null,
+        "handler_status": "planned",
+        "cost_weight": "none",
+        "probe": "TBD:RESET-18"
+      },
+      {
+        "id": "command",
+        "status": "launch",
+        "description": "Public player counter (Military banked currency), starts 0, cap 5; persists across turns; spent via spend_counter cost.",
+        "follow_up_wp": "RESET-17A",
+        "scope": "player",
+        "cap": 5,
+        "expiry": "persists",
+        "overflow_event": null,
+        "handler_status": "planned",
+        "cost_weight": "none",
+        "probe": "TBD:RESET-18"
+      },
+      {
+        "id": "leverage",
+        "status": "launch",
+        "description": "Public player counter (Underworld banked currency), starts 0, cap 6; persists across turns; spent via spend_counter cost; overflow telemetry required.",
+        "follow_up_wp": "RESET-17A",
+        "scope": "player",
+        "cap": 6,
+        "expiry": "persists",
+        "overflow_event": "leverage_overflow",
+        "handler_status": "planned",
+        "cost_weight": "none",
+        "probe": "TBD:RESET-18"
+      },
+      {
+        "id": "shield",
+        "status": "legacy",
+        "description": "Legacy player prevention counter retired from reset content (Ward replaces it); archived legacy fixtures only; engine keeps isolated legacy path.",
+        "follow_up_wp": "RESET-06",
+        "scope": "player",
+        "cap": null,
+        "expiry": "persists",
+        "overflow_event": null,
+        "handler_status": "implemented",
+        "cost_weight": "none",
+        "probe": "scenario_probe:metrics"
+      },
+      {
+        "id": "mandate",
+        "status": "reserved",
+        "description": "Cut third currency (D-04): no launch mandate counter, keyword, costs, or sinks; reserved only for a designer-approved expansion.",
+        "follow_up_wp": "RESET-61",
+        "scope": "player",
+        "cap": null,
+        "expiry": "persists",
+        "overflow_event": null,
+        "handler_status": "reserved",
+        "cost_weight": "none",
+        "probe": "none"
+      }
+    ],
+    "card": [
+      {
+        "id": "+1/+1",
+        "status": "launch",
+        "description": "The only launch card counter: +1 power and +1 toughness per counter; removed when the card leaves the battlefield; movable (move_counter emits counter_moved only); base stats are never mutated by reset content.",
+        "follow_up_wp": "RESET-17B",
+        "scope": "card",
+        "cap": null,
+        "expiry": "removed_when_card_leaves_battlefield",
+        "overflow_event": null,
+        "handler_status": "planned",
+        "cost_weight": "none",
+        "probe": "TBD:RESET-18"
+      },
+      {
+        "id": "build",
+        "status": "reserved",
+        "description": "Reserved/cut Industry build counter; generic counter map supports later; no launch use.",
+        "follow_up_wp": "RESET-61",
+        "scope": "card",
+        "cap": null,
+        "expiry": "removed_when_card_leaves_battlefield",
+        "overflow_event": null,
+        "handler_status": "reserved",
+        "cost_weight": "none",
+        "probe": "none"
+      },
+      {
+        "id": "charge",
+        "status": "reserved",
+        "description": "Reserved/cut Industry charge counter; no launch use.",
+        "follow_up_wp": "RESET-61",
+        "scope": "card",
+        "cap": null,
+        "expiry": "removed_when_card_leaves_battlefield",
+        "overflow_event": null,
+        "handler_status": "reserved",
+        "cost_weight": "none",
+        "probe": "none"
+      },
+      {
+        "id": "drill",
+        "status": "reserved",
+        "description": "Reserved/cut Military drill counter; no launch use.",
+        "follow_up_wp": "RESET-61",
+        "scope": "card",
+        "cap": null,
+        "expiry": "removed_when_card_leaves_battlefield",
+        "overflow_event": null,
+        "handler_status": "reserved",
+        "cost_weight": "none",
+        "probe": "none"
+      }
+    ]
+  },
+  "capability_flags": [
+    {
+      "id": "cannot_block",
+      "status": "launch",
+      "description": "Token intrinsic capability flag: token cannot be declared as a blocker (Conscript token only at launch).",
+      "follow_up_wp": "RESET-17B",
+      "scope": "token",
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "must_attack",
+      "status": "launch",
+      "description": "Token intrinsic capability flag: token must be declared as an attacker in each controller Combat Phase if able (ready, not sick/committed/pinned, legal defender exists).",
+      "follow_up_wp": "RESET-17B",
+      "scope": "token",
+      "handler_status": "planned",
+      "cost_weight": "none",
+      "probe": "TBD:RESET-18"
+    }
+  ],
+  "tokens": [
+    {
+      "id": "citizen_token",
+      "status": "launch",
+      "description": "Citizen: 1/1 vanilla neutral Unit token; all vanilla 1/1 token makers use this profile; enters ready with summoning sickness; never emits unit_deployed.",
+      "follow_up_wp": "RESET-17B",
+      "display_name": "Citizen",
+      "power": 1,
+      "toughness": 1,
+      "factions": [],
+      "capability_flags": [],
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "conscript_token",
+      "status": "launch",
+      "description": "Conscript: 1/1 neutral Unit token with cannot_block and must_attack; created by Conscript card-text template only.",
+      "follow_up_wp": "RESET-17B",
+      "display_name": "Conscript",
+      "power": 1,
+      "toughness": 1,
+      "factions": [],
+      "capability_flags": [
+        "cannot_block",
+        "must_attack"
+      ],
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "ind_worker_token",
+      "status": "legacy",
+      "description": "Legacy Foundry Worker 1/1 Industry token; archived; merged into citizen_token profiles for reset.",
+      "follow_up_wp": "RESET-06",
+      "display_name": "Foundry Worker",
+      "power": 1,
+      "toughness": 1,
+      "factions": [
+        "industry"
+      ],
+      "capability_flags": [],
+      "handler_status": "implemented",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:metrics"
+    },
+    {
+      "id": "mil_recruit_token",
+      "status": "legacy",
+      "description": "Legacy Recruit 1/1 Military token; archived; reset uses citizen_token (vanilla) or conscript_token (flagged).",
+      "follow_up_wp": "RESET-06",
+      "display_name": "Recruit",
+      "power": 1,
+      "toughness": 1,
+      "factions": [
+        "military"
+      ],
+      "capability_flags": [],
+      "handler_status": "implemented",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:metrics"
+    }
+  ],
+  "keyword_param_types": [
+    {
+      "id": "bounded_int",
+      "status": "launch",
+      "description": "Bounded positive integer parameter N; min/max/default validated per keyword template at compile time; only param type used by the 13 launch keywords.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "N"
+    },
+    {
+      "id": "free_text",
+      "status": "reserved",
+      "description": "Free-text keyword parameter; not allowed at launch (keywords use bounded integer N only).",
+      "follow_up_wp": "RESET-61",
+      "display_name": "text"
+    },
+    {
+      "id": "cost_object",
+      "status": "reserved",
+      "description": "Structured cost object embedded in keyword params; not allowed at launch.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "cost"
+    },
+    {
+      "id": "nested_ability",
+      "status": "reserved",
+      "description": "Nested AbilitySpec inside keyword params; keywords never nest or grant keywords at launch.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "ability"
+    },
+    {
+      "id": "keyword_ref",
+      "status": "reserved",
+      "description": "Keyword reference/grant parameter; not allowed at launch (grant_keyword is not used in alpha).",
+      "follow_up_wp": "RESET-61",
+      "display_name": "keyword"
+    }
+  ],
+  "keywords": [
+    {
+      "id": "muster",
+      "status": "launch",
+      "description": "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Muster",
+      "rules_text": "When this unit enters from your hand, create N 1/1 Citizen tokens.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "government",
+      "cross_status": "required_alpha",
+      "cross_notes": ">=1 non-Government cross-exemplar in alpha (Government primary 2-3 cards)",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_deployed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "assess",
+      "status": "launch",
+      "description": "Whenever this unit attacks, the defending player gains N Debt.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Assess",
+      "rules_text": "Whenever this unit attacks, the defending player gains N Debt.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1,
+          "elite_max": 3
+        }
+      },
+      "flagship": "government",
+      "cross_status": "required_alpha",
+      "cross_notes": "1-2 Commerce cards in alpha (absorbs retired Toll); N=3 only on approved elite cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_attacks",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18",
+      "aliases": [
+        "toll"
+      ]
+    },
+    {
+      "id": "warrant",
+      "status": "launch",
+      "description": "Whenever this unit attacks, you may pin target opposing unit with power N or less.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Warrant",
+      "rules_text": "Whenever this unit attacks, you may pin target opposing unit with power N or less.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 3,
+          "default": 1
+        }
+      },
+      "flagship": "government",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 non-Government cross-exemplar at launch",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_attacks",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "command",
+      "status": "launch",
+      "description": "When this unit enters from your hand, gain N Command (cap 5).",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Command",
+      "rules_text": "When this unit enters from your hand, gain N Command (cap 5).",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "recommended",
+      "cross_notes": ">=1 non-Military card that spends or generates Command recommended (Military primary 2-3 cards)",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_deployed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "vigil",
+      "status": "launch",
+      "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Vigil",
+      "rules_text": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 cross-exemplar (e.g. Government garrison clerk); Military primary 2-3 cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_blocks",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "breakthrough",
+      "status": "launch",
+      "description": "While this unit is blocked, up to N excess combat damage beyond lethal for its blockers is dealt to the defending player.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Breakthrough",
+      "rules_text": "While this unit is blocked, up to N excess combat damage beyond lethal for its blockers is dealt to the defending player.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1,
+          "elite_max": 3
+        }
+      },
+      "flagship": "military",
+      "cross_status": "required_alpha",
+      "cross_notes": "1-2 Industry cards in alpha (Military primary 2-3 cards); N=3 only on approved elite; static combat rule not a trigger",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": null,
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "mobilize",
+      "status": "launch",
+      "description": "Whenever you process a Unit card, this unit gets +N/+0 until end of turn.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Mobilize",
+      "rules_text": "Whenever you process a Unit card, this unit gets +N/+0 until end of turn.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "required_alpha",
+      "cross_notes": ">=1 Commerce or Industry cross-exemplar in alpha (Military primary 2-3 cards)",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_processed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "assemble",
+      "status": "launch",
+      "description": "At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Assemble",
+      "rules_text": "At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "industry",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 non-Industry cross-exemplar (e.g. Government public-works office); Industry primary 2-3 cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "turn_started",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "refit",
+      "status": "launch",
+      "description": "When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Refit",
+      "rules_text": "When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "industry",
+      "cross_status": "required_alpha",
+      "cross_notes": ">=1 non-Industry cross-exemplar in alpha (e.g. Military veteran); Industry primary 2-3 cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_deployed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "collect",
+      "status": "launch",
+      "description": "Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Collect",
+      "rules_text": "Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 3,
+          "default": 1
+        }
+      },
+      "flagship": "commerce",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 Government/Underworld cross-exemplar; Commerce primary 2-3 cards; Commerce-only name",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_attacks",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "buyout",
+      "status": "launch",
+      "description": "When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Buyout",
+      "rules_text": "When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "commerce",
+      "cross_status": "required_alpha",
+      "cross_notes": ">=1 Industry cross-exemplar in alpha (Commerce primary 2-3 cards)",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_deployed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "extort",
+      "status": "launch",
+      "description": "Whenever this unit attacks, gain N Leverage (cap 6).",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Extort",
+      "rules_text": "Whenever this unit attacks, gain N Leverage (cap 6).",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "required_alpha",
+      "cross_notes": ">=1 Commerce cross-exemplar in alpha (Underworld primary 2-3 cards plus Leader/Doctrine sources)",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_attacks",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "fallback",
+      "status": "launch",
+      "description": "When this unit is destroyed, create N 1/1 Citizen tokens.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Fallback",
+      "rules_text": "When this unit is destroyed, create N 1/1 Citizen tokens.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 2,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 non-Underworld cross-exemplar; Underworld primary 2-3 cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": "unit_destroyed",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "TBD:RESET-18"
+    },
+    {
+      "id": "overclock",
+      "status": "legacy",
+      "description": "At the start of your turn, gain {amount} generic capacity.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Overclock",
+      "rules_text": "At the start of your turn, gain {amount} generic capacity.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "industry",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "turn_started",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "retrofit",
+      "status": "legacy",
+      "description": "Development: Pay 1 Industry: Give a friendly unit +{amount}/+{amount} permanently (once each turn).",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Retrofit",
+      "rules_text": "Development: Pay 1 Industry: Give a friendly unit +{amount}/+{amount} permanently (once each turn).",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "industry",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": null,
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "salvage",
+      "status": "legacy",
+      "description": "Whenever another friendly unit is destroyed, gain {amount} generic capacity and each opponent loses 1 life.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Salvage",
+      "rules_text": "Whenever another friendly unit is destroyed, gain {amount} generic capacity and each opponent loses 1 life.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "industry",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "unit_destroyed",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "formation",
+      "status": "legacy",
+      "description": "Whenever you attack, friendly units get +{amount}/+{amount} until end of turn.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Formation",
+      "rules_text": "Whenever you attack, friendly units get +{amount}/+{amount} until end of turn.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attack_declared",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "ambush",
+      "status": "legacy",
+      "description": "When you are attacked, deal {amount} damage to each opposing unit.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Ambush",
+      "rules_text": "When you are attacked, deal {amount} damage to each opposing unit.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attacked",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "barrage",
+      "status": "legacy",
+      "description": "Whenever you attack, deal {amount} damage to each opposing unit.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Barrage",
+      "rules_text": "Whenever you attack, deal {amount} damage to each opposing unit.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "military",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attack_declared",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "dividend",
+      "status": "legacy",
+      "description": "Whenever you deploy a unit, each opponent loses {amount} life.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Dividend",
+      "rules_text": "Whenever you deploy a unit, each opponent loses {amount} life.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "commerce",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "unit_deployed",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "brokerage",
+      "status": "legacy",
+      "description": "Development: Pay 1 Commerce: Draw a card and each opponent gains {amount} Debt (once each turn).",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Brokerage",
+      "rules_text": "Development: Pay 1 Commerce: Draw a card and each opponent gains {amount} Debt (once each turn).",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "commerce",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": null,
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "tariff",
+      "status": "legacy",
+      "description": "At the start of your turn, each opponent loses {amount} life.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Tariff",
+      "rules_text": "At the start of your turn, each opponent loses {amount} life.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "commerce",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "turn_started",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "levy",
+      "status": "legacy",
+      "description": "When you are attacked, each opponent loses {amount} life and you gain 1 Shield.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Levy",
+      "rules_text": "When you are attacked, each opponent loses {amount} life and you gain 1 Shield.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "government",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attacked",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "garrison",
+      "status": "legacy",
+      "description": "When you are attacked, friendly units get +{amount}/+{amount} until end of turn.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Garrison",
+      "rules_text": "When you are attacked, friendly units get +{amount}/+{amount} until end of turn.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "government",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attacked",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "fortify",
+      "status": "legacy",
+      "description": "Whenever you deploy an infrastructure, gain {amount} Shield.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Fortify",
+      "rules_text": "Whenever you deploy an infrastructure, gain {amount} Shield.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "government",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "infrastructure_deployed",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "exploit",
+      "status": "legacy",
+      "description": "Development: Lose {amount} life: Draw that many cards and each opponent loses 1 life (once each turn).",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Exploit",
+      "rules_text": "Development: Lose {amount} life: Draw that many cards and each opponent loses 1 life (once each turn).",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": null,
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "hit",
+      "status": "legacy",
+      "description": "Whenever you attack, deal {amount} damage to an opposing unit.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Hit",
+      "rules_text": "Whenever you attack, deal {amount} damage to an opposing unit.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attack_declared",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "poison",
+      "status": "legacy",
+      "description": "Whenever you attack, each opponent loses {amount} life.",
+      "follow_up_wp": "RESET-50",
+      "display_name": "Poison",
+      "rules_text": "Whenever you attack, each opponent loses {amount} life.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 5,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "none",
+      "cross_notes": "Legacy 56-card iteration keyword; retired and reserved, never printed in reset content.",
+      "allowed_card_types": [
+        "any"
+      ],
+      "trigger_event": "attack_declared",
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:keyword_cost_points_per_amount",
+      "probe": "scenario_probe:keyword"
+    },
+    {
+      "id": "reprisal",
+      "status": "reserved",
+      "description": "Card-text template only at launch; keyword promotion reserved.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Reprisal",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Card-text template only at launch; keyword promotion reserved.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "racket",
+      "status": "reserved",
+      "description": "Card-text template only at launch; keyword promotion reserved.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Racket",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Card-text template only at launch; keyword promotion reserved.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "overhaul",
+      "status": "reserved",
+      "description": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Overhaul",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "recall",
+      "status": "reserved",
+      "description": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Recall",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "archive",
+      "status": "reserved",
+      "description": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Archive",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved processed-reclaim keyword; card text allowed 1-2 per faction.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "haggle",
+      "status": "reserved",
+      "description": "Reserved chosen-discard/draw keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Haggle",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved chosen-discard/draw keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "financed",
+      "status": "reserved",
+      "description": "Reserved temporary-resource keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Financed",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved temporary-resource keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "operate",
+      "status": "reserved",
+      "description": "Reserved cost-modifier keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Operate",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved cost-modifier keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "rig",
+      "status": "reserved",
+      "description": "Reserved attachment keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Rig",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved attachment keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "case",
+      "status": "reserved",
+      "description": "Reserved private top-deck look keyword (never named Muster).",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Case",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved private top-deck look keyword (never named Muster).",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "slip",
+      "status": "reserved",
+      "description": "Reserved replacement/post-destruction keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Slip",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved replacement/post-destruction keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "coerce",
+      "status": "reserved",
+      "description": "Cut as keyword; card text at most (Leverage pin).",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Coerce",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Cut as keyword; card text at most (Leverage pin).",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "volley",
+      "status": "reserved",
+      "description": "Reserved combat extension keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Volley",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved combat extension keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "entrench",
+      "status": "reserved",
+      "description": "Reserved combat/posture keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Entrench",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved combat/posture keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "overwatch",
+      "status": "reserved",
+      "description": "Reserved reaction keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Overwatch",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved reaction keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "provoke",
+      "status": "reserved",
+      "description": "Reserved combat keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Provoke",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved combat keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "drill",
+      "status": "reserved",
+      "description": "Reserved combat keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Drill",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved combat keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "requisition",
+      "status": "reserved",
+      "description": "Cut with Mandate; possible card text without Mandate.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Requisition",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Cut with Mandate; possible card text without Mandate.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "decree",
+      "status": "reserved",
+      "description": "Reserved; no launch keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Decree",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved; no launch keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "detain",
+      "status": "reserved",
+      "description": "Reserved; no launch keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Detain",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved; no launch keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "garnish",
+      "status": "reserved",
+      "description": "Reserved name for debt-payment payoff (renamed from Government Collect alternate).",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Garnish",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved name for debt-payment payoff (renamed from Government Collect alternate).",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "survey",
+      "status": "reserved",
+      "description": "Reserved public-reveal top-deck look keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Survey",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved public-reveal top-deck look keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "appraise",
+      "status": "reserved",
+      "description": "Reserved top-deck look keyword.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Appraise",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved top-deck look keyword.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "surcharge",
+      "status": "reserved",
+      "description": "Reserved cost-modifier name.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Surcharge",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved cost-modifier name.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "demand",
+      "status": "reserved",
+      "description": "Reserved merged Demand/Offer opponent-choice primitive.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Demand",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved merged Demand/Offer opponent-choice primitive.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "offer",
+      "status": "reserved",
+      "description": "Reserved merged Demand/Offer opponent-choice primitive.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Offer",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Reserved merged Demand/Offer opponent-choice primitive.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "insure",
+      "status": "reserved",
+      "description": "Cut as keyword; no launch use.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Insure",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Cut as keyword; no launch use.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    },
+    {
+      "id": "foreclose",
+      "status": "reserved",
+      "description": "Cut as keyword; Foreclosure card text only.",
+      "follow_up_wp": "RESET-61",
+      "display_name": "Foreclose",
+      "rules_text": "",
+      "params": {},
+      "flagship": null,
+      "cross_status": "none",
+      "cross_notes": "Cut as keyword; Foreclosure card text only.",
+      "allowed_card_types": [],
+      "trigger_event": null,
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    }
+  ],
+  "subsystems": [
+    {
+      "id": "core_launch_mechanics",
+      "status": "launch",
+      "description": "Core reset mechanics: Debt, Ward, Pin, +1/+1 counters, Command, Leverage, tokens, Exert, Breakthrough, block-trigger window.",
+      "follow_up_wp": "RESET-17A",
+      "conditional_on": null,
+      "decision_gate": null
+    },
+    {
+      "id": "processing",
+      "status": "launch",
+      "description": "Processing and capacity (P-01/P-14/I-51) kept unchanged: once per Development Phase process one Unit card from hand to Processing Zone (+1 faction capacity); leaving removes 1 capacity and emits processing_left.",
+      "follow_up_wp": "RESET-13",
+      "conditional_on": null,
+      "decision_gate": null
+    },
+    {
+      "id": "combat_extension",
+      "status": "launch",
+      "description": "Combat extension (D-10 Proposed): Breakthrough N automatic capped excess damage to defending player + pre-damage block-trigger window for Vigil; no other combat keywords.",
+      "follow_up_wp": "RESET-17C",
+      "conditional_on": "D-10",
+      "decision_gate": "D-10"
+    },
+    {
+      "id": "edicts",
+      "status": "reserved",
+      "description": "Simplified Edicts module (conditional launch, designer-blocking D-11): Tax Lien and Census Writ definitions, Start S8 Comply/Defy, repeal_edict action, edict events; safe fallback defer and use one-shot law Directives.",
+      "follow_up_wp": "RESET-21",
+      "conditional_on": "D-11",
+      "decision_gate": "D-11"
+    }
+  ],
+  "target_scopes": [
+    {
+      "id": "none",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'none' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "none",
+      "handler_status": "legacy",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "self",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'self' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.self",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "friendly_unit",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'friendly_unit' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.friendly_unit",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "friendly_leader",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'friendly_leader' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.friendly_leader",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "friendly_permanent",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'friendly_permanent' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.friendly_permanent",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opposing_unit",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opposing_unit' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opposing_unit",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_unit",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_unit' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_unit",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "friendly_infrastructure",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'friendly_infrastructure' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.friendly_infrastructure",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opposing_infrastructure",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opposing_infrastructure' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opposing_infrastructure",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_infrastructure",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_infrastructure' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_infrastructure",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_permanent",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_permanent' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_permanent",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "own_graveyard_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'own_graveyard_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.own_graveyard_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opponent_graveyard_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opponent_graveyard_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opponent_graveyard_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_graveyard_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_graveyard_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_graveyard_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "own_exile_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'own_exile_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.own_exile_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opponent_exile_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opponent_exile_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opponent_exile_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_exile_card",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_exile_card' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_exile_card",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_player",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_player' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_player",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_opponent",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_opponent' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_opponent",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "specific_opponent",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'specific_opponent' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.specific_opponent",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "teammate",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'teammate' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.teammate",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "defending_player",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'defending_player' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.defending_player",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "active_player",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'active_player' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.active_player",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "own_operation",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'own_operation' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.own_operation",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opponent_operation",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opponent_operation' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opponent_operation",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "own_processed",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'own_processed' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.own_processed",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "opposing_processed",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'opposing_processed' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.opposing_processed",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    },
+    {
+      "id": "any_processed",
+      "status": "legacy",
+      "description": "Legacy schema target_scope value 'any_processed' (replaced in reset by named selectors + controller relations).",
+      "follow_up_wp": "RESET-11",
+      "cost_weight": "scope_multipliers.any_processed",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:target_scope"
+    }
+  ],
+  "selector_relations": [
+    {
+      "id": "self",
+      "status": "launch",
+      "description": "The ability source / self.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:self"
+    },
+    {
+      "id": "friendly",
+      "status": "launch",
+      "description": "Cards controlled by the ability controller at resolution.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:friendly"
+    },
+    {
+      "id": "opposing",
+      "status": "launch",
+      "description": "Cards controlled by an opponent of the ability controller at resolution.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:opposing"
+    },
+    {
+      "id": "any",
+      "status": "launch",
+      "description": "Any matching card regardless of controller.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:any"
+    },
+    {
+      "id": "owner",
+      "status": "launch",
+      "description": "Card owner (distinct from controller for stolen/permanent relations).",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:owner"
+    },
+    {
+      "id": "event_subject",
+      "status": "launch",
+      "description": "The event subject card/player of the triggering event.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:event_subject"
+    },
+    {
+      "id": "target_player",
+      "status": "launch",
+      "description": "A player selected by a decision/selector.",
+      "follow_up_wp": "RESET-11",
+      "category": "controller_relation",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:target_player"
+    },
+    {
+      "id": "defending_player",
+      "status": "launch",
+      "description": "The player targeted by this attacker/attack (default Debt/drain scope).",
+      "follow_up_wp": "RESET-11",
+      "category": "player_scope",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:defending_player"
+    },
+    {
+      "id": "attacking_player",
+      "status": "launch",
+      "description": "The opponent who declared the attack/triggering attacker.",
+      "follow_up_wp": "RESET-11",
+      "category": "player_scope",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:attacking_player"
+    },
+    {
+      "id": "active_player",
+      "status": "launch",
+      "description": "The active player.",
+      "follow_up_wp": "RESET-11",
+      "category": "player_scope",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:active_player"
+    },
+    {
+      "id": "target_opponent",
+      "status": "launch",
+      "description": "A chosen opposing player (explicit target).",
+      "follow_up_wp": "RESET-11",
+      "category": "player_scope",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:target_opponent"
+    },
+    {
+      "id": "each_opponent",
+      "status": "launch",
+      "description": "All opposing players; only explicit bounded fixed/once-per-turn/one-shot effects, never per-attack triggers.",
+      "follow_up_wp": "RESET-11",
+      "category": "player_scope",
+      "handler_status": "planned",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:relation:each_opponent"
+    }
+  ],
+  "durations": [
+    {
+      "id": "until_end_of_turn",
+      "status": "launch",
+      "description": "Temporary modifier expires at End E2.",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "end_of_turn"
+      ],
+      "cost_weight": "duration_multipliers.until_end_of_turn",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:duration"
+    },
+    {
+      "id": "while_source_on_battlefield",
+      "status": "launch",
+      "description": "Modifier lasts while its source remains on the battlefield.",
+      "follow_up_wp": "RESET-13",
+      "aliases": [
+        "while_source"
+      ],
+      "cost_weight": "duration_multipliers.while_source_on_battlefield",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:duration"
+    },
+    {
+      "id": "permanent",
+      "status": "launch",
+      "description": "Permanent duration; reset content achieves permanent growth with +1/+1 counters, never base-stat mutation.",
+      "follow_up_wp": "RESET-13",
+      "cost_weight": "duration_multipliers.permanent",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:duration"
+    }
+  ],
+  "processing_destinations": [
+    {
+      "id": "hand",
+      "status": "launch",
+      "description": "Return processed card to hand (launch rule/op path; capacity-loss hook + processing_left).",
+      "follow_up_wp": "RESET-12",
+      "cost_weight": "destination_multipliers.hand",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:destination"
+    },
+    {
+      "id": "graveyard",
+      "status": "legacy",
+      "description": "Legacy processing destination (existing engine/schema; no launch card uses it).",
+      "follow_up_wp": "RESET-06",
+      "cost_weight": "destination_multipliers.graveyard",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:destination"
+    },
+    {
+      "id": "battlefield",
+      "status": "legacy",
+      "description": "Legacy processing destination (existing engine/schema; no launch card uses it).",
+      "follow_up_wp": "RESET-06",
+      "cost_weight": "destination_multipliers.battlefield",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:destination"
+    },
+    {
+      "id": "deck_top",
+      "status": "legacy",
+      "description": "Legacy processing destination (existing engine/schema; no launch card uses it).",
+      "follow_up_wp": "RESET-06",
+      "cost_weight": "destination_multipliers.deck_top",
+      "handler_status": "implemented",
+      "probe": "scenario_probe:destination"
+    }
+  ],
+  "timings": [
+    {
+      "id": "development",
+      "status": "launch",
+      "description": "Activated-ability timing window 'development'.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:timing"
+    },
+    {
+      "id": "combat",
+      "status": "launch",
+      "description": "Activated-ability timing window 'combat'.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:timing"
+    },
+    {
+      "id": "any",
+      "status": "launch",
+      "description": "Activated-ability timing window 'any'.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:timing"
+    }
+  ],
+  "ability_kinds": [
+    {
+      "id": "static",
+      "status": "launch",
+      "description": "Static ability (continuous effect).",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:ability_kind"
+    },
+    {
+      "id": "triggered",
+      "status": "launch",
+      "description": "Triggered ability keyed to one canonical event.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:ability_kind"
+    },
+    {
+      "id": "activated",
+      "status": "launch",
+      "description": "Activated ability with cost and timing window.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "TBD:RESET-46",
+      "probe": "scenario_probe:ability_kind"
+    },
+    {
+      "id": "replacement",
+      "status": "reserved",
+      "description": "Replacement ability kind (replacement framework reserved; not in launch).",
+      "follow_up_wp": "RESET-61",
+      "handler_status": "reserved",
+      "cost_weight": "none",
+      "probe": "none"
+    }
+  ],
+  "card_types": [
+    {
+      "id": "unit",
+      "status": "launch",
+      "description": "Unit card type.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:card_type"
+    },
+    {
+      "id": "infrastructure",
+      "status": "launch",
+      "description": "Infrastructure card type.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:card_type"
+    },
+    {
+      "id": "directive",
+      "status": "launch",
+      "description": "Directive card type.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:card_type"
+    },
+    {
+      "id": "operation",
+      "status": "launch",
+      "description": "Operation card type.",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:card_type"
+    },
+    {
+      "id": "leader",
+      "status": "launch",
+      "description": "Leader definition type (separate leader schema; primary-faction only).",
+      "follow_up_wp": "RESET-10",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:card_type"
+    }
+  ],
+  "zones": [
+    {
+      "id": "deck",
+      "status": "launch",
+      "description": "Game zone 'deck' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "hand",
+      "status": "launch",
+      "description": "Game zone 'hand' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "battlefield",
+      "status": "launch",
+      "description": "Game zone 'battlefield' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "processing_zone",
+      "status": "launch",
+      "description": "Game zone 'processing_zone' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "operation_zone",
+      "status": "launch",
+      "description": "Game zone 'operation_zone' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "graveyard",
+      "status": "launch",
+      "description": "Game zone 'graveyard' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "exile",
+      "status": "launch",
+      "description": "Game zone 'exile' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    },
+    {
+      "id": "leader_zone",
+      "status": "launch",
+      "description": "Game zone 'leader_zone' (eight zones unchanged; no new zones at launch).",
+      "follow_up_wp": "RESET-12",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:zone"
+    }
+  ]
+}
