@@ -59,32 +59,36 @@ static func check_status(info: Dictionary) -> Dictionary:
 		}
 	else:
 		var local_sha := str(info.get("local_sha", "")).strip_edges()
-		var remote_sha := str(info.get("remote_sha", "")).strip_edges()
-		var branch := str(info.get("branch", "")).strip_edges()
-		if branch == "":
-			branch = DEFAULT_BRANCH
-		if local_sha == "" or remote_sha == "":
+		var release_tag := str(info.get("release_tag", "")).strip_edges()
+		var release_sha := str(info.get("release_sha", "")).strip_edges()
+		var release_tag_missing := bool(info.get("release_tag_missing", false))
+		if release_tag_missing or release_tag == "":
+			result = {
+				"state": "no_release",
+				"short": "No release",
+				"text":
+				"Update status: no release tags found on origin. Ask the maintainer to publish a release tag (for example v0.1.0).",
+			}
+		elif local_sha == "" or release_sha == "":
 			result = {
 				"state": "unknown",
 				"short": "Unknown",
-				"text": "Update status: could not determine local/remote version.",
+				"text": "Update status: could not determine local version or latest release.",
 			}
-		elif local_sha == remote_sha:
+		elif local_sha == release_sha:
 			result = {
 				"state": "up_to_date",
 				"short": "Up to date",
-				"text": "Update status: up to date (%s on %s)." % [local_sha, branch],
+				"text": "Update status: up to date (%s, release %s)." % [local_sha, release_tag],
 			}
 		else:
-			var counts := _clean_counts(str(info.get("counts", "")))
-			var suffix := (" (%s)" % counts) if counts != "" else ""
 			result = {
 				"state": "update_available",
 				"short": "Update available!",
 				"text":
 				(
-					"Update status: update available. Local %s, remote %s on %s%s. Click Update Game."
-					% [local_sha, remote_sha, branch, suffix]
+					"Update status: update available. Local %s, latest release %s (%s). Click Update Game."
+					% [local_sha, release_tag, release_sha]
 				),
 			}
 	return result
@@ -172,10 +176,3 @@ static func _normalize_root(root: String) -> String:
 	if base == "":
 		return "."
 	return base
-
-
-static func _clean_counts(raw: String) -> String:
-	var cleaned := raw.replace("\t", " ").replace("\r", " ").replace("\n", " ").strip_edges()
-	while cleaned.contains("  "):
-		cleaned = cleaned.replace("  ", " ")
-	return cleaned
