@@ -291,7 +291,11 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 		return false
 	var mode := str(selection.get("mode", "1v1"))
 	var seed_value := randi() % 2147483647
-	var built := UiSetupView.build_random_match_config(mode, _content, seed_value)
+	var built: Dictionary
+	if _slice_proxy_mode:
+		built = _build_slice_proxy_match(selection, seed_value)
+	else:
+		built = UiSetupView.build_random_match_config(mode, _content, seed_value)
 	if not bool(built.get("ok", false)):
 		_setup_screen.set_error(UiSetupView.error_text(built))
 		return false
@@ -317,6 +321,18 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	var start_action := {"actor": int(_engine.state.active_seat), "type": "start_match", "payload": {}}
 	_submit_action(start_action)
 	return true
+
+
+func _build_slice_proxy_match(selection: Dictionary, seed_value: int) -> Dictionary:
+	var p1_faction := str(selection.get("p1_faction", ""))
+	var p2_faction := str(selection.get("p2_faction", ""))
+	var p1 := UiDevBootContentScript.seat_entry_for_selection(
+		true, _content, "You", p1_faction, str(selection.get("p1_leader", "")), str(selection.get("p1_doctrine", ""))
+	)
+	var p2 := UiDevBootContentScript.seat_entry_for_selection(
+		true, _content, "AI", p2_faction, str(selection.get("p2_leader", "")), str(selection.get("p2_doctrine", ""))
+	)
+	return UiSetupView.build_match_config(p1, p2, _content, seed_value)
 
 
 func _refresh_ui() -> void:

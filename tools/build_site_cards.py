@@ -347,37 +347,28 @@ def render_site(root: Path = REPO_ROOT) -> str:
     keyword_html = "".join(_render_keyword(keyword) for keyword in keywords)
     tier_html = "".join(_render_tier(tier) for tier in tiers)
     deck_html_parts: list[str] = []
-    for faction, filename in STARTER_DECKS:
-        deck_path = root / "data" / "decks" / filename
-        if deck_path.is_file():
-            deck_def = load_json(deck_path)
-            deck_html_parts.append(
-                _render_deck(
-                    faction,
-                    deck_def,
-                    cards_by_id,
-                    leaders_by_id,
-                    doctrines_by_id,
-                    deck_format_name(deck_def),
-                )
-            )
-    deck_html = "".join(deck_html_parts)
     standard_deck_html_parts: list[str] = []
-    for faction, filename in STANDARD_DECKS:
-        deck_path = root / "data" / "decks" / filename
-        if deck_path.is_file():
-            deck_def = load_json(deck_path)
-            standard_deck_html_parts.append(
-                _render_deck(
-                    faction,
-                    deck_def,
-                    cards_by_id,
-                    leaders_by_id,
-                    doctrines_by_id,
-                    deck_format_name(deck_def),
-                )
-            )
+    for deck_path in sorted((root / "data" / "decks").glob("*.json")):
+        deck_def = load_json(deck_path)
+        if not isinstance(deck_def, dict):
+            continue
+        faction = str(deck_def.get("primary_faction", "industry"))
+        rendered = _render_deck(
+            faction,
+            deck_def,
+            cards_by_id,
+            leaders_by_id,
+            doctrines_by_id,
+            deck_format_name(deck_def),
+        )
+        if str(deck_def.get("format", "standard")) == "solo_starter":
+            deck_html_parts.append(rendered)
+        else:
+            standard_deck_html_parts.append(rendered)
+    deck_html = "".join(deck_html_parts)
+    starter_deck_count = len(deck_html_parts)
     standard_deck_html = "".join(standard_deck_html_parts)
+    standard_deck_count = len(standard_deck_html_parts)
 
     faction_buttons = "".join(
         f'<button type="button" class="filter-btn" data-filter-faction="{fid}">'
@@ -703,14 +694,14 @@ def render_site(root: Path = REPO_ROOT) -> str:
       </section>
 
       <section id="starter-decks">
-        <h2>Starter Decks <span class="count">{len(STARTER_DECKS)}</span></h2>
+        <h2>Starter Decks <span class="count">{starter_deck_count}</span></h2>
         <p class="lead">Each faction's reset Solo Starter deck is 40 cards of only <code>tier_1</code> cards: 3 Unit designs + 1 Infrastructure + 1 Directive/Operation at 8 copies each (24 Units / 8 Infrastructure / 8 other), legal under the live <code>solo_starter</code> format (24 life, second-player initiative).</p>
         <div class="deck-grid">{deck_html}
         </div>
       </section>
 
       <section id="standard-decks">
-        <h2>Standard Preset Decks <span class="count">{len(STANDARD_DECKS)}</span></h2>
+        <h2>Standard Preset Decks <span class="count">{standard_deck_count}</span></h2>
         <p class="lead">Each faction's reset Standard preset uses all 13 faction pool cards: 40 cards, up to 4 copies per card, 27 Units, and tier totals within the live <code>standard</code> ceilings 24/16/12 (24 life, second-player initiative).</p>
         <div class="deck-grid">{standard_deck_html}
         </div>

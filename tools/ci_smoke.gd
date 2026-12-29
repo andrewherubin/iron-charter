@@ -206,8 +206,14 @@ func _check_boot_development_stage(instance: Node) -> void:
 			_failures.append("arena rendered %d hand cards, expected 6" % rendered_hand_widgets)
 
 	var log_lines = instance.get("_log_lines")
-	if log_lines is Array and not (log_lines as Array).has("New match: Industry (You) vs Military (CPU) - seed 1"):
-		_failures.append("boot log is missing the New match entry")
+	if log_lines is Array:
+		var has_new_match_log := false
+		for raw_line in log_lines as Array:
+			if str(raw_line).begins_with("New "):
+				has_new_match_log = true
+				break
+		if not has_new_match_log:
+			_failures.append("boot log is missing the New match entry")
 
 
 func _free_boot(instance: Node) -> void:

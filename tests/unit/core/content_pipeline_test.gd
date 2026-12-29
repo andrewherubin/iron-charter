@@ -45,6 +45,12 @@ func _first_deck(manifest: Dictionary, format_id: String) -> Dictionary:
 
 func _two_decks_for_format(manifest: Dictionary, format_id: String) -> Array:
 	var entries := _deck_entries_for_format(manifest, format_id)
+	var mono_entries: Array = []
+	for raw_entry in entries:
+		if (raw_entry as Dictionary).get("secondary_faction", null) == null:
+			mono_entries.append(raw_entry)
+	if not mono_entries.is_empty():
+		entries = mono_entries
 	if entries.is_empty():
 		return []
 	var first_entry: Dictionary = entries[0]
@@ -623,7 +629,12 @@ func test_deck_validation_solo_starter_rules() -> void:
 	if solo_entries.is_empty() or standard_entries.is_empty():
 		return
 	var starter := _load_deck_entry(solo_entries[0] as Dictionary)
-	var standard_deck := _load_deck_entry(standard_entries[0] as Dictionary)
+	var standard_entry: Dictionary = standard_entries[0]
+	for raw_entry in standard_entries:
+		if (raw_entry as Dictionary).get("secondary_faction", null) == null:
+			standard_entry = raw_entry
+			break
+	var standard_deck := _load_deck_entry(standard_entry)
 	assert_true(not starter.is_empty(), "starter deck should load")
 	assert_true(not standard_deck.is_empty(), "standard deck should load")
 	if starter.is_empty() or standard_deck.is_empty():

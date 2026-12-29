@@ -181,9 +181,9 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["doctrines"], 10)
         self.assertEqual(stats["keywords"], 13)
         self.assertEqual(stats["tokens"], 2)
-        self.assertEqual(stats["cards"], 65)
+        self.assertEqual(stats["cards"], 75)
         self.assertEqual(stats["formats"], 2)
-        self.assertEqual(stats["decks"], 10)
+        self.assertEqual(stats["decks"], 30)
 
     def test_schema_v2_rejects_legacy_fields_and_flattening(self) -> None:
         validator = ContentValidator(REPO_ROOT)

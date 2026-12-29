@@ -11,11 +11,11 @@
   "content": {
     "generation": "gen-01",
     "source": "data/generations/gen-01/manifest.json",
-    "content_hash": "sha256:df393e628f4510b663b546628f4ce978e8cc0a9f9967665c37398420ecca753a",
-    "content_fingerprint": "sha256:dcd039d812f17a6fc503c42ebcabb2a9001ec68241319c5372e8417c9288acaf",
-    "snapshot_sha256": "f199fff6dfbd96f2f9c844689c28702638d372ab5bf410d5dd9652e792bbd8b5",
+    "content_hash": "sha256:ee6c4c24c1b98de1dddf4c01eb3e59ed9cee05ebf1d9b4ef768b1f7f326ad33d",
+    "content_fingerprint": "sha256:cf4bb875594596be5e83f5d023dc92d58dcea38f68635e68357bc931c922a49d",
+    "snapshot_sha256": "351d7525ec2d85a67a570093004054602ea5698cd2af195e41d820a23dcc5040",
     "counts": {
-      "cards": 65,
+      "cards": 75,
       "leaders": 10,
       "doctrines": 10,
       "keywords": 13,
@@ -23,25 +23,25 @@
       "tiers": 4,
       "factions": 5,
       "formats": 2,
-      "decks": 10,
+      "decks": 30,
       "cards_by_type": {
         "directive": 9,
-        "infrastructure": 9,
+        "infrastructure": 12,
         "operation": 2,
-        "unit": 45
+        "unit": 52
       },
       "cards_by_tier": {
         "leader": 0,
         "tier_1": 30,
-        "tier_2": 20,
+        "tier_2": 30,
         "tier_3": 15
       },
       "cards_by_faction": {
-        "commerce": 13,
-        "government": 13,
-        "industry": 13,
-        "military": 13,
-        "underworld": 13
+        "commerce": 17,
+        "government": 17,
+        "industry": 17,
+        "military": 17,
+        "underworld": 17
       },
       "leaders_by_faction": {
         "commerce": 2,
@@ -58,14 +58,14 @@
         "underworld": 2
       },
       "active_by_kind": {
-        "cards": 65,
+        "cards": 75,
         "leaders": 10,
         "doctrines": 10,
         "keywords": 13,
         "tokens": 2
       },
       "entries_by_status": {
-        "accepted": 119,
+        "accepted": 149,
         "active": 2
       }
     }
