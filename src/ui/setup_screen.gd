@@ -24,6 +24,7 @@ var _error_label: Label
 var _start_button: Button
 var _cancel_button: Button
 var _has_match: bool = false
+var _mode: String = "1v1"
 
 
 func _init() -> void:
@@ -114,6 +115,7 @@ func selections() -> Dictionary:
 		"p2_leader": str(second.get("leader", "")),
 		"p2_doctrine": str(second.get("doctrine", "")),
 		"seed_text": _seed_edit.text,
+		"mode": _mode,
 	}
 
 

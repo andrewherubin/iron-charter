@@ -1,0 +1,35 @@
+id: dual_i_recovery_crew
+name: Recovery Crew
+set: core
+status: accepted
+factions:
+- industry
+- underworld
+type: infrastructure
+tier: tier_2
+rules_text: 'Development: Pay 1 Industry: Return a processed unit to your hand.'
+design:
+  intent: Industry/Underworld hybrid; processing + recursion.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: activated
+  name: Recovery Crew
+  timing: development
+  selectors:
+    target_card:
+      controller: self
+      zone: processing_zone
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: move_from_processing
+    selector: target_card
+    destination: hand

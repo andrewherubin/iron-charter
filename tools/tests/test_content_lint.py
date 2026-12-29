@@ -1218,7 +1218,7 @@ class ContentLintRuleTests(LintFixtures):
         issues = linter.run()
         self.assertEqual([], [issue.render() for issue in issues])
         self.assertTrue(linter.pool_shape_report.get("checked"))
-        self.assertEqual(int(linter.pool_shape_report.get("cards", 0)), 65)
+        self.assertEqual(int(linter.pool_shape_report.get("cards", 0)), 75)
 
     def test_lint_checks_compiled_outputs_when_present(self) -> None:
         bundle, files = content_compile.compile_source(self.root)

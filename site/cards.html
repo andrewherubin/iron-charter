@@ -236,7 +236,7 @@
         </p>
         <div class="stat-strip" aria-label="Content summary">
           <div class="stat"><strong>5</strong><span>Factions</span></div>
-          <div class="stat"><strong>65</strong><span>Cards</span></div>
+          <div class="stat"><strong>75</strong><span>Cards</span></div>
           <div class="stat"><strong>10</strong><span>Leaders</span></div>
           <div class="stat"><strong>10</strong><span>Doctrines</span></div>
           <div class="stat"><strong>13</strong><span>Keywords</span></div>
@@ -264,11 +264,11 @@
             <button type="button" class="filter-btn" data-filter-type="unit">Unit</button><button type="button" class="filter-btn" data-filter-type="infrastructure">Infrastructure</button><button type="button" class="filter-btn" data-filter-type="directive">Directive</button><button type="button" class="filter-btn" data-filter-type="operation">Operation</button>
           </div>
         </div>
-        <p class="filter-summary" id="filter-summary" aria-live="polite">Showing all 65 cards, 10 Leaders, and 10 Doctrines.</p>
+        <p class="filter-summary" id="filter-summary" aria-live="polite">Showing all 75 cards, 10 Leaders, and 10 Doctrines.</p>
       </section>
 
       <section data-section="cards">
-        <h2>Cards <span class="count" data-count-for="card">65</span></h2>
+        <h2>Cards <span class="count" data-count-for="card">75</span></h2>
         <p class="lead">All 65 mono-faction Gen-1 reset alpha cards with printed costs derived from the deterministic card cost model.</p>
         <div class="card-grid">
           <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="infrastructure" data-search="com_i_collection_office collection office development: pay 1 commerce: target opponent gains 1 debt. (once each turn) one clerk, one stamp, and a standing stack of arrears.  infrastructure commerce infrastructure t2 specialist">
@@ -474,6 +474,36 @@ Collect 2 (Whenever this unit attacks, if the defending player has Debt, this un
             </div>
             <p class="rules">Development: If each opponent has 2 or more Debt, destroy target opposing unit. Create a 1/1 Citizen token.</p>
             <p class="flavor">The court does not ask whether the debt is fair, only whether it is owed.</p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="dual_u_fence fence at the start of your turn, draw a card.   unit commerce unit t2 specialist">
+            <div class="card-head">
+              <h3>Fence</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce + 1 Underworld"><strong>MV 2</strong><span>1 Commerce + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">dual_u_fence</span>
+            </div>
+            <p class="rules">At the start of your turn, draw a card.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-commerce" data-kind="card" data-faction="commerce" data-type="unit" data-search="dual_u_tax_collector tax collector at the start of your turn, target opponent loses 1 life.   unit commerce unit t2 specialist">
+            <div class="card-head">
+              <h3>Tax Collector</h3>
+              <span class="cost-pill" title="Cost: 1 Commerce + 1 Government"><strong>MV 2</strong><span>1 Commerce + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Commerce</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">dual_u_tax_collector</span>
+            </div>
+            <p class="rules">At the start of your turn, target opponent loses 1 life.</p>
+            <p class="flavor"></p>
           </article>
           <article class="card-item f-government" data-kind="card" data-faction="government" data-type="infrastructure" data-search="gov_i_assessment_bureau assessment bureau development: pay 1 government: target opponent gains 1 debt. (once each turn) a clerk, a stamp, and a figure that follows you home.  infrastructure government infrastructure t1 line">
             <div class="card-head">
@@ -681,6 +711,21 @@ Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)</p>
             <p class="rules">Development: Target opponent gains 1 Debt. Create a 1/1 Citizen token.</p>
             <p class="flavor">Ignoring it only changes the amount.</p>
           </article>
+          <article class="card-item f-government" data-kind="card" data-faction="government" data-type="unit" data-search="dual_u_inquisitor inquisitor at the start of your turn, target opponent loses 1 life.   unit government unit t2 specialist">
+            <div class="card-head">
+              <h3>Inquisitor</h3>
+              <span class="cost-pill" title="Cost: 1 Government + 1 Underworld"><strong>MV 2</strong><span>1 Government + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Government</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">dual_u_inquisitor</span>
+            </div>
+            <p class="rules">At the start of your turn, target opponent loses 1 life.</p>
+            <p class="flavor"></p>
+          </article>
           <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="ind_i_assembly_jig assembly jig development: pay 2 industry: search your deck for up to 1 matching unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)   infrastructure industry infrastructure t2 specialist">
             <div class="card-head">
               <h3>Assembly Jig</h3>
@@ -879,6 +924,63 @@ Refit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counte
               <span class="id-tag">ind_x_rolling_line</span>
             </div>
             <p class="rules">Create two 1/1 Citizen tokens. Friendly units get +1/+0 until end of turn.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="dual_i_bureau_of_works bureau of works development: pay 1 industry: friendly units get +1/+1 until end of turn.   infrastructure industry infrastructure t2 specialist">
+            <div class="card-head">
+              <h3>Bureau of Works</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="id-tag">dual_i_bureau_of_works</span>
+            </div>
+            <p class="rules">Development: Pay 1 Industry: Friendly units get +1/+1 until end of turn.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="dual_i_recovery_crew recovery crew development: pay 1 industry: return a processed unit to your hand.   infrastructure industry infrastructure t2 specialist">
+            <div class="card-head">
+              <h3>Recovery Crew</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="id-tag">dual_i_recovery_crew</span>
+            </div>
+            <p class="rules">Development: Pay 1 Industry: Return a processed unit to your hand.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="infrastructure" data-search="dual_i_trade_mill trade mill at the start of your turn, draw a card.   infrastructure industry infrastructure t2 specialist">
+            <div class="card-head">
+              <h3>Trade Mill</h3>
+              <span class="cost-pill" title="Cost: 1 Industry"><strong>MV 1</strong><span>1 Industry</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Infrastructure</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="id-tag">dual_i_trade_mill</span>
+            </div>
+            <p class="rules">At the start of your turn, draw a card.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-industry" data-kind="card" data-faction="industry" data-type="unit" data-search="dual_u_forge_welder forge welder when you deploy a unit, this unit gets +1/+1 until end of turn.   unit industry unit t2 specialist">
+            <div class="card-head">
+              <h3>Forge Welder</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Industry + 1 Military"><strong>MV 3</strong><span>1 generic + 1 Industry + 1 Military</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Industry</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">2/3</span>
+              <span class="id-tag">dual_u_forge_welder</span>
+            </div>
+            <p class="rules">When you deploy a unit, this unit gets +1/+1 until end of turn.</p>
             <p class="flavor"></p>
           </article>
           <article class="card-item f-military" data-kind="card" data-faction="military" data-type="infrastructure" data-search="mil_i_signal_relay signal relay development: spend 1 command: look at the top 3 cards of your deck, put up to 1 matching unit card into your hand, and put the rest on the bottom of your deck. (once each turn)   infrastructure military infrastructure t1 line">
@@ -1093,6 +1195,51 @@ Whenever you process a Unit card, gain 1 Command.</p>
               <span class="id-tag">mil_x_fire_mission</span>
             </div>
             <p class="rules">Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="dual_u_field_marshal field marshal development: pay 1 military: friendly units get +1 power until end of turn.   unit military unit t2 specialist">
+            <div class="card-head">
+              <h3>Field Marshal</h3>
+              <span class="cost-pill" title="Cost: 1 generic + 1 Military + 1 Government"><strong>MV 3</strong><span>1 generic + 1 Military + 1 Government</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">3/2</span>
+              <span class="id-tag">dual_u_field_marshal</span>
+            </div>
+            <p class="rules">Development: Pay 1 Military: Friendly units get +1 power until end of turn.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="dual_u_grave_robber grave robber when this unit is destroyed, exile it.   unit military unit t2 specialist">
+            <div class="card-head">
+              <h3>Grave Robber</h3>
+              <span class="cost-pill" title="Cost: 1 Military + 1 Underworld"><strong>MV 2</strong><span>1 Military + 1 Underworld</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">1/2</span>
+              <span class="id-tag">dual_u_grave_robber</span>
+            </div>
+            <p class="rules">When this unit is destroyed, exile it.</p>
+            <p class="flavor"></p>
+          </article>
+          <article class="card-item f-military" data-kind="card" data-faction="military" data-type="unit" data-search="dual_u_war_profiteer war profiteer development: pay 1 military: deal 2 damage to target opposing unit.   unit military unit t2 specialist">
+            <div class="card-head">
+              <h3>War Profiteer</h3>
+              <span class="cost-pill" title="Cost: 1 Military + 1 Commerce"><strong>MV 2</strong><span>1 Military + 1 Commerce</span></span>
+            </div>
+            <div class="meta-row">
+              <span class="faction-tag">Military</span>
+              <span class="type-tag">Unit</span>
+              <span class="tier-tag">T2 Specialist</span>
+              <span class="stat-pill">2/2</span>
+              <span class="id-tag">dual_u_war_profiteer</span>
+            </div>
+            <p class="rules">Development: Pay 1 Military: Deal 2 damage to target opposing unit.</p>
             <p class="flavor"></p>
           </article>
           <article class="card-item f-underworld" data-kind="card" data-faction="underworld" data-type="infrastructure" data-search="und_i_backroom_ledger backroom ledger development: spend 2 leverage: pin target opposing unit. (once each turn)   infrastructure underworld infrastructure t1 line">

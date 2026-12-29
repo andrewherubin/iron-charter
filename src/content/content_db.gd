@@ -354,9 +354,36 @@ static func load_starter_deck(faction_id: String) -> Variant:
 static func load_standard_deck(faction_id: String) -> Variant:
 	return _load_json("res://data/decks/%s_standard.json" % faction_id)
 
+static func load_coalition_deck(primary: String, secondary: String) -> Variant:
+	var abbr := {"industry": "ind", "military": "mil", "commerce": "com", "government": "gov", "underworld": "und"}
+	var p := str(abbr.get(primary, primary.substr(0, 3)))
+	var s := str(abbr.get(secondary, secondary.substr(0, 3)))
+	return _load_json("res://data/decks/%s_%s_coalition.json" % [p, s])
+
+static func load_coalition_deck(primary: String, secondary: String) -> Variant:
+	var abbr := {"industry": "ind", "military": "mil", "commerce": "com", "government": "gov", "underworld": "und"}
+	var p := str(abbr.get(primary, primary.substr(0, 3)))
+	var s := str(abbr.get(secondary, secondary.substr(0, 3)))
+	return _load_json("res://data/decks/%s_%s_coalition.json" % [p, s])
+
 
 static func load_deck_file(deck_path: String) -> Variant:
 	return _load_json(deck_path)
+
+static func list_deck_ids() -> Array[String]:
+	var out: Array[String] = []
+	var dir := DirAccess.open("res://data/decks")
+	if dir == null:
+		return out
+	dir.list_dir_begin()
+	var file_name := dir.get_next()
+	while file_name != "":
+		if not dir.current_is_dir() and file_name.ends_with(".json"):
+			out.append(file_name.replace(".json", ""))
+		file_name = dir.get_next()
+	dir.list_dir_end()
+	out.sort()
+	return out
 
 
 static func load_cards_dir(cards_dir: String) -> Dictionary:

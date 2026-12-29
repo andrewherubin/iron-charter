@@ -289,30 +289,9 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	if not _content_ok:
 		_setup_screen.set_error("Cannot start match: content failed to load.")
 		return false
-	var parsed := UiSetupView.parse_seed(str(selection.get("seed_text", "")))
-	if not bool(parsed.get("ok", false)):
-		_setup_screen.set_error(str(parsed.get("error", "Invalid seed.")))
-		return false
-	var seed_value := int(parsed.get("seed", 1))
-	var p1_faction := str(selection.get("p1_faction", ""))
-	var p2_faction := str(selection.get("p2_faction", ""))
-	var p1 := UiDevBootContentScript.seat_entry_for_selection(
-		_slice_proxy_mode,
-		_content,
-		"You",
-		p1_faction,
-		str(selection.get("p1_leader", "")),
-		str(selection.get("p1_doctrine", ""))
-	)
-	var p2 := UiDevBootContentScript.seat_entry_for_selection(
-		_slice_proxy_mode,
-		_content,
-		"AI",
-		p2_faction,
-		str(selection.get("p2_leader", "")),
-		str(selection.get("p2_doctrine", ""))
-	)
-	var built := UiSetupView.build_match_config(p1, p2, _content, seed_value)
+	var mode := str(selection.get("mode", "1v1"))
+	var seed_value := randi() % 2147483647
+	var built := UiSetupView.build_random_match_config(mode, _content, seed_value)
 	if not bool(built.get("ok", false)):
 		_setup_screen.set_error(UiSetupView.error_text(built))
 		return false
@@ -333,9 +312,7 @@ func _start_match_from_selection(selection: Dictionary) -> bool:
 	_close_modal()
 	_arena.reset_for_new_match()
 	_log_lines.clear()
-	_append_log(
-		"New match: %s (You) vs %s (CPU) - seed %d" % [p1_faction.capitalize(), p2_faction.capitalize(), seed_value]
-	)
+	_append_log("New %s match - seed %d" % [mode, seed_value])
 	_refresh_ui()
 	var start_action := {"actor": int(_engine.state.active_seat), "type": "start_match", "payload": {}}
 	_submit_action(start_action)

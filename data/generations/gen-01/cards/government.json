@@ -1011,5 +1011,61 @@
       "tier_1"
     ],
     "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_inquisitor",
+    "name": "Inquisitor",
+    "generation": "gen-01",
+    "factions": [
+      "government",
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1,
+        "underworld": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "At the start of your turn, target opponent loses 1 life.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Inquisitor",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "government",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
   }
 ]

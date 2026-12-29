@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "name": "Military/Government Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": "government",
+  "leader": "mil_l_marshal_vane",
+  "doctrine": "mil_d_officer_cadre",
+  "cards": [
+    {
+      "card": "mil_u_checkpoint_guard",
+      "count": 4
+    },
+    {
+      "card": "mil_u_ramshead_sapper",
+      "count": 3
+    },
+    {
+      "card": "mil_u_standard_bearer",
+      "count": 4
+    },
+    {
+      "card": "mil_u_ration_runner",
+      "count": 3
+    },
+    {
+      "card": "mil_u_breach_column",
+      "count": 2
+    },
+    {
+      "card": "mil_u_field_adjutant",
+      "count": 3
+    },
+    {
+      "card": "mil_u_supply_sergeant",
+      "count": 3
+    },
+    {
+      "card": "mil_u_rampart_captain",
+      "count": 3
+    },
+    {
+      "card": "mil_u_siege_bombard",
+      "count": 2
+    },
+    {
+      "card": "mil_i_signal_relay",
+      "count": 1
+    },
+    {
+      "card": "gov_u_circuit_reeve",
+      "count": 2
+    },
+    {
+      "card": "gov_u_ledger_auditor",
+      "count": 2
+    },
+    {
+      "card": "gov_u_ward_constable",
+      "count": 2
+    },
+    {
+      "card": "gov_u_grand_assessor",
+      "count": 2
+    },
+    {
+      "card": "gov_u_high_constable",
+      "count": 2
+    },
+    {
+      "card": "gov_u_census_clerk",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "military",
+    "government",
+    "gen01",
+    "reset_alpha"
+  ]
+}

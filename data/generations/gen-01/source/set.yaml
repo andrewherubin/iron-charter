@@ -21,10 +21,10 @@ policy:
 pool_targets:
   cards_total:
     min: 65
-    max: 70
+    max: 75
   per_faction_cards:
     min: 13
-    max: 14
+    max: 15
   per_faction_units_min: 8
   per_faction_non_units_min: 4
   per_faction_non_unit_types_min: 2

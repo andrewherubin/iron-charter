@@ -1,0 +1,40 @@
+id: dual_u_forge_welder
+name: Forge Welder
+set: core
+status: accepted
+factions:
+- industry
+- military
+type: unit
+tier: tier_2
+rules_text: When you deploy a unit, this unit gets +1/+1 until end of turn.
+design:
+  intent: Industry/Military hybrid; grows on unit deploy.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Forge Welder
+  trigger: unit_deployed
+  selectors:
+    this_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: this_unit
+    power: 1
+    toughness: 1
+    duration: until_end_of_turn

@@ -1,0 +1,28 @@
+id: dual_i_trade_mill
+name: Trade Mill
+set: core
+status: accepted
+factions:
+- industry
+- commerce
+type: infrastructure
+tier: tier_2
+rules_text: At the start of your turn, draw a card.
+design:
+  intent: Industry/Commerce hybrid; card flow engine.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: triggered
+  name: Trade Mill
+  trigger: turn_started
+  effects:
+  - op: draw_cards
+    count: 1
+    controller: self

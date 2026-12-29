@@ -1,0 +1,37 @@
+id: dual_i_bureau_of_works
+name: Bureau of Works
+set: core
+status: accepted
+factions:
+- industry
+- government
+type: infrastructure
+tier: tier_2
+rules_text: 'Development: Pay 1 Industry: Friendly units get +1/+1 until end of turn.'
+design:
+  intent: Industry/Government hybrid; processing + control.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: activated
+  name: Bureau of Works
+  timing: development
+  selectors:
+    this_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - infrastructure
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: this_unit
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn
