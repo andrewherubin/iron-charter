@@ -1,0 +1,40 @@
+id: dual_u_field_marshal
+name: Field Marshal
+set: core
+status: accepted
+factions:
+- military
+- government
+type: unit
+tier: tier_2
+rules_text: 'Development: Pay 1 Military: Friendly units get +1 power until end of turn.'
+design:
+  intent: Military/Government hybrid; combat + control.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 3
+  toughness: 2
+abilities:
+- kind: activated
+  name: Field Marshal
+  timing: development
+  selectors:
+    this_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: this_unit
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn

@@ -25,7 +25,7 @@ func test_lab_content_loads_isolated_from_live_content() -> void:
 	)
 	var live: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(bool(live.get("ok", false)), "live content still loads")
-	assert_eq((live.get("cards", []) as Array).size(), 65, "live gen-01 pool untouched")
+	assert_eq((live.get("cards", []) as Array).size(), 75, "live gen-01 pool untouched")
 	assert_false((live.get("formats", {}) as Dictionary).has("lab_skirmish"), "lab formats isolated from live")
 	for raw_card in live.get("cards", []):
 		assert_false(str((raw_card as Dictionary).get("id", "")).begins_with("lab_"), "no lab ids in live pool")

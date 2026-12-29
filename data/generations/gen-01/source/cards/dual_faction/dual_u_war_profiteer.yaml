@@ -1,0 +1,38 @@
+id: dual_u_war_profiteer
+name: War Profiteer
+set: core
+status: accepted
+factions:
+- military
+- commerce
+type: unit
+tier: tier_2
+rules_text: 'Development: Pay 1 Military: Deal 2 damage to target opposing unit.'
+design:
+  intent: Military/Commerce hybrid; combat + economy.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 2
+abilities:
+- kind: activated
+  name: War Profiteer
+  timing: development
+  selectors:
+    target_unit:
+      controller: opposing
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: deal_damage
+    amount: 2
+    selector: target_unit

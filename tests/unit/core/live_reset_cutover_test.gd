@@ -1,7 +1,7 @@
 extends "res://tests/framework/test_case.gd"
 ## Live cutover contract (RESET-50): normal ContentDB boot loads the reset alpha pool
-## (schema v2, rules_version 0.2-reset), with 5 factions x (13 cards + 2 Leaders +
-## 2 Doctrines), 13 keywords, 2 tokens, 2 live formats, and 10 legal reset decks.
+## (schema v2, rules_version 0.2-reset), with 5 factions x (13 mono cards + 2 Leaders +
+## 2 Doctrines) + 10 dual-faction hybrid cards, 13 keywords, 2 tokens, 2 live formats, and 30 legal reset decks.
 
 const ContentDBScript = preload("res://src/content/content_db.gd")
 const ContentRuntimeScript = preload("res://src/core/content_runtime.gd")
@@ -52,7 +52,7 @@ func test_normal_boot_loads_reset_alpha_live_content_and_manifest() -> void:
 	assert_eq(int(manifest_dict.get("schema_version", 0)), 2, "manifest schema v2")
 	assert_eq(str(manifest_dict.get("rules_version", "")), "0.2-reset", "manifest rules version")
 	var counts: Dictionary = manifest_dict.get("counts", {})
-	assert_eq(int(counts.get("cards", -1)), 65, "65 live cards")
+	assert_eq(int(counts.get("cards", -1)), 75, "75 live cards")
 	assert_eq(int(counts.get("leaders", -1)), 10, "10 live Leaders")
 	assert_eq(int(counts.get("doctrines", -1)), 10, "10 live Doctrines")
 	assert_eq(int(counts.get("keywords", -1)), 13, "13 live keywords")
@@ -60,13 +60,13 @@ func test_normal_boot_loads_reset_alpha_live_content_and_manifest() -> void:
 	assert_eq(int(counts.get("tiers", -1)), 4, "4 live tiers")
 	assert_eq(int(counts.get("factions", -1)), 5, "5 live factions")
 	assert_eq(int(counts.get("formats", -1)), 2, "2 live formats")
-	assert_eq(int(counts.get("decks", -1)), 10, "10 live decks")
-	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("cards", -1)), 65)
+	assert_eq(int(counts.get("decks", -1)), 30, "30 live decks")
+	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("cards", -1)), 75)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("leaders", -1)), 10)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("doctrines", -1)), 10)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("keywords", -1)), 13)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("tokens", -1)), 2)
-	assert_eq((content.get("cards", []) as Array).size(), 65)
+	assert_eq((content.get("cards", []) as Array).size(), 75)
 	assert_eq((content.get("leaders", []) as Array).size(), 10)
 	assert_eq((content.get("doctrines", []) as Array).size(), 10)
 	assert_eq((content.get("keywords", []) as Array).size(), 13)

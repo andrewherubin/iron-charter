@@ -1282,5 +1282,107 @@
       "tier_3"
     ],
     "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_fence",
+    "name": "Fence",
+    "generation": "gen-01",
+    "factions": [
+      "commerce",
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1,
+        "underworld": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "At the start of your turn, draw a card.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Fence",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "controller": "self"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_tax_collector",
+    "name": "Tax Collector",
+    "generation": "gen-01",
+    "factions": [
+      "commerce",
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1,
+        "government": 1
+      }
+    },
+    "stats": {
+      "power": 1,
+      "toughness": 2
+    },
+    "rules_text": "At the start of your turn, target opponent loses 1 life.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Tax Collector",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
   }
 ]

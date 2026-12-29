@@ -219,6 +219,8 @@ class ColoredPipScheduleTests(unittest.TestCase):
         # Current Gen-1 mono cards cap at 3 pips (MV5), below the configured threshold 4.
         cards = card_cost.load_cards()
         for card in cards:
+            if len(card.get("factions", [])) > 1:
+                continue
             breakdown = card_cost.card_breakdown(card, self.model, self.keywords, self.tiers)
             self.assertEqual(breakdown["color_efficiency_bonus"], 0.0, card["id"])
             self.assertEqual(breakdown["base_suggested_mana_value"], breakdown["suggested_mana_value"])
@@ -282,7 +284,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 22, 3: 21, 1: 13, 4: 9}),
+            Counter({2: 27, 3: 23, 1: 16, 4: 9}),
             "reset alpha printed card mana values match the derived cost model",
         )
         self.assertEqual(

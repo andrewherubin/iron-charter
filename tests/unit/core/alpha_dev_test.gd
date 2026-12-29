@@ -52,10 +52,10 @@ const CARD_IDS := [
 ]
 const SLICE_CARD_IDS := CARD_IDS
 const ALPHA_FACTIONS := ["commerce", "government", "industry", "military", "underworld"]
-const EXPECTED_CARDS := 65
+const EXPECTED_CARDS := 75
 const EXPECTED_LEADERS := 10
 const EXPECTED_DOCTRINES := 10
-const EXPECTED_DECKS := 10
+const EXPECTED_DECKS := 30
 const LEGACY_BANNED_WORDS := (
 	"overclock|retrofit|salvage|formation|ambush|barrage|dividend|brokerage|tariff|levy|"
 	+ "garrison|fortify|exploit|hit|poison|shield|mandate|toll|requisition|demand|offer|case|"
@@ -198,7 +198,7 @@ func _effects_have_signed(effects: Variant, op: String, power_sign: int) -> bool
 
 func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	var slice := Fixture._load_dev()
-	assert_eq((slice["cards"] as Array).size(), EXPECTED_CARDS, "alpha dev bundle has 65 cards")
+	assert_eq((slice["cards"] as Array).size(), EXPECTED_CARDS, "alpha dev bundle has 75 cards")
 	assert_eq((slice["leaders"] as Array).size(), EXPECTED_LEADERS, "alpha dev bundle has 10 Leaders")
 	assert_eq((slice["doctrines"] as Array).size(), EXPECTED_DOCTRINES, "alpha dev bundle has 10 Doctrines")
 	assert_eq((slice["keywords"] as Array).size(), 13, "13 launch keyword templates compile")
@@ -209,7 +209,7 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	card_ids.sort()
 	for slice_card_id in SLICE_CARD_IDS:
 		assert_true(card_ids.has(slice_card_id), "slice-derived card %s remains in the alpha pool" % slice_card_id)
-	assert_eq(card_ids.size(), EXPECTED_CARDS, "all 65 card ids present")
+	assert_eq(card_ids.size(), EXPECTED_CARDS, "all 75 card ids present")
 	assert_eq(_unique_sorted(card_ids).size(), EXPECTED_CARDS, "card ids are unique")
 	var all_ids: Array = []
 	var all_names: Array = []
@@ -252,17 +252,23 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 		all_names.append(str((raw6 as Dictionary)["name"]).to_lower())
 	assert_eq(
 		all_ids.size(),
-		100,
-		"100 compiled alpha definitions (65 cards + 10 Leaders + 10 Doctrines + 13 keywords + 2 tokens)"
+		110,
+		"110 compiled alpha definitions (75 cards + 10 Leaders + 10 Doctrines + 13 keywords + 2 tokens)"
 	)
-	assert_eq(_unique_sorted(all_ids).size(), 100, "ids are unique across alpha categories")
-	assert_eq(_unique_sorted(all_names).size(), 100, "display names are unique across alpha categories")
+	assert_eq(_unique_sorted(all_ids).size(), 110, "ids are unique across alpha categories")
+	assert_eq(_unique_sorted(all_names).size(), 110, "display names are unique across alpha categories")
+	# Primary-faction counts: mono cards plus dual-faction hybrid cards whose first faction is primary.
+	var expected_faction_cards := {"commerce": 15, "government": 14, "industry": 17, "military": 16, "underworld": 13}
+	var expected_faction_units := {"commerce": 11, "government": 10, "industry": 10, "military": 12, "underworld": 9}
+	var expected_faction_non_units := {"commerce": 4, "government": 4, "industry": 7, "military": 4, "underworld": 4}
 	for faction in ALPHA_FACTIONS:
 		var faction_cards: Array = []
 		for raw7 in slice["cards"]:
 			if str((raw7 as Dictionary).get("factions", [""])[0]) == faction:
 				faction_cards.append(raw7)
-		assert_eq(faction_cards.size(), 13, "%s has 13 alpha cards" % faction)
+		assert_eq(
+			faction_cards.size(), int(expected_faction_cards[faction]), "%s primary-faction alpha cards" % faction
+		)
 		var unit_count := 0
 		var non_unit_count := 0
 		var non_unit_types: Array = []
@@ -274,8 +280,10 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 				var card_type := str((raw_card as Dictionary).get("type", ""))
 				if not non_unit_types.has(card_type):
 					non_unit_types.append(card_type)
-		assert_eq(unit_count, 9, "%s has 9 Unit designs in the alpha pool" % faction)
-		assert_eq(non_unit_count, 4, "%s has 4 non-Unit designs in the alpha pool" % faction)
+		assert_eq(unit_count, int(expected_faction_units[faction]), "%s primary-faction Unit designs" % faction)
+		assert_eq(
+			non_unit_count, int(expected_faction_non_units[faction]), "%s primary-faction non-Unit designs" % faction
+		)
 		assert_greater_equal(non_unit_types.size(), 2, "%s has at least two non-Unit types" % faction)
 		var faction_leaders := 0
 		for raw_leader in slice["leaders"]:
@@ -291,12 +299,12 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 		assert_true((raw_leader2 as Dictionary).has("cost"), "Leader cost compiled")
 		assert_true(int((raw_leader2 as Dictionary).get("mana_value", 0)) > 0, "Leader mana value compiled")
 	var manifest: Dictionary = Fixture._read_json("res://data/generations/gen-01/compiled/manifest.json")
-	assert_eq(int(manifest["counts"]["cards"]), EXPECTED_CARDS, "manifest records 65 dev cards")
+	assert_eq(int(manifest["counts"]["cards"]), EXPECTED_CARDS, "manifest records 75 dev cards")
 	assert_eq(int(manifest["counts"]["leaders"]), EXPECTED_LEADERS, "manifest records 10 dev Leaders")
 	assert_eq(int(manifest["counts"]["doctrines"]), EXPECTED_DOCTRINES, "manifest records 10 dev Doctrines")
-	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 10 dev decks")
+	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 30 dev decks")
 	var active_counts: Dictionary = manifest["counts"]["active_by_kind"]
-	assert_eq(int(active_counts["cards"]), EXPECTED_CARDS, "all 65 cards accepted in runtime pool")
+	assert_eq(int(active_counts["cards"]), EXPECTED_CARDS, "all 75 cards accepted in runtime pool")
 	assert_eq(int(active_counts["leaders"]), EXPECTED_LEADERS, "all 10 Leaders accepted in runtime pool")
 	assert_eq(int(active_counts["doctrines"]), EXPECTED_DOCTRINES, "all 10 Doctrines accepted in runtime pool")
 	assert_eq(int(active_counts["keywords"]), 13, "all 13 keywords accepted in runtime pool")

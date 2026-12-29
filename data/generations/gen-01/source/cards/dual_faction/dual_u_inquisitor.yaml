@@ -1,0 +1,37 @@
+id: dual_u_inquisitor
+name: Inquisitor
+set: core
+status: accepted
+factions:
+- government
+- underworld
+type: unit
+tier: tier_2
+rules_text: At the start of your turn, target opponent loses 1 life.
+design:
+  intent: Government/Underworld hybrid; control + pressure.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 2
+abilities:
+- kind: triggered
+  name: Inquisitor
+  trigger: turn_started
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: lose_life
+    amount: 1
+    selector: target_opponent

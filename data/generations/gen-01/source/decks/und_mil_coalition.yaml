@@ -1,0 +1,59 @@
+id: und_mil_coalition
+name: Underworld/Military Coalition (Reset Alpha)
+set: core
+status: accepted
+format: standard
+primary_faction: underworld
+secondary_faction: military
+leader: und_l_broker_vex
+doctrine: und_d_street_network
+cards:
+- card: und_u_grave_runner
+  count: 4
+- card: und_u_lantern_row_recruiter
+  count: 4
+- card: und_u_wharf_tallyman
+  count: 3
+- card: und_u_sootline_lookout
+  count: 2
+- card: und_u_dockside_bagman
+  count: 4
+- card: und_u_tallyhouse_enforcer
+  count: 3
+- card: und_u_chopshop_fitter
+  count: 3
+- card: und_u_harbor_fixer
+  count: 2
+- card: und_u_cinder_row_reckoner
+  count: 2
+- card: und_i_backroom_ledger
+  count: 1
+- card: mil_u_breach_column
+  count: 2
+- card: mil_u_field_adjutant
+  count: 2
+- card: mil_u_supply_sergeant
+  count: 2
+- card: mil_u_rampart_captain
+  count: 2
+- card: mil_u_siege_bombard
+  count: 2
+- card: mil_u_checkpoint_guard
+  count: 2
+tags:
+- standard
+- coalition
+- underworld
+- military
+- gen01
+- reset_alpha
+design:
+  intent: 'Reset Standard coalition preset: underworld primary / military secondary. Built from the underworld standard base with 12 military cards (target 8 units, 4 non-units) for ordered-pairing playtesting.'
+  role:
+  - standard_preset
+  - coalition_preset
+  assumptions:
+  - Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).
+  - No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.
+  - Provisional for playtest; tune after coalition balance spikes.
+  source_decision: reset-alpha-coalition-decks

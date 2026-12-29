@@ -1101,5 +1101,226 @@
       "tier_3"
     ],
     "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_bureau_of_works",
+    "name": "Bureau of Works",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Industry: Friendly units get +1/+1 until end of turn.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Bureau of Works",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "this_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "this_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "infrastructure"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_recovery_crew",
+    "name": "Recovery Crew",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Industry: Return a processed unit to your hand.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Recovery Crew",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "move_from_processing",
+            "selector": "target_card",
+            "destination": "hand"
+          }
+        ],
+        "selectors": {
+          "target_card": {
+            "controller": "self",
+            "zone": "processing_zone",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_trade_mill",
+    "name": "Trade Mill",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, draw a card.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Trade Mill",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "draw_cards",
+            "count": 1,
+            "controller": "self"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_forge_welder",
+    "name": "Forge Welder",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1,
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "When you deploy a unit, this unit gets +1/+1 until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Forge Welder",
+        "trigger": "unit_deployed",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "this_unit",
+            "power": 1,
+            "toughness": 1,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "this_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 3
   }
 ]
