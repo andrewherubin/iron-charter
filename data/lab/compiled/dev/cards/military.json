@@ -70,9 +70,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "military": 2
+        "military": 1
       }
     },
     "stats": {
@@ -147,9 +147,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "military": 2
+        "military": 1
       }
     },
     "stats": {

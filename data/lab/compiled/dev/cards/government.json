@@ -68,9 +68,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "government": 2
+        "government": 1
       }
     },
     "stats": {
@@ -145,7 +145,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "government": 2
+        "government": 1
       }
     },
     "stats": {
@@ -195,7 +195,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -297,9 +297,9 @@
     "tier": "tier_1",
     "type": "directive",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "government": 2
+        "government": 1
       }
     },
     "stats": null,

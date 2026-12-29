@@ -6,9 +6,9 @@
     "generation": "lab-01",
     "faction": "government",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "government": 2
+        "government": 1
       }
     },
     "stats": {
@@ -98,9 +98,9 @@
     "generation": "lab-01",
     "faction": "military",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "military": 2
+        "military": 1
       }
     },
     "stats": {

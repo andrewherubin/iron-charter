@@ -113,10 +113,11 @@ class CardCostModelTests(unittest.TestCase):
     def test_higher_tiers_get_more_mana_worth(self) -> None:
         model = card_cost.load_model()
         tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
+        # ceil(points / (points_per_mana * tier_ratio)): higher tier_ratio => lower MV.
         self.assertEqual(card_cost.suggested_mana(7.0, model), 3)
-        self.assertEqual(card_cost.suggested_mana(7.0, model, tier_ratio=1.2), 3)
+        self.assertEqual(card_cost.suggested_mana(7.0, model, tier_ratio=1.2), 2)
         self.assertEqual(card_cost.suggested_mana(10.0, model), 4)
-        self.assertEqual(card_cost.suggested_mana(10.0, model, tier_ratio=1.2), 4)
+        self.assertEqual(card_cost.suggested_mana(10.0, model, tier_ratio=1.2), 3)
         self.assertEqual(tiers["tier_1"]["shared_copy_limit"], 20)
         self.assertEqual(tiers["tier_2"]["shared_copy_limit"], 12)
         self.assertEqual(tiers["tier_3"]["shared_copy_limit"], 8)
@@ -129,11 +130,12 @@ class CardCostModelTests(unittest.TestCase):
     def test_suggests_mana_values_and_activated_costs(self) -> None:
         model = card_cost.load_model()
         self.assertEqual(card_cost.suggested_mana(5.0, model), 2)
+        # 2 draws = 2.8 pts; ability_points_per_mana=2.4 => base MV 2, 1 pip at MV2.
         self.assertEqual(
             card_cost.suggested_ability_cost(
                 [{"op": "draw_cards", "count": 2}], "industry", model
             ),
-            {"generic": 0, "pips": {"industry": 2}},
+            {"generic": 1, "pips": {"industry": 1}},
         )
         self.assertEqual(card_cost.mana_value({"generic": 2, "pips": {"industry": 1}}), 3)
 
