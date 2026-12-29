@@ -20,15 +20,15 @@ abilities:
   - op: search_deck
     selector: deck_unit
     take: 1
-rules_text: 'Development: Pay 2 Industry: Search your deck for up to 1 matching Unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)'
+rules_text: 'Development: Pay 1 Industry: Search your deck for up to 1 matching Unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)'
 design:
-  intent: Industry tier-2 active Infrastructure engine; pays 2 Industry once each turn to tutor a Unit card via search_deck, giving Industry a distinct public-reveal deck-selection engine.
+  intent: Industry tier-2 active Infrastructure engine; pays 1 Industry once each turn to tutor a Unit card via search_deck, giving Industry a distinct public-reveal deck-selection engine.
   role:
   - infrastructure
   - card_flow
   - engine
   assumptions:
-  - Reset alpha balance pass 2026-12-28; replaced plain draw with search_deck (Unit filter, public reveal, deterministic shuffle) at a derived 2 Industry activation cost.
-  - The activation cost is derived automatically by the compiler/cost model from the search_deck effect; rules text records the derived Pay 2 Industry phrase.
+  - Reset alpha balance pass 2026-12-28; replaced plain draw with search_deck (Unit filter, public reveal, deterministic shuffle) at a derived 1 Industry activation cost.
+  - The activation cost is derived automatically by the compiler/cost model from the search_deck effect; rules text records the derived Pay 1 Industry phrase.
   - Failed searches (no Unit in deck) change nothing and do not shuffle.
   source_decision: reset-alpha-ind

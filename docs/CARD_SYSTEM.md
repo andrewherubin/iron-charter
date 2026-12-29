@@ -30,12 +30,12 @@ Formats are active JSON under `data/formats/`. Both live formats are reset forma
 | --- | --- | --- |
 | Deck size | 40 cards | 40 cards |
 | Per-card copies | max 4 | max 8 |
-| Factions | mono or ordered coalition (primary ≥20, secondary-only ≤12, dual ≤8 for non-mono; D-09 coalition rules) | mono-faction only |
+| Factions | mono-faction only (solo faction decks) | mono-faction only |
 | Unit floor | ≥24 Units (`UNIT_MAJORITY_MIN`) | ≥24 Units (`UNIT_MAJORITY_MIN`) |
 | Type rules | — | Infrastructure ≥8 and ≤8, Directive ≤8, Operation ≤8; starter recipe 3 Unit + 1 Infrastructure + 1 Directive/Operation ×8 = 24U/8I/8X |
 | Tiers allowed | `tier_1`, `tier_2`, `tier_3` | `tier_1` only (`CARD_TIER_NOT_ALLOWED`) |
 | Shared tier ceilings | `tier_1` 24, `tier_2` 16, `tier_3` 12 (`TIER_COPY_LIMIT`) | `tier_1` 40 |
-| Coalition rules | ≥8 secondary/dual Units (`COALITION_SECONDARY_UNITS_MIN`); secondary-only non-Unit ≤1 secondary pip, relaxed at ≥10 secondary/dual Units (`COALITION_SECONDARY_PIP`) | none |
+| Coalition rules | none | none |
 
 Tier definitions in `data/generations/gen-01/tiers.json` (schema v2) carry default shared limits 20/12/8/1 and ratios 1.0/1.2/1.4/1.6; the live reset formats carry the accepted deck ceilings **24/16/12** which take precedence for deck validation. All ten preset decks live in `data/decks/` and mirror `data/generations/gen-01/compiled/runtime/decks/` and `compiled/dev/decks/`; each is 40 cards and validates under its declared format. The 5 Solo Starters are 5 designs × 8 copies; the 5 Standard presets use all 13 faction designs (27 Units each). See `docs/design-reset/reset-alpha-pool.md` §4 for the full decklists.
 

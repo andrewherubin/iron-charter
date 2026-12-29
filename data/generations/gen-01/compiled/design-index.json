@@ -267,27 +267,6 @@
         }
       ]
     },
-    "com_gov_coalition": {
-      "id": "com_gov_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/com_gov_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: commerce primary / government secondary. Built from the commerce standard base with 12 government cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "com_i_collection_office": {
       "id": "com_i_collection_office",
       "kind": "card",
@@ -381,27 +360,6 @@
         }
       ]
     },
-    "com_ind_coalition": {
-      "id": "com_ind_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/com_ind_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: commerce primary / industry secondary. Built from the commerce standard base with 12 industry cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "com_l_guildmaster_orla_vey": {
       "id": "com_l_guildmaster_orla_vey",
       "kind": "leader",
@@ -425,9 +383,9 @@
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -471,9 +429,9 @@
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -509,27 +467,6 @@
         }
       ]
     },
-    "com_mil_coalition": {
-      "id": "com_mil_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/com_mil_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: commerce primary / military secondary. Built from the commerce standard base with 12 military cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "com_u_arrears_adjudicator": {
       "id": "com_u_arrears_adjudicator",
       "kind": "card",
@@ -563,15 +500,12 @@
           "trigger": null,
           "timing": "development",
           "once_per_turn": true,
-          "cost": [
-            {
-              "type": "resources",
-              "generic": 0,
-              "pips": {
-                "commerce": 2
-              }
+          "cost": {
+            "generic": 1,
+            "pips": {
+              "commerce": 1
             }
-          ],
+          },
           "selectors": [
             "target_unit"
           ],
@@ -602,9 +536,9 @@
         "source_decision": "reset-alpha-com"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -669,9 +603,9 @@
         "source_decision": "reset-alpha-com"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -793,10 +727,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -834,9 +768,9 @@
         "source_decision": "reset-alpha-com"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -884,9 +818,9 @@
         "source_decision": "reset-alpha-com"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -938,10 +872,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "commerce": 3
+          "commerce": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "assess",
@@ -1039,27 +973,6 @@
         }
       ]
     },
-    "com_und_coalition": {
-      "id": "com_und_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/com_und_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: commerce primary / underworld secondary. Built from the commerce standard base with 12 underworld cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "com_x_collection_notice": {
       "id": "com_x_collection_notice",
       "kind": "card",
@@ -1128,10 +1041,10 @@
       "cost": {
         "generic": 0,
         "pips": {
-          "commerce": 2
+          "commerce": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -1402,10 +1315,9 @@
         "source_decision": "reset-alpha-coalition-hybrids"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 1,
-          "underworld": 1
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -1447,11 +1359,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 1,
-          "government": 1
+          "military": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -1497,11 +1408,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 1,
-          "military": 1
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -1540,10 +1450,9 @@
         "source_decision": "reset-alpha-coalition-hybrids"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 1,
-          "underworld": 1
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -1585,10 +1494,9 @@
         "source_decision": "reset-alpha-coalition-hybrids"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 1,
-          "underworld": 1
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -1630,10 +1538,9 @@
         "source_decision": "reset-alpha-coalition-hybrids"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "commerce": 1,
-          "government": 1
+          "commerce": 1
         }
       },
       "mana_value": 2,
@@ -1675,10 +1582,9 @@
         "source_decision": "reset-alpha-coalition-hybrids"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 1,
-          "commerce": 1
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -1773,27 +1679,6 @@
           ]
         }
       ]
-    },
-    "gov_com_coalition": {
-      "id": "gov_com_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/gov_com_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: government primary / commerce secondary. Built from the government standard base with 12 commerce cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
     },
     "gov_d_civic_ledger": {
       "id": "gov_d_civic_ledger",
@@ -1941,9 +1826,9 @@
         "source_decision": "reset-alpha-gov"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -1981,27 +1866,6 @@
         }
       ]
     },
-    "gov_ind_coalition": {
-      "id": "gov_ind_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/gov_ind_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: government primary / industry secondary. Built from the government standard base with 12 industry cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "gov_l_magistrate_aldous": {
       "id": "gov_l_magistrate_aldous",
       "kind": "leader",
@@ -2024,9 +1888,9 @@
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -2086,10 +1950,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -2125,27 +1989,6 @@
         }
       ]
     },
-    "gov_mil_coalition": {
-      "id": "gov_mil_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/gov_mil_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: government primary / military secondary. Built from the government standard base with 12 military cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "gov_u_census_clerk": {
       "id": "gov_u_census_clerk",
       "kind": "card",
@@ -2166,9 +2009,9 @@
         "source_decision": "reset-alpha-gov"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -2269,10 +2112,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 3
+          "government": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "assess",
@@ -2321,10 +2164,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 3
+          "government": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -2386,10 +2229,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "assess",
@@ -2504,9 +2347,9 @@
         "source_decision": "reset-alpha-gov"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -2628,10 +2471,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -2649,27 +2492,6 @@
           ]
         }
       ]
-    },
-    "gov_und_coalition": {
-      "id": "gov_und_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/gov_und_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: government primary / underworld secondary. Built from the government standard base with 12 underworld cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
     },
     "gov_x_enforcement_order": {
       "id": "gov_x_enforcement_order",
@@ -2694,10 +2516,10 @@
       "cost": {
         "generic": 0,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -2802,27 +2624,6 @@
       },
       "ability_summary": []
     },
-    "ind_com_coalition": {
-      "id": "ind_com_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/ind_com_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: industry primary / commerce secondary. Built from the industry standard base with 12 commerce cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "ind_d_artificer_guilds": {
       "id": "ind_d_artificer_guilds",
       "kind": "doctrine",
@@ -2906,27 +2707,6 @@
         }
       ]
     },
-    "ind_gov_coalition": {
-      "id": "ind_gov_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/ind_gov_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: industry primary / government secondary. Built from the industry standard base with 12 government cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "ind_i_assembly_jig": {
       "id": "ind_i_assembly_jig",
       "kind": "card",
@@ -2934,15 +2714,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/industry/ind_i_assembly_jig.yaml",
       "design": {
-        "intent": "Industry tier-2 active Infrastructure engine; pays 2 Industry once each turn to tutor a Unit card via search_deck, giving Industry a distinct public-reveal deck-selection engine.",
+        "intent": "Industry tier-2 active Infrastructure engine; pays 1 Industry once each turn to tutor a Unit card via search_deck, giving Industry a distinct public-reveal deck-selection engine.",
         "role": [
           "infrastructure",
           "card_flow",
           "engine"
         ],
         "assumptions": [
-          "Reset alpha balance pass 2026-12-28; replaced plain draw with search_deck (Unit filter, public reveal, deterministic shuffle) at a derived 2 Industry activation cost.",
-          "The activation cost is derived automatically by the compiler/cost model from the search_deck effect; rules text records the derived Pay 2 Industry phrase.",
+          "Reset alpha balance pass 2026-12-28; replaced plain draw with search_deck (Unit filter, public reveal, deterministic shuffle) at a derived 1 Industry activation cost.",
+          "The activation cost is derived automatically by the compiler/cost model from the search_deck effect; rules text records the derived Pay 1 Industry phrase.",
           "Failed searches (no Unit in deck) change nothing and do not shuffle."
         ],
         "source_decision": "reset-alpha-ind"
@@ -2965,7 +2745,7 @@
           "cost": {
             "generic": 0,
             "pips": {
-              "industry": 2
+              "industry": 1
             }
           },
           "selectors": [
@@ -3059,10 +2839,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3115,10 +2895,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3151,27 +2931,6 @@
         }
       ]
     },
-    "ind_mil_coalition": {
-      "id": "ind_mil_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/ind_mil_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: industry primary / military secondary. Built from the industry standard base with 12 military cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "ind_u_acquisition_broker": {
       "id": "ind_u_acquisition_broker",
       "kind": "card",
@@ -3193,10 +2952,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "buyout",
@@ -3242,9 +3001,9 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
       "mana_value": 2,
@@ -3342,10 +3101,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 3
+          "industry": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "refit",
@@ -3394,10 +3153,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 3
+          "industry": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3435,9 +3194,9 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 1,
+        "generic": 2,
         "pips": {
-          "industry": 3
+          "industry": 2
         }
       },
       "mana_value": 4,
@@ -3556,9 +3315,9 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
       "mana_value": 2,
@@ -3607,9 +3366,9 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
       "mana_value": 2,
@@ -3638,27 +3397,6 @@
         }
       ]
     },
-    "ind_und_coalition": {
-      "id": "ind_und_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/ind_und_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: industry primary / underworld secondary. Built from the industry standard base with 12 underworld cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "ind_x_pressure_release": {
       "id": "ind_x_pressure_release",
       "kind": "card",
@@ -3683,10 +3421,10 @@
       "cost": {
         "generic": 0,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3791,27 +3529,6 @@
       },
       "ability_summary": []
     },
-    "mil_com_coalition": {
-      "id": "mil_com_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/mil_com_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: military primary / commerce secondary. Built from the military standard base with 12 commerce cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "mil_d_field_discipline": {
       "id": "mil_d_field_discipline",
       "kind": "doctrine",
@@ -3884,27 +3601,6 @@
         }
       ]
     },
-    "mil_gov_coalition": {
-      "id": "mil_gov_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/mil_gov_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: military primary / government secondary. Built from the military standard base with 12 government cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "mil_i_signal_relay": {
       "id": "mil_i_signal_relay",
       "kind": "card",
@@ -3956,27 +3652,6 @@
         }
       ]
     },
-    "mil_ind_coalition": {
-      "id": "mil_ind_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/mil_ind_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: military primary / industry secondary. Built from the military standard base with 12 industry cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "mil_l_intendant_harrow": {
       "id": "mil_l_intendant_harrow",
       "kind": "leader",
@@ -4000,9 +3675,9 @@
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -4062,10 +3737,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -4123,10 +3798,10 @@
       "cost": {
         "generic": 0,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -4170,10 +3845,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 3
+          "military": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "command",
@@ -4239,10 +3914,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "vigil",
@@ -4488,9 +4163,9 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -4540,9 +4215,9 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 1,
+        "generic": 2,
         "pips": {
-          "military": 3
+          "military": 2
         }
       },
       "mana_value": 4,
@@ -4610,9 +4285,9 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -4676,9 +4351,9 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -4721,27 +4396,6 @@
         }
       ]
     },
-    "mil_und_coalition": {
-      "id": "mil_und_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/mil_und_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: military primary / underworld secondary. Built from the military standard base with 12 underworld cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "mil_x_conscription_drive": {
       "id": "mil_x_conscription_drive",
       "kind": "card",
@@ -4765,10 +4419,10 @@
       "cost": {
         "generic": 0,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 2,
+      "mana_value": 1,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -4810,9 +4464,9 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -4978,27 +4632,6 @@
         }
       ]
     },
-    "und_com_coalition": {
-      "id": "und_com_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/und_com_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: underworld primary / commerce secondary. Built from the underworld standard base with 12 commerce cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "und_d_long_ledger": {
       "id": "und_d_long_ledger",
       "kind": "doctrine",
@@ -5082,27 +4715,6 @@
           ]
         }
       ]
-    },
-    "und_gov_coalition": {
-      "id": "und_gov_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/und_gov_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: underworld primary / government secondary. Built from the underworld standard base with 12 government cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
     },
     "und_i_backroom_ledger": {
       "id": "und_i_backroom_ledger",
@@ -5219,27 +4831,6 @@
         }
       ]
     },
-    "und_ind_coalition": {
-      "id": "und_ind_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/und_ind_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: underworld primary / industry secondary. Built from the underworld standard base with 12 industry cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
-    },
     "und_l_broker_vex": {
       "id": "und_l_broker_vex",
       "kind": "leader",
@@ -5264,9 +4855,9 @@
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
       "mana_value": 2,
@@ -5333,10 +4924,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -5368,27 +4959,6 @@
           ]
         }
       ]
-    },
-    "und_mil_coalition": {
-      "id": "und_mil_coalition",
-      "kind": "deck",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/decks/und_mil_coalition.yaml",
-      "design": {
-        "intent": "Reset Standard coalition preset: underworld primary / military secondary. Built from the underworld standard base with 12 military cards (target 8 units, 4 non-units) for ordered-pairing playtesting.",
-        "role": [
-          "standard_preset",
-          "coalition_preset"
-        ],
-        "assumptions": [
-          "Generated deterministically from current mono-faction standard presets and faction pools; respects standard coalition limits (min_primary_only 20, max_secondary_only 12, min_secondary_dual_units 8).",
-          "No dual-faction cards used (none in alpha pool); secondary contribution is mono-faction secondary cards.",
-          "Provisional for playtest; tune after coalition balance spikes."
-        ],
-        "source_decision": "reset-alpha-coalition-decks"
-      },
-      "ability_summary": []
     },
     "und_o_quiet_knock": {
       "id": "und_o_quiet_knock",
@@ -5458,10 +5028,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "refit",
@@ -5588,9 +5158,9 @@
         "source_decision": "reset-alpha-und"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
       "mana_value": 2,
@@ -5706,10 +5276,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 3
+          "underworld": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "extort",
@@ -5806,9 +5376,9 @@
         "source_decision": "reset-alpha-und"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
       "mana_value": 2,
@@ -5873,10 +5443,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -5920,9 +5490,9 @@
         "source_decision": "reset-alpha-und"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "underworld": 2
+          "underworld": 1
         }
       },
       "mana_value": 2,

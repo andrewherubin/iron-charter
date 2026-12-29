@@ -1048,7 +1048,20 @@ def check_content(root: Path = REPO_ROOT) -> list[str]:
                             )
                         )
 
-            breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
+            # Use the compiler's normalized cost view when available so --check agrees
+            # with content_compile.py (the source of truth for derived costs).
+            try:
+                import content_compile as _cc
+                _view = _cc._cost_view_card(
+                    tier=str(definition.get("tier", "")),
+                    factions=_definition_factions(definition),
+                    stats=definition.get("stats"),
+                    keywords=definition.get("keywords", []) or [],
+                    abilities=definition.get("abilities", []) or [],
+                )
+                breakdown = card_breakdown(_view, model, keywords_by_id, tiers_by_id)
+            except Exception:
+                breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             expected_mv = int(breakdown["suggested_mana_value"])
             expected_cost = breakdown["suggested_cost"]
             cost = definition.get("cost", {})
@@ -1187,7 +1200,18 @@ def apply_costs(root: Path = REPO_ROOT) -> int:
                     if not _same_dict(ability.get("cost"), new_ability_cost):
                         changed += 1
                     ability["cost"] = new_ability_cost
-            breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
+            try:
+                import content_compile as _cc
+                _view = _cc._cost_view_card(
+                    tier=str(definition.get("tier", "")),
+                    factions=_definition_factions(definition),
+                    stats=definition.get("stats"),
+                    keywords=definition.get("keywords", []) or [],
+                    abilities=definition.get("abilities", []) or [],
+                )
+                breakdown = card_breakdown(_view, model, keywords_by_id, tiers_by_id)
+            except Exception:
+                breakdown = card_breakdown(definition, model, keywords_by_id, tiers_by_id)
             mana = int(breakdown["suggested_mana_value"])
             new_cost = suggested_cost(mana, factions, model)
             if int(definition.get("mana_value", -1)) != mana or not _same_dict(

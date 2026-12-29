@@ -64,15 +64,9 @@ class ResetAlphaDeckPresetTests(unittest.TestCase):
         expected_ids = {
             f"{faction}_{kind}" for faction in FACTIONS for kind in ("starter", "standard")
         }
-        # Coalition decks (ordered pairings)
-        for primary in FACTIONS:
-            for secondary in FACTIONS:
-                if primary != secondary:
-                    abbr = {"industry": "ind", "military": "mil", "commerce": "com", "government": "gov", "underworld": "und"}
-                    expected_ids.add(f"{abbr[primary]}_{abbr[secondary]}_coalition")
         self.assertEqual(set(self.decks), expected_ids)
         manifest = _load(REPO_ROOT / "data" / "generations" / "gen-01" / "compiled" / "manifest.json")
-        self.assertEqual(manifest["counts"]["decks"], 30)
+        self.assertEqual(manifest["counts"]["decks"], 10)
         manifest_deck_ids = {entry["id"] for entry in manifest["entries"]["decks"]}
         self.assertEqual(manifest_deck_ids, expected_ids)
         for entry in manifest["entries"]["decks"]:
@@ -92,7 +86,7 @@ class ResetAlphaDeckPresetTests(unittest.TestCase):
         self.assertEqual(live_manifest["rules_version"], "0.2-reset")
         self.assertEqual(live_manifest["counts"]["cards"], 75)
         self.assertEqual(live_manifest["counts"]["formats"], 2)
-        self.assertEqual(live_manifest["counts"]["decks"], 30)
+        self.assertEqual(live_manifest["counts"]["decks"], 10)
         self.assertEqual(len(live_manifest["active_pool"]["cards"]), 75)
         # Live decks mirror the compiled runtime decks.
         for deck_id, deck in self.decks.items():

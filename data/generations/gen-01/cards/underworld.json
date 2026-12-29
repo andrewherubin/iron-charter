@@ -225,7 +225,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
@@ -354,7 +354,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -478,9 +478,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
@@ -668,7 +668,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 3
+        "underworld": 2
       }
     },
     "stats": {
@@ -728,7 +728,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -806,9 +806,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
@@ -924,7 +924,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
@@ -971,7 +971,7 @@
       "gen01",
       "tier_2"
     ],
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -984,9 +984,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "underworld": 2
+        "underworld": 1
       }
     },
     "stats": {
