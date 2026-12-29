@@ -158,21 +158,18 @@
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Development: Pay 2 Commerce: If each opponent has 2 or more Debt, destroy target opposing unit. (once each turn)",
+    "rules_text": "Development: Pay 1 generic and 1 Commerce: If each opponent has 2 or more Debt, destroy target opposing unit. (once each turn)",
     "flavor_text": "The docket is short when the debtor cannot answer the summons.",
     "abilities": [
       {
         "kind": "activated",
         "name": "Order Seizure",
-        "cost": [
-          {
-            "type": "resources",
-            "generic": 0,
-            "pips": {
-              "commerce": 2
-            }
+        "cost": {
+          "generic": 1,
+          "pips": {
+            "commerce": 1
           }
-        ],
+        },
         "effects": [
           {
             "op": "if",
@@ -267,9 +264,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
@@ -391,9 +388,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
@@ -652,7 +649,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
@@ -720,7 +717,7 @@
       "gen01",
       "tier_2"
     ],
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -733,9 +730,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
@@ -819,9 +816,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": {
@@ -897,7 +894,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "commerce": 3
+        "commerce": 2
       }
     },
     "stats": {
@@ -1009,7 +1006,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -1185,7 +1182,7 @@
     "cost": {
       "generic": 0,
       "pips": {
-        "commerce": 2
+        "commerce": 1
       }
     },
     "stats": null,
@@ -1281,108 +1278,6 @@
       "gen01",
       "tier_3"
     ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_fence",
-    "name": "Fence",
-    "generation": "gen-01",
-    "factions": [
-      "commerce",
-      "underworld"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "commerce": 1,
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 2
-    },
-    "rules_text": "At the start of your turn, draw a card.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Fence",
-        "trigger": "turn_started",
-        "effects": [
-          {
-            "op": "draw_cards",
-            "count": 1,
-            "controller": "self"
-          }
-        ]
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "underworld",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_tax_collector",
-    "name": "Tax Collector",
-    "generation": "gen-01",
-    "factions": [
-      "commerce",
-      "government"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "commerce": 1,
-        "government": 1
-      }
-    },
-    "stats": {
-      "power": 1,
-      "toughness": 2
-    },
-    "rules_text": "At the start of your turn, target opponent loses 1 life.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Tax Collector",
-        "trigger": "turn_started",
-        "effects": [
-          {
-            "op": "lose_life",
-            "selector": "target_opponent",
-            "amount": 1
-          }
-        ],
-        "selectors": {
-          "target_opponent": {
-            "controller": "opposing",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "government",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
+    "mana_value": 1
   }
 ]

@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:fd26e0b8383909efb8ab22cd11001f679f0ddbb1679642f8e4591401ccaac52f",
-  "content_fingerprint": "sha256:eb86729cca3ff7001ae4eebf74d59d309e4061baae958592da1f250f8263ca17",
+  "content_hash": "sha256:fcc2ef0322e5e56087e6fa386044ce3686bc8842e73d6acfafb4c76bd29dca75",
+  "content_fingerprint": "sha256:e2099a9c52cc1282ed07cc2360ef56fe4025866b3a6b78246577a70efe36c138",
   "counts": {
     "cards": 75,
     "leaders": 10,
@@ -29,7 +29,7 @@
     "tiers": 4,
     "factions": 5,
     "formats": 0,
-    "decks": 30,
+    "decks": 10,
     "cards_by_type": {
       "directive": 9,
       "infrastructure": 12,
@@ -71,7 +71,7 @@
       "tokens": 2
     },
     "entries_by_status": {
-      "accepted": 149
+      "accepted": 129
     }
   },
   "active_pool": {
@@ -1677,86 +1677,6 @@
     "formats": [],
     "decks": [
       {
-        "id": "com_gov_coalition",
-        "name": "Commerce/Government Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "commerce",
-          "government"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/com_gov_coalition.json",
-        "format": "standard",
-        "primary_faction": "commerce",
-        "secondary_faction": "government",
-        "leader": "com_l_guildmaster_orla_vey",
-        "doctrine": "com_d_vested_interests",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "com_ind_coalition",
-        "name": "Commerce/Industry Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "commerce",
-          "industry"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/com_ind_coalition.json",
-        "format": "standard",
-        "primary_faction": "commerce",
-        "secondary_faction": "industry",
-        "leader": "com_l_guildmaster_orla_vey",
-        "doctrine": "com_d_vested_interests",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "com_mil_coalition",
-        "name": "Commerce/Military Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "commerce",
-          "military"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/com_mil_coalition.json",
-        "format": "standard",
-        "primary_faction": "commerce",
-        "secondary_faction": "military",
-        "leader": "com_l_guildmaster_orla_vey",
-        "doctrine": "com_d_vested_interests",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "com_und_coalition",
-        "name": "Commerce/Underworld Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "commerce",
-          "underworld"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/com_und_coalition.json",
-        "format": "standard",
-        "primary_faction": "commerce",
-        "secondary_faction": "underworld",
-        "leader": "com_l_guildmaster_orla_vey",
-        "doctrine": "com_d_vested_interests",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
         "id": "commerce_standard",
         "name": "Commerce Standard (Reset Alpha)",
         "kind": "deck",
@@ -1792,86 +1712,6 @@
         "leader": "com_l_sera_quill",
         "doctrine": "com_d_compound_ledger",
         "card_entries": 5,
-        "card_count": 40
-      },
-      {
-        "id": "gov_com_coalition",
-        "name": "Government/Commerce Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "government",
-          "commerce"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/gov_com_coalition.json",
-        "format": "standard",
-        "primary_faction": "government",
-        "secondary_faction": "commerce",
-        "leader": "gov_l_master_of_works",
-        "doctrine": "gov_d_schedule_of_fines",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "gov_ind_coalition",
-        "name": "Government/Industry Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "government",
-          "industry"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/gov_ind_coalition.json",
-        "format": "standard",
-        "primary_faction": "government",
-        "secondary_faction": "industry",
-        "leader": "gov_l_master_of_works",
-        "doctrine": "gov_d_schedule_of_fines",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "gov_mil_coalition",
-        "name": "Government/Military Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "government",
-          "military"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/gov_mil_coalition.json",
-        "format": "standard",
-        "primary_faction": "government",
-        "secondary_faction": "military",
-        "leader": "gov_l_master_of_works",
-        "doctrine": "gov_d_schedule_of_fines",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "gov_und_coalition",
-        "name": "Government/Underworld Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "government",
-          "underworld"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/gov_und_coalition.json",
-        "format": "standard",
-        "primary_faction": "government",
-        "secondary_faction": "underworld",
-        "leader": "gov_l_master_of_works",
-        "doctrine": "gov_d_schedule_of_fines",
-        "card_entries": 16,
         "card_count": 40
       },
       {
@@ -1913,86 +1753,6 @@
         "card_count": 40
       },
       {
-        "id": "ind_com_coalition",
-        "name": "Industry/Commerce Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "industry",
-          "commerce"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/ind_com_coalition.json",
-        "format": "standard",
-        "primary_faction": "industry",
-        "secondary_faction": "commerce",
-        "leader": "ind_l_director_maren_holt",
-        "doctrine": "ind_d_artificer_guilds",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "ind_gov_coalition",
-        "name": "Industry/Government Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "industry",
-          "government"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/ind_gov_coalition.json",
-        "format": "standard",
-        "primary_faction": "industry",
-        "secondary_faction": "government",
-        "leader": "ind_l_director_maren_holt",
-        "doctrine": "ind_d_artificer_guilds",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "ind_mil_coalition",
-        "name": "Industry/Military Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "industry",
-          "military"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/ind_mil_coalition.json",
-        "format": "standard",
-        "primary_faction": "industry",
-        "secondary_faction": "military",
-        "leader": "ind_l_director_maren_holt",
-        "doctrine": "ind_d_artificer_guilds",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "ind_und_coalition",
-        "name": "Industry/Underworld Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "industry",
-          "underworld"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/ind_und_coalition.json",
-        "format": "standard",
-        "primary_faction": "industry",
-        "secondary_faction": "underworld",
-        "leader": "ind_l_director_maren_holt",
-        "doctrine": "ind_d_artificer_guilds",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
         "id": "industry_standard",
         "name": "Industry Standard (Reset Alpha)",
         "kind": "deck",
@@ -2031,86 +1791,6 @@
         "card_count": 40
       },
       {
-        "id": "mil_com_coalition",
-        "name": "Military/Commerce Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "military",
-          "commerce"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/mil_com_coalition.json",
-        "format": "standard",
-        "primary_faction": "military",
-        "secondary_faction": "commerce",
-        "leader": "mil_l_marshal_vane",
-        "doctrine": "mil_d_officer_cadre",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "mil_gov_coalition",
-        "name": "Military/Government Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "military",
-          "government"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/mil_gov_coalition.json",
-        "format": "standard",
-        "primary_faction": "military",
-        "secondary_faction": "government",
-        "leader": "mil_l_marshal_vane",
-        "doctrine": "mil_d_officer_cadre",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "mil_ind_coalition",
-        "name": "Military/Industry Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "military",
-          "industry"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/mil_ind_coalition.json",
-        "format": "standard",
-        "primary_faction": "military",
-        "secondary_faction": "industry",
-        "leader": "mil_l_marshal_vane",
-        "doctrine": "mil_d_officer_cadre",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "mil_und_coalition",
-        "name": "Military/Underworld Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "military",
-          "underworld"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/mil_und_coalition.json",
-        "format": "standard",
-        "primary_faction": "military",
-        "secondary_faction": "underworld",
-        "leader": "mil_l_marshal_vane",
-        "doctrine": "mil_d_officer_cadre",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
         "id": "military_standard",
         "name": "Military Standard (Reset Alpha)",
         "kind": "deck",
@@ -2146,86 +1826,6 @@
         "leader": "mil_l_intendant_harrow",
         "doctrine": "mil_d_field_discipline",
         "card_entries": 5,
-        "card_count": 40
-      },
-      {
-        "id": "und_com_coalition",
-        "name": "Underworld/Commerce Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "underworld",
-          "commerce"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/und_com_coalition.json",
-        "format": "standard",
-        "primary_faction": "underworld",
-        "secondary_faction": "commerce",
-        "leader": "und_l_broker_vex",
-        "doctrine": "und_d_street_network",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "und_gov_coalition",
-        "name": "Underworld/Government Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "underworld",
-          "government"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/und_gov_coalition.json",
-        "format": "standard",
-        "primary_faction": "underworld",
-        "secondary_faction": "government",
-        "leader": "und_l_broker_vex",
-        "doctrine": "und_d_street_network",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "und_ind_coalition",
-        "name": "Underworld/Industry Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "underworld",
-          "industry"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/und_ind_coalition.json",
-        "format": "standard",
-        "primary_faction": "underworld",
-        "secondary_faction": "industry",
-        "leader": "und_l_broker_vex",
-        "doctrine": "und_d_street_network",
-        "card_entries": 16,
-        "card_count": 40
-      },
-      {
-        "id": "und_mil_coalition",
-        "name": "Underworld/Military Coalition (Reset Alpha)",
-        "kind": "deck",
-        "type": "deck",
-        "factions": [
-          "underworld",
-          "military"
-        ],
-        "tier": null,
-        "status": "accepted",
-        "file": "data/generations/gen-01/compiled/dev/decks/und_mil_coalition.json",
-        "format": "standard",
-        "primary_faction": "underworld",
-        "secondary_faction": "military",
-        "leader": "und_l_broker_vex",
-        "doctrine": "und_d_street_network",
-        "card_entries": 16,
         "card_count": 40
       },
       {
@@ -2270,7 +1870,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:d67cd495ccdfa27bfcad31df45b778b23507f84b0a171a96b2f0746103cc367e",
+  "source_hash": "sha256:6ca9b13b703d3f21499de4e635f97b35843fd22dd1cb86435d018816d93bc724",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -2288,7 +1888,7 @@
       "status": "active"
     }
   ],
-  "source_file_count": 141,
+  "source_file_count": 121,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

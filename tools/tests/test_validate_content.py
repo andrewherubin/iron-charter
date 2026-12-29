@@ -183,7 +183,7 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["tokens"], 2)
         self.assertEqual(stats["cards"], 75)
         self.assertEqual(stats["formats"], 2)
-        self.assertEqual(stats["decks"], 30)
+        self.assertEqual(stats["decks"], 10)
 
     def test_schema_v2_rejects_legacy_fields_and_flattening(self) -> None:
         validator = ContentValidator(REPO_ROOT)
@@ -1226,14 +1226,9 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             standard["deck"]["tier_copy_limits"],
             {"tier_1": 24, "tier_2": 16, "tier_3": 12},
         )
-        self.assertEqual(
-            standard["deck"]["coalition"],
-            {
-                "min_secondary_dual_units": 8,
-                "secondary_only_non_unit_max_pips": 1,
-                "secondary_pip_cap_relax_units": 10,
-            },
-        )
+        self.assertTrue(standard["deck"]["mono_faction"])
+        self.assertEqual(standard["deck"]["max_secondary_only"], 0)
+        self.assertEqual(standard["deck"]["max_dual_faction"], 0)
         self.assertEqual(starter["deck"]["allowed_tiers"], ["tier_1"])
         self.assertEqual(starter["deck"]["max_copies"], 8)
         self.assertTrue(starter["deck"]["mono_faction"])
@@ -1265,7 +1260,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
                 seen_codes.add(entry["expected_error"])
         self.assertTrue(
             {"UNIT_MAJORITY_MIN", "TIER_COPY_LIMIT", "TYPE_COUNT_MAX", "TYPE_COUNT_MIN",
-             "CARD_TIER_NOT_ALLOWED", "COALITION_SECONDARY_UNITS_MIN", "COALITION_SECONDARY_PIP"}
+             "CARD_TIER_NOT_ALLOWED", "ILLEGAL_FACTION"}
             <= seen_codes
         )
 
@@ -1337,7 +1332,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
-    def test_format_semantics_reject_unknown_type_min_and_bad_coalition(self) -> None:
+    def test_format_semantics_reject_unknown_type_min(self) -> None:
         temp_dir = tempfile.TemporaryDirectory()
         try:
             root = Path(temp_dir.name)
@@ -1348,7 +1343,6 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             format_path = root / "data" / "formats" / "standard.json"
             format_def = json.loads(format_path.read_text(encoding="utf-8"))
             format_def["deck"]["min_type_counts"]["artifact"] = 2
-            format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
             format_path.write_text(json.dumps(format_def), encoding="utf-8")
             errors, _stats = ContentValidator(root).validate_all()
             self.assertTrue(
@@ -1358,21 +1352,17 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
             format_def = json.loads((REPO_ROOT / "data" / "formats" / "standard.json").read_text(encoding="utf-8"))
             format_def["deck"]["min_type_counts"]["unit"] = 30
             format_def["deck"]["max_type_counts"] = {"unit": 24}
-            format_def["deck"]["coalition"]["secondary_pip_cap_relax_units"] = 4
             format_path.write_text(json.dumps(format_def), encoding="utf-8")
             errors, _stats = ContentValidator(root).validate_all()
             self.assertTrue(
                 any("min_type_counts.unit exceeds max_type_counts.unit" in e for e in errors),
                 errors,
             )
-            self.assertTrue(
-                any("secondary_pip_cap_relax_units" in e and "below" in e for e in errors),
-                errors,
-            )
         finally:
             temp_dir.cleanup()
 
-    def test_all_twenty_ordered_coalition_pairs_validate(self) -> None:
+    def test_coalition_pairs_rejected_under_mono_standard(self) -> None:
+        """Standard is mono-faction-only (solo faction decks); coalition decks are rejected."""
         factions = ["industry", "military", "commerce", "government", "underworld"]
         context = _generation_context_with_synthetic(REPO_ROOT)
         format_def = self._format("standard")
@@ -1466,7 +1456,11 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
                 error = validator_module._validate_deck_semantics(
                     deck_def, format_def, context
                 )
-                self.assertEqual(error, "", f"{primary}->{secondary}")
+                self.assertEqual(
+                    error,
+                    "ILLEGAL_FACTION",
+                    f"{primary}->{secondary}",
+                )
 
 
 if __name__ == "__main__":

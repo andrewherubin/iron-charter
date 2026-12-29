@@ -173,10 +173,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 1,
-        "underworld": 1
+        "commerce": 1
       }
     },
     "stats": {
@@ -221,8 +220,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "military": 1,
-        "government": 1
+        "military": 1
       }
     },
     "stats": {
@@ -270,7 +268,7 @@
       "gen01",
       "tier_2"
     ],
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -286,8 +284,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 1,
-        "military": 1
+        "industry": 1
       }
     },
     "stats": {
@@ -329,7 +326,7 @@
       "gen01",
       "tier_2"
     ],
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -343,10 +340,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "military": 1,
-        "underworld": 1
+        "military": 1
       }
     },
     "stats": {
@@ -399,10 +395,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "government": 1,
-        "underworld": 1
+        "government": 1
       }
     },
     "stats": {
@@ -455,10 +450,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "commerce": 1,
-        "government": 1
+        "commerce": 1
       }
     },
     "stats": {
@@ -511,10 +505,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "military": 1,
-        "commerce": 1
+        "military": 1
       }
     },
     "stats": {

@@ -16,7 +16,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Pay 2 Industry: Search your deck for up to 1 matching Unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)",
+    "rules_text": "Development: Pay 1 Industry: Search your deck for up to 1 matching Unit card, reveal it, put it into your hand, then shuffle your deck. (once each turn)",
     "abilities": [
       {
         "kind": "activated",
@@ -24,7 +24,7 @@
         "cost": {
           "generic": 0,
           "pips": {
-            "industry": 2
+            "industry": 1
           }
         },
         "effects": [
@@ -136,7 +136,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
@@ -224,7 +224,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -237,9 +237,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
@@ -387,7 +387,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 3
+        "industry": 2
       }
     },
     "stats": {
@@ -481,7 +481,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -496,7 +496,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 3
+        "industry": 2
       }
     },
     "stats": {
@@ -561,7 +561,7 @@
       "gen01",
       "tier_3"
     ],
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -574,9 +574,9 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
-        "industry": 3
+        "industry": 2
       }
     },
     "stats": {
@@ -788,9 +788,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
@@ -897,9 +897,9 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
@@ -987,7 +987,7 @@
     "cost": {
       "generic": 0,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": null,
@@ -1040,7 +1040,7 @@
       "gen01",
       "tier_1"
     ],
-    "mana_value": 2
+    "mana_value": 1
   },
   {
     "schema_version": 2,

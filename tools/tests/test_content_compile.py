@@ -109,7 +109,7 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertEqual(len(bundle.cards), 75)
         self.assertEqual(len(bundle.leaders), 10)
         self.assertEqual(len(bundle.doctrines), 10)
-        self.assertEqual(len(bundle.decks), 30)
+        self.assertEqual(len(bundle.decks), 10)
         self.assertEqual(len(bundle.keywords), 13)
         self.assertEqual(len(bundle.tokens), 2)
         model = card_cost.load_model(REPO_ROOT / "data" / "sim" / "card-cost-model.json")
@@ -151,10 +151,10 @@ class RepositorySourceTests(unittest.TestCase):
             "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
         )
         jig = cards["ind_i_assembly_jig"]
-        self.assertIn("Pay 2 Industry", jig["rules_text"])
+        self.assertIn("Pay 1 Industry", jig["rules_text"])
         self.assertEqual(
             jig["rules_text"],
-            "Development: Pay 2 Industry: Search your deck for up to 1 matching Unit card, reveal it, "
+            "Development: Pay 1 Industry: Search your deck for up to 1 matching Unit card, reveal it, "
             "put it into your hand, then shuffle your deck. (once each turn)",
         )
         doctrine = next(d for d in bundle.doctrines if d["id"] == "gov_d_civic_ledger")
@@ -221,7 +221,7 @@ class RepositorySourceTests(unittest.TestCase):
         summary = design_index["entries"]["ind_i_assembly_jig"]["ability_summary"]
         self.assertEqual(summary[0]["kind"], "activated")
         self.assertEqual(summary[0]["effects"], ["search_deck"])
-        self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 2}})
+        self.assertEqual(summary[0]["cost"], {"generic": 0, "pips": {"industry": 1}})
         # Sample compiled cards carry the presentation fields consumed by site generation.
         for card in bundle.cards:
             for key in ("id", "name", "type", "cost", "rules_text", "abilities"):
@@ -931,7 +931,7 @@ class CompileBehaviorTests(TempRepoCase):
         self.assertEqual(live["rules_version"], "0.2-reset")
         self.assertEqual(live["counts"]["cards"], 75)
         self.assertEqual(live["counts"]["formats"], 2)
-        self.assertEqual(live["counts"]["decks"], 30)
+        self.assertEqual(live["counts"]["decks"], 10)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(build_manifest.main(["--root", str(REPO_ROOT), "--check"]), 0)
 

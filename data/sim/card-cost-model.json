@@ -1,8 +1,8 @@
 {
   "schema_version": 1,
   "name": "Iron Charter deterministic card cost model v1",
-  "points_per_mana": 2.5,
-  "ability_points_per_mana": 2.0,
+  "points_per_mana": 3.0,
+  "ability_points_per_mana": 2.4,
   "card_base_points": 1.0,
   "unit_stat_weights": {
     "power": 1.0,
@@ -21,24 +21,20 @@
         "pips": 1
       },
       {
-        "min_mana": 2,
+        "min_mana": 3,
         "pips": 2
       },
       {
-        "min_mana": 4,
+        "min_mana": 5,
         "pips": 3
       },
       {
-        "min_mana": 6,
+        "min_mana": 7,
         "pips": 4
       },
       {
-        "min_mana": 8,
+        "min_mana": 9,
         "pips": 5
-      },
-      {
-        "min_mana": 10,
-        "pips": 6
       }
     ],
     "ability_pip_curve": [
@@ -47,15 +43,15 @@
         "pips": 1
       },
       {
-        "min_mana": 2,
+        "min_mana": 3,
         "pips": 2
       },
       {
-        "min_mana": 4,
+        "min_mana": 5,
         "pips": 3
       },
       {
-        "min_mana": 6,
+        "min_mana": 7,
         "pips": 4
       }
     ],
@@ -72,8 +68,8 @@
   },
   "provisional_notes": {
     "generic_capacity_multiplier": "Generic capacity pays only the generic portion of costs and cannot pay colored pips, so it is priced at 0.95x faction capacity (1.14 points per generic capacity vs 1.2 colored) in both effect_points and keyword template points. Provisional tuning value pending playtests.",
-    "colored_pip_schedule": "Deterministic colored-pip demand by mana value. card_pip_curve and ability_pip_curve are ascending min_mana thresholds; the highest threshold <= mana value supplies the pip count, clamped to [min_pips, max_pips] and to the mana value itself so generic never goes negative. Total colored pips are allocated across a definition's ordered factions: the primary faction receives the remainder while each other faction receives up to multicolor_secondary_pips when enough pips exist (a 1-pip multicolor cost falls back to the primary faction only).",
-    "color_efficiency": "Consistency-vs-power hook: heavier colored requirements raise the card/ability point budget per mana by (1 + bonus). Bonus = multicolor_bonus when the base pip demand spans at least multicolor_min_factions factions, plus pip_intensity_bonus_per_pip * (pips - pip_intensity_threshold + 1) when total pips reach the threshold, capped at max_bonus. Evaluated from the no-efficiency base mana value's pip demand; with the current values only multicolor or 4+-pip mono cards qualify, so existing mono Gen-1 cards/abilities (max 3 pips at MV5) keep their mana values."
+    "colored_pip_schedule": "Deterministic colored-pip demand by mana value. card_pip_curve and ability_pip_curve are ascending min_mana thresholds; the highest threshold <= mana value supplies the pip count, clamped to [min_pips, max_pips] and to the mana value itself so generic never goes negative. Total colored pips are allocated across a definition's ordered factions: the primary faction receives the remainder while each other faction receives up to multicolor_secondary_pips when enough pips exist (a 1-pip multicolor cost falls back to the primary faction only). Tuned down (2026-12-29): curve shifted up so weaker/cheaper cards carry fewer symbols (MV1=1, MV2=1, MV3=2, MV4=2, MV5=3...).",
+    "color_efficiency": "Consistency-vs-power hook: heavier colored requirements raise the card/ability point budget per mana by (1 + bonus). Bonus = multicolor_bonus when the base pip demand spans at least multicolor_min_factions factions, plus pip_intensity_bonus_per_pip * (pips - pip_intensity_threshold + 1) when total pips reach the threshold, capped at max_bonus. Evaluated from the no-efficiency base mana value's pip demand."
   },
   "effect_points": {
     "deal_damage_per_point": 1.0,
