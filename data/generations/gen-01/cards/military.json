@@ -151,13 +151,13 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "military": 2
       }
     },
     "stats": {
-      "power": 4,
+      "power": 3,
       "toughness": 3
     },
     "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nBreakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
@@ -230,7 +230,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,

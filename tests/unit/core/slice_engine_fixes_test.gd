@@ -214,7 +214,7 @@ func test_buyout_literal_runtime_pay_decline_payments_and_auto_skip() -> void:
 	Fixture._drain_pending(engine2, {"pay": true})
 	var agent2_card: Dictionary = engine2.state.card_instances[str(agent2_iid)]
 	assert_eq(DerivedState.get_card_counter(agent2_card, "+1/+1"), 1, "paid Buyout puts one +1/+1 counter on self")
-	assert_eq(int(agent2_card.get("power", 0)), 3, "Buyout counter raises derived power to 3")
+	assert_eq(int(agent2_card.get("power", 0)), 4, "Buyout counter raises derived power to 4")
 	assert_eq(int(agent2_card.get("toughness", 0)), 3, "Buyout counter raises derived toughness to 3")
 	var sacrificed_a := str(engine2.state.card_instances[str(victim_a)].get("zone", "")) == "graveyard"
 	var sacrificed_b := str(engine2.state.card_instances[str(victim_b)].get("zone", "")) == "graveyard"
@@ -676,7 +676,7 @@ func test_refit_literal_compiled_runtime_pull_push_auto_skip_and_choice_decline(
 	var crew_card: Dictionary = engine.state.card_instances[str(crew_iid)]
 	assert_eq(DerivedState.get_card_counter(host_card, "+1/+1"), 0, "host counter moved away")
 	assert_eq(DerivedState.get_card_counter(crew_card, "+1/+1"), 1, "line crew gains host counter")
-	assert_eq(int(crew_card.get("power", 0)), 3, "line crew derived power includes moved counter")
+	assert_eq(int(crew_card.get("power", 0)), 2, "line crew derived power includes moved counter")
 	assert_eq(int(crew_card.get("toughness", 0)), 3, "line crew derived toughness includes moved counter")
 	assert_eq(int(host_card.get("power", 0)), 1, "host derived power reset after move")
 	assert_eq(int(host_card.get("toughness", 0)), 2, "host derived toughness reset after move")

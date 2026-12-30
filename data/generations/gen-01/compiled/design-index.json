@@ -3842,12 +3842,12 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "command",

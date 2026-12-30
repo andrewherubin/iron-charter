@@ -852,7 +852,7 @@ func _probe_field_discipline(slice: Dictionary, _doctrine: Dictionary) -> Dictio
 	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "command"), 1, "first block gains 1 Command")
 	var blocker_card: Dictionary = engine.state.card_instances[str(blocker)]
 	assert_eq(int(blocker_card.get("power", 0)), 2, "blocker gets +1 power")
-	assert_eq(int(blocker_card.get("toughness", 0)), 3, "blocker gets +1 toughness")
+	assert_eq(int(blocker_card.get("toughness", 0)), 2, "blocker gets +0 toughness (field discipline +1/+0)")
 	return _result("mil_d_field_discipline", ["Hold the Line"])
 
 

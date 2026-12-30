@@ -11,8 +11,8 @@
   "content": {
     "generation": "gen-01",
     "source": "data/generations/gen-01/manifest.json",
-    "content_hash": "sha256:902ba97f3fc47d40fc869248a2d10e986e8fcdcd598eac326980a9432ba13ced",
-    "content_fingerprint": "sha256:027942fe6902a7b096ada00155dc64c4dc5c9d8923eb75b6c419c0dd5063968e",
+    "content_hash": "sha256:fb78bc0c5765d22b1a35c14bfb1ee402b51f9126b54b6ad7170c325f8549dd04",
+    "content_fingerprint": "sha256:aab07c6178a2e8349d74737ad68f5bf8bb6e543f95e663ce985e16ba62aabfb8",
     "snapshot_sha256": "351d7525ec2d85a67a570093004054602ea5698cd2af195e41d820a23dcc5040",
     "counts": {
       "cards": 75,
@@ -23,7 +23,7 @@
       "tiers": 4,
       "factions": 5,
       "formats": 2,
-      "decks": 10,
+      "decks": 20,
       "cards_by_type": {
         "directive": 9,
         "infrastructure": 12,
@@ -65,7 +65,7 @@
         "tokens": 2
       },
       "entries_by_status": {
-        "accepted": 129,
+        "accepted": 139,
         "active": 2
       }
     }

@@ -5,6 +5,7 @@ extends SceneTree
 ##   [--games-per-doctrine 1] [--max-actions 2000] [--bot heuristic] [--no-scenario]
 
 const BalanceSuiteScript = preload("res://src/sim/balance_suite.gd")
+const DeckMatrixSuiteScript = preload("res://src/sim/balance_deck_matrix.gd")
 const ScenarioProbeScript = preload("res://src/sim/scenario_probe.gd")
 
 
@@ -32,7 +33,7 @@ func _initialize() -> void:
 	if not bool(args.get("skip-deck-matrix", false)):
 		var deck_games := int(args.get("games-per-deck-pairing", "1"))
 		if deck_games > 0:
-			var deck_matrix: Dictionary = BalanceSuiteScript.run_deck_matrix(
+			var deck_matrix: Dictionary = DeckMatrixSuiteScript.run_deck_matrix(
 				int(args.get("seed", "1")) + 900000,
 				deck_games,
 				{"max_actions": int(args.get("max-actions", "2000")), "bot": str(args.get("bot", "heuristic"))},

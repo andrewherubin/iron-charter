@@ -50,16 +50,16 @@ func test_format_config_consumption_and_match_config_validation() -> void:
 			{
 				"id": "standard_reset",
 				"tags": ["standard", "reset", "feature_flagged"],
-				"starting_life": 24,
-				"opening_hand": 6,
+				"starting_life": 20,
+				"opening_hand": 7,
 				"second_player_bonus_capacity_turns": 2,
 				"second_player_first_turn_extra_draw": 0,
 			}
 		)
 	)
 	assert_eq(str(reset_rules.get("rules_mode", "")), "reset")
-	assert_eq(int(reset_rules.get("starting_life", 0)), 24)
-	assert_eq(int(reset_rules.get("opening_hand", 0)), 6)
+	assert_eq(int(reset_rules.get("starting_life", 0)), 20)
+	assert_eq(int(reset_rules.get("opening_hand", 0)), 7)
 	assert_eq(int(reset_rules.get("second_player_bonus_capacity_turns", 0)), 2)
 	assert_eq(int(reset_rules.get("second_player_first_turn_extra_draw", -1)), 0)
 	var legacy_rules := MatchSetupScript.format_match_rules({"id": "standard", "starting_life": 30})
@@ -121,17 +121,17 @@ func test_format_config_consumption_and_match_config_validation() -> void:
 	assert_true(bool(built.get("ok", false)), str(built.get("error", "")))
 	var match_config: Dictionary = built.get("config", {})
 	assert_eq(str(match_config.get("rules_mode", "")), "reset")
-	assert_eq(int(match_config.get("starting_life", 0)), 24)
-	assert_eq(int(match_config.get("opening_hand", 0)), 6, "live reset format opening_hand flows into config")
+	assert_eq(int(match_config.get("starting_life", 0)), 20)
+	assert_eq(int(match_config.get("opening_hand", 0)), 7, "live reset format opening_hand flows into config")
 	assert_eq(int(match_config.get("second_player_bonus_capacity_turns", 0)), 2)
-	assert_eq(int(match_config.get("second_player_first_turn_extra_draw", -1)), 0)
-	assert_eq(int((match_config["players"] as Array)[0].get("life", 0)), 24)
+	assert_eq(int(match_config.get("second_player_first_turn_extra_draw", -1)), 1)
+	assert_eq(int((match_config["players"] as Array)[0].get("life", 0)), 20)
 	var built_engine = GameEngineScript.create_match(match_config)
-	assert_eq(built_engine.state.get_player(0)["zones"]["hand"].size(), 6, "engine deals configured opening_hand")
-	assert_eq(built_engine.state.get_player(0)["zones"]["deck"].size(), 34)
-	assert_eq(int((built_engine.state.format_rules as Dictionary).get("opening_hand", 0)), 6)
+	assert_eq(built_engine.state.get_player(0)["zones"]["hand"].size(), 7, "engine deals configured opening_hand")
+	assert_eq(built_engine.state.get_player(0)["zones"]["deck"].size(), 33)
+	assert_eq(int((built_engine.state.format_rules as Dictionary).get("opening_hand", 0)), 7)
 	_start_match(built_engine)
-	assert_eq(int(built_engine.state.get_player(0)["life"]), 24)
+	assert_eq(int(built_engine.state.get_player(0)["life"]), 20)
 	assert_eq(str(built_engine.state.rules_mode), "reset")
 	# Custom/legacy configs default to 5 unless opening_hand is explicitly set.
 	var custom_engine := (

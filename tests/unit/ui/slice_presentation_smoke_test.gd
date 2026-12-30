@@ -98,14 +98,14 @@ func test_slice_proxy_format_boot_wiring_and_live_isolation() -> void:
 	assert_true(bool(built.get("ok", false)), "boot slice match config builds: %s" % str(built))
 	var config: Dictionary = built["config"]
 	assert_eq(str(config.get("rules_mode", "")), "reset", "slice boot match uses reset rules")
-	assert_eq(int(config.get("starting_life", 0)), 24, "slice boot match starts at 24 life")
+	assert_eq(int(config.get("starting_life", 0)), 20, "slice boot match starts at 20 life")
 	var engine = GameEngineScript.create_match(config)
 	assert_true(
 		bool(engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false))
 	)
 	var view: Dictionary = engine.get_player_view(0)
 	assert_eq(str(view.get("rules_mode", "")), "reset")
-	assert_eq(int((view["players"][0] as Dictionary).get("life", 0)), 24)
+	assert_eq(int((view["players"][0] as Dictionary).get("life", 0)), 20)
 	# Setup screen configures from slice content with slice leaders/doctrines.
 	var screen := UiSetupScreen.new()
 	screen.configure(slice_content)

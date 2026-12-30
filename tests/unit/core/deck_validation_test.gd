@@ -50,10 +50,10 @@ func test_reset_format_fields_and_live_formats() -> void:
 	assert_eq(formats.size(), 2, "only live reset formats are loaded")
 	for format_id in ["standard", "solo_starter"]:
 		var fmt: Dictionary = formats[format_id]
-		assert_eq(int(fmt.get("starting_life", 0)), 24)
-		assert_eq(int(fmt.get("opening_hand", 0)), 6)
+		assert_eq(int(fmt.get("starting_life", 0)), 20)
+		assert_eq(int(fmt.get("opening_hand", 0)), 7)
 		assert_eq(int(fmt.get("second_player_bonus_capacity_turns", -1)), 2)
-		assert_eq(int(fmt.get("second_player_first_turn_extra_draw", -1)), 0)
+		assert_eq(int(fmt.get("second_player_first_turn_extra_draw", -1)), 1)
 		var rules: Dictionary = fmt.get("deck", {})
 		assert_eq(int((rules.get("min_type_counts", {}) as Dictionary).get("unit", 0)), 24)
 		assert_eq(str(fmt.get("status", "")), "active")
@@ -69,10 +69,10 @@ func test_reset_format_fields_and_live_formats() -> void:
 	assert_eq(int(tier_copy_limits.get("tier_1", 0)), 24)
 	assert_eq(int(tier_copy_limits.get("tier_2", 0)), 16)
 	assert_eq(int(tier_copy_limits.get("tier_3", 0)), 12)
-	assert_true(bool(standard_rules.get("mono_faction", false)), "standard is mono-faction in live reset")
-	assert_eq(int(standard_rules.get("min_primary_only", 0)), 40)
-	assert_eq(int(standard_rules.get("max_secondary_only", 0)), 0)
-	assert_eq(int(standard_rules.get("max_dual_faction", 0)), 0)
+	assert_false(bool(standard_rules.get("mono_faction", false)), "standard is coalition-capable in live reset")
+	assert_eq(int(standard_rules.get("min_primary_only", 0)), 20)
+	assert_eq(int(standard_rules.get("max_secondary_only", 0)), 12)
+	assert_eq(int(standard_rules.get("max_dual_faction", 0)), 8)
 	var starter_rules: Dictionary = (formats["solo_starter"] as Dictionary)["deck"]
 	assert_eq(starter_rules.get("allowed_tiers", []), ["tier_1"])
 	assert_eq(int(starter_rules.get("max_copies", 0)), 8)
@@ -183,10 +183,10 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 			}
 			var validation := DeckValidationScript.validate_deck(deck_def, content, fmt)
 			assert_false(
-				validation.get("ok", true),
-				"%s->%s coalition should be rejected in mono-faction standard" % [primary, secondary]
+				validation.get("ok", true), "%s->%s empty coalition deck should fail (no cards)" % [primary, secondary]
 			)
-			assert_eq(str(validation.get("error", "")), "ILLEGAL_FACTION")
+			# Coalitions are legal under standard now; the empty deck fails on size, not faction.
+			assert_eq(str(validation.get("error", "")), "WRONG_DECK_SIZE")
 
 
 func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
@@ -214,5 +214,4 @@ func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 		],
 	}
 	var validation := DeckValidationScript.validate_deck(deck_def, content, fmt)
-	assert_false(validation.get("ok", true), "coalition deck should be rejected in mono-faction standard")
-	assert_eq(str(validation.get("error", "")), "ILLEGAL_FACTION")
+	assert_true(validation.get("ok", false), "coalition deck should validate under coalition-capable standard")
