@@ -179,7 +179,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "At the start of your turn, draw a card.",
@@ -288,7 +288,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 3
     },
     "rules_text": "When you deploy a unit, this unit gets +1/+1 until end of turn.",
@@ -346,7 +346,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "When this unit is destroyed, exile it.",
@@ -401,7 +401,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "At the start of your turn, target opponent loses 1 life.",
@@ -456,7 +456,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "At the start of your turn, target opponent loses 1 life.",
@@ -511,7 +511,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Development: Pay 1 Military: Deal 2 damage to target opposing unit.",

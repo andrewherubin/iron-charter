@@ -354,7 +354,7 @@ func test_field_discipline_block_trigger_command_and_buff_before_damage() -> voi
 	assert_eq(DerivedState.get_player_counter(p1, "command"), 1, "first block gains 1 Command")
 	var blocker_card: Dictionary = engine.state.card_instances[str(blocker)]
 	assert_eq(int(blocker_card.get("power", 0)), 2, "first blocker gets +1 power")
-	assert_eq(int(blocker_card.get("toughness", 0)), 3, "first blocker gets +1 toughness")
+	assert_eq(int(blocker_card.get("toughness", 0)), 2, "first blocker gets +0 toughness")
 	var blocker2_card: Dictionary = engine.state.card_instances[str(blocker2)]
 	assert_eq(int(blocker2_card.get("power", 0)), 1, "second blocker same turn gets no buff")
 	assert_eq(int(blocker2_card.get("toughness", 0)), 2)

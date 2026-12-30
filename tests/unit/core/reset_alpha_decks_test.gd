@@ -204,7 +204,7 @@ func test_reset_alpha_dev_decks_build_playable_reset_match_configs() -> void:
 		return
 	var config: Dictionary = built["config"]
 	assert_eq(str(config.get("rules_mode", "")), "reset", "reset rules selected from format")
-	assert_eq(int(config.get("starting_life", 0)), 24, "24 starting life")
+	assert_eq(int(config.get("starting_life", 0)), 20, "20 starting life")
 	assert_eq(int(config.get("second_player_bonus_capacity_turns", 0)), 2, "initiative default 2 turns")
 	var engine = GameEngineScript.create_match(config)
 	var started: Dictionary = engine.submit_action(
@@ -232,4 +232,4 @@ func test_reset_alpha_dev_decks_build_playable_reset_match_configs() -> void:
 			{"action_id": 1, "actor": int(standard_engine.state.active_seat), "type": "start_match", "payload": {}}
 		)
 		assert_true(bool(started_standard.get("ok", false)), "reset alpha standard match starts")
-		assert_eq(int(standard_engine.state.get_player(0)["life"]), 24, "standard match starting life 24")
+		assert_eq(int(standard_engine.state.get_player(0)["life"]), 20, "standard match starting life 20")

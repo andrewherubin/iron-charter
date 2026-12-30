@@ -7,7 +7,7 @@ type: unit
 tier: tier_1
 stats:
   power: 2
-  toughness: 1
+  toughness: 2
 keywords:
 - id: extort
   n: 1

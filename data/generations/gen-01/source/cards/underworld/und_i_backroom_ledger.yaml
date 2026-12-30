@@ -13,7 +13,7 @@ abilities:
   cost:
   - type: spend_counter
     counter: leverage
-    amount: 2
+    amount: 1
   selectors:
     target_unit:
       controller: opposing
@@ -25,7 +25,7 @@ abilities:
   - op: add_status
     status: pinned
     selector: target_unit
-rules_text: 'Development: Spend 2 Leverage: Pin target opposing unit. (once each turn)'
+rules_text: 'Development: Spend 1 Leverage: Pin target opposing unit. (once each turn)'
 design:
   intent: Low-tier Underworld Infrastructure engine that turns banked Leverage into a once-per-turn pin to clear attacks or blockers.
   role:

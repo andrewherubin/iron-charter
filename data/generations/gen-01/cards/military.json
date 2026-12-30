@@ -245,14 +245,14 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": {
-      "power": 2,
-      "toughness": 2
+      "power": 3,
+      "toughness": 3
     },
-    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +2/+0 until end of turn.",
+    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "triggered",
@@ -304,7 +304,7 @@
           {
             "op": "modify_stats",
             "selector": "target_unit",
-            "power": 2,
+            "power": 1,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }
@@ -338,7 +338,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -357,7 +357,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 3
     },
     "rules_text": "Command 2 (When this unit enters from your hand, gain 2 Command.)\nWhen this unit enters from your hand, create a 1/1 Conscript token.",
@@ -568,7 +568,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
     "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
@@ -622,7 +622,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
     "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
@@ -702,7 +702,7 @@
       "power": 4,
       "toughness": 5
     },
-    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)",
+    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 3 damage to target opposing unit. (once each turn)",
     "abilities": [
       {
         "kind": "static",
@@ -729,7 +729,7 @@
           {
             "op": "deal_damage",
             "selector": "target_unit",
-            "amount": 2
+            "amount": 3
           }
         ],
         "selectors": {
@@ -901,7 +901,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Mobilize 1 (Whenever you process a Unit card, this unit gets +1/+0 until end of turn.)\nWhenever you process a Unit card, gain 1 Command.",
@@ -1069,7 +1069,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.",
+    "rules_text": "Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -1087,7 +1087,7 @@
                 "op": "modify_stats",
                 "selector": "allies",
                 "power": 1,
-                "toughness": 1,
+                "toughness": 0,
                 "duration": "until_end_of_turn"
               }
             ],
@@ -1098,7 +1098,7 @@
                 "amount": 1
               }
             ],
-            "prompt": "Spend 1 Command to have friendly units get +1/+1 until end of turn?"
+            "prompt": "Spend 1 Command to have friendly units get +1/+0 until end of turn?"
           }
         ],
         "selectors": {

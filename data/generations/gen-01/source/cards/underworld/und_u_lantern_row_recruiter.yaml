@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 3
   toughness: 2
 keywords:
 - id: muster

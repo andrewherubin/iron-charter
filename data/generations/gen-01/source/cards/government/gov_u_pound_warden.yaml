@@ -10,7 +10,7 @@ stats:
   toughness: 2
 keywords:
 - id: warrant
-  n: 1
+  n: 2
 flavor: The city keeps its strays and its offenders in the same ledger.
 design:
   intent: Tier 1 Government enforcer; a solid body whose Warrant 1 attack trigger can pin a small blocker out of combat.

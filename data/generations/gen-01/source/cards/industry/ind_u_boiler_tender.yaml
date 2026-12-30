@@ -24,9 +24,9 @@ abilities:
       count: 1
   effects:
   - op: deal_damage
-    amount: 1
+    amount: 2
     selector: target_unit
-rules_text: 'Development: Exert this unit: Deal 1 damage to target opposing unit.'
+rules_text: 'Development: Exert this unit: Deal 2 damage to target opposing unit.'
 design:
   intent: Low-tier Industry interaction unit; trades its combat turn to ping an opposing unit for 1 damage.
   role:

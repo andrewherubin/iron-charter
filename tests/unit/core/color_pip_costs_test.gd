@@ -206,10 +206,10 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 	var doctrines_by_id: Dictionary = content["doctrines_by_id"]
 	var keywords_by_id: Dictionary = content["keywords_by_id"]
 	assert_eq(_normalize_cost(cards_by_id["gov_u_tax_assessor"]["cost"]), {"generic": 1, "pips": {"government": 2}})
-	assert_eq(_normalize_cost(cards_by_id["com_u_notice_server"]["cost"]), {"generic": 1, "pips": {"commerce": 1}})
+	assert_eq(_normalize_cost(cards_by_id["com_u_notice_server"]["cost"]), {"generic": 1, "pips": {"commerce": 2}})
 	assert_eq(_normalize_cost(cards_by_id["mil_u_breach_column"]["cost"]), {"generic": 1, "pips": {"military": 2}})
 	assert_eq(_normalize_cost(cards_by_id["ind_u_crane_overseer"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
-	assert_eq(_normalize_cost(cards_by_id["ind_u_line_crew"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
+	assert_eq(_normalize_cost(cards_by_id["ind_u_line_crew"]["cost"]), {"generic": 1, "pips": {"industry": 1}})
 	assert_eq(
 		_normalize_cost(leaders_by_id["gov_l_magistrate_aldous"]["cost"]), {"generic": 1, "pips": {"government": 1}}
 	)

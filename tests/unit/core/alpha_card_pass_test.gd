@@ -327,19 +327,19 @@ func test_bond_enforcer_spends_its_own_extort_leverage_for_power() -> void:
 				break
 		if not progressed:
 			break
-	assert_eq(int(engine.state.card_instances[str(enforcer)].get("power", 0)), 3, "spent Leverage gave +1/+0")
+	assert_eq(int(engine.state.card_instances[str(enforcer)].get("power", 0)), 4, "spent Leverage gave +1/+0")
 	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "leverage"), 0, "Extort Leverage spent")
 
 
 func test_government_and_industry_reworked_cards_text_and_costs_are_stable() -> void:
 	var dev := Fixture._load_dev()
 	var tax: Dictionary = dev["cards_by_id"]["gov_u_tax_assessor"]
-	assert_eq(int(tax["stats"]["power"]), 2, "Tax Assessor body is 2/2")
+	assert_eq(int(tax["stats"]["power"]), 3, "Tax Assessor body is 3/2")
 	assert_eq(int(tax["keywords"][0]["params"]["n"]), 1, "Tax Assessor Muster reduced to 1")
 	var tribunal: Dictionary = dev["cards_by_id"]["gov_i_high_tribunal"]
 	assert_true(str(tribunal["rules_text"]).contains("Friendly units get +1/+0"), "High Tribunal is offensive aura")
 	var rolling: Dictionary = dev["cards_by_id"]["ind_x_rolling_line"]
-	assert_true(str(rolling["rules_text"]).contains("+1/+0"), "Rolling Line pump tempered")
+	assert_true(str(rolling["rules_text"]).contains("+2/+0"), "Rolling Line pump tempered")
 	var pressure: Dictionary = dev["cards_by_id"]["ind_x_pressure_release"]
 	assert_true(str(pressure["rules_text"]).contains("Friendly units get +1/+0"), "Pressure Release pumps team")
 	assert_false(str(pressure["rules_text"]).contains("Citizen"), "Pressure Release no longer creates a Citizen")

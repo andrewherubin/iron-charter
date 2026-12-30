@@ -31,14 +31,10 @@ abilities:
       count: 1
       all: true
   effects:
-  - op: add_counter
-    counter: debt
-    amount: 1
-    selector: defending_player
   - op: lose_life
     amount: 1
     selector: defending_player
-rules_text: The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player gains 1 Debt and loses 1 life.
+rules_text: The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player loses 1 life.
 flavor: Interest compounds quietly while the debtor sleeps.
 design:
   intent: Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player gain 1 Debt and lose 1 life.

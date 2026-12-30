@@ -237,8 +237,9 @@ func test_coalition_constraints_in_space_and_features() -> void:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false), "content should load")
 	var format_def: Dictionary = content["format"]
-	assert_true(
-		bool((format_def.get("deck", {}) as Dictionary).get("mono_faction", false)), "standard format is mono-faction"
+	assert_false(
+		bool((format_def.get("deck", {}) as Dictionary).get("mono_faction", false)),
+		"standard format is coalition-capable"
 	)
 	var deck: Dictionary = {
 		"generation": "gen-01",
@@ -249,5 +250,5 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		"cards": [],
 	}
 	var valid: Dictionary = DeckValidationScript.validate_deck(deck, content, format_def)
-	assert_false(valid.get("ok", true), "coalition deck should be rejected in mono-faction standard")
-	assert_eq(str(valid.get("error", "")), "ILLEGAL_FACTION")
+	assert_false(valid.get("ok", true), "empty coalition deck should fail (no cards)")
+	assert_eq(str(valid.get("error", "")), "WRONG_DECK_SIZE")

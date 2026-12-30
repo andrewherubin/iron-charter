@@ -6,8 +6,8 @@ faction: industry
 type: unit
 tier: tier_3
 stats:
-  power: 5
-  toughness: 5
+  power: 4
+  toughness: 4
 abilities:
 - kind: triggered
   name: By the Sweat of the Crew

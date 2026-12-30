@@ -6,7 +6,7 @@ faction: commerce
 type: unit
 tier: tier_3
 stats:
-  power: 4
+  power: 5
   toughness: 5
 keywords:
 - id: assess

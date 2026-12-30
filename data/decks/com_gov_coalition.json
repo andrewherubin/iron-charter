@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "name": "Commerce/Government Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "commerce",
+  "secondary_faction": "government",
+  "leader": "com_l_guildmaster_orla_vey",
+  "doctrine": "com_d_vested_interests",
+  "cards": [
+    {
+      "card": "com_u_notice_server",
+      "count": 4
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 4
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 4
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 4
+    },
+    {
+      "card": "com_u_collection_agent",
+      "count": 4
+    },
+    {
+      "card": "com_u_consolidator",
+      "count": 2
+    },
+    {
+      "card": "com_u_ledger_auditor",
+      "count": 2
+    },
+    {
+      "card": "com_u_principal_receiver",
+      "count": 2
+    },
+    {
+      "card": "com_u_arrears_adjudicator",
+      "count": 1
+    },
+    {
+      "card": "gov_u_circuit_reeve",
+      "count": 2
+    },
+    {
+      "card": "gov_u_ledger_auditor",
+      "count": 2
+    },
+    {
+      "card": "gov_u_ward_constable",
+      "count": 2
+    },
+    {
+      "card": "gov_u_census_clerk",
+      "count": 3
+    },
+    {
+      "card": "gov_i_assessment_bureau",
+      "count": 2
+    },
+    {
+      "card": "dual_u_tax_collector",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "commerce",
+    "government",
+    "gen01",
+    "reset_alpha",
+    "hybrid"
+  ]
+}

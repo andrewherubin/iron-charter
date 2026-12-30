@@ -60,7 +60,7 @@ func test_normal_boot_loads_reset_alpha_live_content_and_manifest() -> void:
 	assert_eq(int(counts.get("tiers", -1)), 4, "4 live tiers")
 	assert_eq(int(counts.get("factions", -1)), 5, "5 live factions")
 	assert_eq(int(counts.get("formats", -1)), 2, "2 live formats")
-	assert_eq(int(counts.get("decks", -1)), 10, "10 live decks")
+	assert_eq(int(counts.get("decks", -1)), 20, "20 live decks (10 mono + 10 coalition)")
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("cards", -1)), 75)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("leaders", -1)), 10)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("doctrines", -1)), 10)
@@ -76,8 +76,8 @@ func test_normal_boot_loads_reset_alpha_live_content_and_manifest() -> void:
 	assert_true(formats.has("standard") and formats.has("solo_starter"))
 	assert_eq(str((formats["standard"] as Dictionary).get("id", "")), "standard")
 	assert_eq(str((formats["solo_starter"] as Dictionary).get("id", "")), "solo_starter")
-	assert_eq(int((formats["standard"] as Dictionary).get("starting_life", 0)), 24)
-	assert_eq(int((formats["solo_starter"] as Dictionary).get("starting_life", 0)), 24)
+	assert_eq(int((formats["standard"] as Dictionary).get("starting_life", 0)), 20)
+	assert_eq(int((formats["solo_starter"] as Dictionary).get("starting_life", 0)), 20)
 	assert_match_start_and_hash(content)
 
 
@@ -98,14 +98,14 @@ func assert_match_start_and_hash(content: Dictionary) -> void:
 		return
 	var config: Dictionary = built.get("config", {})
 	assert_eq(str(config.get("rules_mode", "")), "reset")
-	assert_eq(int(config.get("starting_life", 0)), 24)
-	assert_eq(int(config.get("opening_hand", 0)), 6, "live reset formats deal 6-card opening hands")
+	assert_eq(int(config.get("starting_life", 0)), 20)
+	assert_eq(int(config.get("opening_hand", 0)), 7, "live reset formats deal 7-card opening hands")
 	assert_eq(int(config.get("second_player_bonus_capacity_turns", -1)), 2)
 	assert_eq(str(config.get("content_hash", "")), hash_a, "match config carries live content_hash")
 	var engine = GameEngineScript.create_match(config)
 	for seat in [0, 1]:
-		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 6, "seat %d opening hand" % seat)
-		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 34, "seat %d deck remaining" % seat)
+		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 7, "seat %d opening hand" % seat)
+		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 33, "seat %d deck remaining" % seat)
 	var start := engine.submit_action(
 		{"action_id": 1, "actor": int(engine.state.active_seat), "type": "start_match", "payload": {}}
 	)
@@ -236,7 +236,7 @@ func test_all_ten_live_decks_validate_and_build_reset_matches() -> void:
 				. get("ok", false)
 			)
 		)
-		assert_eq(int(engine.state.get_player(0)["life"]), 24)
+		assert_eq(int(engine.state.get_player(0)["life"]), 20)
 
 
 func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void:
@@ -255,11 +255,11 @@ func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void
 	if not built.get("ok", false):
 		return
 	var config: Dictionary = built["config"]
-	assert_eq(int(config.get("opening_hand", 0)), 6)
+	assert_eq(int(config.get("opening_hand", 0)), 7)
 	var engine = GameEngineScript.create_match(config)
 	for seat in [0, 1]:
-		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 6, "opening hand 6")
-		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 34, "40 - 6 = 34 deck")
+		assert_eq(engine.state.get_player(seat)["zones"]["hand"].size(), 7, "opening hand 7")
+		assert_eq(engine.state.get_player(seat)["zones"]["deck"].size(), 33, "40 - 7 = 33 deck")
 	assert_true(
 		engine.submit_action({"action_id": 1, "actor": 0, "type": "start_match", "payload": {}}).get("ok", false)
 	)
@@ -269,8 +269,8 @@ func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void
 	var draw_result: Dictionary = engine.submit_action({"action_id": 2, "actor": 0, "type": "end_phase", "payload": {}})
 	assert_true(draw_result.get("ok", false))
 	assert_eq(int(engine.state.phase), GameStateScript.Phase.DRAW, "P1 in Draw Phase")
-	assert_eq(engine.state.get_player(0)["zones"]["hand"].size(), 6, "first player skips first draw")
-	assert_eq(engine.state.get_player(0)["zones"]["deck"].size(), 34)
+	assert_eq(engine.state.get_player(0)["zones"]["hand"].size(), 7, "first player skips first draw")
+	assert_eq(engine.state.get_player(0)["zones"]["deck"].size(), 33)
 	var draw_skipped := false
 	for raw_event in draw_result.get("events", []):
 		if raw_event is Dictionary and str((raw_event as Dictionary).get("type", "")) == "draw_skipped":
@@ -298,8 +298,8 @@ func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void
 	var p2_primary := str(p2.get("primary_faction", ""))
 	assert_eq(int(p2["resources"][p2_primary]["capacity"]), 2, "second-player initiative +1 capacity")
 	assert_eq(int(p2["resources"][p2_primary]["available"]), 2, "second-player initiative +1 available")
-	assert_eq(p2["zones"]["hand"].size(), 6, "P2 has not drawn yet")
-	# P2 START -> DRAW draws one card (no extra draw configured): 7 hand / 33 deck.
+	assert_eq(p2["zones"]["hand"].size(), 7, "P2 has not drawn yet")
+	# P2 START -> DRAW draws two cards (extra draw configured): 9 hand / 31 deck.
 	assert_true(
 		(
 			engine
@@ -310,5 +310,5 @@ func test_live_opening_hand_six_skip_draw_and_second_player_initiative() -> void
 		)
 	)
 	assert_eq(int(engine.state.phase), GameStateScript.Phase.DRAW, "P2 in Draw Phase")
-	assert_eq(p2["zones"]["hand"].size(), 7, "second player draws normally")
-	assert_eq(p2["zones"]["deck"].size(), 33)
+	assert_eq(p2["zones"]["hand"].size(), 9, "second player draws + extra")
+	assert_eq(p2["zones"]["deck"].size(), 31)

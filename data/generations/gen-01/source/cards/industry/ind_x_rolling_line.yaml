@@ -23,10 +23,10 @@ abilities:
     controller: controller
   - op: modify_stats
     selector: allies
-    power: 1
+    power: 2
     toughness: 0
     duration: until_end_of_turn
-rules_text: Create two 1/1 Citizen tokens. Friendly units get +1/+0 until end of turn.
+rules_text: Create two 1/1 Citizen tokens. Friendly units get +2/+0 until end of turn.
 design:
   intent: Tier-3 Industry one-shot production burst and board-wide finisher for wide token or unit boards; now a tempered +1/+0 team pump.
   role:

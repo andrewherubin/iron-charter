@@ -24,14 +24,14 @@ abilities:
       all: true
   effects:
   - op: deal_damage
-    amount: 2
+    amount: 3
     selector: target_unit
   - op: modify_stats
     selector: allies
     power: 1
     toughness: 0
     duration: until_end_of_turn
-rules_text: Deal 2 damage to target opposing unit. Friendly units get +1/+0 until end of turn.
+rules_text: Deal 3 damage to target opposing unit. Friendly units get +1/+0 until end of turn.
 design:
   intent: Tier-1 one-shot Industry interaction and team push; clears a small blocker and gives friendly units a temporary production surge.
   role:

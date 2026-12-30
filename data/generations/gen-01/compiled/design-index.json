@@ -225,7 +225,6 @@
             "defending_player"
           ],
           "effects": [
-            "add_counter",
             "lose_life"
           ]
         }
@@ -820,10 +819,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "commerce": 1
+          "commerce": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "assess",
@@ -2305,14 +2304,14 @@
         {
           "id": "warrant",
           "params": {
-            "n": 1
+            "n": 2
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Warrant 1",
+          "name": "Warrant 2",
           "trigger": "unit_attacks",
           "timing": null,
           "once_per_turn": false,
@@ -3051,10 +3050,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "assemble",
@@ -3246,10 +3245,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "assemble",
@@ -3419,12 +3418,12 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
           "industry": 1
         }
       },
-      "mana_value": 1,
+      "mana_value": 2,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -3914,10 +3913,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 1
+          "military": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "vigil",
@@ -4755,7 +4754,7 @@
             {
               "type": "spend_counter",
               "counter": "leverage",
-              "amount": 2
+              "amount": 1
             }
           ],
           "selectors": [
@@ -5160,10 +5159,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -5378,10 +5377,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "fallback",

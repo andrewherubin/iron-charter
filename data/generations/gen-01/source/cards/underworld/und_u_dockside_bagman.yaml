@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_2
 stats:
-  power: 2
+  power: 4
   toughness: 2
 abilities:
 - kind: triggered

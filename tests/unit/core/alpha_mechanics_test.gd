@@ -233,7 +233,7 @@ func test_command_spend_counter_abilities_signal_relay_and_siege_bombard() -> vo
 	assert_false(bombard_action.is_empty(), "Siege Bombard legal with 2 Command")
 	assert_true(bool(Fixture._submit_legal(bombard_engine, bombard_action).get("ok", false)), "Siege Bombard resolves")
 	assert_eq(DerivedState.get_player_counter(bombard_engine.state.get_player(0), "command"), 0, "2 Command spent")
-	assert_eq(int(bombard_engine.state.card_instances[str(target)].get("damage", 0)), 2, "2 damage dealt to unit")
+	assert_eq(int(bombard_engine.state.card_instances[str(target)].get("damage", 0)), 3, "3 damage dealt to unit")
 
 
 func test_leverage_spend_counter_sinks_tallyhouse_backroom_and_long_ledger() -> void:
@@ -271,7 +271,7 @@ func test_leverage_spend_counter_sinks_tallyhouse_backroom_and_long_ledger() -> 
 		DerivedState.has_status(ledger_engine.state.card_instances[str(pin_target)], DerivedState.STATUS_PINNED),
 		"target pinned",
 	)
-	assert_eq(DerivedState.get_player_counter(ledger_engine.state.get_player(0), "leverage"), 0, "2 Leverage spent")
+	assert_eq(DerivedState.get_player_counter(ledger_engine.state.get_player(0), "leverage"), 1, "1 Leverage spent")
 
 	var long_ledger_rt := Fixture._doctrine_runtime(dev, "und_d_long_ledger")
 	var doctrine_engine = (
@@ -442,8 +442,8 @@ func test_fire_mission_optional_may_cost_and_quiet_knock_optional_leverage_pin()
 		)
 		assert_eq(
 			int(engine.state.card_instances[str(ally)].get("toughness", 0)),
-			2 if command_value == 1 else 1,
-			"optional Command buff toughness",
+			1,
+			"no toughness buff from Fire Mission",
 		)
 		assert_eq(
 			DerivedState.get_player_counter(engine.state.get_player(0), "command"),
@@ -541,13 +541,13 @@ func test_crane_overseer_exert_payoff_and_reprisal_text() -> void:
 		engine, 0, Fixture._card_runtime(dev, "ind_u_boiler_tender"), true, false
 	)
 	var target := Fixture._spawn_on_battlefield(
-		engine, 1, Fixture._unit_runtime("boiler_target", "government", 1, 2), true, false
+		engine, 1, Fixture._unit_runtime("boiler_target", "government", 1, 4), true, false
 	)
 	var ping := Fixture._find_legal_ability(engine, worker)
 	assert_false(ping.is_empty(), "Boiler Tender Exert ping legal on ready unit")
 	assert_true(bool(Fixture._submit_legal(engine, ping).get("ok", false)), "Boiler Tender exerts")
 	_drain_all(engine)
-	assert_eq(int(engine.state.card_instances[str(target)].get("damage", 0)), 1, "1 damage dealt")
+	assert_eq(int(engine.state.card_instances[str(target)].get("damage", 0)), 2, "2 damage dealt")
 	assert_eq(
 		DerivedState.get_card_counter(engine.state.card_instances[str(crane)], "+1/+1"),
 		1,
