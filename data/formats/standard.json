@@ -7,29 +7,31 @@
   "deck": {
     "size": 40,
     "max_copies": 4,
-    "min_primary_only": 20,
-    "max_secondary_only": 12,
+    "min_primary_only": 32,
+    "max_secondary_only": 8,
     "max_dual_faction": 8,
+    "mono_faction": true,
     "tier_copy_limits": {
       "tier_1": 24,
       "tier_2": 16,
-      "tier_3": 12
+      "tier_3": 8
     },
     "min_type_counts": {
-      "unit": 24
+      "unit": 20
     },
-    "coalition": {
-      "min_secondary_dual_units": 8,
-      "secondary_only_non_unit_max_pips": 1,
-      "secondary_pip_cap_relax_units": 10
+    "max_type_counts": {
+      "unit": 30,
+      "infrastructure": 8,
+      "directive": 8,
+      "operation": 8
     }
   },
-  "starting_life": 20,
-  "opening_hand": 7,
+  "starting_life": 24,
+  "opening_hand": 6,
   "mulligan": "none",
   "first_player_skips_first_draw": true,
   "second_player_bonus_capacity_turns": 2,
-  "second_player_first_turn_extra_draw": 1,
+  "second_player_first_turn_extra_draw": 0,
   "banned_cards": [],
   "tags": [
     "standard",

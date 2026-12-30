@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Military-Commerce Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": "commerce",
+  "leader": "mil_l_intendant_harrow",
+  "doctrine": "mil_d_field_discipline",
+  "cards": [
+    {
+      "card": "dual_u_field_marshal",
+      "count": 3
+    },
+    {
+      "card": "mil_u_commander",
+      "count": 3
+    },
+    {
+      "card": "mil_u_grunt",
+      "count": 3
+    },
+    {
+      "card": "mil_u_soldier",
+      "count": 3
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 2
+    },
+    {
+      "card": "com_u_collection_agent",
+      "count": 2
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 2
+    },
+    {
+      "card": "com_u_notice_server",
+      "count": 2
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 2
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 2
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_war_profiteer",
+      "count": 2
+    },
+    {
+      "card": "mil_i_arsenal",
+      "count": 2
+    },
+    {
+      "card": "mil_i_barracks",
+      "count": 2
+    },
+    {
+      "card": "mil_i_depot",
+      "count": 2
+    },
+    {
+      "card": "mil_i_training_ground",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "military",
+    "commerce",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Military main / Commerce coalition deck. Combines battle line control with economic pressure. Dual-faction cards enable both unit buffs and debt-based strategies."
+}

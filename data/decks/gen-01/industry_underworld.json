@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Industry-Underworld Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": "underworld",
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 3
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 3
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 3
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 3
+    },
+    {
+      "card": "dual_i_bureau_of_works",
+      "count": 2
+    },
+    {
+      "card": "dual_i_recovery_crew",
+      "count": 2
+    },
+    {
+      "card": "dual_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 2
+    },
+    {
+      "card": "ind_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 2
+    },
+    {
+      "card": "und_u_broker",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 2
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 2
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 2
+    },
+    {
+      "card": "und_u_scout",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "industry",
+    "underworld",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Industry main / Underworld coalition deck. Combines production engine with illicit networks. Dual-faction cards enable both counter placement and leverage-based strategies."
+}

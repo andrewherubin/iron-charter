@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Industry-Government Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": "government",
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 3
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 3
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 3
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 3
+    },
+    {
+      "card": "dual_i_bureau_of_works",
+      "count": 2
+    },
+    {
+      "card": "dual_i_ledger_sync",
+      "count": 2
+    },
+    {
+      "card": "dual_i_merchant_guild",
+      "count": 2
+    },
+    {
+      "card": "dual_u_field_marshal",
+      "count": 2
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 2
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "gov_u_civic_leader",
+      "count": 2
+    },
+    {
+      "card": "gov_u_law_keeper",
+      "count": 2
+    },
+    {
+      "card": "gov_u_magistrate",
+      "count": 2
+    },
+    {
+      "card": "gov_u_tax_collector",
+      "count": 2
+    },
+    {
+      "card": "ind_i_recovery_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "industry",
+    "government",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Industry main / Government coalition deck. Combines production engine with institutional authority. Dual-faction cards enable both counter placement and civic control strategies."
+}

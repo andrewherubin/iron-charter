@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "name": "Industry Mono Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": null,
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 4
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 4
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 4
+    },
+    {
+      "card": "ind_i_mill_gear",
+      "count": 3
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 3
+    },
+    {
+      "card": "ind_u_foreman",
+      "count": 3
+    },
+    {
+      "card": "ind_u_mechanic",
+      "count": 3
+    },
+    {
+      "card": "ind_u_operator",
+      "count": 3
+    },
+    {
+      "card": "dual_i_bureau_of_works",
+      "count": 2
+    },
+    {
+      "card": "dual_i_ledger_sync",
+      "count": 2
+    },
+    {
+      "card": "dual_i_recovery_crew",
+      "count": 2
+    },
+    {
+      "card": "dual_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 2
+    },
+    {
+      "card": "ind_i_recovery_crew",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "industry",
+    "mono",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Mono-industry deck with artificer guilds doctrine. Focus on unit processing, counters, and production engine optimization."
+}

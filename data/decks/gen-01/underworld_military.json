@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "name": "Underworld-Military Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "underworld",
+  "secondary_faction": "military",
+  "leader": "und_l_dockboss_sable",
+  "doctrine": "und_d_street_network",
+  "cards": [
+    {
+      "card": "und_u_broker",
+      "count": 3
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 3
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 3
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 2
+    },
+    {
+      "card": "mil_u_commander",
+      "count": 2
+    },
+    {
+      "card": "mil_u_grunt",
+      "count": 2
+    },
+    {
+      "card": "mil_u_knight",
+      "count": 2
+    },
+    {
+      "card": "mil_u_paladin",
+      "count": 2
+    },
+    {
+      "card": "mil_u_ram",
+      "count": 2
+    },
+    {
+      "card": "mil_u_soldier",
+      "count": 2
+    },
+    {
+      "card": "und_i_deal",
+      "count": 2
+    },
+    {
+      "card": "und_i_fence",
+      "count": 2
+    },
+    {
+      "card": "und_i_ledger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smudger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smuggle",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "underworld",
+    "military",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Underworld main / Military coalition deck. Combines illicit networks with battle line control. Dual-faction cards enable both leverage-based strategies and unit buffs."
+}

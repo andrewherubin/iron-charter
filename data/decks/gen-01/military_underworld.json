@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Military-Underworld Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": "underworld",
+  "leader": "mil_l_intendant_harrow",
+  "doctrine": "mil_d_field_discipline",
+  "cards": [
+    {
+      "card": "dual_u_field_marshal",
+      "count": 3
+    },
+    {
+      "card": "mil_u_commander",
+      "count": 3
+    },
+    {
+      "card": "mil_u_grunt",
+      "count": 3
+    },
+    {
+      "card": "mil_u_soldier",
+      "count": 3
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 2
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 2
+    },
+    {
+      "card": "mil_i_arsenal",
+      "count": 2
+    },
+    {
+      "card": "mil_i_barracks",
+      "count": 2
+    },
+    {
+      "card": "mil_i_depot",
+      "count": 2
+    },
+    {
+      "card": "und_u_broker",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 2
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 2
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 2
+    },
+    {
+      "card": "und_u_scout",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "military",
+    "underworld",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Military main / Underworld coalition deck. Combines field command with illicit networks. Dual-faction cards enable both battle line control and leverage-based strategies."
+}

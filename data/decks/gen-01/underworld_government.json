@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "name": "Underworld-Government Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "underworld",
+  "secondary_faction": "government",
+  "leader": "und_l_broker_vex",
+  "doctrine": "und_d_long_ledger",
+  "cards": [
+    {
+      "card": "und_u_broker",
+      "count": 3
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 3
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 3
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "gov_u_civic_leader",
+      "count": 2
+    },
+    {
+      "card": "gov_u_law_keeper",
+      "count": 2
+    },
+    {
+      "card": "gov_u_magistrate",
+      "count": 2
+    },
+    {
+      "card": "gov_u_tax_collector",
+      "count": 2
+    },
+    {
+      "card": "und_i_deal",
+      "count": 2
+    },
+    {
+      "card": "und_i_fence",
+      "count": 2
+    },
+    {
+      "card": "und_i_ledger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smudger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smuggle",
+      "count": 2
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 2
+    },
+    {
+      "card": "und_u_scout",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "underworld",
+    "government",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Underworld main / Government coalition deck. Combines illicit networks with institutional authority. Dual-faction cards enable both leverage-based strategies and civic control."
+}

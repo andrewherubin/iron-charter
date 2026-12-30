@@ -556,61 +556,178 @@ def _roster_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, A
     return _result(req, not failures, summary, details)
 
 
-def _card_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
-    req = {"id": "card_win_rate", **_meta(cfg)}
+def _combination_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": "combination_win_rate", **_meta(cfg)}
     format_id = str(cfg.get("format", "1v1"))
     fm = _format_matrix(report, format_id, "faction_matrix")
-    cards = fm.get("cards", {}) if isinstance(fm, dict) else {}
+    fm = fm if isinstance(fm, dict) else {}
+    completed = _int(fm.get("games_completed", 0))
     low = float(cfg.get("min", 0.0))
     high = float(cfg.get("max", 1.0))
     min_games = _int(cfg.get("min_games", 1))
-    min_eligible = _int(cfg.get("min_eligible_cards", 0))
-    eligible: dict[str, Any] = {}
-    failures: list[str] = []
-    uniform = str(cfg.get("baseline", "")) == "uniform"
-    expected = 0.0
-    margin = 0.0
     details: dict[str, Any] = {"format": format_id}
-    if uniform:
-        players = max(1, _int(cfg.get("players", fm.get("player_count", 2) if isinstance(fm, dict) else 2)))
-        expected = 1.0 / players
-        margin = float(cfg.get("margin", 0.22))
-        details.update({"baseline": "uniform", "players": players, "expected_win_rate": expected, "margin": margin})
-    if not isinstance(cards, dict):
-        cards = {}
-    for card_id, card in sorted(cards.items()):
-        if not isinstance(card, dict):
+    failures: list[str] = []
+    # The faction_matrix may have a combinations dict if present,
+    # otherwise we check faction-level data and infer combinations.
+    # For now, check that faction win rates are within band as a proxy.
+    # TODO: replace with actual combination matrix when available.
+    if not isinstance(fm.get("factions"), dict) or not fm["factions"]:
+        return _result(req, False, f"no faction data for {format_id}", details)
+    # If there's a combinations key, use it; otherwise check each faction
+    # as representing its mono or coalition identity.
+    combos = fm.get("combinations", {}) if isinstance(fm.get("combinations"), dict) else None
+    if combos and combos:
+        for combo_id, entry in sorted(combos.items()):
+            if not isinstance(entry, dict):
+                failures.append(f"{combo_id}: invalid entry")
+                continue
+            wins = _int(entry.get("wins", 0))
+            losses = _int(entry.get("losses", 0))
+            draws = _int(entry.get("draws", 0))
+            decided = wins + losses
+            rate = _rate(wins, decided)
+            details[str(combo_id)] = {
+                "wins": wins,
+                "losses": losses,
+                "draws": draws,
+                "decided": decided,
+                "win_rate": rate,
+                "ci95": _ci(wins, decided),
+            }
+            if decided < min_games:
+                failures.append(f"{combo_id}: only {decided} decided games (< {min_games})")
+            elif not (low <= rate <= high):
+                failures.append(
+                    f"{combo_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+                )
+        summary = f"{format_id}: all combinations within band" if not failures else "; ".join(failures[:6])
+        return _result(req, not failures, summary, details)
+    # Fallback: check each faction as a combination proxy
+    for faction in sorted(fm.get("factions", {}).keys()):
+        entry = fm["factions"].get(faction, {})
+        if not isinstance(entry, dict):
+            failures.append(f"{faction}: invalid entry")
             continue
-        wins = _int(card.get("wins_when_played", 0))
-        losses = _int(card.get("losses_when_played", 0))
+        wins = _int(entry.get("wins", 0))
+        losses = _int(entry.get("losses", 0))
+        draws = _int(entry.get("draws", 0))
         decided = wins + losses
-        if decided < min_games:
-            continue
         rate = _rate(wins, decided)
-        eligible[str(card_id)] = {
+        details[str(faction)] = {
             "wins": wins,
             "losses": losses,
+            "draws": draws,
             "decided": decided,
             "win_rate": rate,
             "ci95": _ci(wins, decided),
         }
-        if uniform:
-            if abs(rate - expected) > margin:
-                failures.append(
-                    f"{card_id}: {100 * rate:.1f}% ({wins}/{decided}) outside "
-                    f"{100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
-                )
+        if decided < min_games:
+            failures.append(f"{faction}: only {decided} decided games (< {min_games})")
         elif not (low <= rate <= high):
-            failures.append(f"{card_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%")
-    if len(eligible) < min_eligible:
-        failures.append(f"only {len(eligible)} eligible cards with >= {min_games} played games (need {min_eligible})")
-    summary = (
-        f"{format_id}: {len(eligible)} eligible cards all within band"
-        if not failures
-        else "; ".join(failures[:8])
-    )
-    details.update({"eligible_cards": eligible, "failures": failures})
+            failures.append(
+                f"{faction}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+            )
+    summary = f"{format_id}: all factions within band" if not failures else "; ".join(failures[:6])
     return _result(req, not failures, summary, details)
+
+
+def _combination_game_length(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": "combination_game_length", **_meta(cfg)}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
+    fm = fm if isinstance(fm, dict) else {}
+    completed = _int(fm.get("games_completed", 0))
+    unit = str(cfg.get("unit", "turns"))
+    divisor = 1
+    if unit == "rounds":
+        divisor = max(1, _int(fm.get("player_count", 2)))
+    total_turns = _int(fm.get("total_turns", 0))
+    average = (float(total_turns) / float(completed * divisor)) if completed else 0.0
+    low = float(cfg.get("min", 0.0))
+    high = float(cfg.get("max", 1e9))
+    min_games = _int(cfg.get("min_games", 1))
+    details = {
+        "format": format_id,
+        "unit": unit,
+        "games_completed": completed,
+        "total_turns": total_turns,
+        "average_turns": average,
+    }
+    turn_stats = fm.get("turn_stats")
+    if isinstance(turn_stats, dict) and turn_stats:
+        stats_copy = dict(turn_stats)
+        if unit == "rounds":
+            stats_copy["median"] = float(stats_copy.get("median", 0.0)) / divisor
+            stats_copy["p90"] = float(stats_copy.get("p90", 0.0)) / divisor
+            stats_copy["max"] = float(stats_copy.get("max", 0.0)) / divisor
+        details["turn_stats"] = stats_copy
+    if completed < min_games:
+        return _result(req, False, f"{format_id}: {completed} games (< {min_games})", details)
+    passed = low <= average <= high
+    return _result(
+        req,
+        passed,
+        f"{format_id}: average {average:.1f} {unit} (required {low:.0f}-{high:.0f})",
+        details,
+    )
+
+
+def evaluate_requirements(report: dict[str, Any], config: dict[str, Any]) -> dict[str, Any]:
+    scenario = report.get("scenario_probe", {}) if isinstance(report, dict) else {}
+    results: list[dict[str, Any]] = []
+    for raw_req in config.get("requirements", []):
+        if not isinstance(raw_req, dict):
+            continue
+        kind = str(raw_req.get("kind", ""))
+        req = dict(raw_req)
+        if kind == "simulation_integrity":
+            result = _simulation_integrity(report, scenario, config)
+        elif kind == "scenario_coverage":
+            result = _scenario_coverage(report, scenario)
+        elif kind == "minimum_games":
+            result = _minimum_games(report, req)
+        elif kind == "faction_win_rate":
+            result = _faction_win_rate(report, req)
+        elif kind == "team_win_rate":
+            result = _team_win_rate(report, req)
+        elif kind == "matchup_win_rate":
+            result = _matchup_win_rate(report, req)
+        elif kind == "first_player_win_rate":
+            result = _first_player_win_rate(report, req)
+        elif kind == "avg_turns":
+            result = _avg_turns(report, req)
+        elif kind == "deck_out_rate":
+            result = _deck_out_rate(report, req)
+        elif kind == "game_length_distribution":
+            result = _game_length_distribution(report, req)
+        elif kind == "roster_win_rate":
+            result = _roster_win_rate(report, req)
+        elif kind == "card_win_rate":
+            result = _card_win_rate(report, req)
+        elif kind == "combination_win_rate":
+            result = _combination_win_rate(report, req)
+        elif kind == "combination_game_length":
+            result = _combination_game_length(report, req)
+        else:
+            result = _result(
+                {**req, "id": str(raw_req.get("id", kind))},
+                False,
+                f"unknown requirement kind: {kind}",
+            )
+        # Preserve the configured requirement id/kind if the helper used its own defaults.
+        result["id"] = str(raw_req.get("id", result.get("id", "")))
+        result["kind"] = kind
+        result["format"] = str(raw_req.get("format", result.get("format", "")))
+        result["required"] = bool(raw_req.get("required", True))
+        result["description"] = str(raw_req.get("description", result.get("description", "")))
+        results.append(result)
+    required_failures = [r for r in results if bool(r.get("required", True)) and not bool(r.get("passed", False))]
+    return {
+        "ok": not required_failures,
+        "profile": config.get("profile", {}),
+        "requirements": results,
+        "failed_required": [r["id"] for r in required_failures],
+    }
 
 
 def _deck_out_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:

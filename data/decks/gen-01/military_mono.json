@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "name": "Military Mono Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": null,
+  "leader": "mil_l_intendant_harrow",
+  "doctrine": "mil_d_field_discipline",
+  "cards": [
+    {
+      "card": "mil_u_commander",
+      "count": 4
+    },
+    {
+      "card": "mil_u_grunt",
+      "count": 4
+    },
+    {
+      "card": "mil_u_soldier",
+      "count": 4
+    },
+    {
+      "card": "dual_u_field_marshal",
+      "count": 3
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 3
+    },
+    {
+      "card": "mil_i_barracks",
+      "count": 3
+    },
+    {
+      "card": "mil_i_training_ground",
+      "count": 3
+    },
+    {
+      "card": "mil_u_knight",
+      "count": 3
+    },
+    {
+      "card": "mil_u_paladin",
+      "count": 3
+    },
+    {
+      "card": "mil_u_ram",
+      "count": 3
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "mil_i_mobilization",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "military",
+    "mono",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Mono-military deck with field discipline doctrine. Focus on command generation, unit blocking, and line discipline."
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Military-Industry Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": "industry",
+  "leader": "mil_l_intendant_harrow",
+  "doctrine": "mil_d_field_discipline",
+  "cards": [
+    {
+      "card": "dual_u_field_marshal",
+      "count": 3
+    },
+    {
+      "card": "mil_u_commander",
+      "count": 3
+    },
+    {
+      "card": "mil_u_grunt",
+      "count": 3
+    },
+    {
+      "card": "mil_u_soldier",
+      "count": 3
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 2
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_war_profiteer",
+      "count": 2
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 2
+    },
+    {
+      "card": "ind_u_foreman",
+      "count": 2
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_mechanic",
+      "count": 2
+    },
+    {
+      "card": "ind_u_operator",
+      "count": 2
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 2
+    },
+    {
+      "card": "mil_i_arsenal",
+      "count": 2
+    },
+    {
+      "card": "mil_i_depot",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "military",
+    "industry",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Military main / Industry coalition deck. Combines battle line control with production engine. Dual-faction cards enable both unit buffs and counter placement strategies."
+}

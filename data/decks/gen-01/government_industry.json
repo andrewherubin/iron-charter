@@ -1,0 +1,88 @@
+{
+  "schema_version": 1,
+  "name": "Government-Industry Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "government",
+  "secondary_faction": "industry",
+  "leader": "gov_l_magistrate_aldous",
+  "doctrine": "gov_d_civic_ledger",
+  "cards": [
+    {
+      "card": "dual_i_ledger_sync",
+      "count": 3
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 3
+    },
+    {
+      "card": "gov_u_civic_leader",
+      "count": 3
+    },
+    {
+      "card": "gov_u_law_keeper",
+      "count": 3
+    },
+    {
+      "card": "gov_u_magistrate",
+      "count": 3
+    },
+    {
+      "card": "gov_u_tax_collector",
+      "count": 3
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_tax_collector",
+      "count": 2
+    },
+    {
+      "card": "gov_i_decree",
+      "count": 2
+    },
+    {
+      "card": "gov_i_edict",
+      "count": 2
+    },
+    {
+      "card": "gov_i_ledger",
+      "count": 2
+    },
+    {
+      "card": "gov_i_ordinance",
+      "count": 2
+    },
+    {
+      "card": "ind_i_bureau_of_works",
+      "count": 2
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 2
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "government",
+    "industry",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Government main / Industry coalition deck. Combines institutional authority with production engine. Dual-faction cards enable both civic control and unit counter strategies."
+}

@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Industry-Commerce Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": "commerce",
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 3
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 3
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 3
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 3
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 2
+    },
+    {
+      "card": "com_u_collection_agent",
+      "count": 2
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 2
+    },
+    {
+      "card": "com_u_notice_server",
+      "count": 2
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 2
+    },
+    {
+      "card": "dual_i_bureau_of_works",
+      "count": 2
+    },
+    {
+      "card": "dual_i_ledger_sync",
+      "count": 2
+    },
+    {
+      "card": "dual_i_merchant_guild",
+      "count": 2
+    },
+    {
+      "card": "dual_u_fence",
+      "count": 2
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_tax_collector",
+      "count": 2
+    },
+    {
+      "card": "ind_i_recovery_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_i_trade_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_x_pressure_release",
+      "count": 2
+    }
+  ],
+  "tags": [
+    "industry",
+    "commerce",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Industry main / Commerce coalition deck. Combines production engine with economic pressure. Dual-faction cards enable both counter placement and debt-based strategies."
+}
