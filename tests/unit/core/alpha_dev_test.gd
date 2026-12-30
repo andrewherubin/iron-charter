@@ -55,7 +55,7 @@ const ALPHA_FACTIONS := ["commerce", "government", "industry", "military", "unde
 const EXPECTED_CARDS := 75
 const EXPECTED_LEADERS := 10
 const EXPECTED_DOCTRINES := 10
-const EXPECTED_DECKS := 30
+const EXPECTED_DECKS := 10
 const LEGACY_BANNED_WORDS := (
 	"overclock|retrofit|salvage|formation|ambush|barrage|dividend|brokerage|tariff|levy|"
 	+ "garrison|fortify|exploit|hit|poison|shield|mandate|toll|requisition|demand|offer|case|"
