@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "status": "Proposed",
-  "description": "Release balance requirements for Iron Charter across 1v1, 2v2, 3v3, and 3-6 player FFA (ffa3-ffa6). Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined.",
+  "description": "Release balance requirements for Iron Charter across 1v1, 2v2, 3v3, and 3-6 player FFA (ffa3-ffa6). Every release candidate must pass tools/balance_gate.py (also run by the Balance gate workflow). These are broad health bands, not perfect balance: failing a requirement blocks release until fixed or explicitly re-baselined. **Faction/coalition main-framework: 25 combinations, each with 4 leader/doctrine variants.**",
   "profile": {
     "formats": [
       "1v1",
@@ -621,6 +621,156 @@
       "min_games": 8,
       "min_eligible_cards": 8,
       "description": "ffa6 FFA: at least 8 starter-deck cards have 8+ played games, and none is outside 22 percentage points of the fair 1/6 controller share."
+    },
+    {
+      "id": "combination_win_rate_1v1",
+      "kind": "combination_win_rate",
+      "format": "1v1",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 10,
+      "description": "1v1: each of the 25 combinations (5 mono + 20 coalitions defined by main faction) win rate is within 30-70% with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_2v2",
+      "kind": "combination_win_rate",
+      "format": "2v2",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 10,
+      "description": "2v2: each of the 25 combinations win rate is within 30-70% across team pods with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_3v3",
+      "kind": "combination_win_rate",
+      "format": "3v3",
+      "required": true,
+      "min": 0.3,
+      "max": 0.7,
+      "min_games": 10,
+      "description": "3v3: each of the 25 combinations win rate is within 30-70% across team pods with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_ffa3",
+      "kind": "combination_win_rate",
+      "format": "ffa3",
+      "required": true,
+      "baseline": "uniform",
+      "players": 3,
+      "margin": 0.25,
+      "min_games": 10,
+      "description": "ffa3 FFA: each of the 25 combinations win rate is within 25 percentage points of the fair 1/3 share with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_ffa4",
+      "kind": "combination_win_rate",
+      "format": "ffa4",
+      "required": true,
+      "baseline": "uniform",
+      "players": 4,
+      "margin": 0.25,
+      "min_games": 10,
+      "description": "ffa4 FFA: each of the 25 combinations win rate is within 25 percentage points of the fair 1/4 share with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_ffa5",
+      "kind": "combination_win_rate",
+      "format": "ffa5",
+      "required": true,
+      "baseline": "uniform",
+      "players": 5,
+      "margin": 0.25,
+      "min_games": 10,
+      "description": "ffa5 FFA: each of the 25 combinations win rate is within 25 percentage points of the fair 1/5 share with sufficient decided games."
+    },
+    {
+      "id": "combination_win_rate_ffa6",
+      "kind": "combination_win_rate",
+      "format": "ffa6",
+      "required": true,
+      "baseline": "uniform",
+      "players": 6,
+      "margin": 0.25,
+      "min_games": 10,
+      "description": "ffa6 FFA: each of the 25 combinations win rate is within 25 percentage points of the fair 1/6 share with sufficient decided games."
+    },
+    {
+      "id": "combination_game_length_1v1",
+      "kind": "combination_game_length",
+      "format": "1v1",
+      "required": true,
+      "min": 8,
+      "max": 16,
+      "min_games": 40,
+      "description": "1v1: average game length is 8-16 turns across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_2v2",
+      "kind": "combination_game_length",
+      "format": "2v2",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 40,
+      "description": "2v2: average game length is 4-12 rounds (turns divided by 4 players) across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_3v3",
+      "kind": "combination_game_length",
+      "format": "3v3",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 40,
+      "description": "3v3: average game length is 4-12 rounds (turns divided by 6 players) across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_ffa3",
+      "kind": "combination_game_length",
+      "format": "ffa3",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa3 FFA: average game length is 4-12 rounds (turns divided by 3 players) across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_ffa4",
+      "kind": "combination_game_length",
+      "format": "ffa4",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa4 FFA: average game length is 4-12 rounds (turns divided by 4 players) across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_ffa5",
+      "kind": "combination_game_length",
+      "format": "ffa5",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa5 FFA: average game length is 4-12 rounds (turns divided by 5 players) across the 25 combinations."
+    },
+    {
+      "id": "combination_game_length_ffa6",
+      "kind": "combination_game_length",
+      "format": "ffa6",
+      "unit": "rounds",
+      "required": true,
+      "min": 4,
+      "max": 12,
+      "min_games": 20,
+      "description": "ffa6 FFA: average game length is 4-12 rounds (turns divided by 6 players) across the 25 combinations."
     }
   ]
 }
