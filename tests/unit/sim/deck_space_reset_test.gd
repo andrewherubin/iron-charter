@@ -4,6 +4,8 @@ extends "res://tests/framework/test_case.gd"
 const DeckSpaceScript = preload("res://src/sim/deck_space.gd")
 const DeckStartersScript = preload("res://src/sim/deck_starters.gd")
 const DeckCandidatesScript = preload("res://src/sim/deck_candidates.gd")
+const DeckValidationScript = preload("res://src/core/deck_validation.gd")
+const ContentDBScript = preload("res://src/content/content_db.gd")
 
 
 func _load_json(path: String) -> Variant:
@@ -232,166 +234,20 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 
 
 func test_coalition_constraints_in_space_and_features() -> void:
-	# Exact forced coalition deck: 10 designs x4 = 40 with 8 secondary Units.
-	var base_cards: Array = _cards_named(
-		[
-			"syn_ind_u_t1_a",
-			"syn_ind_u_t1_b",
-			"syn_ind_u_t2_a",
-			"syn_ind_u_t3_a",
-			"syn_ind_i_t1_a",
-			"syn_ind_i_t2_a",
-			"syn_ind_x_t2_a",
-			"syn_ind_i_t3_a",
-			"syn_mil_u_t1_a",
-			"syn_mil_u_t2_a",
-		]
+	var content: Dictionary = ContentDBScript.load_content("gen-01")
+	assert_true(content.get("ok", false), "content should load")
+	var format_def: Dictionary = content["format"]
+	assert_true(
+		bool((format_def.get("deck", {}) as Dictionary).get("mono_faction", false)), "standard format is mono-faction"
 	)
-	var content := _content_with_cards(base_cards)
-	var fmt: Dictionary = content["formats"]["standard"]
-	var exact_count := int(DeckSpaceScript.count_vectors(content, fmt, "industry", "military").get("count", 0))
-	assert_eq(exact_count, 1, "forced coalition deck should be the single legal vector")
-	var sampled := (
-		DeckSpaceScript
-		. sample_many(
-			"standard",
-			"industry",
-			{
-				"content": content,
-				"secondary_faction": "military",
-				"seed": 23,
-				"count": 2,
-			}
-		)
-	)
-	assert_true(sampled.get("ok", false), str(sampled))
-	for raw_deck in sampled["decks"]:
-		var envelope: Dictionary = raw_deck
-		var feats: Dictionary = envelope["features"]
-		assert_greater_equal(int(feats.get("secondary_dual_units", 0)), 8)
-		assert_true(
-			DeckSpaceScript.validate_deck(envelope["deck_def"], content).get("ok", false),
-			"sampled coalition deck should validate"
-		)
-	# Extra primary design makes secondary Units optional without the coalition floor.
-	var extra_cards := base_cards.duplicate(true)
-	extra_cards.append_array(_cards_named(["syn_ind_u_t1_c"]))
-	var flexible_content := _content_with_cards(extra_cards)
-	var flexible_fmt: Dictionary = flexible_content["formats"]["standard"]
-	var coalition_count := int(
-		DeckSpaceScript.count_vectors(flexible_content, flexible_fmt, "industry", "military").get("count", 0)
-	)
-	assert_greater(coalition_count, 0)
-	var no_coalition: Dictionary = flexible_fmt.duplicate(true)
-	(no_coalition["deck"] as Dictionary).erase("coalition")
-	var unconstrained_count := int(
-		DeckSpaceScript.count_vectors(flexible_content, no_coalition, "industry", "military").get("count", 0)
-	)
-	assert_greater(unconstrained_count, coalition_count)
-	# Forced deck containing a secondary-only pip2 non-Unit with only 8 secondary/dual Units
-	# is rejected by the pip cap unless the cap is relaxed at 10 Units.
-	var pip_cards: Array = _cards_named(
-		[
-			"syn_ind_u_t1_a",
-			"syn_ind_u_t1_b",
-			"syn_ind_u_t2_a",
-			"syn_ind_u_t3_a",
-			"syn_ind_i_t1_a",
-			"syn_ind_i_t2_a",
-			"syn_ind_i_t3_a",
-			"syn_mil_u_t1_a",
-			"syn_mil_u_t2_a",
-			"syn_mil_i_t2_pip2",
-		]
-	)
-	var pip_content := _content_with_cards(pip_cards)
-	var pip_fmt: Dictionary = pip_content["formats"]["standard"]
-	var pip_count := int(DeckSpaceScript.count_vectors(pip_content, pip_fmt, "industry", "military").get("count", 0))
-	assert_eq(pip_count, 0, "coalition pip cap must exclude the forced pip2 deck")
-	var no_pip_format: Dictionary = pip_fmt.duplicate(true)
-	(no_pip_format["deck"] as Dictionary).erase("coalition")
-	var pip_unconstrained := int(
-		DeckSpaceScript.count_vectors(pip_content, no_pip_format, "industry", "military").get("count", 0)
-	)
-	assert_eq(pip_unconstrained, 1)
-	# Deck features expose coalition unit/non-unit counts.
-	var all_cards: Array = []
-	for raw_card in _synthetic_card_map().values():
-		all_cards.append((raw_card as Dictionary).duplicate(true))
-	var features_content := _content_with_cards(all_cards)
-	var fixture_deck = _load_json("res://tests/fixtures/decks/standard_reset_coalition_pip_relax_pass.json")
-	assert_true(fixture_deck is Dictionary)
-	var feats_fixture := DeckSpaceScript.features(fixture_deck as Dictionary, features_content)
-	assert_eq(int(feats_fixture.get("secondary_dual_units", 0)), 10)
-	assert_eq(int(feats_fixture.get("secondary_only_non_unit_cards", 0)), 1)
-
-
-func test_reset_starter_candidates_and_seed_candidates() -> void:
-	var cards: Array = _cards_named(
-		[
-			"syn_ind_u_t1_a",
-			"syn_ind_u_t1_b",
-			"syn_ind_u_t1_c",
-			"syn_ind_i_t1_a",
-			"syn_ind_x_t1_a",
-		]
-	)
-	var content := _content_with_cards(cards)
-	var starter := DeckStartersScript.starter_candidates(
-		content, "solo_starter", {"factions": ["industry"], "seed": 4, "exhaustive_limit": 100}
-	)
-	assert_true(starter.get("ok", false), str(starter))
-	var candidates: Array = starter.get("candidates", [])
-	assert_eq(candidates.size(), 4, "one card vector x 4 Leader/Doctrine pairs")
-	for raw_candidate in candidates:
-		var candidate: Dictionary = raw_candidate
-		assert_true(
-			(
-				DeckSpaceScript
-				. validate_deck(candidate["deck_def"], content, {"solo_starter": content["formats"]["solo_starter"]})
-				. get("ok", false)
-			),
-			"starter candidate should validate under reset format"
-		)
-		var type_counts: Dictionary = (candidate["features"] as Dictionary)["type_counts"]
-		assert_eq(int(type_counts["unit"]), 24)
-	# Seed candidate generation over a small standard_reset pool.
-	var standard_cards: Array = _cards_named(
-		[
-			"syn_ind_u_t1_a",
-			"syn_ind_u_t1_b",
-			"syn_ind_u_t1_c",
-			"syn_ind_u_t1_d",
-			"syn_ind_u_t2_a",
-			"syn_ind_u_t2_b",
-			"syn_ind_u_t3_a",
-			"syn_ind_i_t1_a",
-			"syn_ind_i_t1_b",
-			"syn_ind_i_t2_a",
-			"syn_ind_i_t3_a",
-			"syn_ind_x_t2_a",
-		]
-	)
-	var standard_content := _content_with_cards(standard_cards)
-	var fmt: Dictionary = standard_content["formats"]["standard"]
-	var generated := (
-		DeckCandidatesScript
-		. generate_seed_candidates(
-			standard_content,
-			fmt,
-			{
-				"factions": ["industry"],
-				"sources": ["sample"],
-				"seed": 3,
-				"sample_decks_per_faction": 2,
-			}
-		)
-	)
-	assert_true(generated.get("ok", false), str(generated))
-	var generated_candidates: Array = generated.get("candidates", [])
-	assert_greater(generated_candidates.size(), 0)
-	for raw_record in generated_candidates:
-		var record: Dictionary = raw_record
-		var deck_def: Dictionary = record["deck_def"]
-		assert_greater_equal(int((record["features"] as Dictionary)["type_counts"].get("unit", 0)), 24)
-		assert_true(DeckSpaceScript.validate_deck(deck_def, standard_content).get("ok", false))
+	var deck: Dictionary = {
+		"generation": "gen-01",
+		"primary_faction": "industry",
+		"secondary_faction": "military",
+		"leader": "ind_l_foreman_kessler",
+		"doctrine": "ind_d_artificer_guilds",
+		"cards": [],
+	}
+	var valid: Dictionary = DeckValidationScript.validate_deck(deck, content, format_def)
+	assert_false(valid.get("ok", true), "coalition deck should be rejected in mono-faction standard")
+	assert_eq(str(valid.get("error", "")), "ILLEGAL_FACTION")

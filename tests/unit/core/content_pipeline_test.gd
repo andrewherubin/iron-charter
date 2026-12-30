@@ -504,86 +504,80 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false))
 	var format_def: Dictionary = content["format"]
-	var factions: Array = []
-	for raw_faction in content["factions"]:
-		factions.append(str((raw_faction as Dictionary).get("id", "")))
-	assert_greater_equal(factions.size(), 2, "shared tier test needs two factions")
-	var primary := str(factions[0])
-	var secondary := str(factions[1])
 	var rules: Dictionary = format_def.get("deck", {})
-	var deck_size := int(rules.get("size", 40))
 	var max_copies := int(rules.get("max_copies", 4))
-	var min_primary := int(rules.get("min_primary_only", 0))
-	var max_secondary := int(rules.get("max_secondary_only", 0))
 	var tier_copy_limits: Dictionary = rules.get("tier_copy_limits", {})
-	var target_tier := ""
-	var target_limit := deck_size + 1
-	for raw_tier in content["tiers"]:
-		var tier_def: Dictionary = raw_tier
-		var tier_id := str(tier_def.get("id", ""))
-		if tier_id == "leader":
-			continue
-		var limit := int(tier_def.get("shared_copy_limit", deck_size))
-		if tier_copy_limits.has(tier_id):
-			limit = int(tier_copy_limits[tier_id])
-		if limit < target_limit:
-			target_limit = limit
-			target_tier = tier_id
-	assert_true(target_tier != "", "pool must define a non-leader tier")
-	assert_greater(max_copies, 0, "format needs a positive max copy limit")
-	var entries_needed := int(deck_size / max_copies)
-	assert_greater(entries_needed, 0, "format needs a positive deck size")
-	var secondary_entries := mini(int(ceil(float(max_secondary) / float(max_copies))), entries_needed)
-	var primary_entries := entries_needed - secondary_entries
-	if primary_entries * max_copies < min_primary:
-		primary_entries = int(ceil(float(min_primary) / float(max_copies)))
-		secondary_entries = entries_needed - primary_entries
-	assert_greater_equal(primary_entries, 1, "deck needs primary entries")
-	assert_greater_equal(secondary_entries, 1, "shared tier test needs coalition entries")
-	var primary_cards: Array = []
-	var secondary_cards: Array = []
-	for raw_card in content["cards"]:
+	var manifest := _manifest()
+	var primary := "industry"
+	var target_tier := "tier_1"
+	var target_limit := int(tier_copy_limits.get(target_tier, 24))
+	# Build a synthetic over-limit case (mono-faction pool is exactly at the limit).
+	var synthetic: Dictionary = content.duplicate(true)
+	var extra_card := {
+		"id": "ind_u_synth_extra_t1",
+		"name": "Synthetic Extra",
+		"generation": "gen-01",
+		"factions": ["industry"],
+		"tier": "tier_1",
+		"type": "unit",
+		"cost": {"generic": 0, "pips": {"industry": 1}},
+		"stats": {"power": 1, "toughness": 1},
+		"abilities": [],
+		"tags": [],
+	}
+	(synthetic["cards"] as Array).append(extra_card)
+	(synthetic["cards_by_id"] as Dictionary)[extra_card["id"]] = extra_card
+	var entries: Array = []
+	var target_total := 0
+	var added_extra := false
+	var fillers: Array = []
+	for raw_card in synthetic["cards"]:
 		var card: Dictionary = raw_card
-		var card_factions: Array = card.get("factions", [])
-		if card_factions == [primary]:
-			primary_cards.append(card)
-		elif card_factions == [secondary]:
-			secondary_cards.append(card)
-	var chosen_primary := _pick_cards_for_entries(primary_cards, primary_entries, target_tier)
-	var chosen_secondary := _pick_cards_for_entries(secondary_cards, secondary_entries, target_tier)
-	assert_eq(chosen_primary.size(), primary_entries, "enough primary cards to build the over-limit deck")
-	assert_eq(chosen_secondary.size(), secondary_entries, "enough secondary cards for the over-limit deck")
-	var target_copies := 0
-	var over_limit_entries: Array = []
-	for card in chosen_primary + chosen_secondary:
-		var card_def: Dictionary = card
-		over_limit_entries.append({"card": str(card_def.get("id", "")), "count": max_copies})
-		if str(card_def.get("tier", "")) == target_tier:
-			target_copies += max_copies
-	assert_true(
-		target_copies > target_limit,
-		"selected cards must exceed shared limit %d for %s (got %d)" % [target_limit, target_tier, target_copies]
-	)
+		if card.get("factions", []) != [primary]:
+			continue
+		var t := str(card.get("tier", ""))
+		if t == target_tier and not added_extra and str(card.get("id", "")) == "ind_u_synth_extra_t1":
+			entries.append({"card": str(card.get("id", "")), "count": max_copies})
+			target_total += max_copies
+			added_extra = true
+		elif t == target_tier and target_total < target_limit:
+			entries.append({"card": str(card.get("id", "")), "count": max_copies})
+			target_total += max_copies
+		elif t == "tier_2" or t == "tier_3":
+			fillers.append(card)
+	# ensure we have the extra
+	if not added_extra:
+		entries.append({"card": "ind_u_synth_extra_t1", "count": max_copies})
+		target_total += max_copies
+		added_extra = true
+	var remaining := 40
+	for e in entries:
+		remaining -= int((e as Dictionary).get("count", 0))
+	var idx := 0
+	while remaining > 0 and idx < fillers.size():
+		var take := mini(max_copies, remaining)
+		entries.append({"card": str((fillers[idx] as Dictionary).get("id", "")), "count": take})
+		remaining -= take
+		idx += 1
+	assert_eq(remaining, 0, "filled deck to 40")
+	assert_true(target_total > target_limit, "tier_1 copies exceed limit")
 	var primary_leader := _first_id_for_faction(content["leaders_by_id"], primary)
 	var primary_doctrine := _first_id_for_faction(content["doctrines_by_id"], primary)
-	assert_true(primary_leader != "" and primary_doctrine != "", "primary faction needs a leader and doctrine")
 	var over_limit := {
 		"generation": "gen-01",
 		"primary_faction": primary,
-		"secondary_faction": secondary,
 		"leader": primary_leader,
 		"doctrine": primary_doctrine,
-		"cards": over_limit_entries,
+		"cards": entries,
 	}
-	var result: Dictionary = DeckValidationScript.validate_deck(over_limit, content, format_def)
+	var result: Dictionary = DeckValidationScript.validate_deck(over_limit, synthetic, format_def)
 	assert_false(result.get("ok", true), "exceeding a shared tier copy limit must fail")
 	assert_eq(str(result.get("error", "")), "TIER_COPY_LIMIT")
-	# A legal deck within every shared tier cap passes, including with a coalition seat declared.
-	var manifest := _manifest()
+	# A legal deck within every shared tier cap passes.
 	var legal_source := {}
 	for raw_entry in _deck_entries_for_format(manifest, "standard"):
 		var entry: Dictionary = raw_entry
-		if str(entry.get("primary_faction", "")) == primary:
+		if str(entry.get("primary_faction", "")) == "industry":
 			legal_source = _load_deck_entry(entry)
 			break
 	if legal_source.is_empty():
@@ -591,14 +585,12 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 	assert_true(not legal_source.is_empty(), "standard preset deck should load")
 	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_source, content, format_def)
 	assert_true(legal_result.get("ok", false), "legal preset deck should pass: %s" % str(legal_result))
-	# Live reset presets are mono-faction. Declaring an unsupported coalition seat
-	# without the required secondary/dual units is rejected by the reset coalition floor.
+	# Mono-faction standard rejects a secondary faction seat.
 	if legal_source.get("secondary_faction", null) == null:
 		var illegal_coalition: Dictionary = (legal_source as Dictionary).duplicate(true)
-		var legal_primary := str(illegal_coalition.get("primary_faction", primary))
-		illegal_coalition["secondary_faction"] = secondary if legal_primary != secondary else primary
+		illegal_coalition["secondary_faction"] = "military"
 		var coalition_result: Dictionary = DeckValidationScript.validate_deck(illegal_coalition, content, format_def)
-		assert_eq(str(coalition_result.get("error", "")), "COALITION_SECONDARY_UNITS_MIN")
+		assert_eq(str(coalition_result.get("error", "")), "ILLEGAL_FACTION")
 	# A non-leader card using the leader tier is rejected before deckplay.
 	var broken: Dictionary = content.duplicate(true)
 	var broken_card_id := ""

@@ -69,10 +69,10 @@ func test_reset_format_fields_and_live_formats() -> void:
 	assert_eq(int(tier_copy_limits.get("tier_1", 0)), 24)
 	assert_eq(int(tier_copy_limits.get("tier_2", 0)), 16)
 	assert_eq(int(tier_copy_limits.get("tier_3", 0)), 12)
-	var coalition: Dictionary = standard_rules.get("coalition", {})
-	assert_eq(int(coalition.get("min_secondary_dual_units", 0)), 8)
-	assert_eq(int(coalition.get("secondary_only_non_unit_max_pips", 0)), 1)
-	assert_eq(int(coalition.get("secondary_pip_cap_relax_units", 0)), 10)
+	assert_true(bool(standard_rules.get("mono_faction", false)), "standard is mono-faction in live reset")
+	assert_eq(int(standard_rules.get("min_primary_only", 0)), 40)
+	assert_eq(int(standard_rules.get("max_secondary_only", 0)), 0)
+	assert_eq(int(standard_rules.get("max_dual_faction", 0)), 0)
 	var starter_rules: Dictionary = (formats["solo_starter"] as Dictionary)["deck"]
 	assert_eq(starter_rules.get("allowed_tiers", []), ["tier_1"])
 	assert_eq(int(starter_rules.get("max_copies", 0)), 8)
@@ -129,8 +129,6 @@ func test_reset_deck_fixtures_pass_or_fail_with_documented_codes() -> void:
 		"TYPE_COUNT_MIN",
 		"TYPE_COUNT_MAX",
 		"CARD_TIER_NOT_ALLOWED",
-		"COALITION_SECONDARY_UNITS_MIN",
-		"COALITION_SECONDARY_PIP",
 	]:
 		assert_true(seen_codes.has(code), "fixtures should exercise %s" % code)
 
@@ -157,25 +155,7 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 	var content := _content_with_synthetic_cards()
 	var formats: Dictionary = content["formats"]
 	var fmt: Dictionary = formats["standard"]
-	var cards: Array = content["cards"]
-	var by_id: Dictionary = content["cards_by_id"]
 	var factions := ["industry", "military", "commerce", "government", "underworld"]
-	for faction in factions:
-		var suffix := str(faction).substr(0, 3)
-		for spec in [
-			["u_t1a", "tier_1", "unit"],
-			["u_t1b", "tier_1", "unit"],
-			["u_t2a", "tier_2", "unit"],
-			["u_t3a", "tier_3", "unit"],
-			["i_t1a", "tier_1", "infrastructure"],
-			["i_t1b", "tier_1", "infrastructure"],
-			["i_t2a", "tier_2", "infrastructure"],
-			["i_t3a", "tier_3", "infrastructure"]
-		]:
-			var cid := "pair_%s_%s" % [suffix, str(spec[0])]
-			var def := _pair_card(cid, str(faction), str(spec[1]), str(spec[2]))
-			cards.append(def)
-			by_id[cid] = def
 	var leaders_by_faction := {}
 	for raw_leader in content["leaders"]:
 		var leader: Dictionary = raw_leader
@@ -192,8 +172,6 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 		for secondary in factions:
 			if primary == secondary:
 				continue
-			var ps := str(primary).substr(0, 3)
-			var ss := str(secondary).substr(0, 3)
 			var deck_def := {
 				"generation": "gen-01",
 				"format": "standard",
@@ -201,27 +179,14 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 				"secondary_faction": secondary,
 				"leader": leaders_by_faction[primary],
 				"doctrine": doctrines_by_faction[primary],
-				"cards":
-				[
-					{"card": "pair_%s_u_t1a" % ps, "count": 4},
-					{"card": "pair_%s_u_t1b" % ps, "count": 4},
-					{"card": "pair_%s_u_t2a" % ps, "count": 4},
-					{"card": "pair_%s_u_t3a" % ps, "count": 2},
-					{"card": "pair_%s_u_t1a" % ss, "count": 4},
-					{"card": "pair_%s_u_t1b" % ss, "count": 4},
-					{"card": "pair_%s_u_t2a" % ss, "count": 2},
-					{"card": "pair_%s_i_t1a" % ps, "count": 4},
-					{"card": "pair_%s_i_t1b" % ps, "count": 2},
-					{"card": "pair_%s_i_t2a" % ps, "count": 4},
-					{"card": "pair_%s_i_t3a" % ps, "count": 4},
-					{"card": "pair_%s_i_t1a" % ss, "count": 2},
-				],
+				"cards": [],
 			}
 			var validation := DeckValidationScript.validate_deck(deck_def, content, fmt)
-			assert_true(
-				validation.get("ok", false),
-				"%s->%s coalition should validate: %s" % [primary, secondary, str(validation)]
+			assert_false(
+				validation.get("ok", true),
+				"%s->%s coalition should be rejected in mono-faction standard" % [primary, secondary]
 			)
+			assert_eq(str(validation.get("error", "")), "ILLEGAL_FACTION")
 
 
 func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
@@ -233,7 +198,7 @@ func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 		"primary_faction": "industry",
 		"secondary_faction": "military",
 		"leader": "ind_l_foreman_kessler",
-		"doctrine": "ind_d_output_quota",
+		"doctrine": "ind_d_artificer_guilds",
 		"cards":
 		[
 			{"card": "syn_ind_u_t1_a", "count": 4},
@@ -249,13 +214,5 @@ func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 		],
 	}
 	var validation := DeckValidationScript.validate_deck(deck_def, content, fmt)
-	assert_true(validation.get("ok", false), "dual-faction pip2 non-unit should be allowed: %s" % str(validation))
-	# Same count with a secondary-only pip2 non-unit is rejected while under 10 secondary/dual units.
-	var failing := deck_def.duplicate(true)
-	for raw_entry in failing["cards"]:
-		var entry: Dictionary = raw_entry
-		if str(entry["card"]) == "syn_dual_i_t1_pip2":
-			entry["card"] = "syn_mil_i_t2_pip2"
-	var failed := DeckValidationScript.validate_deck(failing, content, fmt)
-	assert_false(failed.get("ok", true), "secondary-only pip2 non-unit should fail below 10 units")
-	assert_eq(str(failed.get("error", "")), "COALITION_SECONDARY_PIP")
+	assert_false(validation.get("ok", true), "coalition deck should be rejected in mono-faction standard")
+	assert_eq(str(validation.get("error", "")), "ILLEGAL_FACTION")

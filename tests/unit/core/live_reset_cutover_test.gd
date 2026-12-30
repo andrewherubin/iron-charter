@@ -60,7 +60,7 @@ func test_normal_boot_loads_reset_alpha_live_content_and_manifest() -> void:
 	assert_eq(int(counts.get("tiers", -1)), 4, "4 live tiers")
 	assert_eq(int(counts.get("factions", -1)), 5, "5 live factions")
 	assert_eq(int(counts.get("formats", -1)), 2, "2 live formats")
-	assert_eq(int(counts.get("decks", -1)), 30, "30 live decks")
+	assert_eq(int(counts.get("decks", -1)), 10, "10 live decks")
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("cards", -1)), 75)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("leaders", -1)), 10)
 	assert_eq(int((counts.get("active_by_kind", {}) as Dictionary).get("doctrines", -1)), 10)
