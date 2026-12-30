@@ -57,10 +57,10 @@ func test_assembly_jig_search_deck_reveals_and_shuffles_publicly() -> void:
 	var deck_before: int = (p1["zones"]["deck"] as Array).size()
 	var baseline := int(engine.event_log.size())
 	var activate := Fixture._find_legal_ability(engine, jig)
-	assert_false(activate.is_empty(), "Assembly Jig legal with 2 Industry")
+	assert_false(activate.is_empty(), "Assembly Jig legal with 1 Industry")
 	assert_true(bool(Fixture._submit_legal(engine, activate).get("ok", false)), "Assembly Jig activates")
 	Fixture._drain_pending(engine)
-	assert_eq(int(p1["resources"]["industry"]["available"]), 18, "Pay 2 Industry paid")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 19, "Pay 1 Industry paid")
 	assert_eq((p1["zones"]["hand"] as Array).size(), hand_before + 1, "searched Unit added to hand")
 	assert_eq((p1["zones"]["deck"] as Array).size(), deck_before - 1, "searched Unit left deck")
 	assert_greater_equal(_count_event(engine, "card_revealed", baseline), 1, "search reveals the card")
@@ -179,7 +179,9 @@ func test_standard_bearer_attack_anthem_pumps_other_attackers_only() -> void:
 	assert_true(bool(attack.get("ok", false)), "formation attacks")
 	Fixture._drain_pending(engine)
 	assert_eq(int(engine.state.card_instances[str(ally)].get("power", 0)), 3, "other attacker gets +1/+0")
-	assert_eq(int(engine.state.card_instances[str(bearer)].get("power", 0)), 2, "Standard Bearer does not pump itself")
+	assert_eq(
+		int(engine.state.card_instances[str(bearer)].get("power", 0)), 1, "1/1 Standard Bearer does not pump itself"
+	)
 
 
 func test_ramshead_sapper_must_be_blocked_requires_defender_block() -> void:
@@ -347,4 +349,4 @@ func test_government_and_industry_reworked_cards_text_and_costs_are_stable() -> 
 	assert_eq(str(jig["abilities"][0]["effects"][0]["op"]), "search_deck", "Assembly Jig uses search_deck")
 	var jig_cost: Dictionary = jig["abilities"][0]["cost"]
 	assert_eq(int(jig_cost.get("generic", -1)), 0, "Assembly Jig cost has no generic")
-	assert_eq(int((jig_cost.get("pips", {}) as Dictionary).get("industry", 0)), 2, "Assembly Jig costs 2 Industry")
+	assert_eq(int((jig_cost.get("pips", {}) as Dictionary).get("industry", 0)), 1, "Assembly Jig costs 1 Industry")

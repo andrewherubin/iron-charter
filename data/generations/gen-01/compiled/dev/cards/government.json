@@ -589,12 +589,12 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Warrant 1 (Whenever this unit attacks, you may pin target opposing unit with power 1 or less.)",
+    "rules_text": "Warrant 2 (Whenever this unit attacks, you may pin target opposing unit with power 2 or less.)",
     "flavor_text": "The city keeps its strays and its offenders in the same ledger.",
     "abilities": [
       {
         "kind": "triggered",
-        "name": "Warrant 1",
+        "name": "Warrant 2",
         "trigger": "unit_attacks",
         "event_filter": {
           "op": "eq",
@@ -617,7 +617,7 @@
                 "status": "pinned"
               }
             ],
-            "prompt": "Pin target opposing unit with power 1 or less?"
+            "prompt": "Pin target opposing unit with power 2 or less?"
           }
         ],
         "selectors": {
@@ -631,7 +631,7 @@
               {
                 "id": "power_lte",
                 "params": {
-                  "n": 1
+                  "n": 2
                 }
               }
             ],
@@ -652,7 +652,7 @@
       {
         "id": "warrant",
         "params": {
-          "n": 1
+          "n": 2
         }
       }
     ],
@@ -676,7 +676,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",

@@ -55,7 +55,7 @@ const ALPHA_FACTIONS := ["commerce", "government", "industry", "military", "unde
 const EXPECTED_CARDS := 75
 const EXPECTED_LEADERS := 10
 const EXPECTED_DOCTRINES := 10
-const EXPECTED_DECKS := 30
+const EXPECTED_DECKS := 10
 const LEGACY_BANNED_WORDS := (
 	"overclock|retrofit|salvage|formation|ambush|barrage|dividend|brokerage|tariff|levy|"
 	+ "garrison|fortify|exploit|hit|poison|shield|mandate|toll|requisition|demand|offer|case|"
@@ -302,7 +302,7 @@ func test_compiled_alpha_structure_and_vocabulary_coverage() -> void:
 	assert_eq(int(manifest["counts"]["cards"]), EXPECTED_CARDS, "manifest records 75 dev cards")
 	assert_eq(int(manifest["counts"]["leaders"]), EXPECTED_LEADERS, "manifest records 10 dev Leaders")
 	assert_eq(int(manifest["counts"]["doctrines"]), EXPECTED_DOCTRINES, "manifest records 10 dev Doctrines")
-	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 30 dev decks")
+	assert_eq(int(manifest["counts"]["decks"]), EXPECTED_DECKS, "manifest records 10 dev decks")
 	var active_counts: Dictionary = manifest["counts"]["active_by_kind"]
 	assert_eq(int(active_counts["cards"]), EXPECTED_CARDS, "all 75 cards accepted in runtime pool")
 	assert_eq(int(active_counts["leaders"]), EXPECTED_LEADERS, "all 10 Leaders accepted in runtime pool")

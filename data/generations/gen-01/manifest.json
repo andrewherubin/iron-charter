@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:96de670e49cf7b7ef9f233354dccb6ded2d4a68a58c057b0a0bd011a6ca08bea",
-  "content_fingerprint": "sha256:1153b695b2091c1f896c09536fef7725c441caddf9c0d550afe4243500711513",
+  "content_hash": "sha256:e93af54d59e5502fd386b1f338a7af6976f488588b30f81d26a9bcc35c7fb088",
+  "content_fingerprint": "sha256:9da88d1f2dad8938b1ee084b3d6407a53da71673438ce878ac23e9ca63fa9a03",
   "counts": {
     "cards": 75,
     "leaders": 10,
@@ -1686,7 +1686,7 @@
         "status": "active",
         "file": "data/formats/solo_starter.json",
         "deck_size": 40,
-        "starting_life": 24
+        "starting_life": 20
       },
       {
         "id": "standard",
@@ -1698,7 +1698,7 @@
         "status": "active",
         "file": "data/formats/standard.json",
         "deck_size": 40,
-        "starting_life": 24
+        "starting_life": 20
       }
     ],
     "decks": [

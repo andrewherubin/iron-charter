@@ -263,15 +263,15 @@ func test_leverage_spend_counter_sinks_tallyhouse_backroom_and_long_ledger() -> 
 		ledger_engine, 1, Fixture._unit_runtime("pin_target", "government", 1, 3), true, false
 	)
 	assert_true(Fixture._find_legal_ability(ledger_engine, ledger).is_empty(), "Backroom illegal without Leverage")
-	_set_counter(ledger_engine, 0, "leverage", 2)
+	_set_counter(ledger_engine, 0, "leverage", 1)
 	var pin_action := Fixture._find_legal_ability(ledger_engine, ledger)
-	assert_false(pin_action.is_empty(), "Backroom legal with 2 Leverage")
+	assert_false(pin_action.is_empty(), "Backroom legal with 1 Leverage")
 	assert_true(bool(Fixture._submit_legal(ledger_engine, pin_action).get("ok", false)), "Backroom pins")
 	assert_true(
 		DerivedState.has_status(ledger_engine.state.card_instances[str(pin_target)], DerivedState.STATUS_PINNED),
 		"target pinned",
 	)
-	assert_eq(DerivedState.get_player_counter(ledger_engine.state.get_player(0), "leverage"), 0, "2 Leverage spent")
+	assert_eq(DerivedState.get_player_counter(ledger_engine.state.get_player(0), "leverage"), 0, "1 Leverage spent")
 
 	var long_ledger_rt := Fixture._doctrine_runtime(dev, "und_d_long_ledger")
 	var doctrine_engine = (
@@ -417,7 +417,7 @@ func test_counting_house_debt_trigger_and_ledger_auditor_debt_payoff() -> void:
 
 func test_fire_mission_optional_may_cost_and_quiet_knock_optional_leverage_pin() -> void:
 	var dev := Fixture._load_dev()
-	# Fire Mission: base 2 damage; optional spend 2 Command for +1/+1 team buff.
+	# Fire Mission: base 3 damage; optional spend 1 Command for +1/+0 team buff.
 	for command_value in [0, 1]:
 		var engine = Fixture._new_engine(dev, {"p1_faction": "military"})
 		assert_true(Fixture._start_to_development(engine), "fire mission probe reaches development")
@@ -442,8 +442,8 @@ func test_fire_mission_optional_may_cost_and_quiet_knock_optional_leverage_pin()
 		)
 		assert_eq(
 			int(engine.state.card_instances[str(ally)].get("toughness", 0)),
-			2 if command_value == 1 else 1,
-			"optional Command buff toughness",
+			1,
+			"optional Command buff gives no toughness",
 		)
 		assert_eq(
 			DerivedState.get_player_counter(engine.state.get_player(0), "command"),

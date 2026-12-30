@@ -7,7 +7,7 @@ type: unit
 tier: tier_1
 stats:
   power: 2
-  toughness: 1
+  toughness: 2
 keywords:
 - id: extort
   n: 1
@@ -18,5 +18,6 @@ design:
   - currency_source
   assumptions:
   - Single keyword carries the Extort cluster; printed cost is derived by the deterministic cost model.
+  - Balance pass 2026-12-29; toughness raised from 1 to 2 so the Extort attacker survives a trade and reaches attack range.
   - Resolves in the attack-declared window even when blocked or destroyed.
   source_decision: reset-alpha-und

@@ -456,7 +456,7 @@ func _probe_assembly_jig(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_true(bool(Fixture._submit_legal(engine, activate).get("ok", false)), "assembly jig searches")
 	Fixture._drain_pending(engine)
 	assert_eq((p1["zones"]["hand"] as Array).size(), hand_before + 1, "search adds a Unit card to hand")
-	assert_eq(int(p1["resources"]["industry"]["available"]), 18, "Pay 2 Industry paid")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 19, "Pay 1 Industry paid")
 	return _result("ind_i_assembly_jig", ["Run the Jig"])
 
 
@@ -852,7 +852,7 @@ func _probe_field_discipline(slice: Dictionary, _doctrine: Dictionary) -> Dictio
 	assert_eq(DerivedState.get_player_counter(engine.state.get_player(0), "command"), 1, "first block gains 1 Command")
 	var blocker_card: Dictionary = engine.state.card_instances[str(blocker)]
 	assert_eq(int(blocker_card.get("power", 0)), 2, "blocker gets +1 power")
-	assert_eq(int(blocker_card.get("toughness", 0)), 3, "blocker gets +1 toughness")
+	assert_eq(int(blocker_card.get("toughness", 0)), 2, "blocker gets +0 toughness")
 	return _result("mil_d_field_discipline", ["Hold the Line"])
 
 

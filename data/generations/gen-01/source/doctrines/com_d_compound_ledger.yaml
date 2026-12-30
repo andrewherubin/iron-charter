@@ -31,22 +31,19 @@ abilities:
       count: 1
       all: true
   effects:
-  - op: add_counter
-    counter: debt
-    amount: 1
-    selector: defending_player
   - op: lose_life
     amount: 1
     selector: defending_player
-rules_text: The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player gains 1 Debt and loses 1 life.
+rules_text: The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player loses 1 life.
 flavor: Interest compounds quietly while the debtor sleeps.
 design:
-  intent: Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player gain 1 Debt and lose 1 life.
+  intent: Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player lose 1 life.
   role:
   - doctrine
   - offense
   - debt_payoff
   assumptions:
   - Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.
-  - Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; Debt gain respects cap/overflow and lose_life bypasses Ward.
+  - Balance pass 2026-12-29; dropped the extra Debt gain so the Doctrine only pays off an already-indebted player (the free Debt upkeep made the 2+ condition self-sustaining).
+  - Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; lose_life bypasses Ward.
   source_decision: reset-doctrine-v2-com

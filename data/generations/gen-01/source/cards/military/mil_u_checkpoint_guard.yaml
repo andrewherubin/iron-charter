@@ -27,10 +27,10 @@ abilities:
   effects:
   - op: modify_stats
     selector: target_unit
-    power: 2
+    power: 1
     toughness: 0
     duration: until_end_of_turn
-rules_text: 'Development: Exert this unit: Target friendly unit gets +2/+0 until end of turn.'
+rules_text: 'Development: Exert this unit: Target friendly unit gets +1/+0 until end of turn.'
 design:
   intent: Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power; baseline curve body at 2/2.
   role:
@@ -38,6 +38,7 @@ design:
   - support
   assumptions:
   - Reset alpha balance pass 2026-12-28; stats raised from 1/2 to 2/2 to let Military tier_1 blockers trade with token boards.
+  - Balance pass 2026-12-29; exert pump trimmed from +2/+0 to +1/+0 (free repeatable Development pump over-performed across all Military matchups).
   - The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil

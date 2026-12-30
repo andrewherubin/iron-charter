@@ -179,7 +179,7 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertEqual(field_triggered["name"], "Hold the Line")
         self.assertEqual(
             field_discipline["rules_text"],
-            "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.",
+            "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.",
         )
         street_network = next(d for d in bundle.doctrines if d["id"] == "und_d_street_network")
         self.assertEqual(

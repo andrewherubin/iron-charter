@@ -38,17 +38,18 @@ abilities:
   - op: modify_stats
     selector: blocker
     power: 1
-    toughness: 1
+    toughness: 0
     duration: until_end_of_turn
-rules_text: The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.
+rules_text: The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.
 flavor: Discipline is the order that holds when the line buckles.
 design:
-  intent: Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+1 until end of turn.
+  intent: Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+0 until end of turn.
   role:
   - doctrine
   - defense
   - currency_source
   assumptions:
   - Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.
-  - Resolves in the pre-damage block-trigger window; the +1/+1 applies before combat damage and expires End E2.
+  - Balance pass 2026-12-29; block buff trimmed from +1/+1 to +1/+0 (Command gain retained).
+  - Resolves in the pre-damage block-trigger window; the +1/+0 applies before combat damage and expires End E2.
   source_decision: reset-doctrine-v2-mil

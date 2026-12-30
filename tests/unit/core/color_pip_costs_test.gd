@@ -206,13 +206,25 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 	var doctrines_by_id: Dictionary = content["doctrines_by_id"]
 	var keywords_by_id: Dictionary = content["keywords_by_id"]
 	assert_eq(_normalize_cost(cards_by_id["gov_u_tax_assessor"]["cost"]), {"generic": 1, "pips": {"government": 2}})
-	assert_eq(_normalize_cost(cards_by_id["com_u_notice_server"]["cost"]), {"generic": 0, "pips": {"commerce": 2}})
-	assert_eq(_normalize_cost(cards_by_id["mil_u_breach_column"]["cost"]), {"generic": 1, "pips": {"military": 3}})
-	assert_eq(_normalize_cost(cards_by_id["ind_u_crane_overseer"]["cost"]), {"generic": 1, "pips": {"industry": 3}})
+	assert_eq(_normalize_cost(cards_by_id["com_u_notice_server"]["cost"]), {"generic": 1, "pips": {"commerce": 1}})
+	assert_eq(_normalize_cost(cards_by_id["mil_u_breach_column"]["cost"]), {"generic": 1, "pips": {"military": 2}})
+	assert_eq(_normalize_cost(cards_by_id["ind_u_crane_overseer"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
 	assert_eq(_normalize_cost(cards_by_id["ind_u_line_crew"]["cost"]), {"generic": 1, "pips": {"industry": 2}})
 	assert_eq(
-		_normalize_cost(leaders_by_id["gov_l_magistrate_aldous"]["cost"]), {"generic": 0, "pips": {"government": 2}}
+		_normalize_cost(leaders_by_id["gov_l_magistrate_aldous"]["cost"]), {"generic": 1, "pips": {"government": 1}}
 	)
+	# Live 2-pip regression cards: mono-faction units that require two colored pips.
+	for required_multi_pip in [
+		["gov_u_tax_assessor", "government"],
+		["mil_u_ramshead_sapper", "military"],
+		["com_u_repossession_crew", "commerce"],
+	]:
+		var required_cost := _normalize_cost(cards_by_id[str(required_multi_pip[0])]["cost"])
+		assert_eq(
+			required_cost["pips"],
+			{str(required_multi_pip[1]): 2},
+			"%s requires two colored pips" % str(required_multi_pip[0])
+		)
 	var civic = doctrines_by_id["gov_d_civic_ledger"]
 	var civic_abilities: Array = civic.get("abilities", [])
 	assert_true(not civic_abilities.is_empty(), "live Doctrine has structured abilities")
@@ -226,7 +238,7 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 	assert_eq(bool(civic_rt.get("has_activated_ability", true)), false)
 	assert_eq(civic_rt.get("effects", []), [])
 	assert_eq(civic_rt.get("cost", {}), {"generic": 0, "pips": {}})
-	var expected_pips_by_mv := {1: 1, 2: 2, 3: 2, 4: 3, 5: 3}
+	var expected_pips_by_mv := {1: 1, 2: 1, 3: 2, 4: 2}
 	for card_id in cards_by_id.keys():
 		var card_def: Dictionary = cards_by_id[card_id]
 		var cost := _normalize_cost(card_def.get("cost", {}))
@@ -236,6 +248,7 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 			pip_total += int(pips[key])
 		var mv := int(card_def.get("mana_value", 0))
 		assert_eq(int(cost["generic"]) + pip_total, mv, "%s cost total" % str(card_id))
+		assert_true(expected_pips_by_mv.has(mv), "%s mana value %d is covered by the pip curve" % [str(card_id), mv])
 		assert_eq(pip_total, int(expected_pips_by_mv.get(mv, pip_total)), "%s pip curve" % str(card_id))
 		var rt: Dictionary = ContentRuntimeScript.card_def_to_runtime(card_def, keywords_by_id)
 		assert_eq(rt.get("cost", {}), cost, "%s runtime cost" % str(card_id))
@@ -248,7 +261,7 @@ func test_real_content_multi_pip_costs_compile_into_runtime() -> void:
 			aldous_activated += 1
 	assert_eq(aldous_activated, 0, "Aldous is passive/triggered only after the baseline")
 	assert_eq(
-		_normalize_cost(leader_rt.get("cost", {})), {"generic": 0, "pips": {"government": 2}}, "Aldous leader cost"
+		_normalize_cost(leader_rt.get("cost", {})), {"generic": 1, "pips": {"government": 1}}, "Aldous leader cost"
 	)
 	var works_rt: Dictionary = ContentRuntimeScript.leader_def_to_runtime(
 		leaders_by_id["gov_l_master_of_works"], keywords_by_id

@@ -201,7 +201,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/com_d_compound_ledger.yaml",
       "design": {
-        "intent": "Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player gain 1 Debt and lose 1 life.",
+        "intent": "Commerce passive Doctrine; the first friendly attack each turn on a player with 2+ Debt makes that player lose 1 life.",
         "role": [
           "doctrine",
           "offense",
@@ -209,7 +209,8 @@
         ],
         "assumptions": [
           "Passive-only Model B Doctrine (accepted 2026-12-28); one bounded triggered ability, no activated ability.",
-          "Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; Debt gain respects cap/overflow and lose_life bypasses Ward."
+          "Balance pass 2026-12-29; dropped the extra Debt gain so the Doctrine only pays off an already-indebted player (the free Debt upkeep made the 2+ condition self-sustaining).",
+          "Condition checks attacking player is the owner and the defending player has 2+ Debt at attack declaration; lose_life bypasses Ward."
         ],
         "source_decision": "reset-doctrine-v2-com"
       },
@@ -225,7 +226,6 @@
             "defending_player"
           ],
           "effects": [
-            "add_counter",
             "lose_life"
           ]
         }
@@ -2282,14 +2282,15 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/cards/government/gov_u_pound_warden.yaml",
       "design": {
-        "intent": "Tier 1 Government enforcer; a solid body whose Warrant 1 attack trigger can pin a small blocker out of combat.",
+        "intent": "Tier 1 Government enforcer; a solid body whose Warrant 2 attack trigger can pin a blocker out of combat.",
         "role": [
           "attacker",
           "pin_control"
         ],
         "assumptions": [
           "Experimental reset alpha Government card; not part of the live legacy pool.",
-          "Warrant 1 pins an opposing unit with effective power 1 or less until its controller's next Start S5.",
+          "Balance pass 2026-12-29; Warrant raised from 1 to 2 so the trigger reaches standard 2-power alpha bodies (1-power pin was nearly dead).",
+          "Warrant 2 pins an opposing unit with effective power 2 or less until its controller's next Start S5.",
           "Printed cost is derived by the deterministic cost model."
         ],
         "source_decision": "reset-alpha-gov"
@@ -2305,14 +2306,14 @@
         {
           "id": "warrant",
           "params": {
-            "n": 1
+            "n": 2
           }
         }
       ],
       "ability_summary": [
         {
           "kind": "triggered",
-          "name": "Warrant 1",
+          "name": "Warrant 2",
           "trigger": "unit_attacks",
           "timing": null,
           "once_per_turn": false,
@@ -2340,6 +2341,7 @@
         ],
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 to make the cross-exemplar worth playing.",
+          "Balance pass 2026-12-29; body raised from 1/2 to 2/2 so the starter shell has a second real attacker alongside Tax Assessor and Pound Warden.",
           "Off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).",
           "Mobilize 2 triggers only when its controller processes a Unit card, giving +2/+0 until end of turn.",
           "Printed cost is derived by the deterministic cost model."
@@ -3536,7 +3538,7 @@
       "set": "core",
       "source_path": "data/generations/gen-01/source/doctrines/mil_d_field_discipline.yaml",
       "design": {
-        "intent": "Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+1 until end of turn.",
+        "intent": "Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+0 until end of turn.",
         "role": [
           "doctrine",
           "defense",
@@ -3544,7 +3546,8 @@
         ],
         "assumptions": [
           "Passive-only Model B Doctrine (accepted 2026-12-28); one triggered ability, no activated ability.",
-          "Resolves in the pre-damage block-trigger window; the +1/+1 applies before combat damage and expires End E2."
+          "Balance pass 2026-12-29; block buff trimmed from +1/+1 to +1/+0 (Command gain retained).",
+          "Resolves in the pre-damage block-trigger window; the +1/+0 applies before combat damage and expires End E2."
         ],
         "source_decision": "reset-doctrine-v2-mil"
       },
@@ -3906,6 +3909,7 @@
         ],
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; stats raised from 1/2 to 2/2 to let Military tier_1 blockers trade with token boards.",
+          "Balance pass 2026-12-29; exert pump trimmed from +2/+0 to +1/+0 (free repeatable Development pump over-performed across all Military matchups).",
           "The activated ability uses the canonical commit (Exert) cost on this unit; it competes with holding the Guard ready to block.",
           "Printed cost is derived by the deterministic card cost model."
         ],
@@ -4279,6 +4283,7 @@
         ],
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; added formation anthem trigger to support Marshal Vane's attack-group aura and both Command Doctrines.",
+          "Balance pass 2026-12-29; body trimmed from 2/1 to 1/1 (highest card win rate when played; Command entry and attack anthem retained).",
           "The trigger affects other attacking friendly units only (is_attacking + other filters) and expires at end of turn.",
           "Printed cost is derived by the deterministic card cost model."
         ],
@@ -4457,6 +4462,7 @@
         ],
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; damage raised from 2 to 3 and optional Command cost cut from 2 to 1 to fix Military's interaction and Command-sink efficiency.",
+          "Balance pass 2026-12-29; optional team push trimmed from +1/+1 to +1/+0 (kept the 3 damage and 1 Command cost).",
           "Optional Command spend uses an AST may effect cost with a real spend_counter component; damage only targets opposing units, never players.",
           "Optional team pump has no new target selection (all friendly units).",
           "Printed cost is derived by the deterministic card cost model."
@@ -4730,7 +4736,8 @@
           "interaction"
         ],
         "assumptions": [
-          "Real spend_counter ability cost (2 Leverage); activation is illegal without 2 Leverage and pays resources none.",
+          "Real spend_counter ability cost (1 Leverage); activation is illegal without 1 Leverage and pays resources none.",
+          "Balance pass 2026-12-29; cost cut from 2 Leverage to 1 so the pin engine activates every turn and feeds Long Ledger.",
           "Pinned clears at the victim's next Start S5; this is tempo, not hard removal.",
           "Printed cost is derived by the deterministic cost model."
         ],
@@ -4755,7 +4762,7 @@
             {
               "type": "spend_counter",
               "counter": "leverage",
-              "amount": 2
+              "amount": 1
             }
           ],
           "selectors": [
@@ -5153,7 +5160,8 @@
           "Reset alpha balance pass 2026-12-28; added self-mill_cards(2) before the Leverage gain as Underworld's dig/graveyard identity.",
           "Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.",
           "Leverage cap 6; excess gain is logged as leverage_overflow.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "Balance pass 2026-12-29 iteration 2; power raised from 2 to 3 so this Leverage source body trades up and closes games faster."
         ],
         "source_decision": "reset-alpha-und"
       },
@@ -5198,8 +5206,10 @@
         ],
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; toughness raised from 1 to 2 so the fast-tempo starter unit survives a trade.",
+          "Balance pass 2026-12-29; power raised from 2 to 3 so the 3-mana two-keyword body trades up with 2/2 blockers.",
           "Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).",
-          "Printed costs are derived by the deterministic cost model."
+          "Printed costs are derived by the deterministic cost model.",
+          "Balance pass 2026-12-29 iteration 2; power raised from 3 to 4 so this two-keyword starter attacker closes games faster under faster-clock tuning."
         ],
         "keyword_pair_approval": "RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)",
         "source_decision": "reset-alpha-und"
@@ -5319,7 +5329,8 @@
         ],
         "assumptions": [
           "Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "Balance pass 2026-12-29 iteration 2; power raised from 1 to 2 so this Muster token-maker body can trade and close games faster."
         ],
         "source_decision": "reset-alpha-und"
       },
@@ -5371,7 +5382,8 @@
           "Reset alpha balance pass 2026-12-28; added self-mill_cards(2) plus Leverage on entry to establish Underworld's graveyard/dig card-flow identity and fuel Leverage sinks.",
           "Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).",
           "The top 2 own deck cards enter the public graveyard via mill_cards; no opponent hidden-zone interaction.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "Balance pass 2026-12-29 iteration 2; power raised from 1 to 2 so this cheap self-mill Leverage source can trade and close games faster."
         ],
         "source_decision": "reset-alpha-und"
       },
@@ -5485,6 +5497,7 @@
         ],
         "assumptions": [
           "Single keyword carries the Extort cluster; printed cost is derived by the deterministic cost model.",
+          "Balance pass 2026-12-29; toughness raised from 1 to 2 so the Extort attacker survives a trade and reaches attack range.",
           "Resolves in the attack-declared window even when blocked or destroyed."
         ],
         "source_decision": "reset-alpha-und"

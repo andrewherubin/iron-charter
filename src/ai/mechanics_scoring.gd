@@ -81,7 +81,10 @@ static func attack_block_outcome(
 	var attacker_dies := bp >= attacker_remaining
 	var blocker_dies := attacker_power >= maxi(0, int(blocker.get("toughness", 0)) - int(blocker.get("damage", 0)))
 	if attacker_dies:
-		return bv * 4 - av * 5 if blocker_dies else -(av * 10)
+		# An attacker that destroys a blocker of equal or greater value is an
+		# acceptable trade (initiating the exchange adds a tiny tempo bonus) so
+		# boards of even bodies trade instead of stalling until deck-out.
+		return bv * 5 - av * 5 + 1 if blocker_dies else -(av * 10)
 	return bv * 4 - bp * 2 if blocker_dies else -bp * 2 + attacker_power
 
 

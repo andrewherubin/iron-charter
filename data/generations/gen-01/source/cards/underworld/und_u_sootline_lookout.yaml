@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 2
   toughness: 1
 keywords:
 - id: fallback
@@ -49,4 +49,5 @@ design:
   - Fallback triggers only when destroyed (not sacrifice, exile, return, or processing).
   - The top 2 own deck cards enter the public graveyard via mill_cards; no opponent hidden-zone interaction.
   - Printed cost is derived by the deterministic cost model.
+  - Balance pass 2026-12-29 iteration 2; power raised from 1 to 2 so this cheap self-mill Leverage source can trade and close games faster.
   source_decision: reset-alpha-und
