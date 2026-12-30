@@ -52,8 +52,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | Id | Name | Type / Tier / MV | Stats | Keywords / mechanics | Text summary |
 | --- | --- | --- | --- | --- | --- |
 | `gov_u_tax_assessor` | Tax Assessor | Unit / t1 / 3 | 2/2 | **Muster 1, Assess 1** | Enters with 1 Citizen; attack adds 1 Debt. |
-| `gov_u_pound_warden` | Pound Warden | Unit / t1 / 3 | 2/2 | **Warrant 2** | Attack may pin opposing unit with power <=2. |
-| `gov_u_street_works_crew` | Street Works Crew | Unit / t1 / 2 | 2/2 | **Mobilize 2** (cross) | Processing gives +2/+0 until end of turn. |
+| `gov_u_pound_warden` | Pound Warden | Unit / t1 / 3 | 2/2 | **Warrant 1** | Attack may pin opposing unit with power ≤1. |
+| `gov_u_street_works_crew` | Street Works Crew | Unit / t1 / 2 | 1/2 | **Mobilize 2** (cross) | Processing gives +2/+0 until end of turn. |
 | `gov_u_census_clerk` | Census Clerk | Unit / t1 / 2 | 1/1 | **Muster 1** | Enters with 1 Citizen. |
 | `gov_u_ledger_auditor` | Assessment Auditor | Unit / t2 / 3 | 2/3 | **Assess 1**; Exert | Attack adds 1 Debt; Exert to look at top 3, take up to 1 to hand, bottom the rest. |
 | `gov_u_ward_constable` | Ward Constable | Unit / t2 / 3 | 2/3 | Reprisal text | When attacked: target opponent gains 1 Debt (no Ward). |
@@ -73,9 +73,9 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 
 | Id | Name | Type / Tier / MV | Stats | Keywords / mechanics | Text summary |
 | --- | --- | --- | --- | --- | --- |
-| `mil_u_checkpoint_guard` | Checkpoint Guard | Unit / t1 / 3 | 2/2 | **Vigil 1**; Exert | Blocked attacker −1 power; Exert: target friendly unit +1/+0 EOT. |
+| `mil_u_checkpoint_guard` | Checkpoint Guard | Unit / t1 / 3 | 2/2 | **Vigil 1**; Exert | Blocked attacker −1 power; Exert: target friendly unit +2/+0 EOT. |
 | `mil_u_ramshead_sapper` | Ramshead Sapper | Unit / t1 / 3 | 2/1 | **Breakthrough 1**; `must_be_blocked` | Blocked excess up to 1 to defender; defending player must block it if able. |
-| `mil_u_standard_bearer` | Standard Bearer | Unit / t1 / 2 | 1/1 | **Command 1**; attack anthem | Gains 1 Command on entry; attacks pump other attacking friendly units +1/+0 EOT. |
+| `mil_u_standard_bearer` | Standard Bearer | Unit / t1 / 2 | 2/1 | **Command 1**; attack anthem | Gains 1 Command on entry; attacks pump other attacking friendly units +1/+0 EOT. |
 | `mil_u_ration_runner` | Ration Runner | Unit / t1 / 2 | 2/1 | **Mobilize 2** | Processing gives +2/+0 EOT. |
 | `mil_u_breach_column` | Breach Column | Unit / t2 / 4 | 3/3 | **Command 1, Breakthrough 1** | Command + capped breakthrough. |
 | `mil_u_field_adjutant` | Field Adjutant | Unit / t2 / 3 | 2/3 | **Command 2** + Conscript | Gains 2 Command and creates a Conscript on entry. |
@@ -83,12 +83,12 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `mil_u_rampart_captain` | Rampart Captain | Unit / t3 / 3 | 4/4 | **Vigil 2** + block Command | Blocked attacker −2; when blocking gain 1 Command. |
 | `mil_u_siege_bombard` | Siege Bombard | Unit / t3 / 4 | 4/5 | **Breakthrough 1**; Command sink | Spend 2 Command: deal 2 damage to target opposing unit (once/turn). |
 | `mil_i_signal_relay` | Signal Relay | Infrastructure / t1 / 1 | — | Command sink + look_top_select | Spend 1 Command: look at top 3, put up to 1 Unit into hand, rest bottom (once/turn; private). |
-| `mil_x_fire_mission` | Fire Mission | Directive / t1 / 2 | — | Damage + optional Command | Deal 3 damage to target opposing unit; may spend 1 Command for friendly units +1/+0 EOT. |
+| `mil_x_fire_mission` | Fire Mission | Directive / t1 / 2 | — | Damage + optional Command | Deal 3 damage to target opposing unit; may spend 1 Command for friendly units +1/+1 EOT. |
 | `mil_x_conscription_drive` | Conscription Drive | Directive / t2 / 2 | — | Conscripts + Command | Create two 1/1 Conscript tokens (`cannot_block`, `must_attack`); gain 1 Command. |
 | `mil_o_killing_ground` | Killing Ground | Operation / t3 / 2 | — | Defensive trap + Command sink | When attacked: friendly units +2/+2 EOT; may spend 1 Command to deal 2 damage to target opposing unit. |
 | `mil_l_marshal_vane` | Marshal Vane | Leader / — / 3 | 3/3 | Vigil + attack aura | Blocking gives attacker −1; while you attack with 2+ units, attacking friendly units get +1/+0. |
 | `mil_l_intendant_harrow` | Intendant Harrow | Leader / — / 2 | 2/3 | Process Command + spend trigger | Processing gains 1 Command; first time each turn you spend Command, target friendly unit cannot be blocked this turn. |
-| `mil_d_field_discipline` | Field Discipline | Doctrine | — | Passive: first block | First time each turn a friendly unit blocks: gain 1 Command and that unit gets +1/+0 until end of turn. |
+| `mil_d_field_discipline` | Field Discipline | Doctrine | — | Passive: first block | First time each turn a friendly unit blocks: gain 1 Command and that unit gets +1/+1 until end of turn. |
 | `mil_d_officer_cadre` | Officer Cadre | Doctrine | — | Passive: Command gain | First time each turn you gain Command: create a 1/1 Conscript token. |
 
 ### Industry — production
@@ -132,7 +132,7 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `com_x_receivership_order` | Receivership Order | Directive / t3 / 2 | — | Foreclosure/Arrears gate | If each opponent has 2+ Debt, destroy target opposing unit; create a Citizen. |
 | `com_l_sera_quill` | Bailiff Sera Quill | Leader / - / 2 | 2/3 | Attack Debt + payment reach | Attack adds 1 Debt; first time each turn another player pays Debt, that player loses 1 life. |
 | `com_l_guildmaster_orla_vey` | Guildmaster Orla Vey | Leader / - / 2 | 2/4 | Sacrifice counter trigger | First time each turn you sacrifice a friendly unit, put a +1/+1 counter on target friendly unit. |
-| `com_d_compound_ledger` | Compound Ledger | Doctrine | — | Passive: attack vs 2+ Debt | First time each turn a friendly unit attacks a player who has 2 or more Debt: that player loses 1 life (no extra Debt). |
+| `com_d_compound_ledger` | Compound Ledger | Doctrine | — | Passive: attack vs 2+ Debt | First time each turn a friendly unit attacks a player who has 2 or more Debt: that player gains 1 Debt and loses 1 life. |
 | `com_d_vested_interests` | Vested Interests | Doctrine | — | Passive: sacrifice optional cost | First time each turn you sacrifice a friendly unit, you may pay 1 Commerce; if you do, create a 1/1 Citizen token. |
 
 (Commerce has exactly 9 Units: Notice Server, Ledger Runner, Repossession Crew, Bond Enforcer, Collection Agent, Consolidator, Ledger Auditor, Principal Receiver, Arrears Adjudicator.)
@@ -141,8 +141,8 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 
 | Id | Name | Type / Tier / MV | Stats | Keywords / mechanics | Text summary |
 | --- | --- | --- | --- | --- | --- |
-| `und_u_grave_runner` | Grave Runner | Unit / t1 / 3 | 3/2 | **Extort 1, Fallback 1** | Attack gains 1 Leverage; destroyed creates a Citizen. |
-| `und_u_wharf_tallyman` | Wharf Tallyman | Unit / t1 / 2 | 2/2 | **Extort 1** | Attack gains 1 Leverage. |
+| `und_u_grave_runner` | Grave Runner | Unit / t1 / 3 | 2/2 | **Extort 1, Fallback 1** | Attack gains 1 Leverage; destroyed creates a Citizen. |
+| `und_u_wharf_tallyman` | Wharf Tallyman | Unit / t1 / 2 | 2/1 | **Extort 1** | Attack gains 1 Leverage. |
 | `und_u_lantern_row_recruiter` | Lantern Row Recruiter | Unit / t1 / 3 | 1/2 | **Muster 2** (cross) | Enters with two Citizens. |
 | `und_u_sootline_lookout` | Sootline Lookout | Unit / t1 / 2 | 1/1 | **Fallback 1** + mill_cards | Enters: mill 2 own cards, gain 1 Leverage; destroyed creates a Citizen. |
 | `und_u_dockside_bagman` | Dockside Bagman | Unit / t2 / 2 | 2/2 | Entry Leverage + mill_cards | Enters: mill 2 own cards, gain 2 Leverage. |
@@ -150,7 +150,7 @@ Format: `id` — Name (type, tier, MV; stats; keywords/mechanics; brief text). A
 | `und_u_chopshop_fitter` | Chopshop Fitter | Unit / t2 / 3 | 2/3 | **Refit 2** (cross) + entry counter | Enters with a +1/+1 counter; may move up to 2 +1/+1 counters on entry. |
 | `und_u_harbor_fixer` | Harbor Fixer | Unit / t3 / 4 | 4/5 | **Extort 2** | Attack gains 2 Leverage. |
 | `und_u_cinder_row_reckoner` | Cinder Row Reckoner | Unit / t3 / 3 | 3/4 | **Fallback 2** + life loss | Enters: target opponent loses 2 life; destroyed creates two Citizens. |
-| `und_i_backroom_ledger` | Backroom Ledger | Infrastructure / t1 / 1 | — | Leverage sink | Spend 1 Leverage: pin target opposing unit (once/turn). |
+| `und_i_backroom_ledger` | Backroom Ledger | Infrastructure / t1 / 1 | — | Leverage sink | Spend 2 Leverage: pin target opposing unit (once/turn). |
 | `und_i_cipher_wire` | Cipher Wire | Infrastructure / t3 / 1 | — | Leverage-gated trigger + sink | Start of turn, if you have 3+ Leverage: create a Citizen; spend 3 Leverage: destroy target opposing Infrastructure (once/turn). |
 | `und_o_quiet_knock` | Quiet Knock | Operation / t1 / 1 | — | Optional Leverage pin | When attacked: may spend 1 Leverage to pin target opposing unit. |
 | `und_x_call_in_favors` | Call in Favors | Directive / t2 / 1 | — | Reach + optional Leverage | Target opponent loses 1 life; may spend 2 Leverage for 2 additional life loss. |

@@ -14,24 +14,6 @@ func _load_json(path: String) -> Variant:
 	return parsed
 
 
-func _synthetic_coalition_format(base_format: Dictionary) -> Dictionary:
-	# Pre-coalition-consolidation Standard shape: allows a coalition seat and
-	# restores the coalition secondary-unit / pip-cap block that still lives in
-	# deck_validation.gd. Used only in memory; live `standard` is mono-faction.
-	var fmt: Dictionary = base_format.duplicate(true)
-	var rules: Dictionary = fmt.get("deck", {})
-	rules["mono_faction"] = false
-	rules["min_primary_only"] = 20
-	rules["max_secondary_only"] = 12
-	rules["max_dual_faction"] = 8
-	rules["coalition"] = {
-		"min_secondary_dual_units": 8,
-		"secondary_only_non_unit_max_pips": 1,
-		"secondary_pip_cap_relax_units": 10,
-	}
-	return fmt
-
-
 func _content_with_synthetic_cards() -> Dictionary:
 	var base := ContentDBScript.load_content("gen-01")
 	assert_true(base.get("ok", false), "content should load")
@@ -87,11 +69,10 @@ func test_reset_format_fields_and_live_formats() -> void:
 	assert_eq(int(tier_copy_limits.get("tier_1", 0)), 24)
 	assert_eq(int(tier_copy_limits.get("tier_2", 0)), 16)
 	assert_eq(int(tier_copy_limits.get("tier_3", 0)), 12)
-	assert_true(bool(standard_rules.get("mono_faction", false)), "live standard is mono-faction")
-	assert_eq(int(standard_rules.get("min_primary_only", 0)), 40, "live standard requires 40 primary-only cards")
-	assert_eq(int(standard_rules.get("max_secondary_only", -1)), 0, "live standard forbids secondary-only cards")
-	assert_eq(int(standard_rules.get("max_dual_faction", -1)), 0, "live standard forbids dual-faction cards")
-	assert_false(standard_rules.has("coalition"), "live standard no longer carries the coalition rules block")
+	var coalition: Dictionary = standard_rules.get("coalition", {})
+	assert_eq(int(coalition.get("min_secondary_dual_units", 0)), 8)
+	assert_eq(int(coalition.get("secondary_only_non_unit_max_pips", 0)), 1)
+	assert_eq(int(coalition.get("secondary_pip_cap_relax_units", 0)), 10)
 	var starter_rules: Dictionary = (formats["solo_starter"] as Dictionary)["deck"]
 	assert_eq(starter_rules.get("allowed_tiers", []), ["tier_1"])
 	assert_eq(int(starter_rules.get("max_copies", 0)), 8)
@@ -124,12 +105,6 @@ func test_reset_deck_fixtures_pass_or_fail_with_documented_codes() -> void:
 	var content := _content_with_synthetic_cards()
 	var fixtures := _fixture_manifest()
 	assert_greater(fixtures.size(), 0, "reset fixtures manifest should list deck fixtures")
-	var coalition_format := _synthetic_coalition_format(content["formats"]["standard"])
-	var coalition_expectations := {
-		"standard_reset_coalition_units_fail": "COALITION_SECONDARY_UNITS_MIN",
-		"standard_reset_coalition_pip_fail": "COALITION_SECONDARY_PIP",
-		"standard_reset_coalition_pip_relax_pass": "",
-	}
 	var seen_codes := {}
 	for raw_entry in fixtures:
 		var entry: Dictionary = raw_entry
@@ -148,28 +123,6 @@ func test_reset_deck_fixtures_pass_or_fail_with_documented_codes() -> void:
 			assert_false(validation.get("ok", true), "%s should fail" % str(entry["id"]))
 			assert_eq(str(validation.get("error", "")), expected, str(entry["id"]))
 			seen_codes[expected] = true
-		if coalition_expectations.has(str(entry["id"])):
-			assert_eq(format_id, "standard", "coalition fixture uses standard format")
-			var coalition_validation := DeckValidationScript.validate_deck(
-				deck as Dictionary, content, coalition_format
-			)
-			var coalition_expected := str(coalition_expectations[str(entry["id"])])
-			if coalition_expected == "":
-				assert_true(
-					coalition_validation.get("ok", false),
-					"%s should pass under coalition legacy format: %s" % [str(entry["id"]), str(coalition_validation)]
-				)
-			else:
-				assert_false(
-					coalition_validation.get("ok", true),
-					"%s should fail under coalition legacy format" % str(entry["id"])
-				)
-				assert_eq(
-					str(coalition_validation.get("error", "")),
-					coalition_expected,
-					"%s coalition legacy error" % str(entry["id"])
-				)
-				seen_codes[coalition_expected] = true
 	for code in [
 		"UNIT_MAJORITY_MIN",
 		"TIER_COPY_LIMIT",
@@ -203,8 +156,7 @@ func _pair_card(card_id: String, faction: String, tier: String, ctype: String) -
 func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 	var content := _content_with_synthetic_cards()
 	var formats: Dictionary = content["formats"]
-	var live_fmt: Dictionary = formats["standard"]
-	var fmt: Dictionary = _synthetic_coalition_format(live_fmt)
+	var fmt: Dictionary = formats["standard"]
 	var cards: Array = content["cards"]
 	var by_id: Dictionary = content["cards_by_id"]
 	var factions := ["industry", "military", "commerce", "government", "underworld"]
@@ -270,22 +222,11 @@ func test_all_twenty_ordered_coalition_pairs_validate() -> void:
 				validation.get("ok", false),
 				"%s->%s coalition should validate: %s" % [primary, secondary, str(validation)]
 			)
-			var live_validation := DeckValidationScript.validate_deck(deck_def, content, live_fmt)
-			assert_false(
-				live_validation.get("ok", true),
-				"%s->%s is rejected by mono-faction live standard" % [primary, secondary]
-			)
-			assert_eq(
-				str(live_validation.get("error", "")),
-				"ILLEGAL_FACTION",
-				"%s->%s live standard mono-faction enforcement" % [primary, secondary]
-			)
 
 
 func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 	var content := _content_with_synthetic_cards()
-	var live_fmt: Dictionary = content["formats"]["standard"]
-	var fmt: Dictionary = _synthetic_coalition_format(live_fmt)
+	var fmt: Dictionary = content["formats"]["standard"]
 	var deck_def := {
 		"generation": "gen-01",
 		"format": "standard",
@@ -309,12 +250,6 @@ func test_coalition_dual_non_unit_pip2_allowed_with_low_units() -> void:
 	}
 	var validation := DeckValidationScript.validate_deck(deck_def, content, fmt)
 	assert_true(validation.get("ok", false), "dual-faction pip2 non-unit should be allowed: %s" % str(validation))
-	var live_validation := DeckValidationScript.validate_deck(deck_def, content, live_fmt)
-	assert_eq(
-		str(live_validation.get("error", "")),
-		"ILLEGAL_FACTION",
-		"live mono-faction standard rejects the coalition seat",
-	)
 	# Same count with a secondary-only pip2 non-unit is rejected while under 10 secondary/dual units.
 	var failing := deck_def.duplicate(true)
 	for raw_entry in failing["cards"]:

@@ -31,14 +31,14 @@ abilities:
     - type: spend_counter
       counter: command
       amount: 1
-    prompt: Spend 1 Command to have friendly units get +1/+0 until end of turn?
+    prompt: Spend 1 Command to have friendly units get +1/+1 until end of turn?
     then:
     - op: modify_stats
       selector: allies
       power: 1
-      toughness: 0
+      toughness: 1
       duration: until_end_of_turn
-rules_text: Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+0 until end of turn.
+rules_text: Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.
 design:
   intent: Tier-1 Military tactical Directive; deals 3 damage to an opposing unit and offers an optional 1-Command team push, making Command flexible and easy to spend.
   role:
@@ -47,7 +47,6 @@ design:
   - currency_sink
   assumptions:
   - Reset alpha balance pass 2026-12-28; damage raised from 2 to 3 and optional Command cost cut from 2 to 1 to fix Military's interaction and Command-sink efficiency.
-  - Balance pass 2026-12-29; optional team push trimmed from +1/+1 to +1/+0 (kept the 3 damage and 1 Command cost).
   - Optional Command spend uses an AST may effect cost with a real spend_counter component; damage only targets opposing units, never players.
   - Optional team pump has no new target selection (all friendly units).
   - Printed cost is derived by the deterministic card cost model.

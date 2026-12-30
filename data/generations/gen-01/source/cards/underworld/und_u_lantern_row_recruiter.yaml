@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_1
 stats:
-  power: 2
+  power: 1
   toughness: 2
 keywords:
 - id: muster
@@ -19,5 +19,4 @@ design:
   assumptions:
   - Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).
   - Printed cost is derived by the deterministic cost model.
-  - Balance pass 2026-12-29 iteration 2; power raised from 1 to 2 so this Muster token-maker body can trade and close games faster.
   source_decision: reset-alpha-und

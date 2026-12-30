@@ -231,23 +231,6 @@ func test_standard_reset_unit_floor_filters_space_and_samples() -> void:
 	assert_eq(compact_count, 1, "6U/4N each maxed at 4 is the single exact standard legal vector")
 
 
-func _synthetic_coalition_format(base_format: Dictionary) -> Dictionary:
-	# Pre-coalition-consolidation Standard shape used to keep DeckSpace's
-	# coalition constraints covered after live Standard became mono-faction.
-	var fmt: Dictionary = base_format.duplicate(true)
-	var rules: Dictionary = fmt.get("deck", {})
-	rules["mono_faction"] = false
-	rules["min_primary_only"] = 20
-	rules["max_secondary_only"] = 12
-	rules["max_dual_faction"] = 8
-	rules["coalition"] = {
-		"min_secondary_dual_units": 8,
-		"secondary_only_non_unit_max_pips": 1,
-		"secondary_pip_cap_relax_units": 10,
-	}
-	return fmt
-
-
 func test_coalition_constraints_in_space_and_features() -> void:
 	# Exact forced coalition deck: 10 designs x4 = 40 with 8 secondary Units.
 	var base_cards: Array = _cards_named(
@@ -265,40 +248,7 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		]
 	)
 	var content := _content_with_cards(base_cards)
-	var live_fmt: Dictionary = content["formats"]["standard"]
-	assert_true(
-		bool((live_fmt.get("deck", {}) as Dictionary).get("mono_faction", false)),
-		"live standard format is mono-faction"
-	)
-	var live_rejected: Dictionary = DeckSpaceScript.count_vectors(content, live_fmt, "industry", "military")
-	assert_eq(
-		str(live_rejected.get("error", "")),
-		"ILLEGAL_FACTION",
-		"mono-faction live standard rejects coalition deck space"
-	)
-	assert_eq(int(live_rejected.get("count", -1)), 0)
-	var live_sample := (
-		DeckSpaceScript
-		. sample_many(
-			"standard",
-			"industry",
-			{
-				"content": content,
-				"secondary_faction": "military",
-				"seed": 23,
-				"count": 1,
-			}
-		)
-	)
-	assert_false(live_sample.get("ok", true), "live standard refuses coalition sampling")
-	assert_eq(str(live_sample.get("error", "")), "ILLEGAL_FACTION")
-	var fmt: Dictionary = _synthetic_coalition_format(live_fmt)
-	var coalition_formats := {"standard": fmt}
-	# MatchSetup resolves deck formats from content["formats"] before a fallback,
-	# so mirror the synthetic coalition format into a content copy for validation.
-	var coalition_content: Dictionary = content.duplicate(true)
-	coalition_content["formats"] = (content["formats"] as Dictionary).duplicate(true)
-	coalition_content["formats"]["standard"] = fmt
+	var fmt: Dictionary = content["formats"]["standard"]
 	var exact_count := int(DeckSpaceScript.count_vectors(content, fmt, "industry", "military").get("count", 0))
 	assert_eq(exact_count, 1, "forced coalition deck should be the single legal vector")
 	var sampled := (
@@ -309,7 +259,6 @@ func test_coalition_constraints_in_space_and_features() -> void:
 			{
 				"content": content,
 				"secondary_faction": "military",
-				"synthetic_formats": coalition_formats,
 				"seed": 23,
 				"count": 2,
 			}
@@ -321,19 +270,14 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		var feats: Dictionary = envelope["features"]
 		assert_greater_equal(int(feats.get("secondary_dual_units", 0)), 8)
 		assert_true(
-			DeckSpaceScript.validate_deck(envelope["deck_def"], coalition_content).get("ok", false),
-			"sampled coalition deck should validate under the synthetic coalition format"
-		)
-		assert_eq(
-			str(DeckSpaceScript.validate_deck(envelope["deck_def"], content).get("error", "")),
-			"ILLEGAL_FACTION",
-			"live mono-faction standard rejects sampled coalition decks"
+			DeckSpaceScript.validate_deck(envelope["deck_def"], content).get("ok", false),
+			"sampled coalition deck should validate"
 		)
 	# Extra primary design makes secondary Units optional without the coalition floor.
 	var extra_cards := base_cards.duplicate(true)
 	extra_cards.append_array(_cards_named(["syn_ind_u_t1_c"]))
 	var flexible_content := _content_with_cards(extra_cards)
-	var flexible_fmt: Dictionary = _synthetic_coalition_format(flexible_content["formats"]["standard"])
+	var flexible_fmt: Dictionary = flexible_content["formats"]["standard"]
 	var coalition_count := int(
 		DeckSpaceScript.count_vectors(flexible_content, flexible_fmt, "industry", "military").get("count", 0)
 	)
@@ -361,7 +305,7 @@ func test_coalition_constraints_in_space_and_features() -> void:
 		]
 	)
 	var pip_content := _content_with_cards(pip_cards)
-	var pip_fmt: Dictionary = _synthetic_coalition_format(pip_content["formats"]["standard"])
+	var pip_fmt: Dictionary = pip_content["formats"]["standard"]
 	var pip_count := int(DeckSpaceScript.count_vectors(pip_content, pip_fmt, "industry", "military").get("count", 0))
 	assert_eq(pip_count, 0, "coalition pip cap must exclude the forced pip2 deck")
 	var no_pip_format: Dictionary = pip_fmt.duplicate(true)

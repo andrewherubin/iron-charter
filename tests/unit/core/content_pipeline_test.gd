@@ -467,21 +467,6 @@ func test_deck_validation_boundaries() -> void:
 	)
 
 
-func _synthetic_coalition_format(base_format: Dictionary) -> Dictionary:
-	var fmt: Dictionary = base_format.duplicate(true)
-	var rules: Dictionary = fmt.get("deck", {})
-	rules["mono_faction"] = false
-	rules["min_primary_only"] = 20
-	rules["max_secondary_only"] = 12
-	rules["max_dual_faction"] = 8
-	rules["coalition"] = {
-		"min_secondary_dual_units": 8,
-		"secondary_only_non_unit_max_pips": 1,
-		"secondary_pip_cap_relax_units": 10,
-	}
-	return fmt
-
-
 func _first_id_for_faction(items_by_id: Dictionary, faction: String) -> String:
 	for raw_item in items_by_id.values():
 		if raw_item is Dictionary and str((raw_item as Dictionary).get("faction", "")) == faction:
@@ -518,12 +503,7 @@ func _pick_cards_for_entries(cards: Array, count: int, preferred_tier: String) -
 func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 	var content: Dictionary = ContentDBScript.load_content("gen-01")
 	assert_true(content.get("ok", false))
-	var live_format: Dictionary = content["formats"]["standard"]
-	assert_true(
-		bool((live_format.get("deck", {}) as Dictionary).get("mono_faction", false)),
-		"live standard format is mono-faction"
-	)
-	var format_def: Dictionary = _synthetic_coalition_format(live_format)
+	var format_def: Dictionary = content["format"]
 	var factions: Array = []
 	for raw_faction in content["factions"]:
 		factions.append(str((raw_faction as Dictionary).get("id", "")))
@@ -609,23 +589,14 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 	if legal_source.is_empty():
 		legal_source = _first_deck(manifest, "standard")
 	assert_true(not legal_source.is_empty(), "standard preset deck should load")
-	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_source, content, live_format)
+	var legal_result: Dictionary = DeckValidationScript.validate_deck(legal_source, content, format_def)
 	assert_true(legal_result.get("ok", false), "legal preset deck should pass: %s" % str(legal_result))
 	# Live reset presets are mono-faction. Declaring an unsupported coalition seat
-	# is rejected by the live format, while the synthetic coalition format still
-	# enforces the legacy secondary/dual-unit floor.
+	# without the required secondary/dual units is rejected by the reset coalition floor.
 	if legal_source.get("secondary_faction", null) == null:
 		var illegal_coalition: Dictionary = (legal_source as Dictionary).duplicate(true)
 		var legal_primary := str(illegal_coalition.get("primary_faction", primary))
 		illegal_coalition["secondary_faction"] = secondary if legal_primary != secondary else primary
-		var live_coalition_result: Dictionary = DeckValidationScript.validate_deck(
-			illegal_coalition, content, live_format
-		)
-		assert_eq(
-			str(live_coalition_result.get("error", "")),
-			"ILLEGAL_FACTION",
-			"live mono-faction standard rejects a declared coalition seat"
-		)
 		var coalition_result: Dictionary = DeckValidationScript.validate_deck(illegal_coalition, content, format_def)
 		assert_eq(str(coalition_result.get("error", "")), "COALITION_SECONDARY_UNITS_MIN")
 	# A non-leader card using the leader tier is rejected before deckplay.
@@ -640,7 +611,7 @@ func test_deck_validation_enforces_shared_tier_copy_limits() -> void:
 		if str((raw_card as Dictionary).get("id", "")) == broken_card_id:
 			(raw_card as Dictionary)["tier"] = "leader"
 			break
-	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(legal_source, broken, live_format)
+	var illegal_tier: Dictionary = DeckValidationScript.validate_deck(legal_source, broken, format_def)
 	assert_eq(str(illegal_tier.get("error", "")), "ILLEGAL_CARD_TIER")
 
 

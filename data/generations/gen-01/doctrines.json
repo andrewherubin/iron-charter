@@ -5,7 +5,7 @@
     "name": "Compound Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player loses 1 life.",
+    "rules_text": "The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player gains 1 Debt and loses 1 life.",
     "flavor_text": "Interest compounds quietly while the debtor sleeps.",
     "abilities": [
       {
@@ -37,6 +37,12 @@
           ]
         },
         "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          },
           {
             "op": "lose_life",
             "selector": "defending_player",
@@ -445,7 +451,7 @@
     "name": "Field Discipline",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.",
+    "rules_text": "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.",
     "flavor_text": "Discipline is the order that holds when the line buckles.",
     "abilities": [
       {
@@ -474,7 +480,7 @@
             "op": "modify_stats",
             "selector": "blocker",
             "power": 1,
-            "toughness": 0,
+            "toughness": 1,
             "duration": "until_end_of_turn"
           }
         ],

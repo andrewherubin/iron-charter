@@ -6,7 +6,7 @@ faction: government
 type: unit
 tier: tier_1
 stats:
-  power: 2
+  power: 1
   toughness: 2
 keywords:
 - id: mobilize
@@ -18,7 +18,6 @@ design:
   - low_curve_unit
   assumptions:
   - Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 to make the cross-exemplar worth playing.
-  - Balance pass 2026-12-29; body raised from 1/2 to 2/2 so the starter shell has a second real attacker alongside Tax Assessor and Pound Warden.
   - Off-faction exemplar for the Military-flagship Mobilize keyword (ownerless keyword).
   - Mobilize 2 triggers only when its controller processes a Unit card, giving +2/+0 until end of turn.
   - Printed cost is derived by the deterministic cost model.

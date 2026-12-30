@@ -20,7 +20,7 @@
       "unit": 24
     }
   },
-  "starting_life": 20,
+  "starting_life": 24,
   "opening_hand": 6,
   "mulligan": "none",
   "first_player_skips_first_draw": true,

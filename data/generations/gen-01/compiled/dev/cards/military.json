@@ -252,7 +252,7 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +1/+0 until end of turn.",
+    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +2/+0 until end of turn.",
     "abilities": [
       {
         "kind": "triggered",
@@ -304,7 +304,7 @@
           {
             "op": "modify_stats",
             "selector": "target_unit",
-            "power": 1,
+            "power": 2,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }
@@ -781,7 +781,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
     "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nWhenever this unit attacks, other attacking friendly units get +1/+0 until end of turn.",
@@ -1069,7 +1069,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+0 until end of turn.",
+    "rules_text": "Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -1087,7 +1087,7 @@
                 "op": "modify_stats",
                 "selector": "allies",
                 "power": 1,
-                "toughness": 0,
+                "toughness": 1,
                 "duration": "until_end_of_turn"
               }
             ],
@@ -1098,7 +1098,7 @@
                 "amount": 1
               }
             ],
-            "prompt": "Spend 1 Command to have friendly units get +1/+0 until end of turn?"
+            "prompt": "Spend 1 Command to have friendly units get +1/+1 until end of turn?"
           }
         ],
         "selectors": {

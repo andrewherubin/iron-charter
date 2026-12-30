@@ -304,10 +304,10 @@ func test_field_discipline_block_trigger_command_and_buff_before_damage() -> voi
 	var engine = _doctrine_engine(dev, "mil_d_field_discipline", "military")
 	assert_true(Fixture._start_to_development(engine), "P1 reaches development")
 	var blocker := Fixture._spawn_on_battlefield(
-		engine, 0, Fixture._unit_runtime("blocker", "military", 1, 3), true, false
+		engine, 0, Fixture._unit_runtime("blocker", "military", 1, 2), true, false
 	)
 	var blocker2 := Fixture._spawn_on_battlefield(
-		engine, 0, Fixture._unit_runtime("blocker2", "military", 1, 3), true, false
+		engine, 0, Fixture._unit_runtime("blocker2", "military", 1, 2), true, false
 	)
 	var attackers: Array = []
 	for idx in range(2):
@@ -354,10 +354,10 @@ func test_field_discipline_block_trigger_command_and_buff_before_damage() -> voi
 	assert_eq(DerivedState.get_player_counter(p1, "command"), 1, "first block gains 1 Command")
 	var blocker_card: Dictionary = engine.state.card_instances[str(blocker)]
 	assert_eq(int(blocker_card.get("power", 0)), 2, "first blocker gets +1 power")
-	assert_eq(int(blocker_card.get("toughness", 0)), 3, "first blocker gets +0 toughness")
+	assert_eq(int(blocker_card.get("toughness", 0)), 3, "first blocker gets +1 toughness")
 	var blocker2_card: Dictionary = engine.state.card_instances[str(blocker2)]
 	assert_eq(int(blocker2_card.get("power", 0)), 1, "second blocker same turn gets no buff")
-	assert_eq(int(blocker2_card.get("toughness", 0)), 3)
+	assert_eq(int(blocker2_card.get("toughness", 0)), 2)
 
 
 func test_officer_cadre_command_gain_creates_one_conscript() -> void:

@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_1
 stats:
-  power: 4
+  power: 2
   toughness: 2
 keywords:
 - id: extort
@@ -21,9 +21,7 @@ design:
   - resilience
   assumptions:
   - Reset alpha balance pass 2026-12-28; toughness raised from 1 to 2 so the fast-tempo starter unit survives a trade.
-  - Balance pass 2026-12-29; power raised from 2 to 3 so the 3-mana two-keyword body trades up with 2/2 blockers.
   - Two-keyword pair retained from the RESET-30 vertical slice with explicit approval (one of up to two approved pairs for Underworld).
   - Printed costs are derived by the deterministic cost model.
-  - Balance pass 2026-12-29 iteration 2; power raised from 3 to 4 so this two-keyword starter attacker closes games faster under faster-clock tuning.
   keyword_pair_approval: RESET-30 vertical slice approved pair (Underworld, one of up to two per faction)
   source_decision: reset-alpha-und

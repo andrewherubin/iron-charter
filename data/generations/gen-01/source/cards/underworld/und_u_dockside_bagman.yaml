@@ -6,7 +6,7 @@ faction: underworld
 type: unit
 tier: tier_2
 stats:
-  power: 3
+  power: 2
   toughness: 2
 abilities:
 - kind: triggered
@@ -45,5 +45,4 @@ design:
   - Triggers only on entering from hand (unit_deployed); tokens and reanimated/returned cards do not trigger it.
   - Leverage cap 6; excess gain is logged as leverage_overflow.
   - Printed cost is derived by the deterministic cost model.
-  - Balance pass 2026-12-29 iteration 2; power raised from 2 to 3 so this Leverage source body trades up and closes games faster.
   source_decision: reset-alpha-und

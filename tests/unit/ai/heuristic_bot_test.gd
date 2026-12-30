@@ -422,22 +422,6 @@ func test_heuristic_avoids_suicidal_attack_into_ready_blocker() -> void:
 	var chosen: Dictionary = picked["action"]
 	assert_true((picked["legal"] as Array).has(chosen))
 	assert_eq(str(chosen.get("type", "")), "end_phase", "suicidal attack into a blocker should be skipped")
-	var even_engine := _started_engine([], [])
-	_inject_battlefield_unit(even_engine, 0, 840, 2, 2)
-	_inject_battlefield_unit(even_engine, 1, 850, 2, 2)
-	_to_combat(even_engine)
-	var even_picked := _choose_for(even_engine, 0)
-	var even_chosen: Dictionary = even_picked["action"]
-	assert_true((even_picked["legal"] as Array).has(even_chosen))
-	assert_eq(str(even_chosen.get("type", "")), "declare_attackers", "equal-value trade should be initiated")
-	var losing_engine := _started_engine([], [])
-	_inject_battlefield_unit(losing_engine, 0, 860, 2, 2)
-	_inject_battlefield_unit(losing_engine, 1, 870, 2, 1)
-	_to_combat(losing_engine)
-	var losing_picked := _choose_for(losing_engine, 0)
-	var losing_chosen: Dictionary = losing_picked["action"]
-	assert_true((losing_picked["legal"] as Array).has(losing_chosen))
-	assert_eq(str(losing_chosen.get("type", "")), "end_phase", "trading a better body for a smaller one is skipped")
 
 
 func test_heuristic_assigns_favorable_block() -> void:

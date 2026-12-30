@@ -6,7 +6,7 @@ faction: military
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 2
   toughness: 1
 keywords:
 - id: command
@@ -48,7 +48,6 @@ design:
   - attack_payoff
   assumptions:
   - Reset alpha balance pass 2026-12-28; added formation anthem trigger to support Marshal Vane's attack-group aura and both Command Doctrines.
-  - Balance pass 2026-12-29; body trimmed from 2/1 to 1/1 (highest card win rate when played; Command entry and attack anthem retained).
   - The trigger affects other attacking friendly units only (is_attacking + other filters) and expires at end of turn.
   - Printed cost is derived by the deterministic card cost model.
   source_decision: reset-alpha-mil
