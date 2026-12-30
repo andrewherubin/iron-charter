@@ -16,7 +16,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Development: Spend 2 Leverage: Pin target opposing unit. (once each turn)",
+    "rules_text": "Development: Spend 1 Leverage: Pin target opposing unit. (once each turn)",
     "abilities": [
       {
         "kind": "activated",
@@ -25,7 +25,7 @@
           {
             "type": "spend_counter",
             "counter": "leverage",
-            "amount": 2
+            "amount": 1
           }
         ],
         "effects": [
@@ -484,7 +484,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "When this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 2 Leverage.",
@@ -553,7 +553,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 4,
       "toughness": 2
     },
     "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nFallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)",
@@ -747,7 +747,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
@@ -812,7 +812,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
     "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)\nWhen this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 1 Leverage.",
@@ -991,7 +991,7 @@
     },
     "stats": {
       "power": 2,
-      "toughness": 1
+      "toughness": 2
     },
     "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)",
     "abilities": [

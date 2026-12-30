@@ -6,7 +6,7 @@ faction: commerce
 type: unit
 tier: tier_1
 stats:
-  power: 2
+  power: 3
   toughness: 1
 keywords:
 - id: extort

@@ -28,6 +28,23 @@ func _initialize() -> void:
 		"record_games": games_out != "",
 	}
 	var result: Dictionary = BalanceSuiteScript.run_all(options)
+	# Optional: full deck-vs-deck matrix across all playable deck files.
+	if not bool(args.get("skip-deck-matrix", false)):
+		var deck_games := int(args.get("games-per-deck-pairing", "1"))
+		if deck_games > 0:
+			var deck_matrix: Dictionary = BalanceSuiteScript.run_deck_matrix(
+				int(args.get("seed", "1")) + 900000,
+				deck_games,
+				{"max_actions": int(args.get("max-actions", "2000")), "bot": str(args.get("bot", "heuristic"))},
+				{}
+			)
+			result["deck_matrix"] = deck_matrix
+			if not bool(deck_matrix.get("ok", false)):
+				result["ok"] = false
+				var errs: Array = result.get("errors", [])
+				for err in deck_matrix.get("errors", []):
+					errs.append({"deck_matrix": err})
+				result["errors"] = errs
 	if games_out != "":
 		var records = result.get("game_records", [])
 		result.erase("game_records")

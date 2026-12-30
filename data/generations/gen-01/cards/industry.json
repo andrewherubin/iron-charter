@@ -140,7 +140,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 3
     },
     "rules_text": "Buyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
@@ -243,10 +243,10 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
-    "rules_text": "Development: Exert this unit: Deal 1 damage to target opposing unit.",
+    "rules_text": "Development: Exert this unit: Deal 2 damage to target opposing unit.",
     "abilities": [
       {
         "kind": "activated",
@@ -261,7 +261,7 @@
           {
             "op": "deal_damage",
             "selector": "target_unit",
-            "amount": 1
+            "amount": 2
           }
         ],
         "selectors": {
@@ -794,7 +794,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Refit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
@@ -903,7 +903,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 1
     },
     "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)",
@@ -985,13 +985,13 @@
     "tier": "tier_1",
     "type": "directive",
     "cost": {
-      "generic": 0,
+      "generic": 1,
       "pips": {
         "industry": 1
       }
     },
     "stats": null,
-    "rules_text": "Deal 2 damage to target opposing unit. Friendly units get +1/+0 until end of turn.",
+    "rules_text": "Deal 3 damage to target opposing unit. Friendly units get +1/+0 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -1000,7 +1000,7 @@
           {
             "op": "deal_damage",
             "selector": "target_unit",
-            "amount": 2
+            "amount": 3
           },
           {
             "op": "modify_stats",
@@ -1040,7 +1040,7 @@
       "gen01",
       "tier_1"
     ],
-    "mana_value": 1
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -1059,7 +1059,7 @@
       }
     },
     "stats": null,
-    "rules_text": "Create two 1/1 Citizen tokens. Friendly units get +1/+0 until end of turn.",
+    "rules_text": "Create two 1/1 Citizen tokens. Friendly units get +2/+0 until end of turn.",
     "abilities": [
       {
         "kind": "activated",
@@ -1074,7 +1074,7 @@
           {
             "op": "modify_stats",
             "selector": "allies",
-            "power": 1,
+            "power": 2,
             "toughness": 0,
             "duration": "until_end_of_turn"
           }

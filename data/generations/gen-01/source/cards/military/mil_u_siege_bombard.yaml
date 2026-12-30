@@ -29,9 +29,9 @@ abilities:
       count: 1
   effects:
   - op: deal_damage
-    amount: 2
+    amount: 3
     selector: target_unit
-rules_text: 'Development: Spend 2 Command: Deal 2 damage to target opposing unit. (once each turn)'
+rules_text: 'Development: Spend 2 Command: Deal 3 damage to target opposing unit. (once each turn)'
 design:
   intent: Tier_3 Military elite artillery; a 4/5 Breakthrough 1 body carrying a repeatable 2-Command bombardment sink.
   role:

@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "name": "Commerce/Underworld Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "commerce",
+  "secondary_faction": "underworld",
+  "leader": "com_l_guildmaster_orla_vey",
+  "doctrine": "com_d_vested_interests",
+  "cards": [
+    {
+      "card": "com_u_notice_server",
+      "count": 4
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 4
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 3
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 3
+    },
+    {
+      "card": "com_u_collection_agent",
+      "count": 4
+    },
+    {
+      "card": "com_u_consolidator",
+      "count": 3
+    },
+    {
+      "card": "com_u_ledger_auditor",
+      "count": 2
+    },
+    {
+      "card": "com_u_principal_receiver",
+      "count": 2
+    },
+    {
+      "card": "com_u_arrears_adjudicator",
+      "count": 1
+    },
+    {
+      "card": "und_u_sootline_lookout",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockside_bagman",
+      "count": 2
+    },
+    {
+      "card": "und_u_wharf_tallyman",
+      "count": 2
+    },
+    {
+      "card": "und_u_lantern_row_recruiter",
+      "count": 2
+    },
+    {
+      "card": "und_i_backroom_ledger",
+      "count": 2
+    },
+    {
+      "card": "dual_u_fence",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "commerce",
+    "underworld",
+    "gen01",
+    "reset_alpha",
+    "hybrid"
+  ]
+}

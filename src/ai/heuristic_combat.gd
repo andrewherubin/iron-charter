@@ -138,7 +138,7 @@ static func _score_attack_group(
 		var remaining := _remaining_toughness(attacker)
 		if attacker.is_empty() or remaining <= 0:
 			continue
-		var no_block_score := power * 10
+		var no_block_score := power * 20
 		if CapabilityRules.cannot_be_blocked(attacker) or blockers.is_empty():
 			total += no_block_score
 			dealt_damage += power
@@ -172,7 +172,7 @@ static func _score_attack_group(
 			total += no_block_score
 			dealt_damage += power
 	total += LETHAL_BONUS if dealt_damage >= effective_pool and target_life > 0 else 0
-	total += (maxi(0, 30 - target_life) * dealt_damage) / 20 if dealt_damage > 0 else 0
+	total += (maxi(0, 20 - target_life) * dealt_damage) / 10 if dealt_damage > 0 else 0
 	return total
 
 

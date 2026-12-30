@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "name": "Military/Underworld Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "military",
+  "secondary_faction": "underworld",
+  "leader": "mil_l_marshal_vane",
+  "doctrine": "mil_d_officer_cadre",
+  "cards": [
+    {
+      "card": "mil_u_checkpoint_guard",
+      "count": 4
+    },
+    {
+      "card": "mil_u_ramshead_sapper",
+      "count": 3
+    },
+    {
+      "card": "mil_u_standard_bearer",
+      "count": 4
+    },
+    {
+      "card": "mil_u_ration_runner",
+      "count": 3
+    },
+    {
+      "card": "mil_u_breach_column",
+      "count": 2
+    },
+    {
+      "card": "mil_u_field_adjutant",
+      "count": 3
+    },
+    {
+      "card": "mil_u_supply_sergeant",
+      "count": 3
+    },
+    {
+      "card": "mil_u_rampart_captain",
+      "count": 3
+    },
+    {
+      "card": "mil_u_siege_bombard",
+      "count": 1
+    },
+    {
+      "card": "und_u_sootline_lookout",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockside_bagman",
+      "count": 2
+    },
+    {
+      "card": "und_u_wharf_tallyman",
+      "count": 2
+    },
+    {
+      "card": "und_u_lantern_row_recruiter",
+      "count": 2
+    },
+    {
+      "card": "und_i_backroom_ledger",
+      "count": 2
+    },
+    {
+      "card": "dual_u_grave_robber",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "military",
+    "underworld",
+    "gen01",
+    "reset_alpha",
+    "hybrid"
+  ]
+}

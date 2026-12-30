@@ -86,9 +86,10 @@ class ResetAlphaDeckPresetTests(unittest.TestCase):
         self.assertEqual(live_manifest["rules_version"], "0.2-reset")
         self.assertEqual(live_manifest["counts"]["cards"], 75)
         self.assertEqual(live_manifest["counts"]["formats"], 2)
-        self.assertEqual(live_manifest["counts"]["decks"], 10)
+        # 10 mono-faction decks + 10 coalition decks (hybrid pair decks).
+        self.assertEqual(live_manifest["counts"]["decks"], 20)
         self.assertEqual(len(live_manifest["active_pool"]["cards"]), 75)
-        # Live decks mirror the compiled runtime decks.
+        # Live decks mirror the compiled runtime decks for the 10 source decks.
         for deck_id, deck in self.decks.items():
             live_deck = _load(REPO_ROOT / "data" / "decks" / f"{deck_id}.json")
             runtime_deck = _load(
@@ -96,6 +97,16 @@ class ResetAlphaDeckPresetTests(unittest.TestCase):
             )
             self.assertEqual(live_deck, deck)
             self.assertEqual(runtime_deck, deck)
+        # Coalition decks exist as live playable decks with hybrid cards.
+        coalition_files = sorted((REPO_ROOT / "data" / "decks").glob("*_coalition.json"))
+        self.assertEqual(len(coalition_files), 10)
+        for path in coalition_files:
+            deck = _load(path)
+            self.assertEqual(deck["format"], "standard")
+            self.assertTrue(deck.get("secondary_faction"))
+            # at least one hybrid/dual-faction card included
+            has_hybrid = any(len(self.cards_by_id[e["card"]].get("factions", [])) > 1 for e in deck["cards"])
+            self.assertTrue(has_hybrid, path.name)
 
     def test_decks_pass_schema_v1_and_reset_format_semantics(self) -> None:
         validator = ContentValidator(REPO_ROOT)

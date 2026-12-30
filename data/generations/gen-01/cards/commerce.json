@@ -270,7 +270,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
     "rules_text": "Extort 1 (Whenever this unit attacks, gain 1 Leverage.)\nWhenever this unit attacks, you may spend 1 Leverage. If you do, this unit gets +1/+0 until end of turn.",
@@ -394,7 +394,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Collect 1 (Whenever this unit attacks, if the defending player has Debt, this unit gets +1/+0 until end of turn.)\nBuyout 1 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 1 +1/+1 counters on this unit.)",
@@ -736,7 +736,7 @@
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
     "rules_text": "Collect 1 (Whenever this unit attacks, if the defending player has Debt, this unit gets +1/+0 until end of turn.)",
@@ -822,7 +822,7 @@
       }
     },
     "stats": {
-      "power": 1,
+      "power": 2,
       "toughness": 2
     },
     "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",

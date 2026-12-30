@@ -6,7 +6,7 @@ faction: military
 type: unit
 tier: tier_1
 stats:
-  power: 2
+  power: 3
   toughness: 2
 keywords:
 - id: vigil
@@ -27,10 +27,10 @@ abilities:
   effects:
   - op: modify_stats
     selector: target_unit
-    power: 2
+    power: 1
     toughness: 0
     duration: until_end_of_turn
-rules_text: 'Development: Exert this unit: Target friendly unit gets +2/+0 until end of turn.'
+rules_text: 'Development: Exert this unit: Target friendly unit gets +1/+0 until end of turn.'
 design:
   intent: Cheap disciplined blocker with Vigil 1 that can be exerted during Development to push another unit's power; baseline curve body at 2/2.
   role:

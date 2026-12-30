@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "name": "Industry/Military Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "industry",
+  "secondary_faction": "military",
+  "leader": "ind_l_director_maren_holt",
+  "doctrine": "ind_d_artificer_guilds",
+  "cards": [
+    {
+      "card": "ind_u_line_crew",
+      "count": 4
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 4
+    },
+    {
+      "card": "ind_u_rivet_fitters",
+      "count": 4
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 3
+    },
+    {
+      "card": "ind_u_charterworks_crew",
+      "count": 3
+    },
+    {
+      "card": "ind_u_demolition_frame",
+      "count": 3
+    },
+    {
+      "card": "ind_u_acquisition_broker",
+      "count": 3
+    },
+    {
+      "card": "ind_u_cogwork_leviathan",
+      "count": 3
+    },
+    {
+      "card": "ind_u_crane_overseer",
+      "count": 2
+    },
+    {
+      "card": "mil_u_breach_column",
+      "count": 2
+    },
+    {
+      "card": "mil_u_field_adjutant",
+      "count": 2
+    },
+    {
+      "card": "mil_u_supply_sergeant",
+      "count": 2
+    },
+    {
+      "card": "mil_u_checkpoint_guard",
+      "count": 2
+    },
+    {
+      "card": "mil_i_signal_relay",
+      "count": 2
+    },
+    {
+      "card": "dual_u_forge_welder",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "industry",
+    "military",
+    "gen01",
+    "reset_alpha",
+    "hybrid"
+  ]
+}

@@ -179,7 +179,7 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertEqual(field_triggered["name"], "Hold the Line")
         self.assertEqual(
             field_discipline["rules_text"],
-            "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+1 until end of turn.",
+            "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.",
         )
         street_network = next(d for d in bundle.doctrines if d["id"] == "und_d_street_network")
         self.assertEqual(
@@ -931,7 +931,8 @@ class CompileBehaviorTests(TempRepoCase):
         self.assertEqual(live["rules_version"], "0.2-reset")
         self.assertEqual(live["counts"]["cards"], 75)
         self.assertEqual(live["counts"]["formats"], 2)
-        self.assertEqual(live["counts"]["decks"], 10)
+        # 10 mono-faction source decks + 10 coalition hybrid decks.
+        self.assertEqual(live["counts"]["decks"], 20)
         with contextlib.redirect_stdout(io.StringIO()):
             self.assertEqual(build_manifest.main(["--root", str(REPO_ROOT), "--check"]), 0)
 

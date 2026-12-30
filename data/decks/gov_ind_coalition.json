@@ -1,0 +1,81 @@
+{
+  "schema_version": 1,
+  "name": "Government/Industry Coalition (Reset Alpha)",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "government",
+  "secondary_faction": "industry",
+  "leader": "gov_l_master_of_works",
+  "doctrine": "gov_d_schedule_of_fines",
+  "cards": [
+    {
+      "card": "gov_u_tax_assessor",
+      "count": 4
+    },
+    {
+      "card": "gov_u_pound_warden",
+      "count": 3
+    },
+    {
+      "card": "gov_u_census_clerk",
+      "count": 3
+    },
+    {
+      "card": "gov_u_street_works_crew",
+      "count": 3
+    },
+    {
+      "card": "gov_u_circuit_reeve",
+      "count": 3
+    },
+    {
+      "card": "gov_u_ward_constable",
+      "count": 2
+    },
+    {
+      "card": "gov_u_ledger_auditor",
+      "count": 3
+    },
+    {
+      "card": "gov_u_grand_assessor",
+      "count": 3
+    },
+    {
+      "card": "gov_u_high_constable",
+      "count": 2
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 2
+    },
+    {
+      "card": "ind_u_charterworks_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_rivet_fitters",
+      "count": 2
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 2
+    },
+    {
+      "card": "dual_i_bureau_of_works",
+      "count": 4
+    }
+  ],
+  "tags": [
+    "standard",
+    "coalition",
+    "government",
+    "industry",
+    "gen01",
+    "reset_alpha",
+    "hybrid"
+  ]
+}

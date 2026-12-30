@@ -6,7 +6,7 @@ faction: military
 type: unit
 tier: tier_2
 stats:
-  power: 3
+  power: 4
   toughness: 3
 keywords:
 - id: command

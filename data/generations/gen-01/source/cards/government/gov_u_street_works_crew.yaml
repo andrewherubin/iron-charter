@@ -6,7 +6,7 @@ faction: government
 type: unit
 tier: tier_1
 stats:
-  power: 1
+  power: 2
   toughness: 2
 keywords:
 - id: mobilize

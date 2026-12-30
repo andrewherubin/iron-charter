@@ -324,6 +324,7 @@ def main(argv: list[str] | None = None) -> int:
         else profile["games_per_doctrine"],
         "max_actions": args.max_actions if args.max_actions is not None else profile["max_actions"],
         "formats": args.formats if args.formats is not None else profile["formats"],
+        "games_per_deck_pairing": args.games_per_deck_pairing if args.games_per_deck_pairing is not None else profile.get("games_per_deck_pairing", 1),
     }
     godot = find_godot()
     if not godot:

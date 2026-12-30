@@ -183,7 +183,8 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["tokens"], 2)
         self.assertEqual(stats["cards"], 75)
         self.assertEqual(stats["formats"], 2)
-        self.assertEqual(stats["decks"], 10)
+        # 10 mono-faction + 10 coalition hybrid decks.
+        self.assertEqual(stats["decks"], 20)
 
     def test_schema_v2_rejects_legacy_fields_and_flattening(self) -> None:
         validator = ContentValidator(REPO_ROOT)
@@ -1217,18 +1218,20 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         standard = self._format("standard")
         starter = self._format("solo_starter")
         for fmt in (standard, starter):
-            self.assertEqual(fmt["starting_life"], 24)
-            self.assertEqual(fmt["opening_hand"], 6)
+            self.assertEqual(fmt["starting_life"], 20)
+            self.assertEqual(fmt["opening_hand"], 7)
             self.assertEqual(fmt["second_player_bonus_capacity_turns"], 2)
-            self.assertEqual(fmt["second_player_first_turn_extra_draw"], 0)
+            self.assertEqual(fmt["second_player_first_turn_extra_draw"], 1)
             self.assertEqual(fmt["deck"]["min_type_counts"]["unit"], 24)
         self.assertEqual(
             standard["deck"]["tier_copy_limits"],
             {"tier_1": 24, "tier_2": 16, "tier_3": 12},
         )
-        self.assertTrue(standard["deck"]["mono_faction"])
-        self.assertEqual(standard["deck"]["max_secondary_only"], 0)
-        self.assertEqual(standard["deck"]["max_dual_faction"], 0)
+        # Standard supports coalition decks (primary + secondary + hybrid).
+        self.assertEqual(standard["deck"]["min_primary_only"], 20)
+        self.assertEqual(standard["deck"]["max_secondary_only"], 12)
+        self.assertEqual(standard["deck"]["max_dual_faction"], 8)
+        self.assertIn("coalition", standard["deck"])
         self.assertEqual(starter["deck"]["allowed_tiers"], ["tier_1"])
         self.assertEqual(starter["deck"]["max_copies"], 8)
         self.assertTrue(starter["deck"]["mono_faction"])
@@ -1260,7 +1263,7 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
                 seen_codes.add(entry["expected_error"])
         self.assertTrue(
             {"UNIT_MAJORITY_MIN", "TIER_COPY_LIMIT", "TYPE_COUNT_MAX", "TYPE_COUNT_MIN",
-             "CARD_TIER_NOT_ALLOWED", "ILLEGAL_FACTION"}
+             "CARD_TIER_NOT_ALLOWED", "COALITION_SECONDARY_UNITS_MIN", "COALITION_SECONDARY_PIP"}
             <= seen_codes
         )
 
@@ -1361,106 +1364,19 @@ class ResetFormatAndDeckFixtureTests(unittest.TestCase):
         finally:
             temp_dir.cleanup()
 
-    def test_coalition_pairs_rejected_under_mono_standard(self) -> None:
-        """Standard is mono-faction-only (solo faction decks); coalition decks are rejected."""
-        factions = ["industry", "military", "commerce", "government", "underworld"]
+    def test_coalition_decks_are_valid_under_standard(self) -> None:
+        """Standard supports coalition decks (primary + secondary + hybrid cards)."""
         context = _generation_context_with_synthetic(REPO_ROOT)
         format_def = self._format("standard")
-        base_cards = list(context["cards"])
-        extra_cards: list[dict[str, object]] = []
-        for faction in factions:
-            suffix = faction[:3]
-            unit_specs = [
-                (f"pair_{suffix}_u_t1a", "tier_1"),
-                (f"pair_{suffix}_u_t1b", "tier_1"),
-                (f"pair_{suffix}_u_t2a", "tier_2"),
-                (f"pair_{suffix}_u_t3a", "tier_3"),
-            ]
-            for card_id, tier in unit_specs:
-                extra_cards.append(
-                    {
-                        "schema_version": 1,
-                        "id": card_id,
-                        "name": card_id,
-                        "generation": "gen-01",
-                        "factions": [faction],
-                        "tier": tier,
-                        "type": "unit",
-                        "cost": {"generic": 0, "pips": {faction: 1}},
-                        "stats": {"power": 1, "toughness": 1},
-                        "rules_text": "",
-                        "abilities": [],
-                        "tags": ["fixture", "pair"],
-                        "mana_value": 1,
-                    }
-                )
-            infra_specs = [
-                (f"pair_{suffix}_i_t1a", "tier_1"),
-                (f"pair_{suffix}_i_t1b", "tier_1"),
-                (f"pair_{suffix}_i_t2a", "tier_2"),
-                (f"pair_{suffix}_i_t3a", "tier_3"),
-            ]
-            for card_id, tier in infra_specs:
-                extra_cards.append(
-                    {
-                        "schema_version": 1,
-                        "id": card_id,
-                        "name": card_id,
-                        "generation": "gen-01",
-                        "factions": [faction],
-                        "tier": tier,
-                        "type": "infrastructure",
-                        "cost": {"generic": 0, "pips": {faction: 2}},
-                        "stats": None,
-                        "rules_text": "",
-                        "abilities": [],
-                        "tags": ["fixture", "pair"],
-                        "mana_value": 2,
-                    }
-                )
-        context["cards"] = base_cards + extra_cards
-        leaders = {str(item["faction"]): str(item["id"]) for item in context["leaders"]}
-        doctrines = {str(item["faction"]): str(item["id"]) for item in context["doctrines"]}
-        for primary in factions:
-            for secondary in factions:
-                if primary == secondary:
-                    continue
-                ps = primary[:3]
-                ss = secondary[:3]
-                cards = [
-                    {"card": f"pair_{ps}_u_t1a", "count": 4},
-                    {"card": f"pair_{ps}_u_t1b", "count": 4},
-                    {"card": f"pair_{ps}_u_t2a", "count": 4},
-                    {"card": f"pair_{ps}_u_t3a", "count": 2},
-                    {"card": f"pair_{ss}_u_t1a", "count": 4},
-                    {"card": f"pair_{ss}_u_t1b", "count": 4},
-                    {"card": f"pair_{ss}_u_t2a", "count": 2},
-                    {"card": f"pair_{ps}_i_t1a", "count": 4},
-                    {"card": f"pair_{ps}_i_t1b", "count": 2},
-                    {"card": f"pair_{ps}_i_t2a", "count": 4},
-                    {"card": f"pair_{ps}_i_t3a", "count": 4},
-                    {"card": f"pair_{ss}_i_t1a", "count": 2},
-                ]
-                deck_def = {
-                    "schema_version": 1,
-                    "name": f"Coalition {primary}->{secondary}",
-                    "generation": "gen-01",
-                    "format": "standard",
-                    "primary_faction": primary,
-                    "secondary_faction": secondary,
-                    "leader": leaders[primary],
-                    "doctrine": doctrines[primary],
-                    "cards": cards,
-                    "tags": ["fixture", "pair"],
-                }
-                error = validator_module._validate_deck_semantics(
-                    deck_def, format_def, context
-                )
-                self.assertEqual(
-                    error,
-                    "ILLEGAL_FACTION",
-                    f"{primary}->{secondary}",
-                )
+        decks_dir = REPO_ROOT / "data" / "decks"
+        coalition_decks = sorted(decks_dir.glob("*_coalition.json"))
+        self.assertGreaterEqual(len(coalition_decks), 10, "expected coalition deck files")
+        for path in coalition_decks:
+            deck_def = _load_json_file(path)
+            self.assertEqual(deck_def.get("format"), "standard")
+            self.assertTrue(deck_def.get("secondary_faction"), path.name)
+            error = validator_module._validate_deck_semantics(deck_def, format_def, context)
+            self.assertFalse(error, f"{path.name}: {error}")
 
 
 if __name__ == "__main__":

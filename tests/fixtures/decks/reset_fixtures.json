@@ -49,17 +49,17 @@
     {
       "id": "standard_reset_coalition_units_fail",
       "file": "standard_reset_coalition_units_fail.json",
-      "expected_error": "ILLEGAL_FACTION"
+      "expected_error": "COALITION_SECONDARY_UNITS_MIN"
     },
     {
       "id": "standard_reset_coalition_pip_fail",
       "file": "standard_reset_coalition_pip_fail.json",
-      "expected_error": "ILLEGAL_FACTION"
+      "expected_error": "COALITION_SECONDARY_PIP"
     },
     {
       "id": "standard_reset_coalition_pip_relax_pass",
       "file": "standard_reset_coalition_pip_relax_pass.json",
-      "expected_error": "ILLEGAL_FACTION"
+      "expected_error": ""
     }
   ]
 }

@@ -31,14 +31,14 @@ abilities:
     - type: spend_counter
       counter: command
       amount: 1
-    prompt: Spend 1 Command to have friendly units get +1/+1 until end of turn?
+    prompt: Spend 1 Command to have friendly units get +1/+0 until end of turn?
     then:
     - op: modify_stats
       selector: allies
       power: 1
-      toughness: 1
+      toughness: 0
       duration: until_end_of_turn
-rules_text: Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+1 until end of turn.
+rules_text: Deal 3 damage to target opposing unit. You may spend 1 Command to have friendly units get +1/+0 until end of turn.
 design:
   intent: Tier-1 Military tactical Directive; deals 3 damage to an opposing unit and offers an optional 1-Command team push, making Command flexible and easy to spend.
   role:

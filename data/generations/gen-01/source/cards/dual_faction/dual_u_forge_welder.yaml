@@ -19,7 +19,7 @@ design:
   - Printed costs derived by deterministic cost model.
   source_decision: reset-alpha-coalition-hybrids
 stats:
-  power: 2
+  power: 3
   toughness: 3
 abilities:
 - kind: triggered

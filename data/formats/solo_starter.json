@@ -27,12 +27,12 @@
       "operation": 8
     }
   },
-  "starting_life": 24,
-  "opening_hand": 6,
+  "starting_life": 20,
+  "opening_hand": 7,
   "mulligan": "none",
   "first_player_skips_first_draw": true,
   "second_player_bonus_capacity_turns": 2,
-  "second_player_first_turn_extra_draw": 0,
+  "second_player_first_turn_extra_draw": 1,
   "banned_cards": [],
   "tags": [
     "solo",
