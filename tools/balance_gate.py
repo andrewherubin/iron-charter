@@ -631,6 +631,59 @@ def _combination_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[s
     return _result(req, not failures, summary, details)
 
 
+def _combination_win_rate(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
+    req = {"id": "combination_win_rate", **_meta(cfg)}
+    format_id = str(cfg.get("format", "1v1"))
+    fm = _format_matrix(report, format_id, "faction_matrix")
+    fm = fm if isinstance(fm, dict) else {}
+    min_games = _int(cfg.get("min_games", 1))
+    uniform = str(cfg.get("baseline", "")) == "uniform"
+    low = float(cfg.get("min", 0.0))
+    high = float(cfg.get("max", 1.0))
+    players = max(1, _int(cfg.get("players", fm.get("player_count", 2))))
+    expected = 0.0
+    margin = 0.0
+    details: dict[str, Any] = {"format": format_id}
+    if uniform:
+        expected = 1.0 / players
+        margin = float(cfg.get("margin", 0.22))
+        details.update({"baseline": "uniform", "players": players, "expected_win_rate": expected, "margin": margin})
+    combos = fm.get("combinations", {}) if isinstance(fm.get("combinations"), dict) else {}
+    entries: dict[str, Any] = combos if combos else (fm.get("factions", {}) if isinstance(fm.get("factions"), dict) else {})
+    failures: list[str] = []
+    for combo_id, entry in sorted(entries.items()):
+        if not isinstance(entry, dict):
+            failures.append(f"{combo_id}: invalid entry")
+            continue
+        wins = _int(entry.get("wins", 0))
+        losses = _int(entry.get("losses", 0))
+        draws = _int(entry.get("draws", 0))
+        decided = wins + losses
+        rate = _rate(wins, decided)
+        details[str(combo_id)] = {
+            "wins": wins,
+            "losses": losses,
+            "draws": draws,
+            "decided": decided,
+            "win_rate": rate,
+            "ci95": _ci(wins, decided),
+        }
+        if decided < min_games:
+            failures.append(f"{combo_id}: only {decided} decided games (< {min_games})")
+            continue
+        if uniform:
+            if abs(rate - expected) > margin:
+                failures.append(
+                    f"{combo_id}: {100 * rate:.1f}% outside {100 * expected:.1f}% +/- {100 * margin:.0f}% fair share"
+                )
+        elif not (low <= rate <= high):
+            failures.append(
+                f"{combo_id}: {100 * rate:.1f}% ({wins}/{decided}) outside {100 * low:.0f}-{100 * high:.0f}%"
+            )
+    summary = f"{format_id}: combinations within band" if not failures else "; ".join(failures[:6])
+    return _result(req, not failures, summary, details)
+
+
 def _combination_game_length(report: dict[str, Any], cfg: dict[str, Any]) -> dict[str, Any]:
     req = {"id": "combination_game_length", **_meta(cfg)}
     format_id = str(cfg.get("format", "1v1"))
@@ -641,6 +694,8 @@ def _combination_game_length(report: dict[str, Any], cfg: dict[str, Any]) -> dic
     divisor = 1
     if unit == "rounds":
         divisor = max(1, _int(fm.get("player_count", 2)))
+    players = max(1, _int(fm.get("player_count", cfg.get("players", 2))))
+    divisor = players if unit == "rounds" else 1
     total_turns = _int(fm.get("total_turns", 0))
     average = (float(total_turns) / float(completed * divisor)) if completed else 0.0
     low = float(cfg.get("min", 0.0))
@@ -873,6 +928,10 @@ def evaluate_requirements(report: dict[str, Any], config: dict[str, Any]) -> dic
             result = _roster_win_rate(report, req)
         elif kind == "card_win_rate":
             result = _card_win_rate(report, req)
+        elif kind == "combination_win_rate":
+            result = _combination_win_rate(report, req)
+        elif kind == "combination_game_length":
+            result = _combination_game_length(report, req)
         else:
             result = _result(
                 {**req, "id": str(raw_req.get("id", kind))},
