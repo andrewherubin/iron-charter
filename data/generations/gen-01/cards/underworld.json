@@ -480,11 +480,11 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
-      "power": 3,
+      "power": 4,
       "toughness": 2
     },
     "rules_text": "When this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 2 Leverage.",
@@ -534,7 +534,7 @@
       "gen01",
       "tier_2"
     ],
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -808,11 +808,11 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 1
     },
     "rules_text": "Fallback 1 (When this unit is destroyed, create 1 1/1 Citizen tokens.)\nWhen this unit enters from your hand, put the top 2 cards of your deck into your graveyard and gain 1 Leverage.",
@@ -909,7 +909,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,

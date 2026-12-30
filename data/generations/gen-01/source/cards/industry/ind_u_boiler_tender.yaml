@@ -6,7 +6,7 @@ faction: industry
 type: unit
 tier: tier_1
 stats:
-  power: 3
+  power: 2
   toughness: 1
 abilities:
 - kind: activated

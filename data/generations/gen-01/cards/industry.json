@@ -243,7 +243,7 @@
       }
     },
     "stats": {
-      "power": 3,
+      "power": 2,
       "toughness": 1
     },
     "rules_text": "Development: Exert this unit: Deal 2 damage to target opposing unit.",
@@ -299,11 +299,11 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
-      "power": 2,
+      "power": 1,
       "toughness": 2
     },
     "rules_text": "Assemble 2 (At the start of your turn, you may exert this unit. If you do, create 2 1/1 Citizen tokens.)",
@@ -372,7 +372,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -391,8 +391,8 @@
       }
     },
     "stats": {
-      "power": 4,
-      "toughness": 5
+      "power": 3,
+      "toughness": 4
     },
     "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)",
     "abilities": [
@@ -500,8 +500,8 @@
       }
     },
     "stats": {
-      "power": 5,
-      "toughness": 5
+      "power": 4,
+      "toughness": 4
     },
     "rules_text": "Whenever you exert a friendly unit, put a +1/+1 counter on this unit. (once each turn)",
     "abilities": [
@@ -627,11 +627,11 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
-      "power": 2,
+      "power": 1,
       "toughness": 2
     },
     "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)\nRefit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
@@ -775,7 +775,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,

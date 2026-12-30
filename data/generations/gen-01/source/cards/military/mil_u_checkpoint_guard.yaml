@@ -7,7 +7,7 @@ type: unit
 tier: tier_1
 stats:
   power: 3
-  toughness: 2
+  toughness: 3
 keywords:
 - id: vigil
   n: 1

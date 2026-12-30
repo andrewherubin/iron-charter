@@ -819,10 +819,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "commerce": 1
+          "commerce": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "assess",
@@ -3050,10 +3050,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "assemble",
@@ -3245,10 +3245,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "assemble",
@@ -5159,10 +5159,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -5377,10 +5377,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "fallback",

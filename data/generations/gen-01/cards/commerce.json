@@ -549,7 +549,7 @@
       }
     },
     "stats": {
-      "power": 3,
+      "power": 4,
       "toughness": 3
     },
     "rules_text": "Buyout 2 (When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put 2 +1/+1 counters on this unit.)",
@@ -818,11 +818,11 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "commerce": 1
+        "commerce": 2
       }
     },
     "stats": {
-      "power": 2,
+      "power": 3,
       "toughness": 2
     },
     "rules_text": "Assess 1 (Whenever this unit attacks, the defending player gains 1 Debt.)",
@@ -879,7 +879,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -898,7 +898,7 @@
       }
     },
     "stats": {
-      "power": 4,
+      "power": 5,
       "toughness": 5
     },
     "rules_text": "Assess 2 (Whenever this unit attacks, the defending player gains 2 Debt.)\nCollect 2 (Whenever this unit attacks, if the defending player has Debt, this unit gets +2/+0 until end of turn.)",

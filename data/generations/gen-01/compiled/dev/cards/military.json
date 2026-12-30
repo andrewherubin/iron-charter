@@ -250,7 +250,7 @@
     },
     "stats": {
       "power": 3,
-      "toughness": 2
+      "toughness": 3
     },
     "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +1/+0 until end of turn.",
     "abilities": [

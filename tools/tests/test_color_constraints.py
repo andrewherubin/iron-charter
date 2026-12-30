@@ -299,7 +299,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 31, 3: 21, 1: 20, 4: 3}),
+            Counter({2: 30, 3: 22, 1: 20, 4: 3}),
             "reset alpha printed card mana values match the derived cost model",
         )
         self.assertEqual(
@@ -308,7 +308,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         )
         self.assertEqual(
             (_find(self.cards, "com_u_notice_server")["mana_value"], _find(self.cards, "com_u_notice_server")["cost"]),
-            (2, {"generic": 1, "pips": {"commerce": 1}}),
+            (3, {"generic": 1, "pips": {"commerce": 2}}),
         )
         self.assertEqual(
             (_find(self.cards, "mil_u_breach_column")["mana_value"], _find(self.cards, "mil_u_breach_column")["cost"]),
@@ -317,6 +317,14 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         self.assertEqual(
             (_find(self.cards, "ind_u_crane_overseer")["mana_value"], _find(self.cards, "ind_u_crane_overseer")["cost"]),
             (3, {"generic": 1, "pips": {"industry": 2}}),
+        )
+        self.assertEqual(
+            (_find(self.cards, "und_u_sootline_lookout")["mana_value"], _find(self.cards, "und_u_sootline_lookout")["cost"]),
+            (3, {"generic": 1, "pips": {"underworld": 2}}),
+        )
+        self.assertEqual(
+            (_find(self.cards, "mil_u_checkpoint_guard")["mana_value"], _find(self.cards, "mil_u_checkpoint_guard")["cost"]),
+            (3, {"generic": 1, "pips": {"military": 2}}),
         )
         aldous = _find(self.leaders, "gov_l_magistrate_aldous")
         self.assertEqual(aldous["cost"], {"generic": 1, "pips": {"government": 1}})
