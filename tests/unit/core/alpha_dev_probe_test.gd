@@ -456,7 +456,7 @@ func _probe_assembly_jig(slice: Dictionary, _card: Dictionary) -> Dictionary:
 	assert_true(bool(Fixture._submit_legal(engine, activate).get("ok", false)), "assembly jig searches")
 	Fixture._drain_pending(engine)
 	assert_eq((p1["zones"]["hand"] as Array).size(), hand_before + 1, "search adds a Unit card to hand")
-	assert_eq(int(p1["resources"]["industry"]["available"]), 18, "Pay 2 Industry paid")
+	assert_eq(int(p1["resources"]["industry"]["available"]), 19, "Pay 1 Industry paid")
 	return _result("ind_i_assembly_jig", ["Run the Jig"])
 
 

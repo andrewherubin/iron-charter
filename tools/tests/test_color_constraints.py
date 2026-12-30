@@ -49,13 +49,15 @@ class ColoredPipScheduleTests(unittest.TestCase):
         self.tiers = {tier["id"]: tier for tier in card_cost.load_tiers()}
 
     def test_card_and_ability_pip_curves(self) -> None:
+        # Card curve: MV1-2 -> 1, MV3-4 -> 2, MV5-6 -> 3, MV7-8 -> 4, MV9+ -> 5.
         self.assertEqual(
             [card_cost.pips_for_mana(mv, self.model) for mv in range(1, 13)],
-            [1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 6],
+            [1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 5, 5],
         )
+        # Ability curve: MV1-2 -> 1, MV3-4 -> 2, MV5-6 -> 3, MV7+ -> 4.
         self.assertEqual(
             [card_cost.pips_for_mana(mv, self.model, ability=True) for mv in range(1, 9)],
-            [1, 2, 2, 3, 3, 4, 4, 4],
+            [1, 1, 2, 2, 3, 3, 4, 4],
         )
         for mv in range(1, 31):
             card_pips = card_cost.pips_for_mana(mv, self.model)
@@ -68,11 +70,11 @@ class ColoredPipScheduleTests(unittest.TestCase):
     def test_suggested_mono_costs_follow_curve(self) -> None:
         expected = {
             1: {"generic": 0, "pips": {"industry": 1}},
-            2: {"generic": 0, "pips": {"industry": 2}},
+            2: {"generic": 1, "pips": {"industry": 1}},
             3: {"generic": 1, "pips": {"industry": 2}},
-            4: {"generic": 1, "pips": {"industry": 3}},
+            4: {"generic": 2, "pips": {"industry": 2}},
             5: {"generic": 2, "pips": {"industry": 3}},
-            6: {"generic": 2, "pips": {"industry": 4}},
+            6: {"generic": 3, "pips": {"industry": 3}},
         }
         for mv, expected_cost in expected.items():
             self.assertEqual(
@@ -122,26 +124,29 @@ class ColoredPipScheduleTests(unittest.TestCase):
             {"generic": 0, "pips": {"industry": 1}},
             "a 1-pip multicolor cost falls back to the primary faction",
         )
+        # MV2 gives 1 total pip under the retuned curve, so primary keeps it.
         self.assertEqual(
             card_cost.suggested_cost(2, dual, self.model),
-            {"generic": 0, "pips": {"industry": 1, "commerce": 1}},
+            {"generic": 1, "pips": {"industry": 1}},
         )
+        # MV3 gives 2 total pips: 1 primary + 1 secondary.
         self.assertEqual(
             card_cost.suggested_cost(3, dual, self.model),
             {"generic": 1, "pips": {"industry": 1, "commerce": 1}},
         )
         self.assertEqual(
             card_cost.suggested_cost(4, dual, self.model),
-            {"generic": 1, "pips": {"industry": 2, "commerce": 1}},
+            {"generic": 2, "pips": {"industry": 1, "commerce": 1}},
         )
+        # MV6 gives 3 total pips: primary remainder + 1 secondary.
         self.assertEqual(
             card_cost.suggested_cost(6, dual, self.model),
-            {"generic": 2, "pips": {"industry": 3, "commerce": 1}},
+            {"generic": 3, "pips": {"industry": 2, "commerce": 1}},
         )
         # Order is significant: reversed coalition order shifts the remainder.
         self.assertEqual(
             card_cost.suggested_cost(4, ["commerce", "industry"], self.model),
-            {"generic": 1, "pips": {"commerce": 2, "industry": 1}},
+            {"generic": 2, "pips": {"commerce": 1, "industry": 1}},
         )
         # Definition mappings and dict costs are accepted as faction inputs.
         self.assertEqual(
@@ -152,43 +157,52 @@ class ColoredPipScheduleTests(unittest.TestCase):
             card_cost.suggested_cost(3, {"faction": "military"}, self.model),
             {"generic": 1, "pips": {"military": 2}},
         )
-        # Secondary pip allotment is configurable.
+        # Secondary pip allotment is configurable (MV6 has 3 pips to distribute).
         tuned = json.loads(json.dumps(self.model))
         tuned["colored_pip_schedule"]["multicolor_secondary_pips"] = 2
         self.assertEqual(
-            card_cost.suggested_cost(4, dual, tuned),
-            {"generic": 1, "pips": {"industry": 1, "commerce": 2}},
+            card_cost.suggested_cost(6, dual, tuned),
+            {"generic": 3, "pips": {"industry": 1, "commerce": 2}},
         )
         with self.assertRaises(ValueError):
             card_cost.suggested_cost(2, [], self.model)
 
     def test_multifaction_ability_costs_use_both_factions(self) -> None:
+        # Points 7.755 (destroy_permanent 2.75 + draw_cards*3 4.2 + gain_life 0.805):
+        # base MV ceil(7.755/2.4)=4; MV4 gives 2 pips so both factions are allocated and
+        # the multicolor bonus applies (ceil(7.755/(2.4*1.08))=3).
         effects = [
             {"op": "destroy_permanent", "target": {"scope": "any_permanent"}},
-            {"op": "draw_cards", "count": 1},
+            {"op": "draw_cards", "count": 3},
+            {"op": "gain_life", "amount": 1},
         ]
         mono = card_cost.ability_mana_breakdown(effects, ["industry"], self.model)
         dual = card_cost.ability_mana_breakdown(effects, ["industry", "commerce"], self.model)
-        self.assertAlmostEqual(mono["points"], 4.29)
-        self.assertEqual(mono["base_mana_value"], 3)
+        self.assertAlmostEqual(mono["points"], 7.755)
+        self.assertEqual(mono["base_mana_value"], 4)
         self.assertEqual(mono["color_efficiency_bonus"], 0.0)
-        self.assertEqual(mono["mana_value"], 3)
-        self.assertEqual(mono["cost"], {"generic": 1, "pips": {"industry": 2}})
-        self.assertEqual(dual["base_mana_value"], 3)
+        self.assertEqual(mono["mana_value"], 4)
+        self.assertEqual(mono["cost"], {"generic": 2, "pips": {"industry": 2}})
+        self.assertEqual(dual["base_mana_value"], 4)
         self.assertAlmostEqual(dual["color_efficiency_bonus"], 0.08)
-        self.assertEqual(dual["mana_value"], 2, "multicolor efficiency lowers ability mana")
-        self.assertEqual(dual["cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}})
+        self.assertEqual(dual["mana_value"], 3, "multicolor efficiency lowers ability mana")
+        self.assertEqual(
+            dual["cost"], {"generic": 1, "pips": {"industry": 1, "commerce": 1}}
+        )
         self.assertEqual(
             card_cost.suggested_ability_cost(effects, ["industry", "commerce"], self.model),
             dual["cost"],
         )
 
     def test_multicolor_efficiency_bonus_crosses_card_mana_threshold(self) -> None:
+        # 1/4 body (5 pts) + base (1) + gain_life 1 trigger (0.32725) = 6.32725 pts.
+        # Base MV3 (ceil(6.32725/3)=3, 2 pips) spans 2 factions => 8% bonus, so
+        # ceil(6.32725/(3*1.08))=2 and the final MV2 cost carries 1 pip (primary only).
         base = {
             "id": "synthetic_dual",
             "tier": "tier_1",
             "type": "unit",
-            "stats": {"power": 2, "toughness": 2},
+            "stats": {"power": 1, "toughness": 4},
             "keywords": [],
             "abilities": [
                 {"kind": "triggered", "trigger": "turn_started", "effects": [{"op": "gain_life", "amount": 1}]}
@@ -198,11 +212,11 @@ class ColoredPipScheduleTests(unittest.TestCase):
         mono_def = dict(base, id="synthetic_mono", factions=["industry"])
         dual = card_cost.card_breakdown(dual_def, self.model, self.keywords, self.tiers)
         mono = card_cost.card_breakdown(mono_def, self.model, self.keywords, self.tiers)
-        self.assertAlmostEqual(dual["total"], 5.32725)
+        self.assertAlmostEqual(dual["total"], 6.32725)
         self.assertEqual(dual["base_suggested_mana_value"], 3)
         self.assertAlmostEqual(dual["color_efficiency_bonus"], 0.08)
         self.assertEqual(dual["suggested_mana_value"], 2)
-        self.assertEqual(dual["suggested_cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}})
+        self.assertEqual(dual["suggested_cost"], {"generic": 1, "pips": {"industry": 1}})
         self.assertEqual(mono["base_suggested_mana_value"], 3)
         self.assertEqual(mono["color_efficiency_bonus"], 0.0)
         self.assertEqual(mono["suggested_mana_value"], 3)
@@ -216,7 +230,7 @@ class ColoredPipScheduleTests(unittest.TestCase):
         self.assertEqual(dual_off["suggested_cost"], {"generic": 1, "pips": {"industry": 1, "commerce": 1}})
 
     def test_pip_intensity_bonus_applies_only_at_threshold(self) -> None:
-        # Current Gen-1 mono cards cap at 3 pips (MV5), below the configured threshold 4.
+        # Current Gen-1 mono cards cap at 2 pips (MV4), below the configured threshold 4.
         cards = card_cost.load_cards()
         for card in cards:
             if len(card.get("factions", [])) > 1:
@@ -224,7 +238,7 @@ class ColoredPipScheduleTests(unittest.TestCase):
             breakdown = card_cost.card_breakdown(card, self.model, self.keywords, self.tiers)
             self.assertEqual(breakdown["color_efficiency_bonus"], 0.0, card["id"])
             self.assertEqual(breakdown["base_suggested_mana_value"], breakdown["suggested_mana_value"])
-        # A synthetic 4-pip mono card (base MV6) gets the intensity discount and drops to MV5.
+        # A synthetic 5-pip mono card (base MV9) gets the intensity discount and drops to MV8.
         # Use the archived legacy keyword definition as a deterministic 1-point keyword fixture.
         legacy_keywords = json.loads(
             (
@@ -246,24 +260,25 @@ class ColoredPipScheduleTests(unittest.TestCase):
             "factions": ["industry"],
             "tier": "tier_1",
             "type": "unit",
-            "stats": {"power": 5, "toughness": 5},
+            "stats": {"power": 11, "toughness": 11},
             "keywords": [{"id": "dividend", "amount": 1}],
             "abilities": [
                 {"kind": "triggered", "trigger": "turn_started", "effects": [{"op": "gain_life", "amount": 2}]}
             ],
         }
         breakdown = card_cost.card_breakdown(heavy, self.model, heavy_keywords, self.tiers)
-        self.assertAlmostEqual(breakdown["total"], 12.6545)
-        self.assertEqual(breakdown["base_suggested_mana_value"], 6)
-        self.assertAlmostEqual(breakdown["color_efficiency_bonus"], 0.03)
-        self.assertEqual(breakdown["suggested_mana_value"], 5)
-        self.assertEqual(breakdown["suggested_cost"], {"generic": 2, "pips": {"industry": 3}})
-        # Raising the threshold disables the bonus for that same card.
+        self.assertAlmostEqual(breakdown["total"], 24.6545)
+        self.assertEqual(breakdown["base_suggested_mana_value"], 9)
+        # 5 pips at MV9, threshold 4 => 0.03 * (5 - 4 + 1) = 0.06.
+        self.assertAlmostEqual(breakdown["color_efficiency_bonus"], 0.06)
+        self.assertEqual(breakdown["suggested_mana_value"], 8)
+        self.assertEqual(breakdown["suggested_cost"], {"generic": 4, "pips": {"industry": 4}})
+        # Raising the threshold above the card's pip count disables the bonus.
         tuned = json.loads(json.dumps(self.model))
-        tuned["color_efficiency"]["pip_intensity_threshold"] = 5
+        tuned["color_efficiency"]["pip_intensity_threshold"] = 6
         no_bonus = card_cost.card_breakdown(heavy, tuned, heavy_keywords, self.tiers)
         self.assertEqual(no_bonus["color_efficiency_bonus"], 0.0)
-        self.assertEqual(no_bonus["suggested_mana_value"], 6)
+        self.assertEqual(no_bonus["suggested_mana_value"], 9)
         # The max bonus cap works.
         capped = json.loads(json.dumps(self.model))
         capped["color_efficiency"]["max_bonus"] = 0.01
@@ -284,7 +299,7 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
     def test_exact_intensified_content_costs_and_unchanged_mana_values(self) -> None:
         self.assertEqual(
             Counter(card["mana_value"] for card in self.cards),
-            Counter({2: 27, 3: 23, 1: 16, 4: 9}),
+            Counter({2: 31, 1: 21, 3: 21, 4: 2}),
             "reset alpha printed card mana values match the derived cost model",
         )
         self.assertEqual(
@@ -293,29 +308,31 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         )
         self.assertEqual(
             (_find(self.cards, "com_u_notice_server")["mana_value"], _find(self.cards, "com_u_notice_server")["cost"]),
-            (2, {"generic": 0, "pips": {"commerce": 2}}),
+            (2, {"generic": 1, "pips": {"commerce": 1}}),
         )
         self.assertEqual(
             (_find(self.cards, "mil_u_breach_column")["mana_value"], _find(self.cards, "mil_u_breach_column")["cost"]),
-            (4, {"generic": 1, "pips": {"military": 3}}),
+            (3, {"generic": 1, "pips": {"military": 2}}),
         )
         self.assertEqual(
             (_find(self.cards, "ind_u_crane_overseer")["mana_value"], _find(self.cards, "ind_u_crane_overseer")["cost"]),
-            (4, {"generic": 1, "pips": {"industry": 3}}),
+            (3, {"generic": 1, "pips": {"industry": 2}}),
         )
         aldous = _find(self.leaders, "gov_l_magistrate_aldous")
-        self.assertEqual(aldous["cost"], {"generic": 0, "pips": {"government": 2}})
+        self.assertEqual(aldous["cost"], {"generic": 1, "pips": {"government": 1}})
+        self.assertEqual(aldous["mana_value"], 2)
         self.assertFalse(any(a["kind"] == "activated" for a in aldous["abilities"]))
         kessler = _find(self.leaders, "ind_l_foreman_kessler")
-        self.assertEqual(kessler["cost"], {"generic": 1, "pips": {"industry": 2}})
+        self.assertEqual(kessler["cost"], {"generic": 1, "pips": {"industry": 1}})
+        self.assertEqual(kessler["mana_value"], 2)
         self.assertFalse(any(a["kind"] == "activated" for a in kessler["abilities"]))
         orla = _find(self.leaders, "com_l_guildmaster_orla_vey")
-        self.assertEqual(orla["cost"], {"generic": 0, "pips": {"commerce": 2}})
+        self.assertEqual(orla["cost"], {"generic": 1, "pips": {"commerce": 1}})
         self.assertEqual(orla["mana_value"], 2)
         self.assertFalse(any(a["kind"] == "activated" for a in orla["abilities"]))
         vane = _find(self.leaders, "mil_l_marshal_vane")
-        self.assertEqual(vane["cost"], {"generic": 1, "pips": {"military": 2}})
-        self.assertEqual(vane["mana_value"], 3)
+        self.assertEqual(vane["cost"], {"generic": 1, "pips": {"military": 1}})
+        self.assertEqual(vane["mana_value"], 2)
         self.assertFalse(any(a["kind"] == "activated" for a in vane["abilities"]))
         # Revised Model B alpha Doctrines are passive-only: no activated
         # ability costs remain, and every Doctrine carries a passive ability.
@@ -359,8 +376,12 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                 self.assertLessEqual(pips_total, definition["mana_value"], definition["id"])
                 self.assertEqual(card_cost.mana_value(cost), definition["mana_value"], definition["id"])
                 self.assertTrue(set(cost["pips"]).issubset(set(factions)), definition["id"])
-                if definition["mana_value"] >= 2:
-                    self.assertGreaterEqual(pips_total, 2, definition["id"])
+                # Colored pip count is the model's deterministic curve value for this MV.
+                self.assertEqual(
+                    pips_total,
+                    card_cost.pips_for_mana(definition["mana_value"], self.model),
+                    definition["id"],
+                )
                 for ability in definition.get("abilities", []):
                     if ability.get("kind") != "activated" or ability.get("cost") is None:
                         continue
@@ -376,8 +397,6 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                         card_cost.pips_for_mana(ability_mv, self.model, ability=True),
                         f"{definition['id']} ability",
                     )
-                    if ability_mv >= 2:
-                        self.assertGreaterEqual(ability_pips, 2, f"{definition['id']} ability")
         for doctrine in self.doctrines:
             for activation in doctrine.get("abilities", []):
                 if activation.get("kind") != "activated":
@@ -392,8 +411,6 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                     card_cost.pips_for_mana(activation_mv, self.model, ability=True),
                     doctrine["id"],
                 )
-                if activation_mv >= 2:
-                    self.assertGreaterEqual(activation_pips, 2, doctrine["id"])
 
     def test_authored_activation_cost_text_matches_generated_costs(self) -> None:
         for doctrine in self.doctrines:
@@ -490,8 +507,9 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
                 "factions": ["industry", "commerce"],
                 "tier": "tier_1",
                 "type": "unit",
-                # Base MV3, reduced to MV2 by the 8% multicolor efficiency: 0 generic + 1/1 pips.
-                "cost": {"generic": 0, "pips": {"industry": 1, "commerce": 1}},
+                # Base MV2 (5.32725 pts / 3.0 per mana). MV2 gives 1 pip total, which the
+                # allocator assigns to the primary faction (no multicolor bonus at 1 pip).
+                "cost": {"generic": 1, "pips": {"industry": 1}},
                 "stats": {"power": 2, "toughness": 2},
                 "rules_text": "Synthetic.",
                 "abilities": [
@@ -511,10 +529,10 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             updated_dual = _find(card_cost.load_cards(root), "synth_dual_card")
             self.assertEqual(updated_dual["mana_value"], 2)
             self.assertEqual(
-                updated_dual["cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}}
+                updated_dual["cost"], {"generic": 1, "pips": {"industry": 1}}
             )
-            # A stale mono-only pip split is rejected even when the mana total matches.
-            updated_dual["cost"] = {"generic": 1, "pips": {"industry": 1}}
+            # A stale pip split is rejected even when the mana total matches.
+            updated_dual["cost"] = {"generic": 0, "pips": {"industry": 1, "commerce": 1}}
             content_io.write_json(dual_path, [updated_dual])
             stale_errors = card_cost.check_content(root)
             self.assertTrue(
@@ -565,10 +583,11 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
         self.assertEqual(rc, 0)
         suggestion = json.loads(buf.getvalue())
         self.assertEqual(suggestion["factions"], ["industry", "commerce"])
-        self.assertEqual(suggestion["base_mana_value"], 3)
-        self.assertAlmostEqual(suggestion["color_efficiency_bonus"], 0.08)
+        # 5.32725 pts / 3.0 per mana = base MV2; 1 pip at MV2 means no multicolor bonus.
+        self.assertEqual(suggestion["base_mana_value"], 2)
+        self.assertAlmostEqual(suggestion["color_efficiency_bonus"], 0.0)
         self.assertEqual(suggestion["mana_value"], 2)
-        self.assertEqual(suggestion["cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}})
+        self.assertEqual(suggestion["cost"], {"generic": 1, "pips": {"industry": 1}})
 
         buf = io.StringIO()
         with contextlib.redirect_stdout(buf):
@@ -577,11 +596,12 @@ class Gen1ContentColorConstraintTests(unittest.TestCase):
             )
         self.assertEqual(rc, 0)
         ability_suggestion = json.loads(buf.getvalue())
-        self.assertEqual(ability_suggestion["base_mana_value"], 3)
-        self.assertAlmostEqual(ability_suggestion["color_efficiency_bonus"], 0.08)
+        # 4.29 pts / 2.4 ability per mana = base MV2; 1 pip at MV2 => primary only.
+        self.assertEqual(ability_suggestion["base_mana_value"], 2)
+        self.assertAlmostEqual(ability_suggestion["color_efficiency_bonus"], 0.0)
         self.assertEqual(ability_suggestion["mana_value"], 2)
         self.assertEqual(
-            ability_suggestion["cost"], {"generic": 0, "pips": {"industry": 1, "commerce": 1}}
+            ability_suggestion["cost"], {"generic": 1, "pips": {"industry": 1}}
         )
 
 

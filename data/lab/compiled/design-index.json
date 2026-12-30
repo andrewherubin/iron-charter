@@ -230,9 +230,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -312,9 +312,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -366,10 +366,10 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
           "id": "muster",
@@ -469,9 +469,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "government": 2
+          "government": 1
         }
       },
       "mana_value": 2,
@@ -621,9 +621,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -699,9 +699,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
@@ -751,9 +751,9 @@
         "source_decision": "mechanic-lab-wp01"
       },
       "cost": {
-        "generic": 0,
+        "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
       "mana_value": 2,
