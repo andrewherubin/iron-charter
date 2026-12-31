@@ -1,6 +1,74 @@
 [
   {
     "schema_version": 2,
+    "id": "dual_i_black_registry",
+    "name": "Black Registry",
+    "generation": "gen-01",
+    "factions": [
+      "government",
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "government": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "At the start of your turn, target opponent gains 1 Debt and you gain 1 Leverage.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Black Registry",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          },
+          {
+            "op": "add_counter",
+            "selector": "self_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "self_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          },
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "government",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
     "id": "dual_i_bureau_of_works",
     "name": "Bureau of Works",
     "generation": "gen-01",
@@ -55,6 +123,186 @@
       "infrastructure",
       "industry",
       "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_ledger_sync",
+    "name": "Ledger Sync",
+    "generation": "gen-01",
+    "factions": [
+      "commerce",
+      "industry"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Commerce: Put a +1/+1 counter on target friendly unit. Development: Pay 1 Commerce: Put a +1/+1 counter on target friendly unit.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Commerce Ledger",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      },
+      {
+        "kind": "activated",
+        "name": "Industry Ledger",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "industry",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_merchant_guild",
+    "name": "Merchant Guild",
+    "generation": "gen-01",
+    "factions": [
+      "commerce",
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "commerce": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Commerce: Target opponent gains 1 Debt. Development: Pay 1 Commerce: Target friendly unit gets +1 power until end of turn.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Debt Enforcement",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      },
+      {
+        "kind": "activated",
+        "name": "Muscle Display",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "commerce": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target_unit",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "commerce",
+      "military",
       "gen01",
       "tier_2"
     ],
@@ -160,6 +408,216 @@
       "tier_2"
     ],
     "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_i_war_foundry",
+    "name": "War Foundry",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "infrastructure",
+    "cost": {
+      "generic": 0,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": null,
+    "rules_text": "Development: Pay 1 Industry: Target friendly unit gets +2 power until end of turn.",
+    "abilities": [
+      {
+        "kind": "activated",
+        "name": "Arms for the Front",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "industry": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target_unit",
+            "power": 2,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "infrastructure",
+      "industry",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 1
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_civic_engineer",
+    "name": "Civic Engineer",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "At the start of your turn, put a +1/+1 counter on target friendly unit.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Civic Engineer",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_diplomat",
+    "name": "Diplomat",
+    "generation": "gen-01",
+    "factions": [
+      "commerce",
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "commerce": 1,
+        "government": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "At the start of your turn, target opponent gains 1 Debt. While you have 2 or more Debt on opponents, friendly units get +1/+0.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Debt Accumulation",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "target_opponent",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "static",
+        "name": "Creditor Pressure",
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "filters": [
+              {
+                "id": "player_counter_gte",
+                "params": {
+                  "counter": "debt",
+                  "n": 2,
+                  "player": "target_opponent"
+                }
+              }
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      }
+    ],
+    "tags": [
+      "unit",
+      "commerce",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -440,6 +898,347 @@
   },
   {
     "schema_version": 2,
+    "id": "dual_u_justice_mage",
+    "name": "Justice Mage",
+    "generation": "gen-01",
+    "factions": [
+      "military",
+      "government"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "military": 1
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 2
+    },
+    "rules_text": "When this unit attacks, the defending player gains 1 Debt. Development: Pay 1 Military: Target opposing unit gets -1 power until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Debt of War",
+        "trigger": "unit_attacks",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "defending_player",
+            "amount": 1,
+            "counter": "debt"
+          }
+        ],
+        "selectors": {
+          "defending_player": {
+            "controller": "defending_player",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Arcane Suppression",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "military": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "target_unit",
+            "power": -1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "target_unit": {
+            "controller": "opposing",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "military",
+      "government",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_scrap_broker",
+    "name": "Scrap Broker",
+    "generation": "gen-01",
+    "factions": [
+      "industry",
+      "underworld"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "industry": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 2
+    },
+    "rules_text": "The first time each turn a friendly non-token unit is destroyed, put a +1/+1 counter on this unit.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Scrap Reclamation",
+        "trigger": "unit_destroyed",
+        "condition": {
+          "op": "all",
+          "args": [
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "controller"
+              },
+              "right": {
+                "op": "ref",
+                "path": "player.self.seat"
+              }
+            },
+            {
+              "op": "eq",
+              "left": {
+                "op": "event_field",
+                "field": "token"
+              },
+              "right": false
+            }
+          ]
+        },
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "this_unit",
+            "amount": 1,
+            "counter": "+1/+1"
+          }
+        ],
+        "selectors": {
+          "this_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "once_per_turn": true
+      }
+    ],
+    "tags": [
+      "unit",
+      "industry",
+      "underworld",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_shadow_reaper",
+    "name": "Shadow Reaper",
+    "generation": "gen-01",
+    "factions": [
+      "underworld",
+      "military"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": {
+      "power": 3,
+      "toughness": 2
+    },
+    "rules_text": "When this unit is destroyed, each opponent loses 1 life. Development: Pay 1 Underworld: Friendly units get +1 power until end of turn.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Death Revenge",
+        "trigger": "unit_destroyed",
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "opponents",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "opponents": {
+            "controller": "each_opponent",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Field Command",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "modify_stats",
+            "selector": "allies",
+            "power": 1,
+            "toughness": 0,
+            "duration": "until_end_of_turn"
+          }
+        ],
+        "selectors": {
+          "allies": {
+            "controller": "friendly",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1,
+            "all": true
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "military",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
+    "id": "dual_u_smuggler_kingpin",
+    "name": "Smuggler Kingpin",
+    "generation": "gen-01",
+    "factions": [
+      "underworld",
+      "commerce"
+    ],
+    "tier": "tier_2",
+    "type": "unit",
+    "cost": {
+      "generic": 1,
+      "pips": {
+        "underworld": 1
+      }
+    },
+    "stats": {
+      "power": 2,
+      "toughness": 3
+    },
+    "rules_text": "At the start of your turn, gain 1 Leverage. Development: Pay 1 Underworld: Target opponent loses 1 life.",
+    "abilities": [
+      {
+        "kind": "triggered",
+        "name": "Leverage Accumulation",
+        "trigger": "turn_started",
+        "effects": [
+          {
+            "op": "add_counter",
+            "selector": "controller_player",
+            "amount": 1,
+            "counter": "leverage"
+          }
+        ],
+        "selectors": {
+          "controller_player": {
+            "controller": "self",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      },
+      {
+        "kind": "activated",
+        "name": "Black Market Deal",
+        "cost": {
+          "generic": 0,
+          "pips": {
+            "underworld": 1
+          }
+        },
+        "effects": [
+          {
+            "op": "lose_life",
+            "selector": "target_opponent",
+            "amount": 1
+          }
+        ],
+        "selectors": {
+          "target_opponent": {
+            "controller": "opposing",
+            "kinds": [
+              "player"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "timing": "development"
+      }
+    ],
+    "tags": [
+      "unit",
+      "underworld",
+      "commerce",
+      "gen01",
+      "tier_2"
+    ],
+    "mana_value": 2
+  },
+  {
+    "schema_version": 2,
     "id": "dual_u_tax_collector",
     "name": "Tax Collector",
     "generation": "gen-01",
@@ -550,534 +1349,6 @@
       "unit",
       "military",
       "commerce",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_i_ledger_sync",
-    "name": "Ledger Sync",
-    "generation": "gen-01",
-    "factions": [
-      "commerce",
-      "industry"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Development: Pay 1 Commerce: Put a +1/+1 counter on target friendly unit. Development: Pay 1 Industry: Put a +1/+1 counter on target friendly unit.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Commerce Ledger",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "commerce": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "target_unit",
-            "amount": 1,
-            "counter": "+1/+1"
-          }
-        ],
-        "selectors": {
-          "target_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      },
-      {
-        "kind": "activated",
-        "name": "Industry Ledger",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "industry": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "target_unit",
-            "amount": 1,
-            "counter": "+1/+1"
-          }
-        ],
-        "selectors": {
-          "target_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "commerce",
-      "industry",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 1
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_i_merchant_guild",
-    "name": "Merchant Guild",
-    "generation": "gen-01",
-    "factions": [
-      "commerce",
-      "military"
-    ],
-    "tier": "tier_2",
-    "type": "infrastructure",
-    "cost": {
-      "generic": 0,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": null,
-    "rules_text": "Development: Pay 1 Commerce: Target opponent gains 1 Debt. Development: Pay 1 Military: Target friendly unit gets +1 power until end of turn.",
-    "abilities": [
-      {
-        "kind": "activated",
-        "name": "Debt Enforcement",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "commerce": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "target_opponent",
-            "amount": 1,
-            "counter": "debt"
-          }
-        ],
-        "selectors": {
-          "target_opponent": {
-            "controller": "opposing",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      },
-      {
-        "kind": "activated",
-        "name": "Muscle Display",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "military": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "modify_stats",
-            "selector": "target_unit",
-            "power": 1,
-            "toughness": 0,
-            "duration": "until_end_of_turn"
-          }
-        ],
-        "selectors": {
-          "target_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "infrastructure",
-      "commerce",
-      "military",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 1
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_diplomat",
-    "name": "Diplomat",
-    "generation": "gen-01",
-    "factions": [
-      "commerce",
-      "government"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "commerce": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "At the start of your turn, target opponent gains 1 Debt. While you have 2 or more Debt on opponents, friendly units get +1/+0.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Debt Accumulation",
-        "trigger": "turn_started",
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "target_opponent",
-            "amount": 1,
-            "counter": "debt"
-          }
-        ],
-        "selectors": {
-          "target_opponent": {
-            "controller": "opposing",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      },
-      {
-        "kind": "static",
-        "name": "Creditor Pressure",
-        "effects": [
-          {
-            "op": "modify_stats",
-            "selector": "invested_allies",
-            "power": 1,
-            "toughness": 0,
-            "duration": "while_source_on_battlefield"
-          }
-        ],
-        "selectors": {
-          "invested_allies": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "player_counter_gte",
-                "params": {
-                  "player": "opposing",
-                  "counter": "debt",
-                  "n": 2
-                }
-              }
-            ],
-            "count": 1,
-            "min": 1,
-            "all": true
-          }
-        }
-      }
-    ],
-    "tags": [
-      "unit",
-      "commerce",
-      "government",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_justice_mage",
-    "name": "Justice Mage",
-    "generation": "gen-01",
-    "factions": [
-      "military",
-      "government"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "military": 1
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 2
-    },
-    "rules_text": "When this unit attacks, the defending player gains 1 Debt. Development: Pay 1 Military: Target opposing unit gets -1 power until end of turn.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Debt of War",
-        "trigger": "unit_attacks",
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "defending_player",
-            "amount": 1,
-            "counter": "debt"
-          }
-        ],
-        "selectors": {
-          "defending_player": {
-            "controller": "defending_player",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      },
-      {
-        "kind": "activated",
-        "name": "Arcane Suppression",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "military": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "modify_stats",
-            "selector": "target_unit",
-            "power": -1,
-            "toughness": 0,
-            "duration": "until_end_of_turn"
-          }
-        ],
-        "selectors": {
-          "target_unit": {
-            "controller": "opposing",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "unit",
-      "military",
-      "government",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_smuggler_kingpin",
-    "name": "Smuggler Kingpin",
-    "generation": "gen-01",
-    "factions": [
-      "underworld",
-      "commerce"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 2,
-      "toughness": 3
-    },
-    "rules_text": "At the start of your turn, gain 1 Leverage. Development: Pay 1 Underworld: Target opponent loses 1 life.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Leverage Accumulation",
-        "trigger": "turn_started",
-        "effects": [
-          {
-            "op": "add_counter",
-            "selector": "controller_player",
-            "amount": 1,
-            "counter": "leverage"
-          }
-        ],
-        "selectors": {
-          "controller_player": {
-            "controller": "self",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      },
-      {
-        "kind": "activated",
-        "name": "Black Market Deal",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "underworld": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "lose_life",
-            "selector": "target_opponent",
-            "amount": 1
-          }
-        ],
-        "selectors": {
-          "target_opponent": {
-            "controller": "opposing",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "timing": "development"
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "commerce",
-      "gen01",
-      "tier_2"
-    ],
-    "mana_value": 2
-  },
-  {
-    "schema_version": 2,
-    "id": "dual_u_shadow_reaper",
-    "name": "Shadow Reaper",
-    "generation": "gen-01",
-    "factions": [
-      "underworld",
-      "military"
-    ],
-    "tier": "tier_2",
-    "type": "unit",
-    "cost": {
-      "generic": 1,
-      "pips": {
-        "underworld": 1
-      }
-    },
-    "stats": {
-      "power": 3,
-      "toughness": 2
-    },
-    "rules_text": "When this unit is destroyed, each opponent loses 1 life. Development: Pay 1 Military: Friendly units get +1 power until end of turn.",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Death Revenge",
-        "trigger": "unit_destroyed",
-        "effects": [
-          {
-            "op": "lose_life",
-            "selector": "opponents",
-            "amount": 1
-          }
-        ],
-        "selectors": {
-          "opponents": {
-            "controller": "each_opponent",
-            "kinds": [
-              "player"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      },
-      {
-        "kind": "activated",
-        "name": "Field Command",
-        "cost": {
-          "generic": 0,
-          "pips": {
-            "military": 1
-          }
-        },
-        "effects": [
-          {
-            "op": "modify_stats",
-            "selector": "invested_allies",
-            "power": 1,
-            "toughness": 0,
-            "duration": "while_source_on_battlefield"
-          }
-        ],
-        "selectors": {
-          "invested_allies": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1,
-            "all": true
-          }
-        }
-      }
-    ],
-    "tags": [
-      "unit",
-      "underworld",
-      "military",
       "gen01",
       "tier_2"
     ],

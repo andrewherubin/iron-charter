@@ -1,0 +1,51 @@
+id: dual_u_smuggler_kingpin
+name: Smuggler Kingpin
+set: core
+status: accepted
+factions:
+- underworld
+- commerce
+type: unit
+tier: tier_2
+rules_text: 'At the start of your turn, gain 1 Leverage. Development: Pay 1 Underworld: Target opponent loses 1 life.'
+design:
+  intent: Underworld/Commerce hybrid; banks Leverage while bleeding opponents.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Leverage Accumulation
+  trigger: turn_started
+  selectors:
+    controller_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    selector: controller_player
+    amount: 1
+    counter: leverage
+- kind: activated
+  name: Black Market Deal
+  timing: development
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: lose_life
+    selector: target_opponent
+    amount: 1

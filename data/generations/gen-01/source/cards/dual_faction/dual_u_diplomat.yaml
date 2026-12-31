@@ -1,0 +1,60 @@
+id: dual_u_diplomat
+name: Diplomat
+set: core
+status: accepted
+factions:
+- commerce
+- government
+type: unit
+tier: tier_2
+rules_text: At the start of your turn, target opponent gains 1 Debt. While you have 2 or more Debt on opponents, friendly units get +1/+0.
+design:
+  intent: Commerce/Government hybrid; accumulates Debt then converts it into a board-wide anthem.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  - Debt gate uses the player_counter_gte filter scoped to target_opponent (2+ Debt).
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Debt Accumulation
+  trigger: turn_started
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+  effects:
+  - op: add_counter
+    selector: target_opponent
+    amount: 1
+    counter: debt
+- kind: static
+  name: Creditor Pressure
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      filters:
+      - id: player_counter_gte
+        params:
+          player: target_opponent
+          counter: debt
+          n: 2
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: while_source_on_battlefield

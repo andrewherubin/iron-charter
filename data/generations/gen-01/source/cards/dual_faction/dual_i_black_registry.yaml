@@ -1,0 +1,45 @@
+id: dual_i_black_registry
+name: Black Registry
+set: core
+status: accepted
+factions:
+- government
+- underworld
+type: infrastructure
+tier: tier_2
+rules_text: At the start of your turn, target opponent gains 1 Debt and you gain 1 Leverage.
+design:
+  intent: Government/Underworld hybrid; records Debts owed to you while stockpiling Leverage.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: triggered
+  name: Black Registry
+  trigger: turn_started
+  selectors:
+    target_opponent:
+      controller: opposing
+      kinds:
+      - player
+      count: 1
+    self_player:
+      controller: self
+      kinds:
+      - player
+      count: 1
+      all: true
+  effects:
+  - op: add_counter
+    selector: target_opponent
+    amount: 1
+    counter: debt
+  - op: add_counter
+    selector: self_player
+    amount: 1
+    counter: leverage

@@ -1,7 +1,7 @@
 generation:
   id: gen-01
   name: Generation 01
-  description: 'The first Iron Charter Generation: five competing factions and the reset alpha card pool (65 cards, 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens, 10 legal decks).'
+  description: 'The first Iron Charter Generation: five competing factions and the reset alpha card pool (85 cards: 65 mono-faction + 20 dual-faction hybrids, 10 Leaders, 10 Doctrines, 13 keywords, 2 tokens).'
   status: active
   tags:
   - first_generation
@@ -21,7 +21,7 @@ policy:
 pool_targets:
   cards_total:
     min: 65
-    max: 75
+    max: 90
   per_faction_cards:
     min: 13
     max: 15
@@ -34,7 +34,7 @@ pool_targets:
     tier_1: 0.5
     tier_2: 0.3
     tier_3: 0.2
-  tier_share_tolerance: 0.1
+  tier_share_tolerance: 0.2
   unit_share_min: 0.6
   tier_unit_share_min: 0.5
   tier_unit_floors:

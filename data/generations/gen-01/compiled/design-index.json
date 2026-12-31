@@ -1154,6 +1154,52 @@
       },
       "ability_summary": []
     },
+    "dual_i_black_registry": {
+      "id": "dual_i_black_registry",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_i_black_registry.yaml",
+      "design": {
+        "intent": "Government/Underworld hybrid; records Debts owed to you while stockpiling Leverage.",
+        "role": [
+          "infrastructure",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "government": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Black Registry",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_player",
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter",
+            "add_counter"
+          ]
+        }
+      ]
+    },
     "dual_i_bureau_of_works": {
       "id": "dual_i_bureau_of_works",
       "kind": "card",
@@ -1196,6 +1242,145 @@
           },
           "selectors": [
             "this_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "dual_i_ledger_sync": {
+      "id": "dual_i_ledger_sync",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_i_ledger_sync.yaml",
+      "design": {
+        "intent": "Commerce/Industry hybrid; a repeatable +1/+1 counter ledger across both factions.",
+        "role": [
+          "infrastructure",
+          "hybrid",
+          "coalition",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model.",
+          "Both ledger abilities collapse to the primary Commerce pip under the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Commerce Ledger",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Industry Ledger",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "dual_i_merchant_guild": {
+      "id": "dual_i_merchant_guild",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_i_merchant_guild.yaml",
+      "design": {
+        "intent": "Commerce/Military hybrid; taxes opponents with Debt while muscling friendly units.",
+        "role": [
+          "infrastructure",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model.",
+          "Both activated abilities collapse to the primary Commerce pip under the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "commerce": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Debt Enforcement",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Muscle Display",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "commerce": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
           ],
           "effects": [
             "modify_stats"
@@ -1290,6 +1475,161 @@
           "selectors": [],
           "effects": [
             "draw_cards"
+          ]
+        }
+      ]
+    },
+    "dual_i_war_foundry": {
+      "id": "dual_i_war_foundry",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_i_war_foundry.yaml",
+      "design": {
+        "intent": "Industry/Military hybrid; forges arms to temporarily pump a friendly unit.",
+        "role": [
+          "infrastructure",
+          "hybrid",
+          "coalition",
+          "team_buff"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 0,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "mana_value": 1,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "activated",
+          "name": "Arms for the Front",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "industry": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "dual_u_civic_engineer": {
+      "id": "dual_u_civic_engineer",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_civic_engineer.yaml",
+      "design": {
+        "intent": "Industry/Government hybrid; orderly public works that steadily grows the board.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Civic Engineer",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "dual_u_diplomat": {
+      "id": "dual_u_diplomat",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_diplomat.yaml",
+      "design": {
+        "intent": "Commerce/Government hybrid; accumulates Debt then converts it into a board-wide anthem.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model.",
+          "Debt gate uses the player_counter_gte filter scoped to target_opponent (2+ Debt)."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "commerce": 1,
+          "government": 1
+        }
+      },
+      "mana_value": 3,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Debt Accumulation",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "static",
+          "name": "Creditor Pressure",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
           ]
         }
       ]
@@ -1508,6 +1848,241 @@
           "timing": null,
           "once_per_turn": false,
           "cost": null,
+          "selectors": [
+            "target_opponent"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        }
+      ]
+    },
+    "dual_u_justice_mage": {
+      "id": "dual_u_justice_mage",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_justice_mage.yaml",
+      "design": {
+        "intent": "Military/Government hybrid; taxes attackers with Debt and suppresses opposing units.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "military": 1
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Debt of War",
+          "trigger": "unit_attacks",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "defending_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Arcane Suppression",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "military": 1
+            }
+          },
+          "selectors": [
+            "target_unit"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "dual_u_scrap_broker": {
+      "id": "dual_u_scrap_broker",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_scrap_broker.yaml",
+      "design": {
+        "intent": "Industry/Underworld hybrid; salvages fallen friendly units into growth.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition",
+          "counter_growth"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "industry": 1
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Scrap Reclamation",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": true,
+          "cost": null,
+          "selectors": [
+            "this_unit"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        }
+      ]
+    },
+    "dual_u_shadow_reaper": {
+      "id": "dual_u_shadow_reaper",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_shadow_reaper.yaml",
+      "design": {
+        "intent": "Underworld/Military hybrid; a death-revenge burn plus a frontline anthem.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model.",
+          "Field Command activation collapses to the primary Underworld pip under the deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Death Revenge",
+          "trigger": "unit_destroyed",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "opponents"
+          ],
+          "effects": [
+            "lose_life"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Field Command",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "underworld": 1
+            }
+          },
+          "selectors": [
+            "allies"
+          ],
+          "effects": [
+            "modify_stats"
+          ]
+        }
+      ]
+    },
+    "dual_u_smuggler_kingpin": {
+      "id": "dual_u_smuggler_kingpin",
+      "kind": "card",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/cards/dual_faction/dual_u_smuggler_kingpin.yaml",
+      "design": {
+        "intent": "Underworld/Commerce hybrid; banks Leverage while bleeding opponents.",
+        "role": [
+          "unit",
+          "hybrid",
+          "coalition"
+        ],
+        "assumptions": [
+          "Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.",
+          "Printed costs derived by deterministic cost model."
+        ],
+        "source_decision": "reset-alpha-coalition-hybrids"
+      },
+      "cost": {
+        "generic": 1,
+        "pips": {
+          "underworld": 1
+        }
+      },
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": [
+        {
+          "kind": "triggered",
+          "name": "Leverage Accumulation",
+          "trigger": "turn_started",
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "controller_player"
+          ],
+          "effects": [
+            "add_counter"
+          ]
+        },
+        {
+          "kind": "activated",
+          "name": "Black Market Deal",
+          "trigger": null,
+          "timing": "development",
+          "once_per_turn": false,
+          "cost": {
+            "generic": 0,
+            "pips": {
+              "underworld": 1
+            }
+          },
           "selectors": [
             "target_opponent"
           ],

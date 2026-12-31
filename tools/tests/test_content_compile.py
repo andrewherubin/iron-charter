@@ -87,9 +87,9 @@ class RepositorySourceTests(unittest.TestCase):
         self.assertIn("up to date", stdout.getvalue())
         # Live reset alpha content is the compiled schema-v2 runtime bundle.
         live_cards = content_io.load_cards(REPO_ROOT / "data" / "generations" / "gen-01")
-        self.assertEqual(len(live_cards), 75)
+        self.assertEqual(len(live_cards), 85)
         live_manifest = read_json(REPO_ROOT / "data" / "generations" / "gen-01" / "manifest.json")
-        self.assertEqual(live_manifest["counts"]["cards"], 75)
+        self.assertEqual(live_manifest["counts"]["cards"], 85)
         self.assertEqual(live_manifest["schema_version"], 2)
         self.assertEqual(live_manifest["rules_version"], "0.2-reset")
         runtime_cards = []
@@ -106,7 +106,7 @@ class RepositorySourceTests(unittest.TestCase):
         validator = validate_content.ContentValidator(REPO_ROOT)
         bundle, files = compiled_repo()
         self.assertEqual(bundle.diagnostics, [])
-        self.assertEqual(len(bundle.cards), 75)
+        self.assertEqual(len(bundle.cards), 85)
         self.assertEqual(len(bundle.leaders), 10)
         self.assertEqual(len(bundle.doctrines), 10)
         self.assertEqual(len(bundle.decks), 10)
@@ -885,7 +885,7 @@ class CompileBehaviorTests(TempRepoCase):
         deck_entry = manifest["entries"]["decks"][0]
         self.assertEqual(deck_entry["id"], "gov_sample")
         self.assertEqual(deck_entry["status"], "draft")
-        self.assertEqual(len(manifest["active_pool"]["cards"]), 75)
+        self.assertEqual(len(manifest["active_pool"]["cards"]), 85)
 
     def test_manifest_integration_preserves_reset07_contract(self) -> None:
         self.use_full_repo()
@@ -924,12 +924,12 @@ class CompileBehaviorTests(TempRepoCase):
             ids = [entry["id"] for entry in manifest["entries"][kind]]
             self.assertEqual(ids, sorted(ids), kind)
             self.assertEqual(manifest["counts"][kind], len(ids), kind)
-        self.assertEqual(len(manifest["active_pool"]["cards"]), 75)
+        self.assertEqual(len(manifest["active_pool"]["cards"]), 85)
         # Live reset manifest is schema v2 with rules_version 0.2-reset.
         live = build_manifest.build_manifest(REPO_ROOT)
         self.assertEqual(live["schema_version"], 2)
         self.assertEqual(live["rules_version"], "0.2-reset")
-        self.assertEqual(live["counts"]["cards"], 75)
+        self.assertEqual(live["counts"]["cards"], 85)
         self.assertEqual(live["counts"]["formats"], 2)
         # 10 mono-faction source decks + 10 coalition hybrid decks.
         self.assertEqual(live["counts"]["decks"], 20)
