@@ -813,7 +813,7 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Whenever this Leader attacks, gain 1 Leverage.\nDevelopment: Spend 2 Leverage: Target opponent loses 2 life. (once each turn)",
+    "rules_text": "Whenever this Leader attacks, gain 2 Leverage.\nDevelopment: Spend 2 Leverage: Target opponent loses 2 life. (once each turn)",
     "abilities": [
       {
         "kind": "triggered",
@@ -834,7 +834,7 @@
           {
             "op": "add_counter",
             "selector": "controller_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "leverage"
           }
         ],
@@ -898,14 +898,14 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "underworld": 1
+        "underworld": 2
       }
     },
     "stats": {
       "power": 2,
       "toughness": 4
     },
-    "rules_text": "Friendly token units get +1/+0.\nThe first time each turn a friendly token unit is destroyed, gain 1 Leverage.",
+    "rules_text": "Friendly token units get +1/+0.\nThe first time each turn a friendly token unit is destroyed, gain 2 Leverage.",
     "abilities": [
       {
         "kind": "static",
@@ -967,7 +967,7 @@
           {
             "op": "add_counter",
             "selector": "controller_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "leverage"
           }
         ],
@@ -990,7 +990,7 @@
       "gen01",
       "leader_tier"
     ],
-    "mana_value": 2,
+    "mana_value": 3,
     "tier": "leader"
   }
 ]

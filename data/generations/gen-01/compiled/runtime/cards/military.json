@@ -160,7 +160,7 @@
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nBreakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "rules_text": "Command 1 (When this unit enters from your hand, gain 1 Command.)\nTrample 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
     "abilities": [
       {
         "kind": "triggered",
@@ -199,14 +199,14 @@
       },
       {
         "kind": "static",
-        "name": "Breakthrough 1",
+        "name": "Trample 1",
         "effects": [
           {
             "op": "breakthrough",
             "amount": 1
           }
         ],
-        "keyword_id": "breakthrough"
+        "keyword_id": "trample"
       }
     ],
     "tags": [
@@ -223,7 +223,7 @@
         }
       },
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }
@@ -243,7 +243,7 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
         "military": 2
       }
@@ -252,45 +252,31 @@
       "power": 3,
       "toughness": 3
     },
-    "rules_text": "Vigil 1 (When this unit blocks, the blocked attacker gets -1 power until end of turn.)\nDevelopment: Exert this unit: Target friendly unit gets +1/+0 until end of turn.",
+    "rules_text": "Vigilance 1 (This unit can block even if it has attacked this turn.)\nDevelopment: Exert this unit: Target friendly unit gets +1/+0 until end of turn.",
     "abilities": [
       {
-        "kind": "triggered",
-        "name": "Vigil 1",
-        "trigger": "unit_blocks",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
+        "kind": "static",
+        "name": "Vigilance",
         "effects": [
           {
-            "op": "modify_stats",
-            "selector": "attacker",
-            "power": -1,
-            "toughness": 0,
-            "duration": "until_end_of_turn"
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "vigilance",
+            "duration": "while_source_on_battlefield"
           }
         ],
         "selectors": {
-          "attacker": {
-            "controller": "event_subject",
+          "self_unit": {
+            "controller": "self",
             "zone": "battlefield",
             "kinds": [
               "unit"
             ],
             "count": 1,
-            "min": 1,
-            "event_binding": "attacker"
+            "min": 1
           }
         },
-        "keyword_id": "vigil"
+        "keyword_id": "vigilance"
       },
       {
         "kind": "activated",
@@ -331,14 +317,14 @@
     ],
     "keywords": [
       {
-        "id": "vigil",
+        "id": "vigilance",
         "params": {
           "n": 1
         }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 2,
@@ -450,7 +436,7 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
         "military": 2
       }
@@ -459,45 +445,31 @@
       "power": 4,
       "toughness": 4
     },
-    "rules_text": "Vigil 2 (When this unit blocks, the blocked attacker gets -2 power until end of turn.)\nWhenever this unit blocks, gain 1 Command.",
+    "rules_text": "Vigilance 1 (This unit can block even if it has attacked this turn.)\nWhenever this unit blocks, gain 1 Command.",
     "abilities": [
       {
-        "kind": "triggered",
-        "name": "Vigil 2",
-        "trigger": "unit_blocks",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
+        "kind": "static",
+        "name": "Vigilance",
         "effects": [
           {
-            "op": "modify_stats",
-            "selector": "attacker",
-            "power": -2,
-            "toughness": 0,
-            "duration": "until_end_of_turn"
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "vigilance",
+            "duration": "while_source_on_battlefield"
           }
         ],
         "selectors": {
-          "attacker": {
-            "controller": "event_subject",
+          "self_unit": {
+            "controller": "self",
             "zone": "battlefield",
             "kinds": [
               "unit"
             ],
             "count": 1,
-            "min": 1,
-            "event_binding": "attacker"
+            "min": 1
           }
         },
-        "keyword_id": "vigil"
+        "keyword_id": "vigilance"
       },
       {
         "kind": "triggered",
@@ -542,14 +514,14 @@
     ],
     "keywords": [
       {
-        "id": "vigil",
+        "id": "vigilance",
         "params": {
-          "n": 2
+          "n": 1
         }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 2,
@@ -571,21 +543,21 @@
       "power": 3,
       "toughness": 1
     },
-    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "rules_text": "Trample 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
     "capability_flags": [
       "must_be_blocked"
     ],
     "abilities": [
       {
         "kind": "static",
-        "name": "Breakthrough 1",
+        "name": "Trample 1",
         "effects": [
           {
             "op": "breakthrough",
             "amount": 1
           }
         ],
-        "keyword_id": "breakthrough"
+        "keyword_id": "trample"
       }
     ],
     "tags": [
@@ -596,7 +568,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }
@@ -702,18 +674,18 @@
       "power": 4,
       "toughness": 5
     },
-    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 3 damage to target opposing unit. (once each turn)",
+    "rules_text": "Trample 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)\nDevelopment: Spend 2 Command: Deal 3 damage to target opposing unit. (once each turn)",
     "abilities": [
       {
         "kind": "static",
-        "name": "Breakthrough 1",
+        "name": "Trample 1",
         "effects": [
           {
             "op": "breakthrough",
             "amount": 1
           }
         ],
-        "keyword_id": "breakthrough"
+        "keyword_id": "trample"
       },
       {
         "kind": "activated",
@@ -755,7 +727,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }

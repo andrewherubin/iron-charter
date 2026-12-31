@@ -41,13 +41,13 @@ abilities:
   effects:
   - op: add_counter
     counter: ward
-    amount: 1
+    amount: 2
     selector: self_player
   - op: add_counter
     counter: debt
-    amount: 1
+    amount: 2
     selector: attacker_player
-rules_text: The first time each turn another player attacks you, gain 1 Ward and that player gains 1 Debt.
+rules_text: The first time each turn another player attacks you, gain 2 Ward and that player gains 2 Debt.
 flavor: The ledger remembers who knocked at the civic door.
 design:
   intent: Government passive Doctrine; the first attack against you each turn raises 1 Ward and puts 1 Debt on that attacker.

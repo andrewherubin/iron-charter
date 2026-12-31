@@ -60,4 +60,5 @@ design:
   - Processing is once per turn, so the Citizen trigger is naturally capped at one per turn per controller.
   - Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.
   - Printed cost is derived by the deterministic cost model.
+  - MV3 reflects strong tempo control; pin removal plus token generation provides significant board advantage.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

@@ -18,13 +18,13 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:4b992a1d2347dad018f6486ccac57565815cd033b25fabf29eab7a53e4c3dc20",
-  "content_fingerprint": "sha256:e639ecdbf588e8387ce7cd3e95dad67c9ff0263a14804dc60ae8b823eafc1328",
+  "content_hash": "sha256:dab3654519b797af59586a4afb78390ff635ea6defd6d15ab3616ea01152d9a8",
+  "content_fingerprint": "sha256:c74fcccd2c78830e559b1a165f35caac1fdfd2f807bc235751123778f3edbeb2",
   "counts": {
     "cards": 85,
     "leaders": 10,
     "doctrines": 10,
-    "keywords": 13,
+    "keywords": 14,
     "tokens": 2,
     "tiers": 4,
     "factions": 5,
@@ -67,11 +67,11 @@
       "cards": 85,
       "leaders": 10,
       "doctrines": 10,
-      "keywords": 13,
+      "keywords": 14,
       "tokens": 2
     },
     "entries_by_status": {
-      "accepted": 139
+      "accepted": 140
     }
   },
   "active_pool": {
@@ -189,16 +189,17 @@
     "keywords": [
       "assemble",
       "assess",
-      "breakthrough",
       "buyout",
       "collect",
       "command",
       "extort",
       "fallback",
+      "haste",
       "mobilize",
       "muster",
       "refit",
-      "vigil",
+      "trample",
+      "vigilance",
       "warrant"
     ],
     "tokens": [
@@ -912,7 +913,7 @@
         "tier": "tier_2",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1018,7 +1019,7 @@
         "status": "accepted",
         "keywords": [
           "command",
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1032,7 +1033,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1060,7 +1061,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1074,7 +1075,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1102,7 +1103,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1583,15 +1584,6 @@
         "status": "accepted"
       },
       {
-        "id": "breakthrough",
-        "name": "Breakthrough",
-        "kind": "keyword",
-        "type": "keyword",
-        "factions": [],
-        "tier": null,
-        "status": "accepted"
-      },
-      {
         "id": "buyout",
         "name": "Buyout",
         "kind": "keyword",
@@ -1637,6 +1629,15 @@
         "status": "accepted"
       },
       {
+        "id": "haste",
+        "name": "Haste",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "accepted"
+      },
+      {
         "id": "mobilize",
         "name": "Mobilize",
         "kind": "keyword",
@@ -1664,8 +1665,17 @@
         "status": "accepted"
       },
       {
-        "id": "vigil",
-        "name": "Vigil",
+        "id": "trample",
+        "name": "Trample",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "accepted"
+      },
+      {
+        "id": "vigilance",
+        "name": "Vigilance",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],
@@ -2010,7 +2020,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:0cac9be9481fe05e68caaf65c75dfc7a963b005c313130715ab0f93f8a111681",
+  "source_hash": "sha256:9ba74461701efdfaf62dd9df9da71df0b6f273bbd5a28089cf8b0c44a3b7271d",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -2028,7 +2038,7 @@
       "status": "active"
     }
   ],
-  "source_file_count": 131,
+  "source_file_count": 132,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {

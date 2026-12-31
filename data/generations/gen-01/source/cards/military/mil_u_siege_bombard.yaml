@@ -9,7 +9,7 @@ stats:
   power: 4
   toughness: 5
 keywords:
-- id: breakthrough
+- id: trample
   n: 1
 abilities:
 - kind: activated

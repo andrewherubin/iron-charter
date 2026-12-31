@@ -62,4 +62,5 @@ design:
   - Processing trigger fires once per processed Unit card; the Exert trigger is bounded once per turn and keyed on unit_committed reason exert with actor_seat == owner.
   - No activated ability remains; Leader uses plain closed-vocabulary triggered abilities only.
   - Printed cost is derived by the deterministic cost model.
+  - MV3 reflects strong token generation; two Citizens per turn provides significant board presence and sacrifice/counter fodder.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

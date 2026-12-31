@@ -700,11 +700,35 @@ static func _is_combat_capable(card: Dictionary, actor: int = -1) -> bool:
 
 
 static func can_attack(card: Dictionary, actor: int = -1) -> bool:
-	return _is_combat_capable(card, actor) and not bool(card.get("summoning_sick", false))
+	if not _is_combat_capable(card, actor):
+		return false
+	# Haste allows attacking despite summoning sickness
+	if CapabilityRules.has_flag(card, "haste"):
+		return true
+	return not bool(card.get("summoning_sick", false))
 
 
 static func can_block(card: Dictionary, actor: int = -1) -> bool:
-	return _is_combat_capable(card, actor) and CapabilityRules.can_block(card)
+	if not _is_combat_capable_basic(card, actor):
+		return false
+	if not CapabilityRules.can_block(card):
+		return false
+	# Vigilance allows blocking despite being committed
+	if CapabilityRules.has_flag(card, "vigilance"):
+		return true
+	return not bool(card.get("committed", false))
+
+
+static func _is_combat_capable_basic(card: Dictionary, actor: int = -1) -> bool:
+	# Basic combat capability without committed/summoning sick checks
+	return (
+		not card.is_empty()
+		and str(card.get("zone", "")) == "battlefield"
+		and int(card.get("controller_seat", -1)) == actor
+		and str(card.get("kind", "")) in ["unit", "leader"]
+		and bool(card.get("ready", false))
+		and not _is_pinned(card)
+	)
 
 
 static func capabilities(card: Dictionary, actor: int = -1) -> Dictionary:

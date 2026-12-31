@@ -67,3 +67,4 @@ design:
   - Another player's Debt payment uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28
+  - MV2 reflects attack taxation and defense conversion; moderate board control through Debt/Ward.

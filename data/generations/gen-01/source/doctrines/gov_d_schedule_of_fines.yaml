@@ -34,9 +34,9 @@ abilities:
       all: true
   effects:
   - op: lose_life
-    amount: 1
+    amount: 2
     selector: debtor
-rules_text: The first time each turn you give another player Debt, that player loses 1 life.
+rules_text: The first time each turn you give another player Debt, that player loses 2 life.
 flavor: Every offense has a column, and every column has a number.
 design:
   intent: Government passive Doctrine; the first Debt you give another player each turn makes that player lose 1 life.

@@ -1,7 +1,7 @@
 id: refit
 name: Refit
 set: core
-status: accepted
+status: removed
 origin: industry
 params:
   n:

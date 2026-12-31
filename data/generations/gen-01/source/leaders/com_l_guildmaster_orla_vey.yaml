@@ -45,4 +45,5 @@ design:
   - Target is any friendly unit (including the Leader) on the battlefield at resolution; if no legal target exists the trigger resolves without effect.
   - +1/+1 is the only launch card counter; base stats are never mutated.
   - Printed cost is derived by the deterministic cost model.
+  - MV1 reflects narrow sacrifice payoff and slow tempo; requires setup and loses value without sacrifice outlets.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

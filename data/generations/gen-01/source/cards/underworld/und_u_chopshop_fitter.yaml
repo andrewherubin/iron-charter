@@ -9,9 +9,6 @@ stats:
   power: 2
   toughness: 3
 keywords:
-- id: refit
-  n: 2
-abilities:
 - kind: triggered
   name: Scrap Plate
   trigger: unit_deployed

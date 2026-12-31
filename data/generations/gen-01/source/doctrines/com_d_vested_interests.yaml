@@ -22,13 +22,13 @@ abilities:
       generic: 0
       pips:
         commerce: 1
-    prompt: Pay 1 Commerce to create a 1/1 Citizen token?
+    prompt: Pay 1 Commerce to create two 1/1 Citizen tokens?
     then:
     - op: create_token
       token: citizen_token
-      count: 1
+      count: 2
       controller: controller
-rules_text: The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create a 1/1 Citizen token.
+rules_text: The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create two 1/1 Citizen tokens.
 flavor: Every stakeholder gets a chair, and every chair comes with a bill.
 design:
   intent: Commerce passive Doctrine; the first friendly sacrifice each turn offers an optional 1 Commerce payment for a 1/1 Citizen token.

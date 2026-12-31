@@ -27,7 +27,7 @@ abilities:
   effects:
   - op: add_counter
     counter: leverage
-    amount: 1
+    amount: 2
     selector: controller_player
 - kind: activated
   name: Quiet Pressure
@@ -47,7 +47,7 @@ abilities:
   - op: lose_life
     amount: 2
     selector: target_opponent
-rules_text: 'Whenever this Leader attacks, gain 1 Leverage.
+rules_text: 'Whenever this Leader attacks, gain 2 Leverage.
 
   Development: Spend 2 Leverage: Target opponent loses 2 life. (once each turn)'
 design:
@@ -63,4 +63,5 @@ design:
   - Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; no other activated ability remains on any Leader except Master of Works and Broker Vex.
   - Life loss uses lose_life so Ward never absorbs it; targets one opposing player.
   - Printed cost is derived by the deterministic cost model.
+  - MV3 reflects strong direct reach capability; 2 Leverage for 2 life is efficient and provides reliable finisher potential.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

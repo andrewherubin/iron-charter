@@ -1,0 +1,36 @@
+id: vigilance
+name: Vigilance
+set: core
+status: accepted
+origin: government
+params:
+  n:
+    type: bounded_int
+    min: 1
+    max: 1
+    default: 1
+reminder: This unit can block even if it has attacked this turn.
+abilities:
+- kind: static
+  name: Vigilance
+  effects:
+  - op: grant_capability
+    capability: vigilance
+    duration: while_source_on_battlefield
+    selector: self_unit
+  selectors:
+    self_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+design:
+  intent: 'Ownerless static keyword template: unit can block even after attacking or being committed this turn.'
+  role:
+  - keyword_template
+  - capability_grant
+  assumptions:
+  - 'Grants vigilance capability flag which allows blocking despite being committed.'
+  - 'Does not allow blocking if pinned, summoning sick, or otherwise unable.'
+  - 'Designer request 2026-12-31: replaces Vigil keyword (more interactive, less stalling).'

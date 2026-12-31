@@ -82,6 +82,8 @@ func _init() -> void:
 
 
 func render_actions(host, legal: Array) -> void:
+	if host == null:
+		return
 	_host = host
 	_clear(_primary_box)
 	_clear(_list_box)
@@ -216,6 +218,8 @@ func _render_primary(primary: Array, cards: Dictionary, content: Dictionary, pen
 func _render_selected(
 	host, view: Dictionary, cards: Dictionary, content: Dictionary, selected_actions: Array, primary_keys: Dictionary
 ) -> void:
+	if host == null:
+		return
 	var title := "SELECTED CARD"
 	var display := ""
 	var detail := ""

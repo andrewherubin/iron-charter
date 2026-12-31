@@ -10,11 +10,11 @@ const LAUNCH_KEYWORD_IDS: Array[String] = [
 	"assess",
 	"warrant",
 	"command",
-	"vigil",
-	"breakthrough",
+	"trample",
+	"vigilance",
+	"haste",
 	"mobilize",
 	"assemble",
-	"refit",
 	"collect",
 	"buyout",
 	"extort",
@@ -25,11 +25,11 @@ const FALLBACK_NAMES := {
 	"assess": "Assess",
 	"warrant": "Warrant",
 	"command": "Command",
-	"vigil": "Vigil",
-	"breakthrough": "Breakthrough",
+	"trample": "Trample",
+	"vigilance": "Vigilance",
+	"haste": "Haste",
 	"mobilize": "Mobilize",
 	"assemble": "Assemble",
-	"refit": "Refit",
 	"collect": "Collect",
 	"buyout": "Buyout",
 	"extort": "Extort",
@@ -40,19 +40,15 @@ const FALLBACK_REMINDERS := {
 	"assess": "Whenever this unit attacks, the defending player gains {n} Debt.",
 	"warrant": "Whenever this unit attacks, you may pin target opposing unit with power {n} or less.",
 	"command": "When this unit enters from your hand, gain {n} Command.",
-	"vigil": "When this unit blocks, the blocked attacker gets -{n} power until end of turn.",
-	"breakthrough":
+	"trample":
 	(
 		"When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt "
 		+ "to the defending player."
 	),
+	"vigilance": "This unit can block even if it has attacked this turn.",
+	"haste": "This unit can attack the turn it enters play (ignores summoning sickness).",
 	"mobilize": "Whenever you process a Unit card, this unit gets +{n}/+0 until end of turn.",
 	"assemble": "At the start of your turn, you may exert this unit. If you do, create {n} 1/1 Citizen tokens.",
-	"refit":
-	(
-		"When this unit enters from your hand, you may move up to {n} +1/+1 counters between this unit and one "
-		+ "other friendly unit."
-	),
 	"collect":
 	"Whenever this unit attacks, if the defending player has Debt, this unit gets +{n}/+0 until end of turn.",
 	"buyout":
