@@ -887,17 +887,21 @@ func _dispatch_resolved_drop(result: Dictionary) -> void:
 		var payload: Dictionary = raw_payload if raw_payload is Dictionary else {}
 		if action_type == "declare_attackers":
 			var attackers = payload.get("attackers", [])
-			if attackers is Array and (attackers as Array).size() == 1 and (attackers as Array)[0] is Dictionary:
-				var entry: Dictionary = (attackers as Array)[0]
-				attack_stage_requested.emit(int(entry.get("instance_id", -1)), int(entry.get("target_seat", -1)))
+			if attackers is Array:
+				for entry in attackers:
+					if entry is Dictionary:
+						attack_stage_requested.emit(
+							int(entry.get("instance_id", -1)), int(entry.get("target_seat", -1))
+						)
 				return
 		elif action_type == "assign_blockers":
 			var assignments = payload.get("assignments", [])
-			if assignments is Array and (assignments as Array).size() == 1 and (assignments as Array)[0] is Dictionary:
-				var assign: Dictionary = (assignments as Array)[0]
-				block_stage_requested.emit(
-					int(assign.get("blocker_instance_id", -1)), int(assign.get("attacker_instance_id", -1))
-				)
+			if assignments is Array:
+				for assign in assignments:
+					if assign is Dictionary:
+						block_stage_requested.emit(
+							int(assign.get("blocker_instance_id", -1)), int(assign.get("attacker_instance_id", -1))
+						)
 				return
 		action_dropped.emit(action)
 		return

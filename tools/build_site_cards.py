@@ -139,7 +139,9 @@ def _render_card(
     keywords_by_id: dict[str, dict[str, Any]],
     tiers_by_id: dict[str, dict[str, Any]],
 ) -> str:
-    faction = str((card.get("factions") or [""])[0])
+    factions = card.get("factions") or []
+    faction = str(factions[0]) if factions else ""
+    faction_display = " / ".join(str(f).capitalize() for f in factions) if factions else ""
     ctype = str(card.get("type", ""))
     stats = card.get("stats")
     stats_html = ""
@@ -157,7 +159,7 @@ def _render_card(
               {_cost_html(card.get("cost"), card.get("mana_value"))}
             </div>
             <div class="meta-row">
-              <span class="faction-tag">{_esc(faction.capitalize())}</span>
+              <span class="faction-tag">{_esc(faction_display)}</span>
               <span class="type-tag">{_esc(ctype.capitalize())}</span>
               {_tier_tag(card, tiers_by_id)}{stats_html}
               <span class="id-tag">{_esc(card.get("id", ""))}</span>

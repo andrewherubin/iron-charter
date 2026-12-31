@@ -305,16 +305,16 @@ static func _find_attack_action(legal: Array, instance_id: int, target_seat: int
 		if not (raw_payload is Dictionary):
 			continue
 		var attackers = (raw_payload as Dictionary).get("attackers", [])
-		if not (attackers is Array) or (attackers as Array).size() != 1:
+		if not (attackers is Array):
 			continue
-		var entry = (attackers as Array)[0]
-		if not (entry is Dictionary):
-			continue
-		if (
-			int((entry as Dictionary).get("instance_id", -1)) == instance_id
-			and int((entry as Dictionary).get("target_seat", -1)) == target_seat
-		):
-			return a
+		for entry in attackers:
+			if not (entry is Dictionary):
+				continue
+			if (
+				int((entry as Dictionary).get("instance_id", -1)) == instance_id
+				and int((entry as Dictionary).get("target_seat", -1)) == target_seat
+			):
+				return a
 	return {}
 
 
@@ -329,16 +329,16 @@ static func _find_block_action(legal: Array, blocker_id: int, attacker_id: int, 
 		if not (raw_payload is Dictionary):
 			continue
 		var assignments = (raw_payload as Dictionary).get("assignments", [])
-		if not (assignments is Array) or (assignments as Array).size() != 1:
+		if not (assignments is Array):
 			continue
-		var entry = (assignments as Array)[0]
-		if not (entry is Dictionary):
-			continue
-		if (
-			int((entry as Dictionary).get("blocker_instance_id", -1)) == blocker_id
-			and int((entry as Dictionary).get("attacker_instance_id", -1)) == attacker_id
-		):
-			return a
+		for entry in assignments:
+			if not (entry is Dictionary):
+				continue
+			if (
+				int((entry as Dictionary).get("blocker_instance_id", -1)) == blocker_id
+				and int((entry as Dictionary).get("attacker_instance_id", -1)) == attacker_id
+			):
+				return a
 	return {}
 
 
