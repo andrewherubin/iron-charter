@@ -18,10 +18,10 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:080b5dc74991f2e6278815a2e7f7913379cd9d7232a9248db4d2bf2eda2bcb06",
-  "content_fingerprint": "sha256:961e076b19a7cae8ba1feef5bf338dfc48c833a7b331d0e3b0fb902138d2a3c9",
+  "content_hash": "sha256:4b992a1d2347dad018f6486ccac57565815cd033b25fabf29eab7a53e4c3dc20",
+  "content_fingerprint": "sha256:e639ecdbf588e8387ce7cd3e95dad67c9ff0263a14804dc60ae8b823eafc1328",
   "counts": {
-    "cards": 75,
+    "cards": 85,
     "leaders": 10,
     "doctrines": 10,
     "keywords": 13,
@@ -32,22 +32,22 @@
     "decks": 10,
     "cards_by_type": {
       "directive": 9,
-      "infrastructure": 12,
+      "infrastructure": 16,
       "operation": 2,
-      "unit": 52
+      "unit": 58
     },
     "cards_by_tier": {
       "leader": 0,
       "tier_1": 30,
-      "tier_2": 30,
+      "tier_2": 40,
       "tier_3": 15
     },
     "cards_by_faction": {
-      "commerce": 17,
-      "government": 17,
-      "industry": 17,
-      "military": 17,
-      "underworld": 17
+      "commerce": 21,
+      "government": 21,
+      "industry": 21,
+      "military": 21,
+      "underworld": 21
     },
     "leaders_by_faction": {
       "commerce": 2,
@@ -64,14 +64,14 @@
       "underworld": 2
     },
     "active_by_kind": {
-      "cards": 75,
+      "cards": 85,
       "leaders": 10,
       "doctrines": 10,
       "keywords": 13,
       "tokens": 2
     },
     "entries_by_status": {
-      "accepted": 129
+      "accepted": 139
     }
   },
   "active_pool": {
@@ -89,14 +89,24 @@
       "com_u_repossession_crew",
       "com_x_collection_notice",
       "com_x_receivership_order",
+      "dual_i_black_registry",
       "dual_i_bureau_of_works",
+      "dual_i_ledger_sync",
+      "dual_i_merchant_guild",
       "dual_i_recovery_crew",
       "dual_i_trade_mill",
+      "dual_i_war_foundry",
+      "dual_u_civic_engineer",
+      "dual_u_diplomat",
       "dual_u_fence",
       "dual_u_field_marshal",
       "dual_u_forge_welder",
       "dual_u_grave_robber",
       "dual_u_inquisitor",
+      "dual_u_justice_mage",
+      "dual_u_scrap_broker",
+      "dual_u_shadow_reaper",
+      "dual_u_smuggler_kingpin",
       "dual_u_tax_collector",
       "dual_u_war_profiteer",
       "gov_i_assessment_bureau",
@@ -371,6 +381,19 @@
         "keywords": []
       },
       {
+        "id": "dual_i_black_registry",
+        "name": "Black Registry",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "government",
+          "underworld"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
         "id": "dual_i_bureau_of_works",
         "name": "Bureau of Works",
         "kind": "card",
@@ -378,6 +401,32 @@
         "factions": [
           "industry",
           "government"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_i_ledger_sync",
+        "name": "Ledger Sync",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "commerce",
+          "industry"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_i_merchant_guild",
+        "name": "Merchant Guild",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "commerce",
+          "military"
         ],
         "tier": "tier_2",
         "status": "accepted",
@@ -404,6 +453,45 @@
         "factions": [
           "industry",
           "commerce"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_i_war_foundry",
+        "name": "War Foundry",
+        "kind": "card",
+        "type": "infrastructure",
+        "factions": [
+          "industry",
+          "military"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_civic_engineer",
+        "name": "Civic Engineer",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry",
+          "government"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_diplomat",
+        "name": "Diplomat",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "commerce",
+          "government"
         ],
         "tier": "tier_2",
         "status": "accepted",
@@ -469,6 +557,58 @@
         "factions": [
           "government",
           "underworld"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_justice_mage",
+        "name": "Justice Mage",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "military",
+          "government"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_scrap_broker",
+        "name": "Scrap Broker",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "industry",
+          "underworld"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_shadow_reaper",
+        "name": "Shadow Reaper",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld",
+          "military"
+        ],
+        "tier": "tier_2",
+        "status": "accepted",
+        "keywords": []
+      },
+      {
+        "id": "dual_u_smuggler_kingpin",
+        "name": "Smuggler Kingpin",
+        "kind": "card",
+        "type": "unit",
+        "factions": [
+          "underworld",
+          "commerce"
         ],
         "tier": "tier_2",
         "status": "accepted",
@@ -1870,7 +2010,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:73e5e5e8692df78cf2b62c69bece58787eb98620644281a173c14f5bc4134845",
+  "source_hash": "sha256:0cac9be9481fe05e68caaf65c75dfc7a963b005c313130715ab0f93f8a111681",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -1888,12 +2028,12 @@
       "status": "active"
     }
   ],
-  "source_file_count": 121,
+  "source_file_count": 131,
   "archived_ids": [],
   "pool_targets": {
     "cards_total": {
       "min": 65,
-      "max": 75
+      "max": 90
     },
     "per_faction_cards": {
       "min": 13,
@@ -1909,7 +2049,7 @@
       "tier_2": 0.3,
       "tier_3": 0.2
     },
-    "tier_share_tolerance": 0.1,
+    "tier_share_tolerance": 0.2,
     "unit_share_min": 0.6,
     "tier_unit_share_min": 0.5,
     "tier_unit_floors": {

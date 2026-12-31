@@ -1,0 +1,55 @@
+id: dual_u_shadow_reaper
+name: Shadow Reaper
+set: core
+status: accepted
+factions:
+- underworld
+- military
+type: unit
+tier: tier_2
+rules_text: 'When this unit is destroyed, each opponent loses 1 life. Development: Pay 1 Underworld: Friendly units get +1 power until end of turn.'
+design:
+  intent: Underworld/Military hybrid; a death-revenge burn plus a frontline anthem.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  - Field Command activation collapses to the primary Underworld pip under the deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 3
+  toughness: 2
+abilities:
+- kind: triggered
+  name: Death Revenge
+  trigger: unit_destroyed
+  selectors:
+    opponents:
+      controller: each_opponent
+      kinds:
+      - player
+      count: 1
+      all: true
+  effects:
+  - op: lose_life
+    selector: opponents
+    amount: 1
+- kind: activated
+  name: Field Command
+  timing: development
+  selectors:
+    allies:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      all: true
+  effects:
+  - op: modify_stats
+    selector: allies
+    power: 1
+    toughness: 0
+    duration: until_end_of_turn

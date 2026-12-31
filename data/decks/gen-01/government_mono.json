@@ -1,0 +1,79 @@
+{
+  "schema_version": 1,
+  "name": "Government Mono Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "government",
+  "secondary_faction": null,
+  "leader": "gov_l_magistrate_aldous",
+  "doctrine": "gov_d_civic_ledger",
+  "cards": [
+    {
+      "card": "gov_i_ledger",
+      "count": 4
+    },
+    {
+      "card": "gov_i_ordinance",
+      "count": 4
+    },
+    {
+      "card": "gov_u_civic_leader",
+      "count": 4
+    },
+    {
+      "card": "gov_u_law_keeper",
+      "count": 4
+    },
+    {
+      "card": "gov_u_counselor",
+      "count": 3
+    },
+    {
+      "card": "gov_u_magistrate",
+      "count": 3
+    },
+    {
+      "card": "gov_u_scheduler",
+      "count": 3
+    },
+    {
+      "card": "gov_u_tax_collector",
+      "count": 3
+    },
+    {
+      "card": "gov_i_ mandate",
+      "count": 2
+    },
+    {
+      "card": "gov_i_decree",
+      "count": 2
+    },
+    {
+      "card": "gov_i_edict",
+      "count": 2
+    },
+    {
+      "card": "gov_i_regulation",
+      "count": 2
+    },
+    {
+      "card": "gov_u_census_clerk",
+      "count": 2
+    },
+    {
+      "card": "gov_d_civic_ledger",
+      "count": 1
+    },
+    {
+      "card": "gov_d_schedule_of_fines",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "government",
+    "mono",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Mono-government deck with civic ledger doctrine. Focus on institutional authority, law, and regulation."
+}

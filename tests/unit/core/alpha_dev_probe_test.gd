@@ -2,8 +2,8 @@ extends "res://tests/framework/test_case.gd"
 ## Reset alpha dev probe coverage:
 ## 1) curated engine scenarios for the 20 slice-derived entries (exact real
 ##    cost/decision/selector runtime paths, no workaround seeding), and
-## 2) full ScenarioProbe coverage over all 95 compiled dev entries
-##    (75 cards + 10 Leaders + 10 Doctrines) and all 126 compiled abilities.
+## 2) full ScenarioProbe coverage over all 105 compiled dev entries
+##    (85 cards + 10 Leaders + 10 Doctrines) and all 142 compiled abilities.
 ## Component-cost optional triggers (Assemble Exert, Buyout sacrifice,
 ## Call in Favors Leverage), triggered passive Doctrine conditions, Refit
 ## direction/selection, and Warrant filter parameters execute through the real runtime.
@@ -965,14 +965,14 @@ func test_slice_derived_entries_curated_probe_covers_every_ability() -> void:
 	assert_greater(total_abilities, 0, "curated slice-derived entries compile abilities")
 
 
-func test_alpha_dev_scenario_probe_covers_all_95_entries_and_126_abilities() -> void:
+func test_alpha_dev_scenario_probe_covers_all_105_entries_and_142_abilities() -> void:
 	var result: Dictionary = ProbeCache.run_all_default()
 	assert_true(result.get("ok", false), "scenario probe should pass: %s" % str(result.get("errors", [])))
 	var dev_cards: Dictionary = result.get("dev_cards", {})
 	var dev_leaders: Dictionary = result.get("dev_leaders", {})
 	var dev_doctrines: Dictionary = result.get("dev_doctrines", {})
 	var dev_abilities: Dictionary = result.get("dev_abilities", {})
-	assert_eq(dev_cards.size(), 75, "all 75 alpha dev cards probed")
+	assert_eq(dev_cards.size(), 85, "all 85 alpha dev cards probed")
 	assert_eq(dev_leaders.size(), 10, "all 10 alpha dev Leaders probed")
 	assert_eq(dev_doctrines.size(), 10, "all 10 alpha dev Doctrines probed")
 	for card_id in dev_cards.keys():
@@ -993,8 +993,8 @@ func test_alpha_dev_scenario_probe_covers_all_95_entries_and_126_abilities() -> 
 	for ability_id in dev_abilities.keys():
 		if bool((dev_abilities[ability_id] as Dictionary).get("measured", false)):
 			measured += 1
-	assert_eq(dev_abilities.size(), 126, "126 compiled dev abilities including keyword expansions")
-	assert_eq(measured, 126, "all 126 compiled dev abilities are measured")
+	assert_eq(dev_abilities.size(), 142, "142 compiled dev abilities including keyword expansions")
+	assert_eq(measured, 142, "all 142 compiled dev abilities are measured")
 	var coverage: Dictionary = (result.get("mechanics", {}) as Dictionary).get("launch_coverage", {})
 	assert_true(bool(coverage.get("all_covered", false)), "launch coverage manifest complete")
 	assert_eq((coverage.get("missing", []) as Array).size(), 0, "no launch coverage gaps")

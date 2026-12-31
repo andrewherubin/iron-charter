@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "name": "Underworld-Industry Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "underworld",
+  "secondary_faction": "industry",
+  "leader": "und_l_dockboss_sable",
+  "doctrine": "und_d_street_network",
+  "cards": [
+    {
+      "card": "und_u_broker",
+      "count": 3
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 3
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 3
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 2
+    },
+    {
+      "card": "ind_i_treadle_mill",
+      "count": 2
+    },
+    {
+      "card": "ind_u_boiler_tender",
+      "count": 2
+    },
+    {
+      "card": "ind_u_foreman",
+      "count": 2
+    },
+    {
+      "card": "ind_u_line_crew",
+      "count": 2
+    },
+    {
+      "card": "ind_u_mechanic",
+      "count": 2
+    },
+    {
+      "card": "ind_u_operator",
+      "count": 2
+    },
+    {
+      "card": "ind_u_shift_bell_crew",
+      "count": 2
+    },
+    {
+      "card": "und_i_deal",
+      "count": 2
+    },
+    {
+      "card": "und_i_fence",
+      "count": 2
+    },
+    {
+      "card": "und_i_smudger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smuggle",
+      "count": 2
+    },
+    {
+      "card": "und_i_ledger",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "underworld",
+    "industry",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Underworld main / Industry coalition deck. Combines illicit networks with production engine. Dual-faction cards enable both leverage-based strategies and counter placement."
+}

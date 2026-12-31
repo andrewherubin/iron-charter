@@ -1,0 +1,38 @@
+id: dual_i_war_foundry
+name: War Foundry
+set: core
+status: accepted
+factions:
+- industry
+- military
+type: infrastructure
+tier: tier_2
+rules_text: 'Development: Pay 1 Industry: Target friendly unit gets +2 power until end of turn.'
+design:
+  intent: Industry/Military hybrid; forges arms to temporarily pump a friendly unit.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  - team_buff
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: activated
+  name: Arms for the Front
+  timing: development
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: modify_stats
+    selector: target_unit
+    power: 2
+    toughness: 0
+    duration: until_end_of_turn

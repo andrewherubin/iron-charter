@@ -1,0 +1,96 @@
+{
+  "schema_version": 1,
+  "name": "Underworld-Commerce Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "underworld",
+  "secondary_faction": "commerce",
+  "leader": "und_l_broker_vex",
+  "doctrine": "und_d_long_ledger",
+  "cards": [
+    {
+      "card": "und_u_broker",
+      "count": 3
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 3
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 3
+    },
+    {
+      "card": "com_u_bond_enforcer",
+      "count": 2
+    },
+    {
+      "card": "com_u_collection_agent",
+      "count": 2
+    },
+    {
+      "card": "com_u_ledger_runner",
+      "count": 2
+    },
+    {
+      "card": "com_u_notice_server",
+      "count": 2
+    },
+    {
+      "card": "com_u_repossession_crew",
+      "count": 2
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 2
+    },
+    {
+      "card": "und_i_deal",
+      "count": 2
+    },
+    {
+      "card": "und_i_fence",
+      "count": 2
+    },
+    {
+      "card": "und_i_ledger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smudger",
+      "count": 2
+    },
+    {
+      "card": "und_i_smuggle",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 2
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "underworld",
+    "commerce",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Underworld main / Commerce coalition deck. Combines illicit networks with economic pressure. Dual-faction cards enable both leverage-based strategies and debt accumulation."
+}

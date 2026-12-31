@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "name": "Underworld Mono Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "underworld",
+  "secondary_faction": null,
+  "leader": "und_l_broker_vex",
+  "doctrine": "und_d_long_ledger",
+  "cards": [
+    {
+      "card": "und_u_broker",
+      "count": 4
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 4
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 4
+    },
+    {
+      "card": "dual_u_diplomat",
+      "count": 3
+    },
+    {
+      "card": "dual_u_smuggler_kingpin",
+      "count": 3
+    },
+    {
+      "card": "und_i_ledger",
+      "count": 3
+    },
+    {
+      "card": "und_i_smudger",
+      "count": 3
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 3
+    },
+    {
+      "card": "und_u_scout",
+      "count": 3
+    },
+    {
+      "card": "und_u_thug",
+      "count": 3
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "und_i_extort",
+      "count": 2
+    },
+    {
+      "card": "und_i_smuggle",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "underworld",
+    "mono",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Mono-underworld deck with long ledger doctrine. Focus on leverage accumulation, life loss, and unconventional access."
+}

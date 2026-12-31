@@ -1,0 +1,56 @@
+id: dual_u_scrap_broker
+name: Scrap Broker
+set: core
+status: accepted
+factions:
+- industry
+- underworld
+type: unit
+tier: tier_2
+rules_text: The first time each turn a friendly non-token unit is destroyed, put a +1/+1 counter on this unit.
+design:
+  intent: Industry/Underworld hybrid; salvages fallen friendly units into growth.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  - counter_growth
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 2
+abilities:
+- kind: triggered
+  name: Scrap Reclamation
+  trigger: unit_destroyed
+  once_per_turn: true
+  condition:
+    op: all
+    args:
+    - op: eq
+      left:
+        op: event_field
+        field: controller
+      right:
+        op: ref
+        path: player.self.seat
+    - op: eq
+      left:
+        op: event_field
+        field: token
+      right: false
+  selectors:
+    this_unit:
+      controller: self
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    selector: this_unit
+    amount: 1
+    counter: +1/+1

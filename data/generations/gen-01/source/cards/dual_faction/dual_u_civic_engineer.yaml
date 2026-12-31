@@ -1,0 +1,40 @@
+id: dual_u_civic_engineer
+name: Civic Engineer
+set: core
+status: accepted
+factions:
+- industry
+- government
+type: unit
+tier: tier_2
+rules_text: At the start of your turn, put a +1/+1 counter on target friendly unit.
+design:
+  intent: Industry/Government hybrid; orderly public works that steadily grows the board.
+  role:
+  - unit
+  - hybrid
+  - coalition
+  - counter_growth
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+stats:
+  power: 2
+  toughness: 3
+abilities:
+- kind: triggered
+  name: Civic Engineer
+  trigger: turn_started
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    selector: target_unit
+    amount: 1
+    counter: +1/+1

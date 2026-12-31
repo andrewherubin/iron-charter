@@ -181,7 +181,7 @@ class ContentValidatorRepositoryTests(unittest.TestCase):
         self.assertEqual(stats["doctrines"], 10)
         self.assertEqual(stats["keywords"], 13)
         self.assertEqual(stats["tokens"], 2)
-        self.assertEqual(stats["cards"], 75)
+        self.assertEqual(stats["cards"], 85)
         self.assertEqual(stats["formats"], 2)
         # 10 mono-faction + 10 coalition hybrid decks.
         self.assertEqual(stats["decks"], 20)

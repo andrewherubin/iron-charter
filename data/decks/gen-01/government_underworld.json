@@ -1,0 +1,92 @@
+{
+  "schema_version": 1,
+  "name": "Government-Underworld Coalition Deck",
+  "generation": "gen-01",
+  "format": "standard",
+  "primary_faction": "government",
+  "secondary_faction": "underworld",
+  "leader": "gov_l_magistrate_aldous",
+  "doctrine": "gov_d_civic_ledger",
+  "cards": [
+    {
+      "card": "dual_u_diplomat",
+      "count": 3
+    },
+    {
+      "card": "gov_u_civic_leader",
+      "count": 3
+    },
+    {
+      "card": "gov_u_law_keeper",
+      "count": 3
+    },
+    {
+      "card": "gov_u_magistrate",
+      "count": 3
+    },
+    {
+      "card": "gov_u_tax_collector",
+      "count": 3
+    },
+    {
+      "card": "dual_u_inquisitor",
+      "count": 2
+    },
+    {
+      "card": "dual_u_justice_mage",
+      "count": 2
+    },
+    {
+      "card": "dual_u_shadow_reaper",
+      "count": 2
+    },
+    {
+      "card": "gov_i_decree",
+      "count": 2
+    },
+    {
+      "card": "gov_i_edict",
+      "count": 2
+    },
+    {
+      "card": "gov_i_ordinance",
+      "count": 2
+    },
+    {
+      "card": "und_u_broker",
+      "count": 2
+    },
+    {
+      "card": "und_u_dockworker",
+      "count": 2
+    },
+    {
+      "card": "und_u_infiltrator",
+      "count": 2
+    },
+    {
+      "card": "und_u_ratcatcher",
+      "count": 2
+    },
+    {
+      "card": "und_u_scout",
+      "count": 2
+    },
+    {
+      "card": "und_u_thug",
+      "count": 2
+    },
+    {
+      "card": "gov_i_ledger",
+      "count": 1
+    }
+  ],
+  "tags": [
+    "government",
+    "underworld",
+    "coalition",
+    "gen01",
+    "reset_alpha"
+  ],
+  "description": "Government main / Underworld coalition deck. Combines institutional authority with illicit networks. Dual-faction cards enable both civic control and leverage-based strategies."
+}

@@ -1,0 +1,53 @@
+id: dual_i_ledger_sync
+name: Ledger Sync
+set: core
+status: accepted
+factions:
+- commerce
+- industry
+type: infrastructure
+tier: tier_2
+rules_text: 'Development: Pay 1 Commerce: Put a +1/+1 counter on target friendly unit. Development: Pay 1 Commerce: Put a +1/+1 counter on target friendly unit.'
+design:
+  intent: Commerce/Industry hybrid; a repeatable +1/+1 counter ledger across both factions.
+  role:
+  - infrastructure
+  - hybrid
+  - coalition
+  - counter_growth
+  assumptions:
+  - Reset alpha balance pass 2026-12-28; hybrid card for ordered coalition playtesting.
+  - Printed costs derived by deterministic cost model.
+  - Both ledger abilities collapse to the primary Commerce pip under the deterministic cost model.
+  source_decision: reset-alpha-coalition-hybrids
+abilities:
+- kind: activated
+  name: Commerce Ledger
+  timing: development
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    selector: target_unit
+    amount: 1
+    counter: +1/+1
+- kind: activated
+  name: Industry Ledger
+  timing: development
+  selectors:
+    target_unit:
+      controller: friendly
+      zone: battlefield
+      kinds:
+      - unit
+      count: 1
+  effects:
+  - op: add_counter
+    selector: target_unit
+    amount: 1
+    counter: +1/+1
