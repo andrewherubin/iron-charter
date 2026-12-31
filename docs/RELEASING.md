@@ -17,6 +17,29 @@ This document defines how Iron Charter releases are versioned, tagged, and shipp
   - minor: playable content or feature additions
   - major: breaking rules/save/protocol/content-format changes or a major public milestone
 
+## Automatic releases (CI)
+
+Releases are created automatically by the `release` workflow
+(`.github/workflows/release.yml`), which runs after a successful `CI` run on
+`main` (i.e. `quality-gate` is green). When a release is due it:
+
+1. Computes the next version tag by auto-incrementing the highest existing
+   `v*` tag (`tools/release_version.py`, unit-tested in
+   `tools/tests/test_release_version.py`).
+2. Creates and pushes an annotated `vMAJOR.MINOR.PATCH` tag on `main`.
+3. Creates the GitHub Release for that tag (`--generate-notes`).
+
+The increment is inferred from the conventional-commit history since the last
+tag, mirroring the semver policy above:
+
+- `fix:` and anything else → **patch** bump (default)
+- `feat:` → **minor** bump
+- a `!` before the `:` in the subject, or a `BREAKING CHANGE:` footer → **major** bump
+
+No release is created when `main` has not moved past the current tag or the
+computed tag already exists. A manual release can be forced from the Actions
+tab with the `release` workflow's `bump` input (`auto`/`patch`/`minor`/`major`).
+
 ## When to cut a release
 
 Cut a release when:
@@ -43,7 +66,9 @@ The `balance-gate` workflow also runs on published GitHub releases and on pushed
 2. Push the branch, open a PR to `main`, and wait for required `quality-gate` to pass.
 3. Merge the PR (no force-push/bypass; keep `main` green).
 4. Verify the post-merge `quality-gate` run on `main` is green.
-5. Tag the merged `main` commit and push the tag:
+5. Tag the merged `main` commit and push the tag, then create a GitHub Release
+   (steps 5-6 are handled automatically by the `release` workflow in the normal
+   case; use the manual commands below only when tagging by hand):
 
    ```bash
    git checkout main
