@@ -8,8 +8,11 @@ extends RefCounted
 ## All arithmetic is pure and deterministic; no UI/network/AI dependencies.
 
 const BREAKTHROUGH_KEYWORD := "breakthrough"
+const TRAMPLE_KEYWORD := "trample"
 const VIGIL_KEYWORD := "vigil"
-const IMPLEMENTED_STATIC_OPS := ["breakthrough"]
+const VIGILANCE_KEYWORD := "vigilance"
+const HASTE_KEYWORD := "haste"
+const IMPLEMENTED_STATIC_OPS := ["trample"]
 const IMPLICIT_EVENT_TARGETS: Array[String] = [
 	"event_attacker",
 	"event.attacker",

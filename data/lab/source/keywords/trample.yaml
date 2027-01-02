@@ -1,5 +1,5 @@
-id: breakthrough
-name: Breakthrough
+id: trample
+name: Trample
 set: lab
 status: experimental
 origin: military
@@ -13,12 +13,12 @@ params:
 reminder: When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt to the defending player.
 abilities:
 - kind: static
-  name: Breakthrough {n}
+  name: Trample {n}
   effects:
-  - op: breakthrough
+  - op: trample
     amount: '{n}'
 design:
-  intent: Lab copy of the launch Breakthrough template used by smoke fixtures.
+  intent: Lab copy of the launch Trample template used by smoke fixtures.
   role:
   - keyword_template
   - combat_capability

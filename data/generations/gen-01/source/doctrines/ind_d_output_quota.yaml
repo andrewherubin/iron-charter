@@ -19,9 +19,9 @@ abilities:
   effects:
   - op: create_token
     token: citizen_token
-    count: 1
+    count: 2
     controller: controller
-rules_text: The first time each turn you create one or more token Units, create an additional 1/1 Citizen token.
+rules_text: The first time each turn you create one or more token Units, create an additional two 1/1 Citizen tokens.
 flavor: The quota is the floor, never the ceiling.
 design:
   intent: Industry passive Doctrine; the first token creation each turn adds one extra 1/1 Citizen token.

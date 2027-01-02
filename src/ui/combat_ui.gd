@@ -675,8 +675,10 @@ static func _container(ui, parent: Node) -> Node:
 
 static func _ui_cards(ui) -> Dictionary:
 	var raw = ui.get("_view_cards")
-	if raw is Dictionary:
+	if raw is Dictionary and not raw.is_empty():
 		return raw
+	if ui._engine == null:
+		return {}
 	var engine_state = ui._engine.state
 	var out := {}
 	for key in engine_state.card_instances.keys():

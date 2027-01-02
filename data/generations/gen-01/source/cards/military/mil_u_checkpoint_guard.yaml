@@ -9,7 +9,7 @@ stats:
   power: 3
   toughness: 3
 keywords:
-- id: vigil
+- id: vigilance
   n: 1
 abilities:
 - kind: activated

@@ -11,6 +11,8 @@ stats:
 keywords:
 - id: mobilize
   n: 2
+- id: haste
+  n: 1
 design:
   intent: Cheap Military line unit that turns the once-per-turn Unit processing action into +2 power until end of turn.
   role:
@@ -20,4 +22,6 @@ design:
   - Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 for a meaningful processing payoff at MV2.
   - Mobilize triggers only on unit_processed (process action), never on token creation or recall.
   - Printed cost is derived by the deterministic card cost model.
+  - Two-keyword pair approved for haste keyword coverage (Military, one of up to two per faction).
+  keyword_pair_approval: designer-feedback-2026-12-31 haste keyword coverage (Military)
   source_decision: reset-alpha-mil

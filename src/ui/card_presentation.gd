@@ -37,11 +37,11 @@ const KEYWORD_NAMES := {
 	"assess": "Assess",
 	"warrant": "Warrant",
 	"command": "Command",
-	"vigil": "Vigil",
-	"breakthrough": "Breakthrough",
+	"trample": "Trample",
+	"vigilance": "Vigilance",
+	"haste": "Haste",
 	"mobilize": "Mobilize",
 	"assemble": "Assemble",
-	"refit": "Refit",
 	"collect": "Collect",
 	"buyout": "Buyout",
 	"extort": "Extort",
@@ -77,6 +77,8 @@ const FLAG_LABELS := {
 	"must_attack": "Must attack",
 	"cannot_be_blocked": "Cannot be blocked",
 	"must_be_blocked": "Must be blocked",
+	"haste": "Haste",
+	"vigilance": "Vigilance",
 }
 
 

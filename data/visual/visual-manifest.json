@@ -11,9 +11,9 @@
   "content": {
     "generation": "gen-01",
     "source": "data/generations/gen-01/manifest.json",
-    "content_hash": "sha256:2130bc246fc94440157dc34445f2e8656506dddaa4acd4925603a222ecc75b33",
-    "content_fingerprint": "sha256:7c322053759afe2e1b0acebd214be0998d33223584f722f40fab459f8f78e542",
-    "snapshot_sha256": "9d3564dec20b96c1ae4b8045b187753b6800c19395709695fc6c3586eeac1813",
+    "content_hash": "sha256:86ece8e58a03bbce407b2f4523ff2065854adf230a2e29bd5f7ecd4deda74de6",
+    "content_fingerprint": "sha256:1509a79f033223ac630d1af79c131ca184558799c8ed504ff3577008d1d2ff5c",
+    "snapshot_sha256": "f132290a1864d62339bd04e10385b53bc3c0b7790c23443a8d6165e500206205",
     "counts": {
       "cards": 85,
       "leaders": 10,

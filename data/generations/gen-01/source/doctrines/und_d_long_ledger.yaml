@@ -37,9 +37,9 @@ abilities:
       all: true
   effects:
   - op: lose_life
-    amount: 1
+    amount: 2
     selector: opponents
-rules_text: The first time each turn you spend Leverage, each opponent loses 1 life.
+rules_text: The first time each turn you spend Leverage, each opponent loses 2 life.
 flavor: 'Every favor is entered twice: once in ink, once in blood.'
 design:
   intent: Underworld passive Doctrine; the first Leverage spend each turn makes each opponent lose 1 life.

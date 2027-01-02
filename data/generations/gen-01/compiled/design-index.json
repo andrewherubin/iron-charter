@@ -72,39 +72,6 @@
         }
       ]
     },
-    "breakthrough": {
-      "id": "breakthrough",
-      "kind": "keyword",
-      "status": "accepted",
-      "set": "core",
-      "source_path": "data/generations/gen-01/source/keywords/breakthrough.yaml",
-      "design": {
-        "intent": "Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player.",
-        "role": [
-          "keyword_template",
-          "combat_capability"
-        ],
-        "assumptions": [
-          "Static damage-assignment capability evaluated by RESET-17C; no trigger and no prompt.",
-          "Only while blocked; uses final effective power after Vigil/temporary modifiers; N=3 only on approved tier_3 elite cards."
-        ],
-        "source_decision": "reset-r16-keyword-templates"
-      },
-      "ability_summary": [
-        {
-          "kind": "static",
-          "name": "Breakthrough {n}",
-          "trigger": null,
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [],
-          "effects": [
-            "breakthrough"
-          ]
-        }
-      ]
-    },
     "buyout": {
       "id": "buyout",
       "kind": "keyword",
@@ -377,7 +344,8 @@
           "Passive/triggered only; no static aura and no activated ability. Trigger requires actor_seat == owner so only the owner's sacrifices count, once per turn.",
           "Target is any friendly unit (including the Leader) on the battlefield at resolution; if no legal target exists the trigger resolves without effect.",
           "+1/+1 is the only launch card counter; base stats are never mutated.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV1 reflects narrow sacrifice payoff and slow tempo; requires setup and loses value without sacrifice outlets."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -423,7 +391,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "Passive/triggered only; no activated pay-life-loss ability. Debt-payment trigger uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).",
           "Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV2 reflects debt taxation and life loss reach; moderate tempo control through opponent Debt payments."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -2457,7 +2426,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "Passive/triggered default; no activated ability. Attack triggers add 1 Debt and the first debt_paid by another player each turn adds 1 Ward.",
           "Another player's Debt payment uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV2 reflects attack taxation and defense conversion; moderate board control through Debt/Ward."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -2517,7 +2487,8 @@
           "Accepted 2026-12-28 reset baseline Leader; both abilities retained unchanged from the prior alpha pool.",
           "Processing is once per turn, so the Citizen trigger is naturally capped at one per turn per controller.",
           "Leader self-exert is permitted because the commit cost targets self (explicit Leader exert eligibility); once_per_turn guards the activation, and pin clears at the victim's next Start S5.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV3 reflects strong tempo control; pin removal plus token generation provides significant board advantage."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -3198,6 +3169,41 @@
       },
       "ability_summary": []
     },
+    "haste": {
+      "id": "haste",
+      "kind": "keyword",
+      "status": "accepted",
+      "set": "core",
+      "source_path": "data/generations/gen-01/source/keywords/haste.yaml",
+      "design": {
+        "intent": "Ownerless static keyword template: unit ignores summoning sickness for attacking and exert costs.",
+        "role": [
+          "keyword_template",
+          "capability_grant"
+        ],
+        "assumptions": [
+          "Grants haste capability flag which allows attacking and exerting despite summoning sickness.",
+          "Does not allow attacking if pinned, committed, or otherwise unable.",
+          "Designer request 2026-12-31: added as new keyword."
+        ]
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Haste",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "grant_capability"
+          ]
+        }
+      ]
+    },
     "ind_d_artificer_guilds": {
       "id": "ind_d_artificer_guilds",
       "kind": "doctrine",
@@ -3406,7 +3412,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "Processing trigger fires once per processed Unit card; the Exert trigger is bounded once per turn and keyed on unit_committed reason exert with actor_seat == owner.",
           "No activated ability remains; Leader uses plain closed-vocabulary triggered abilities only.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV3 reflects strong token generation; two Citizens per turn provides significant board presence and sacrifice/counter fodder."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -3462,7 +3469,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "+1/+1 is the only launch card counter; base stats are never mutated. Static aura applies only to friendly units that have at least one +1/+1 counter (has_counter filter).",
           "Triggered pump resolves on counter_added (+1/+1) where the owner is actor and controller and the event subject is a unit; no activated ability remains.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV1 reflects defensive focus and conditional nature; requires counter support and provides gradual value rather than immediate impact."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -3675,35 +3683,12 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "industry": 2
+          "industry": 1
         }
       },
-      "mana_value": 3,
-      "keyword_refs": [
-        {
-          "id": "refit",
-          "params": {
-            "n": 2
-          }
-        }
-      ],
-      "ability_summary": [
-        {
-          "kind": "triggered",
-          "name": "Refit 2",
-          "trigger": "unit_deployed",
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "other_unit",
-            "source_unit"
-          ],
-          "effects": [
-            "may"
-          ]
-        }
-      ]
+      "mana_value": 2,
+      "keyword_refs": [],
+      "ability_summary": []
     },
     "ind_u_crane_overseer": {
       "id": "ind_u_crane_overseer",
@@ -3768,15 +3753,15 @@
         "source_decision": "reset-alpha-ind"
       },
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
           "industry": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
-          "id": "breakthrough",
+          "id": "trample",
           "params": {
             "n": 1
           }
@@ -3785,14 +3770,14 @@
       "ability_summary": [
         {
           "kind": "static",
-          "name": "Breakthrough 1",
+          "name": "Trample 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [],
           "effects": [
-            "breakthrough"
+            "trample"
           ]
         }
       ]
@@ -3830,12 +3815,6 @@
           "params": {
             "n": 1
           }
-        },
-        {
-          "id": "refit",
-          "params": {
-            "n": 1
-          }
         }
       ],
       "ability_summary": [
@@ -3848,21 +3827,6 @@
           "cost": null,
           "selectors": [
             "self_unit"
-          ],
-          "effects": [
-            "may"
-          ]
-        },
-        {
-          "kind": "triggered",
-          "name": "Refit 1",
-          "trigger": "unit_deployed",
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "other_unit",
-            "source_unit"
           ],
           "effects": [
             "may"
@@ -3895,31 +3859,8 @@
         }
       },
       "mana_value": 2,
-      "keyword_refs": [
-        {
-          "id": "refit",
-          "params": {
-            "n": 1
-          }
-        }
-      ],
-      "ability_summary": [
-        {
-          "kind": "triggered",
-          "name": "Refit 1",
-          "trigger": "unit_deployed",
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "other_unit",
-            "source_unit"
-          ],
-          "effects": [
-            "may"
-          ]
-        }
-      ]
+      "keyword_refs": [],
+      "ability_summary": []
     },
     "ind_u_shift_bell_crew": {
       "id": "ind_u_shift_bell_crew",
@@ -4244,7 +4185,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "Processing Command gain is bounded by the once-per-turn processing allowance.",
           "Command-spend trigger filters counter_removed to counter command, reason cost, and subject == owner seat; grant_capability cannot_be_blocked lasts until end of turn. No activated ability remains.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV2 reflects Command generation and unblockable utility; moderate tempo with conditional spend effects."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -4304,7 +4246,8 @@
           "Accepted 2026-12-28 reset baseline Leader (docs/design-reset/faction-identities-and-leaders-doctrines.md).",
           "Field Logistics is a conditional static modify_stats aura using the shared expression/selector filters (is_attacking, friendly unit count >= 2); no activated ability or processing trigger remains.",
           "Leader-kind cards match the unit selector kind, so an attacking Leader counts as an attacking unit for the condition and receives the aura.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV1 reflects defensive block debuff and conditional attack aura; narrow impact requiring multiple attacking units."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -4431,7 +4374,7 @@
           }
         },
         {
-          "id": "breakthrough",
+          "id": "trample",
           "params": {
             "n": 1
           }
@@ -4454,14 +4397,14 @@
         },
         {
           "kind": "static",
-          "name": "Breakthrough 1",
+          "name": "Trample 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [],
           "effects": [
-            "breakthrough"
+            "trample"
           ]
         }
       ]
@@ -4486,15 +4429,15 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 1,
+        "generic": 2,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 4,
       "keyword_refs": [
         {
-          "id": "vigil",
+          "id": "vigilance",
           "params": {
             "n": 1
           }
@@ -4502,17 +4445,17 @@
       ],
       "ability_summary": [
         {
-          "kind": "triggered",
-          "name": "Vigil 1",
-          "trigger": "unit_blocks",
+          "kind": "static",
+          "name": "Vigilance",
+          "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "attacker"
+            "self_unit"
           ],
           "effects": [
-            "modify_stats"
+            "grant_capability"
           ]
         },
         {
@@ -4621,33 +4564,33 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 1,
+        "generic": 2,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 4,
       "keyword_refs": [
         {
-          "id": "vigil",
+          "id": "vigilance",
           "params": {
-            "n": 2
+            "n": 1
           }
         }
       ],
       "ability_summary": [
         {
-          "kind": "triggered",
-          "name": "Vigil 2",
-          "trigger": "unit_blocks",
+          "kind": "static",
+          "name": "Vigilance",
+          "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "attacker"
+            "self_unit"
           ],
           "effects": [
-            "modify_stats"
+            "grant_capability"
           ]
         },
         {
@@ -4690,13 +4633,13 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
-          "id": "breakthrough",
+          "id": "trample",
           "params": {
             "n": 1
           }
@@ -4705,14 +4648,14 @@
       "ability_summary": [
         {
           "kind": "static",
-          "name": "Breakthrough 1",
+          "name": "Trample 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [],
           "effects": [
-            "breakthrough"
+            "trample"
           ]
         }
       ]
@@ -4732,22 +4675,30 @@
         "assumptions": [
           "Reset alpha balance pass 2026-12-28; Mobilize raised from 1 to 2 for a meaningful processing payoff at MV2.",
           "Mobilize triggers only on unit_processed (process action), never on token creation or recall.",
-          "Printed cost is derived by the deterministic card cost model."
+          "Printed cost is derived by the deterministic card cost model.",
+          "Two-keyword pair approved for haste keyword coverage (Military, one of up to two per faction)."
         ],
+        "keyword_pair_approval": "designer-feedback-2026-12-31 haste keyword coverage (Military)",
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 1
+          "military": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [
         {
           "id": "mobilize",
           "params": {
             "n": 2
+          }
+        },
+        {
+          "id": "haste",
+          "params": {
+            "n": 1
           }
         }
       ],
@@ -4764,6 +4715,20 @@
           ],
           "effects": [
             "modify_stats"
+          ]
+        },
+        {
+          "kind": "static",
+          "name": "Haste",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "grant_capability"
           ]
         }
       ]
@@ -4789,15 +4754,15 @@
         "source_decision": "reset-alpha-mil"
       },
       "cost": {
-        "generic": 2,
+        "generic": 1,
         "pips": {
           "military": 2
         }
       },
-      "mana_value": 4,
+      "mana_value": 3,
       "keyword_refs": [
         {
-          "id": "breakthrough",
+          "id": "trample",
           "params": {
             "n": 1
           }
@@ -4806,14 +4771,14 @@
       "ability_summary": [
         {
           "kind": "static",
-          "name": "Breakthrough 1",
+          "name": "Trample 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [],
           "effects": [
-            "breakthrough"
+            "trample"
           ]
         },
         {
@@ -5170,38 +5135,36 @@
         }
       ]
     },
-    "refit": {
-      "id": "refit",
+    "trample": {
+      "id": "trample",
       "kind": "keyword",
       "status": "accepted",
       "set": "core",
-      "source_path": "data/generations/gen-01/source/keywords/refit.yaml",
+      "source_path": "data/generations/gen-01/source/keywords/trample.yaml",
       "design": {
-        "intent": "Ownerless counter-movement keyword template: optional move up to N +1/+1 counters between this unit and one other friendly unit.",
+        "intent": "Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player. Renamed from Breakthrough for clarity.",
         "role": [
           "keyword_template",
-          "counter_mover"
+          "combat_capability"
         ],
         "assumptions": [
-          "One-direction move of 1..min(N, source counters); auto-skips when no pair or no +1/+1 counters (RESET-17B move_counter).",
-          "Emits counter_moved only (never counter_added/counter_removed); tokens may hold counters until leaving play."
+          "Static damage-assignment capability evaluated by RESET-17C; no trigger and no prompt.",
+          "Only while blocked; uses final effective power after Vigil/temporary modifiers; N=3 only on approved tier_3 elite cards.",
+          "Name changed from Breakthrough to Trample per designer feedback (more standard trample wording)."
         ],
         "source_decision": "reset-r16-keyword-templates"
       },
       "ability_summary": [
         {
-          "kind": "triggered",
-          "name": "Refit {n}",
-          "trigger": "unit_deployed",
+          "kind": "static",
+          "name": "Trample {n}",
+          "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
-          "selectors": [
-            "other_unit",
-            "source_unit"
-          ],
+          "selectors": [],
           "effects": [
-            "may"
+            "trample"
           ]
         }
       ]
@@ -5424,7 +5387,8 @@
           "Launch keywords are unit-only, so the Leader uses plain abilities implementing Extort-style Leverage gain and a development-speed Leverage reach sink.",
           "Activated ability uses a real spend_counter ability cost (2 Leverage) once per turn; no other activated ability remains on any Leader except Master of Works and Broker Vex.",
           "Life loss uses lose_life so Ward never absorbs it; targets one opposing player.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV3 reflects strong direct reach capability; 2 Leverage for 2 life is efficient and provides reliable finisher potential."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
@@ -5491,17 +5455,18 @@
           "Distinct from Broker Vex (attack Leverage plus activated Leverage reach) by leading the token/wide crew plan.",
           "Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.",
           "Triggered Leverage gain is once per turn on unit_destroyed where controller == owner and the canonical token field is true; no activated ability remains.",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "MV2 reflects token buffs and Leverage banking; moderate synergies with token deaths."
         ],
         "source_decision": "reset-leaders-doctrines-baseline-2026-12-28"
       },
       "cost": {
         "generic": 1,
         "pips": {
-          "underworld": 1
+          "underworld": 2
         }
       },
-      "mana_value": 2,
+      "mana_value": 3,
       "keyword_refs": [],
       "ability_summary": [
         {
@@ -5606,30 +5571,8 @@
         }
       },
       "mana_value": 2,
-      "keyword_refs": [
-        {
-          "id": "refit",
-          "params": {
-            "n": 2
-          }
-        }
-      ],
+      "keyword_refs": [],
       "ability_summary": [
-        {
-          "kind": "triggered",
-          "name": "Refit 2",
-          "trigger": "unit_deployed",
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [
-            "other_unit",
-            "source_unit"
-          ],
-          "effects": [
-            "may"
-          ]
-        },
         {
           "kind": "triggered",
           "name": "Scrap Plate",
@@ -5893,22 +5836,30 @@
         ],
         "assumptions": [
           "Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).",
-          "Printed cost is derived by the deterministic cost model."
+          "Printed cost is derived by the deterministic cost model.",
+          "Two-keyword pair approved for haste keyword coverage (Underworld flagship)."
         ],
+        "keyword_pair_approval": "designer-feedback-2026-12-31 haste keyword coverage (Underworld flagship)",
         "source_decision": "reset-alpha-und"
       },
       "cost": {
-        "generic": 1,
+        "generic": 2,
         "pips": {
           "underworld": 2
         }
       },
-      "mana_value": 3,
+      "mana_value": 4,
       "keyword_refs": [
         {
           "id": "muster",
           "params": {
             "n": 2
+          }
+        },
+        {
+          "id": "haste",
+          "params": {
+            "n": 1
           }
         }
       ],
@@ -5923,6 +5874,20 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        },
+        {
+          "kind": "static",
+          "name": "Haste",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [
+            "self_unit"
+          ],
+          "effects": [
+            "grant_capability"
           ]
         }
       ]
@@ -6178,37 +6143,37 @@
       },
       "ability_summary": []
     },
-    "vigil": {
-      "id": "vigil",
+    "vigilance": {
+      "id": "vigilance",
       "kind": "keyword",
       "status": "accepted",
       "set": "core",
-      "source_path": "data/generations/gen-01/source/keywords/vigil.yaml",
+      "source_path": "data/generations/gen-01/source/keywords/vigilance.yaml",
       "design": {
-        "intent": "Ownerless block-trigger keyword template: unit_blocks applies -N power to the blocked attacker until end of turn.",
+        "intent": "Ownerless static keyword template: unit can block even after attacking or being committed this turn.",
         "role": [
           "keyword_template",
-          "combat_modifier"
+          "capability_grant"
         ],
         "assumptions": [
-          "Requires the RESET-17C block-trigger window and event_binding=attacker resolution; multiple Vigil triggers stack.",
-          "Modifier expires at End E2; if attacker is no longer in combat at resolution the effect does nothing."
-        ],
-        "source_decision": "reset-r16-keyword-templates"
+          "Grants vigilance capability flag which allows blocking despite being committed.",
+          "Does not allow blocking if pinned, summoning sick, or otherwise unable.",
+          "Designer request 2026-12-31: replaces Vigil keyword (more interactive, less stalling)."
+        ]
       },
       "ability_summary": [
         {
-          "kind": "triggered",
-          "name": "Vigil {n}",
-          "trigger": "unit_blocks",
+          "kind": "static",
+          "name": "Vigilance",
+          "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [
-            "attacker"
+            "self_unit"
           ],
           "effects": [
-            "modify_stats"
+            "grant_capability"
           ]
         }
       ]
@@ -6249,5 +6214,26 @@
       ]
     }
   },
-  "archived": {}
+  "archived": {
+    "refit": {
+      "id": "refit",
+      "kind": "keyword",
+      "status": "archived",
+      "name": "Refit",
+      "set": "core",
+      "path": "data/generations/gen-01/source/keywords/refit.yaml",
+      "design": {
+        "intent": "Ownerless counter-movement keyword template: optional move up to N +1/+1 counters between this unit and one other friendly unit.",
+        "role": [
+          "keyword_template",
+          "counter_mover"
+        ],
+        "assumptions": [
+          "One-direction move of 1..min(N, source counters); auto-skips when no pair or no +1/+1 counters (RESET-17B move_counter).",
+          "Emits counter_moved only (never counter_added/counter_removed); tokens may hold counters until leaving play."
+        ],
+        "source_decision": "reset-r16-keyword-templates"
+      }
+    }
+  }
 }

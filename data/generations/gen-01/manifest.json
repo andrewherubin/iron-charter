@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:2130bc246fc94440157dc34445f2e8656506dddaa4acd4925603a222ecc75b33",
-  "content_fingerprint": "sha256:7c322053759afe2e1b0acebd214be0998d33223584f722f40fab459f8f78e542",
+  "content_hash": "sha256:86ece8e58a03bbce407b2f4523ff2065854adf230a2e29bd5f7ecd4deda74de6",
+  "content_fingerprint": "sha256:1509a79f033223ac630d1af79c131ca184558799c8ed504ff3577008d1d2ff5c",
   "counts": {
     "cards": 85,
     "leaders": 10,
@@ -190,7 +190,6 @@
     "keywords": [
       "assemble",
       "assess",
-      "breakthrough",
       "buyout",
       "collect",
       "command",
@@ -199,7 +198,8 @@
       "mobilize",
       "muster",
       "refit",
-      "vigil",
+      "trample",
+      "vigilance",
       "warrant"
     ],
     "tokens": [
@@ -913,7 +913,7 @@
         "tier": "tier_2",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1019,7 +1019,7 @@
         "status": "accepted",
         "keywords": [
           "command",
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1033,7 +1033,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1061,7 +1061,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1075,7 +1075,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1103,7 +1103,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1584,15 +1584,6 @@
         "status": "accepted"
       },
       {
-        "id": "breakthrough",
-        "name": "Breakthrough",
-        "kind": "keyword",
-        "type": "keyword",
-        "factions": [],
-        "tier": null,
-        "status": "accepted"
-      },
-      {
         "id": "buyout",
         "name": "Buyout",
         "kind": "keyword",
@@ -1665,8 +1656,17 @@
         "status": "accepted"
       },
       {
-        "id": "vigil",
-        "name": "Vigil",
+        "id": "trample",
+        "name": "Trample",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "accepted"
+      },
+      {
+        "id": "vigilance",
+        "name": "Vigilance",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],

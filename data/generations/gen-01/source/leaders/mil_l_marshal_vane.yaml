@@ -75,4 +75,5 @@ design:
   - Field Logistics is a conditional static modify_stats aura using the shared expression/selector filters (is_attacking, friendly unit count >= 2); no activated ability or processing trigger remains.
   - Leader-kind cards match the unit selector kind, so an attacking Leader counts as an attacking unit for the condition and receives the aura.
   - Printed cost is derived by the deterministic cost model.
+  - MV1 reflects defensive block debuff and conditional attack aura; narrow impact requiring multiple attacking units.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

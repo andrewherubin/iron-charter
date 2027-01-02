@@ -9,8 +9,7 @@ stats:
   power: 4
   toughness: 4
 keywords:
-- id: vigil
-  n: 2
+- id: vigilance
 abilities:
 - kind: triggered
   name: Hold and Signal

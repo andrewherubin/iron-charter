@@ -33,7 +33,7 @@ abilities:
   effects:
   - op: add_counter
     counter: leverage
-    amount: 1
+    amount: 2
     selector: self_player
 - kind: triggered
   name: Street Remembers
@@ -59,7 +59,7 @@ abilities:
     token: citizen_token
     count: 1
     controller: controller
-rules_text: The first time each turn you gain Leverage, gain 1 additional Leverage. The first time each turn a friendly non-token Unit is destroyed, create a 1/1 Citizen token.
+rules_text: The first time each turn you gain Leverage, gain 2 additional Leverage. The first time each turn a friendly non-token Unit is destroyed, create a 1/1 Citizen token.
 flavor: The street keeps its own accounts.
 design:
   intent: Underworld passive Doctrine; first Leverage gain each turn adds one Leverage, and first friendly non-token Unit destroyed each turn creates a Citizen.

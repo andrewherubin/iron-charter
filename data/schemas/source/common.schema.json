@@ -328,7 +328,7 @@
         "remove_counter",
         "move_counter",
         "add_status",
-        "breakthrough",
+        "trample",
         "look_top_select",
         "search_deck",
         "mill_cards"

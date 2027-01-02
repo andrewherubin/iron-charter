@@ -67,4 +67,5 @@ design:
   - Passive/triggered only; no activated pay-life-loss ability. Debt-payment trigger uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).
   - Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.
   - Printed cost is derived by the deterministic cost model.
+  - MV2 reflects debt taxation and life loss reach; moderate tempo control through opponent Debt payments.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28

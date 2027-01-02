@@ -31,16 +31,16 @@
 | 1 | **Muster N** (`muster`) | When this unit enters from your hand, create N 1/1 Citizen tokens. | Government | 1 non-Government card |
 | 2 | **Assess N** (`assess`) | Whenever this unit attacks, the defending player gains N Debt. | Government | 1–2 Commerce cards (replaces Toll) |
 | 3 | **Warrant N** (`warrant`) | Whenever this unit attacks, you may pin target opposing unit with power N or less. | Government | 1 non-Government card optional |
-| 4 | **Command N** (`command`) | When this unit enters from your hand, gain N Command (cap 5). | Military | 1 non-Military card optional |
-| 5 | **Vigil N** (`vigil`) | When this unit blocks, the blocked attacker gets −N power until end of turn. | Military | 1 non-Military card (e.g., Government garrison) |
-| 6 | **Breakthrough N** (`breakthrough`) | While this unit is blocked, up to N excess combat damage beyond lethal for its blockers is dealt to the defending player. | Military | 1–2 Industry cards |
-| 7 | **Mobilize N** (`mobilize`) | Whenever you process a Unit card, this unit gets +N/+0 until end of turn. | Military | 1 Commerce or Industry card |
-| 8 | **Assemble N** (`assemble`) | At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens. | Industry | 1 non-Industry card (e.g., Government public works) |
-| 9 | **Refit N** (`refit`) | When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit. | Industry | 1 non-Industry card (e.g., Military veteran) |
-| 10 | **Collect N** (`collect`) | Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn. | Commerce | 1 Government or Underworld card |
-| 11 | **Buyout N** (`buyout`) | When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit. | Commerce | 1 Industry card |
-| 12 | **Extort N** (`extort`) | Whenever this unit attacks, gain N Leverage (cap 6). | Underworld | 1 Commerce card |
-| 13 | **Fallback N** (`fallback`) | When this unit is destroyed, create N 1/1 Citizen tokens. | Underworld | 1 non-Underworld card optional |
+| 4 | **Command N** (`command`) | When this unit enters from your hand, gain N Command (cap 10). | Military | 1 non-Military card optional |
+| 5 | **Trample N** (`trample`) | When this unit is blocked, up to N excess combat damage beyond lethal for its blockers is dealt to the defending player. (Renamed from Breakthrough) | Military | 1–2 Industry cards |
+| 6 | **Mobilize N** (`mobilize`) | Whenever you process a Unit card, this unit gets +N/+0 until end of turn. | Military | 1 Commerce or Industry card |
+| 7 | **Assemble N** (`assemble`) | At the start of your turn, you may exert this unit. If you do, create N 1/1 Citizen tokens. | Industry | 1 non-Industry card (e.g., Government public works) |
+| 8 | **Collect N** (`collect`) | Whenever this unit attacks, if the defending player has Debt, this unit gets +N/+0 until end of turn. | Commerce | 1 Government or Underworld card |
+| 9 | **Buyout N** (`buyout`) | When this unit enters from your hand, you may sacrifice another friendly unit. If you do, put N +1/+1 counters on this unit. | Commerce | 1 Industry card |
+| 10 | **Extort N** (`extort`) | Whenever this unit attacks, gain N Leverage (cap 12). | Underworld | 1 Commerce card |
+| 11 | **Fallback N** (`fallback`) | When this unit is destroyed, create N 1/1 Citizen tokens. | Underworld | 1 non-Underworld card optional |
+| 12 | **Haste** (`haste`) | This unit can attack the turn it enters play (ignores summoning sickness). | Military | 1 non-Military card |
+| 13 | **Vigilance** (`vigilance`) | This unit can block even if it has attacked this turn. | Government | 1 non-Government card |
 
 Full definitions, parameters, target scopes, limits, and edge cases: **§4**. “Flagship” means the faction that first prints it; keywords are **ownerless** in schema and may appear on any card.
 
@@ -62,7 +62,7 @@ Resources (life, five faction pools + generic, capacity/available) are not count
 | Name (id) | Type | Rules | Launch status |
 | --- | --- | --- | --- |
 | **+1/+1 counter** (`+1/+1`) | Card counter on units/Leaders | +1 power and +1 toughness per counter; removed when the card leaves the battlefield; movable | Launch |
-| **Pinned** (`pinned`) | Status on unit/Leader | Cannot attack or block; can still be targeted and use abilities; clears at its controller's next Start (step S5) and on leaving the battlefield; does not stack | Launch |
+| **Pinned** (`pinned`) | Status on unit/Leader | Cannot attack, block, or use activated abilities; clears at its controller's next Start S5 and on leaving the battlefield; does not stack | Launch |
 | `cannot_block` | Token intrinsic capability flag | Token cannot be declared as a blocker | Launch (Conscript token only) |
 | `must_attack` | Token intrinsic capability flag | Token must be declared as an attacker if able | Launch (Conscript token only) |
 | Ready / committed, summoning sick, damage | Core state | Accepted baseline P-06 (see §3.3) | Launch |
@@ -172,16 +172,16 @@ Rulings: a second Debt add in the same turn stacks up to cap 2; collection happe
 
 #### 3.2.3 Command (`command`) — Military banked currency (Proposed)
 
-- Public player counter; starts 0; **cap 5** (excess ignored, logged); persists across turns; not a resource.
-- Gain via **Command N** or explicit “gain N Command”; spend via `spend_counter{command, N}` as a cost on abilities (called “Command abilities” or “tactics”; never a card type called Order).
+- Public player counter; starts 0; **cap 10** (excess ignored, logged); persists across turns; not a resource.
+- Gain via **Command N** or explicit "gain N Command"; spend via `spend_counter{command, N}` as a cost on abilities (called "Command abilities" or "tactics"; never a card type called Order).
 - Legal only with full amount; no partial payment; resources cannot substitute; spending emits `counter_removed{command, reason: cost}`.
 - Launch sink budget: ≥4 Command sinks in the Military pool, ≥2 of them on non-Leader, non-Doctrine cards (Units/Directives/Infrastructure), so the mechanic is not Leader-locked.
 - Command N triggers on `unit_deployed` (entering from your hand) only: not tokens, not reanimation/blink/return, not a Leader deployed from Leader Zone (a Leader that wants Command uses an explicit ability).
 
 #### 3.2.4 Leverage (`leverage`) — Underworld banked currency (Proposed)
 
-- Public player counter; starts 0; **cap 6** (excess ignored, logged); persists; not a resource. Never named a synonym for Debt in docs or card text.
-- Gain via **Extort N**, card effects, Doctrine/Leader abilities; spend via `spend_counter{leverage, N}` on explicit “Spend N Leverage: …” abilities only. No variable “spend all Leverage” effects. No refund loops.
+- Public player counter; starts 0; **cap 12** (excess ignored, logged); persists; not a resource. Never named a synonym for Debt in docs or card text.
+- Gain via **Extort N**, card effects, Doctrine/Leader abilities; spend via `spend_counter{leverage, N}` on explicit "Spend N Leverage: …" abilities only. No variable "spend all Leverage" effects. No refund loops.
 - Launch sink budget: ≥4 Leverage sinks in the Underworld pool, ≥2 non-Leader/non-Doctrine; typical costs 2–4 Leverage (pin a blocker, deal 3 damage to a unit, destroy/remove a small Infrastructure, create a Citizen token, return a Unit to hand).
 - Cap overflow telemetry required (`leverage_overflow`); AI must value holding past thresholds.
 
@@ -204,7 +204,7 @@ Per-faction `capacity`/`available`, generic pool, start 1 primary, refresh at St
   - This overrides Government NP-5 (“sick can exert”); Industry PC-2’s rule (sick cannot commit as a cost) is canonical.
 - **Damage:** marked on units/Leaders; lethal = toughness minus damage already marked; destroyed at next resolution checkpoint; all damage clears at End Phase (P-06). Power floor 0 for damage; negative power deals 0; a unit with toughness ≤ 0 is destroyed at the next checkpoint.
 - **+1/+1 counters (`+1/+1`):** the only launch card counter. Each adds +1 power and +1 toughness to derived stats. Add/remove emit `counter_added`/`counter_removed`; **moving** counters emits `counter_moved` only (never `counter_added`/`counter_removed`). Counters are removed when a card leaves the battlefield (zone change); tokens with counters cease to exist with them. Permanent “gets +N/+N permanently” text is retired: all new permanent growth uses +1/+1 counters. Base stats are never mutated by reset content.
-- **Pinned (`pinned`):** status on a battlefield unit or deployed Leader. A pinned card cannot be declared as an attacker or blocker; it can be targeted, damaged, destroyed, and may activate abilities (including exert-based abilities). Pin does not stack; re-pinning a pinned card has no additional effect. Clears at Start S5 of its controller's next turn and whenever it leaves the battlefield (`status_removed` emitted). Because the clear happens at the victim's next Start, Warrant (attack trigger) removes a blocker for the current combat; the victim can act normally on their own turn.
+- **Pinned (`pinned`):** status on a battlefield unit or deployed Leader. A pinned card cannot be declared as an attacker or blocker, and cannot use activated abilities; it can be targeted, damaged, and destroyed. Pin does not stack; re-pinning a pinned card has no additional effect. Clears at Start S5 of its controller's next turn and whenever it leaves the battlefield (`status_removed` emitted). Because the clear happens at the victim's next Start, Warrant (attack trigger) removes a blocker for the current combat; the victim can act normally on their own turn. **Designer feedback 2026-12-31: Pin strengthened to also prevent activated abilities to make it more impactful.**
 - **Capability flags (token intrinsics only at launch):** `cannot_block` (cannot be declared as a blocker) and `must_attack` (must be declared as an attacker in each of its controller’s Combat Phases if able). “If able” = on battlefield, ready, not summoning sick, not committed, not pinned, and at least one legal defending player exists. `must_attack` is enforced in legal-action validation; controller still chooses target player. Flags are token-definition capabilities, not removable statuses in launch.
 
 ### 3.4 Tokens

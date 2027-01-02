@@ -11,6 +11,8 @@ stats:
 keywords:
 - id: muster
   n: 2
+- id: haste
+  n: 1
 design:
   intent: Off-faction Muster exemplar for Underworld; enters from hand with two Citizen lookouts to widen the board.
   role:
@@ -19,4 +21,6 @@ design:
   assumptions:
   - Required cross-exemplar carrier for Government's flagship Muster keyword (ownerless).
   - Printed cost is derived by the deterministic cost model.
+  - Two-keyword pair approved for haste keyword coverage (Underworld flagship).
+  keyword_pair_approval: designer-feedback-2026-12-31 haste keyword coverage (Underworld flagship)
   source_decision: reset-alpha-und

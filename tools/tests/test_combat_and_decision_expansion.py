@@ -32,7 +32,7 @@ import validate_content  # noqa: E402
 import vocabulary_registry as vr  # noqa: E402
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-EXPECTED_CAPABILITY_FLAGS = ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked"]
+EXPECTED_CAPABILITY_FLAGS = ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked", "haste", "vigilance"]
 
 
 def copy_minimal_repo(destination: Path) -> Path:

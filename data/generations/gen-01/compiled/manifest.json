@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:4b992a1d2347dad018f6486ccac57565815cd033b25fabf29eab7a53e4c3dc20",
-  "content_fingerprint": "sha256:e639ecdbf588e8387ce7cd3e95dad67c9ff0263a14804dc60ae8b823eafc1328",
+  "content_hash": "sha256:c0c5c9c1d177f53697de45162f51b09d8db2f58b25593882506b208f3472eafa",
+  "content_fingerprint": "sha256:c4b3121e10004875d7768fc8cdf6d2ce9773e36ed205da35bec4087bc96f2651",
   "counts": {
     "cards": 85,
     "leaders": 10,
@@ -189,16 +189,16 @@
     "keywords": [
       "assemble",
       "assess",
-      "breakthrough",
       "buyout",
       "collect",
       "command",
       "extort",
       "fallback",
+      "haste",
       "mobilize",
       "muster",
-      "refit",
-      "vigil",
+      "trample",
+      "vigilance",
       "warrant"
     ],
     "tokens": [
@@ -885,9 +885,7 @@
         ],
         "tier": "tier_3",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "ind_u_crane_overseer",
@@ -912,7 +910,7 @@
         "tier": "tier_2",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -926,8 +924,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "assemble",
-          "refit"
+          "assemble"
         ]
       },
       {
@@ -940,9 +937,7 @@
         ],
         "tier": "tier_1",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "ind_u_shift_bell_crew",
@@ -1018,7 +1013,7 @@
         "status": "accepted",
         "keywords": [
           "command",
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1032,7 +1027,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1060,7 +1055,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "vigil"
+          "vigilance"
         ]
       },
       {
@@ -1074,7 +1069,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1088,7 +1083,8 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "mobilize"
+          "mobilize",
+          "haste"
         ]
       },
       {
@@ -1102,7 +1098,7 @@
         "tier": "tier_3",
         "status": "accepted",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -1203,9 +1199,7 @@
         ],
         "tier": "tier_2",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "und_u_cinder_row_reckoner",
@@ -1273,7 +1267,8 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "muster"
+          "muster",
+          "haste"
         ]
       },
       {
@@ -1583,15 +1578,6 @@
         "status": "accepted"
       },
       {
-        "id": "breakthrough",
-        "name": "Breakthrough",
-        "kind": "keyword",
-        "type": "keyword",
-        "factions": [],
-        "tier": null,
-        "status": "accepted"
-      },
-      {
         "id": "buyout",
         "name": "Buyout",
         "kind": "keyword",
@@ -1637,6 +1623,15 @@
         "status": "accepted"
       },
       {
+        "id": "haste",
+        "name": "Haste",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "accepted"
+      },
+      {
         "id": "mobilize",
         "name": "Mobilize",
         "kind": "keyword",
@@ -1655,8 +1650,8 @@
         "status": "accepted"
       },
       {
-        "id": "refit",
-        "name": "Refit",
+        "id": "trample",
+        "name": "Trample",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],
@@ -1664,8 +1659,8 @@
         "status": "accepted"
       },
       {
-        "id": "vigil",
-        "name": "Vigil",
+        "id": "vigilance",
+        "name": "Vigilance",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],
@@ -2010,7 +2005,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:0cac9be9481fe05e68caaf65c75dfc7a963b005c313130715ab0f93f8a111681",
+  "source_hash": "sha256:64598787e0fd127c4d050bec76fbc6236d5eec54603c7619482442626a9ed455",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -2028,8 +2023,10 @@
       "status": "active"
     }
   ],
-  "source_file_count": 131,
-  "archived_ids": [],
+  "source_file_count": 132,
+  "archived_ids": [
+    "refit"
+  ],
   "pool_targets": {
     "cards_total": {
       "min": 65,

@@ -387,101 +387,22 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "industry": 2
+        "industry": 1
       }
     },
     "stats": {
       "power": 3,
       "toughness": 4
     },
-    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Refit 2",
-        "trigger": "unit_deployed",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
-        "effects": [
-          {
-            "op": "may",
-            "then": [
-              {
-                "op": "choose",
-                "selector": "other_unit",
-                "min": 1,
-                "max": 1,
-                "optional": true,
-                "purpose": "refit",
-                "store": "refit_other"
-              },
-              {
-                "op": "move_counter",
-                "amount": 2,
-                "counter": "+1/+1",
-                "destination": "other_unit",
-                "source": "source_unit",
-                "up_to": true,
-                "direction": "either"
-              }
-            ],
-            "prompt": "Move up to 2 +1/+1 counters between this unit and another friendly unit?"
-          }
-        ],
-        "selectors": {
-          "other_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "other"
-              }
-            ],
-            "count": 1,
-            "min": 0,
-            "optional": true
-          },
-          "source_unit": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "keyword_id": "refit"
-      }
-    ],
+    "rules_text": "",
+    "abilities": [],
     "tags": [
       "unit",
       "industry",
       "gen01",
       "tier_3"
     ],
-    "keywords": [
-      {
-        "id": "refit",
-        "params": {
-          "n": 2
-        }
-      }
-    ],
-    "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -574,7 +495,7 @@
     "tier": "tier_2",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "industry": 2
       }
@@ -583,18 +504,18 @@
       "power": 4,
       "toughness": 3
     },
-    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "rules_text": "Trample 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
     "abilities": [
       {
         "kind": "static",
-        "name": "Breakthrough 1",
+        "name": "Trample 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
-        "keyword_id": "breakthrough"
+        "keyword_id": "trample"
       }
     ],
     "tags": [
@@ -605,14 +526,14 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -634,7 +555,7 @@
       "power": 1,
       "toughness": 2
     },
-    "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)\nRefit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
+    "rules_text": "Assemble 1 (At the start of your turn, you may exert this unit. If you do, create 1 1/1 Citizen tokens.)",
     "abilities": [
       {
         "kind": "triggered",
@@ -683,75 +604,6 @@
           }
         },
         "keyword_id": "assemble"
-      },
-      {
-        "kind": "triggered",
-        "name": "Refit 1",
-        "trigger": "unit_deployed",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
-        "effects": [
-          {
-            "op": "may",
-            "then": [
-              {
-                "op": "choose",
-                "selector": "other_unit",
-                "min": 1,
-                "max": 1,
-                "optional": true,
-                "purpose": "refit",
-                "store": "refit_other"
-              },
-              {
-                "op": "move_counter",
-                "amount": 1,
-                "counter": "+1/+1",
-                "destination": "other_unit",
-                "source": "source_unit",
-                "up_to": true,
-                "direction": "either"
-              }
-            ],
-            "prompt": "Move up to 1 +1/+1 counters between this unit and another friendly unit?"
-          }
-        ],
-        "selectors": {
-          "other_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "other"
-              }
-            ],
-            "count": 1,
-            "min": 0,
-            "optional": true
-          },
-          "source_unit": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "keyword_id": "refit"
       }
     ],
     "tags": [
@@ -763,12 +615,6 @@
     "keywords": [
       {
         "id": "assemble",
-        "params": {
-          "n": 1
-        }
-      },
-      {
-        "id": "refit",
         "params": {
           "n": 1
         }
@@ -797,93 +643,14 @@
       "power": 2,
       "toughness": 2
     },
-    "rules_text": "Refit 1 (When this unit enters from your hand, you may move up to 1 +1/+1 counters between this unit and one other friendly unit.)",
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Refit 1",
-        "trigger": "unit_deployed",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
-        "effects": [
-          {
-            "op": "may",
-            "then": [
-              {
-                "op": "choose",
-                "selector": "other_unit",
-                "min": 1,
-                "max": 1,
-                "optional": true,
-                "purpose": "refit",
-                "store": "refit_other"
-              },
-              {
-                "op": "move_counter",
-                "amount": 1,
-                "counter": "+1/+1",
-                "destination": "other_unit",
-                "source": "source_unit",
-                "up_to": true,
-                "direction": "either"
-              }
-            ],
-            "prompt": "Move up to 1 +1/+1 counters between this unit and another friendly unit?"
-          }
-        ],
-        "selectors": {
-          "other_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "other"
-              }
-            ],
-            "count": 1,
-            "min": 0,
-            "optional": true
-          },
-          "source_unit": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "keyword_id": "refit"
-      }
-    ],
+    "rules_text": "",
+    "abilities": [],
     "tags": [
       "unit",
       "industry",
       "gen01",
       "tier_1"
     ],
-    "keywords": [
-      {
-        "id": "refit",
-        "params": {
-          "n": 1
-        }
-      }
-    ],
-    "keyword_expansion": "literal",
     "mana_value": 2
   },
   {
