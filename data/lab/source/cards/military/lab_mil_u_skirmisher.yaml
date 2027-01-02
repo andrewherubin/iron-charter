@@ -9,14 +9,14 @@ stats:
   power: 2
   toughness: 1
 keywords:
-- id: breakthrough
+- id: trample
   n: 1
 design:
-  intent: Lab smoke Unit with Breakthrough 1; blocked excess damage up to 1 reaches the defending player.
+  intent: Lab smoke Unit with Trample 1; blocked excess damage up to 1 reaches the defending player.
   role:
   - attacker
   mechanics:
-  - lab_breakthrough
+  - lab_trample
   assumptions:
   - Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.
   - Printed cost is derived by the deterministic cost model.

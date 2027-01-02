@@ -202,7 +202,7 @@
         "name": "Trample 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -536,7 +536,7 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "military": 2
+        "military": 1
       }
     },
     "stats": {
@@ -553,7 +553,7 @@
         "name": "Trample 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -575,7 +575,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 2
   },
   {
     "schema_version": 2,
@@ -590,14 +590,14 @@
     "cost": {
       "generic": 1,
       "pips": {
-        "military": 1
+        "military": 2
       }
     },
     "stats": {
       "power": 3,
       "toughness": 1
     },
-    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)",
+    "rules_text": "Mobilize 2 (Whenever you process a Unit card, this unit gets +2/+0 until end of turn.)\nHaste 1 (This unit can attack the turn it enters play (ignores summoning sickness).)",
     "abilities": [
       {
         "kind": "triggered",
@@ -635,6 +635,30 @@
           }
         },
         "keyword_id": "mobilize"
+      },
+      {
+        "kind": "static",
+        "name": "Haste",
+        "effects": [
+          {
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "haste",
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "haste"
       }
     ],
     "tags": [
@@ -649,10 +673,16 @@
         "params": {
           "n": 2
         }
+      },
+      {
+        "id": "haste",
+        "params": {
+          "n": 1
+        }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 2
+    "mana_value": 3
   },
   {
     "schema_version": 2,
@@ -665,7 +695,7 @@
     "tier": "tier_3",
     "type": "unit",
     "cost": {
-      "generic": 2,
+      "generic": 1,
       "pips": {
         "military": 2
       }
@@ -681,7 +711,7 @@
         "name": "Trample 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -734,7 +764,7 @@
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 4
+    "mana_value": 3
   },
   {
     "schema_version": 2,

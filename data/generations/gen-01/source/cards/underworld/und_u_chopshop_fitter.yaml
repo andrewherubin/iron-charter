@@ -8,7 +8,8 @@ tier: tier_2
 stats:
   power: 2
   toughness: 3
-keywords:
+keywords: []
+abilities:
 - kind: triggered
   name: Scrap Plate
   trigger: unit_deployed

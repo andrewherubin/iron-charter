@@ -80,5 +80,5 @@ design:
   - Processing Command gain is bounded by the once-per-turn processing allowance.
   - Command-spend trigger filters counter_removed to counter command, reason cost, and subject == owner seat; grant_capability cannot_be_blocked lasts until end of turn. No activated ability remains.
   - Printed cost is derived by the deterministic cost model.
-  source_decision: reset-leaders-doctrines-baseline-2026-12-28
   - MV2 reflects Command generation and unblockable utility; moderate tempo with conditional spend effects.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

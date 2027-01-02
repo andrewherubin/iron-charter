@@ -12,7 +12,7 @@ const TRAMPLE_KEYWORD := "trample"
 const VIGIL_KEYWORD := "vigil"
 const VIGILANCE_KEYWORD := "vigilance"
 const HASTE_KEYWORD := "haste"
-const IMPLEMENTED_STATIC_OPS := ["breakthrough"]
+const IMPLEMENTED_STATIC_OPS := ["trample"]
 const IMPLICIT_EVENT_TARGETS: Array[String] = [
 	"event_attacker",
 	"event.attacker",

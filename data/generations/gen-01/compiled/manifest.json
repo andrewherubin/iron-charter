@@ -18,13 +18,13 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:dab3654519b797af59586a4afb78390ff635ea6defd6d15ab3616ea01152d9a8",
-  "content_fingerprint": "sha256:c74fcccd2c78830e559b1a165f35caac1fdfd2f807bc235751123778f3edbeb2",
+  "content_hash": "sha256:c0c5c9c1d177f53697de45162f51b09d8db2f58b25593882506b208f3472eafa",
+  "content_fingerprint": "sha256:c4b3121e10004875d7768fc8cdf6d2ce9773e36ed205da35bec4087bc96f2651",
   "counts": {
     "cards": 85,
     "leaders": 10,
     "doctrines": 10,
-    "keywords": 14,
+    "keywords": 13,
     "tokens": 2,
     "tiers": 4,
     "factions": 5,
@@ -67,11 +67,11 @@
       "cards": 85,
       "leaders": 10,
       "doctrines": 10,
-      "keywords": 14,
+      "keywords": 13,
       "tokens": 2
     },
     "entries_by_status": {
-      "accepted": 140
+      "accepted": 139
     }
   },
   "active_pool": {
@@ -197,7 +197,6 @@
       "haste",
       "mobilize",
       "muster",
-      "refit",
       "trample",
       "vigilance",
       "warrant"
@@ -886,9 +885,7 @@
         ],
         "tier": "tier_3",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "ind_u_crane_overseer",
@@ -927,8 +924,7 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "assemble",
-          "refit"
+          "assemble"
         ]
       },
       {
@@ -941,9 +937,7 @@
         ],
         "tier": "tier_1",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "ind_u_shift_bell_crew",
@@ -1089,7 +1083,8 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "mobilize"
+          "mobilize",
+          "haste"
         ]
       },
       {
@@ -1204,9 +1199,7 @@
         ],
         "tier": "tier_2",
         "status": "accepted",
-        "keywords": [
-          "refit"
-        ]
+        "keywords": []
       },
       {
         "id": "und_u_cinder_row_reckoner",
@@ -1274,7 +1267,8 @@
         "tier": "tier_1",
         "status": "accepted",
         "keywords": [
-          "muster"
+          "muster",
+          "haste"
         ]
       },
       {
@@ -1656,15 +1650,6 @@
         "status": "accepted"
       },
       {
-        "id": "refit",
-        "name": "Refit",
-        "kind": "keyword",
-        "type": "keyword",
-        "factions": [],
-        "tier": null,
-        "status": "accepted"
-      },
-      {
         "id": "trample",
         "name": "Trample",
         "kind": "keyword",
@@ -2020,7 +2005,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:9ba74461701efdfaf62dd9df9da71df0b6f273bbd5a28089cf8b0c44a3b7271d",
+  "source_hash": "sha256:64598787e0fd127c4d050bec76fbc6236d5eec54603c7619482442626a9ed455",
   "source_status_filter": {
     "runtime_statuses": [
       "accepted"
@@ -2039,7 +2024,9 @@
     }
   ],
   "source_file_count": 132,
-  "archived_ids": [],
+  "archived_ids": [
+    "refit"
+  ],
   "pool_targets": {
     "cards_total": {
       "min": 65,

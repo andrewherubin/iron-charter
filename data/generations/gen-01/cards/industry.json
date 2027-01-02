@@ -590,7 +590,7 @@
         "name": "Breakthrough 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -605,7 +605,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }

@@ -15,7 +15,7 @@ abilities:
 - kind: static
   name: Trample {n}
   effects:
-  - op: breakthrough
+  - op: trample
     amount: '{n}'
 design:
   intent: 'Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player. Renamed from Breakthrough for clarity.'

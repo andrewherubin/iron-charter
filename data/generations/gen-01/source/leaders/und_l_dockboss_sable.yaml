@@ -69,5 +69,5 @@ design:
   - Static aura applies only to token units (is_token filter) and lasts while this Leader is on the battlefield.
   - Triggered Leverage gain is once per turn on unit_destroyed where controller == owner and the canonical token field is true; no activated ability remains.
   - Printed cost is derived by the deterministic cost model.
-  source_decision: reset-leaders-doctrines-baseline-2026-12-28
   - MV2 reflects token buffs and Leverage banking; moderate synergies with token deaths.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

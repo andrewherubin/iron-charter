@@ -202,7 +202,7 @@
         "name": "Breakthrough 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -223,7 +223,7 @@
         }
       },
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }
@@ -331,7 +331,7 @@
     ],
     "keywords": [
       {
-        "id": "vigil",
+        "id": "vigilance",
         "params": {
           "n": 1
         }
@@ -542,7 +542,7 @@
     ],
     "keywords": [
       {
-        "id": "vigil",
+        "id": "vigilance",
         "params": {
           "n": 2
         }
@@ -581,7 +581,7 @@
         "name": "Breakthrough 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -596,7 +596,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }
@@ -709,7 +709,7 @@
         "name": "Breakthrough 1",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": 1
           }
         ],
@@ -755,7 +755,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }

@@ -532,17 +532,17 @@
       "probe": "scenario_probe:metrics"
     },
     {
-      "id": "breakthrough",
+      "id": "trample",
       "status": "launch",
-      "description": "Static combat capability marker: Trample N (formerly Breakthrough) allows up to N excess combat damage beyond lethal for blockers to be assigned to the defending player (evaluated at combat damage assignment; no trigger, no prompt).",
+      "description": "Static combat capability marker: Trample N allows up to N excess combat damage beyond lethal for blockers to be assigned to the defending player (evaluated at combat damage assignment; no trigger, no prompt).",
       "follow_up_wp": "RESET-17C",
       "params": {
         "amount": "int"
       },
       "handler": "CombatModifiers.compute_attack_assignment",
       "handler_status": "implemented",
-      "cost_weight": "reset_effect_points.breakthrough_per_point",
-      "probe": "scenario_probe:keyword:breakthrough"
+      "cost_weight": "reset_effect_points.trample_per_point",
+      "probe": "scenario_probe:keyword:trample"
     }
   ],
   "ast_nodes": [
@@ -2766,7 +2766,7 @@
       "id": "haste",
       "status": "launch",
       "description": "Combat capability flag (Unit card, Leader, or token profile): card can attack and exert the turn it enters play (ignores summoning sickness).",
-      "follow_up_wp": "designer-feedback-2026-12-31",
+      "follow_up_wp": "RESET-16",
       "scope": "unit",
       "handler_status": "implemented",
       "cost_weight": "none",
@@ -2776,7 +2776,7 @@
       "id": "vigilance",
       "status": "launch",
       "description": "Combat capability flag (Unit card, Leader, or token profile): card can block even if it has attacked this turn (ignores committed state).",
-      "follow_up_wp": "designer-feedback-2026-12-31",
+      "follow_up_wp": "RESET-16",
       "scope": "unit",
       "handler_status": "implemented",
       "cost_weight": "none",
@@ -3011,41 +3011,41 @@
       "build_dependency": "RESET-17A/B"
     },
     {
-      "id": "vigil",
+      "id": "vigilance",
       "status": "launch",
-      "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+      "description": "This unit can block even if it has attacked this turn.",
       "follow_up_wp": "RESET-16",
-      "display_name": "Vigil",
-      "rules_text": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+      "display_name": "Vigilance",
+      "rules_text": "This unit can block even if it has attacked this turn.",
       "params": {
         "n": {
           "type": "bounded_int",
           "min": 1,
-          "max": 2,
+          "max": 1,
           "default": 1
         }
       },
-      "flagship": "military",
+      "flagship": "government",
       "cross_status": "optional",
-      "cross_notes": "optional 1 cross-exemplar (e.g. Government garrison clerk); Military primary 2-3 cards",
+      "cross_notes": "optional 1 cross-exemplar (e.g. Military sentinel); Government primary 2-3 cards",
       "allowed_card_types": [
         "unit"
       ],
-      "trigger_event": "unit_blocks",
+      "trigger_event": null,
       "handler_status": "implemented",
-      "cost_weight": "card_cost:vigil",
-      "probe": "scenario_probe:keyword:vigil",
-      "reminder": "When this unit blocks, the blocked attacker gets -{n} power until end of turn.",
+      "cost_weight": "card_cost:vigilance",
+      "probe": "scenario_probe:keyword:vigilance",
+      "reminder": "This unit can block even if it has attacked this turn.",
       "handler": "content_compile:keyword_template",
       "ownerless": true,
-      "build_dependency": "RESET-17C"
+      "build_dependency": "RESET-16"
     },
     {
-      "id": "breakthrough",
+      "id": "trample",
       "status": "launch",
       "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
       "follow_up_wp": "RESET-16",
-      "display_name": "Breakthrough",
+      "display_name": "Trample",
       "rules_text": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
       "params": {
         "n": {
@@ -3064,12 +3064,12 @@
       ],
       "trigger_event": null,
       "handler_status": "implemented",
-      "cost_weight": "card_cost:breakthrough",
-      "probe": "scenario_probe:keyword:breakthrough",
+      "cost_weight": "card_cost:trample",
+      "probe": "scenario_probe:keyword:trample",
       "reminder": "When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
       "handler": "content_compile:keyword_template",
       "ownerless": true,
-      "build_dependency": "RESET-17C"
+      "build_dependency": "RESET-16"
     },
     {
       "id": "mobilize",
@@ -3133,7 +3133,7 @@
     },
     {
       "id": "refit",
-      "status": "launch",
+      "status": "legacy",
       "description": "When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit.",
       "follow_up_wp": "RESET-16",
       "display_name": "Refit",
@@ -3280,6 +3280,36 @@
       "handler": "content_compile:keyword_template",
       "ownerless": true,
       "build_dependency": "RESET-17A"
+    },
+    {
+      "id": "haste",
+      "status": "launch",
+      "description": "This unit can attack the turn it enters play.",
+      "follow_up_wp": "RESET-16",
+      "display_name": "Haste",
+      "rules_text": "This unit can attack the turn it enters play.",
+      "params": {
+        "n": {
+          "type": "bounded_int",
+          "min": 1,
+          "max": 1,
+          "default": 1
+        }
+      },
+      "flagship": "underworld",
+      "cross_status": "optional",
+      "cross_notes": "optional 1 cross-exemplar; Underworld primary 2-3 cards",
+      "allowed_card_types": [
+        "unit"
+      ],
+      "trigger_event": null,
+      "handler_status": "implemented",
+      "cost_weight": "card_cost:haste",
+      "probe": "scenario_probe:keyword:haste",
+      "reminder": "This unit can attack the turn it enters play.",
+      "handler": "content_compile:keyword_template",
+      "ownerless": true,
+      "build_dependency": "RESET-16"
     },
     {
       "id": "overclock",

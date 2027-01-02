@@ -221,19 +221,16 @@
       "command": {
         "cost_multiplier": 1.0
       },
-      "vigil": {
+      "vigilance": {
         "cost_multiplier": 1.0
       },
-      "breakthrough": {
+      "trample": {
         "cost_multiplier": 1.0
       },
       "mobilize": {
         "cost_multiplier": 1.0
       },
       "assemble": {
-        "cost_multiplier": 1.0
-      },
-      "refit": {
         "cost_multiplier": 1.0
       },
       "collect": {
@@ -247,12 +244,15 @@
       },
       "fallback": {
         "cost_multiplier": 1.0
+      },
+      "haste": {
+        "cost_multiplier": 1.0
       }
     }
   },
   "reset_effect_points": {
     "move_counter_per_counter": 0.35,
-    "breakthrough_per_point": 1.0,
+    "trample_per_point": 1.0,
     "look_top_select_per_card": 1.6,
     "search_deck_per_card": 3.0,
     "mill_cards_per_card": -0.2
