@@ -18,8 +18,8 @@
       "tokens"
     ]
   },
-  "content_hash": "sha256:a68f6d17064424d29348356da719aa0c6d7ea77d077754762e5e54f169448fba",
-  "content_fingerprint": "sha256:944d5093d3920ea8c5bd66406528a901b536f8a17f5c56ec3f6453b92fbfc858",
+  "content_hash": "sha256:948fb5654050f17d421a4d5ef94c34f0885d6df3c74836112475b77ae1511309",
+  "content_fingerprint": "sha256:91729842c7d276c6419fe900c338601b16a32d0a8a600e34c0648131f12cacad",
   "counts": {
     "cards": 10,
     "leaders": 2,
@@ -89,9 +89,9 @@
     ],
     "keywords": [
       "assess",
-      "breakthrough",
       "mobilize",
       "muster",
+      "trample",
       "vigil",
       "warrant"
     ],
@@ -219,7 +219,7 @@
         "tier": "tier_1",
         "status": "experimental",
         "keywords": [
-          "breakthrough"
+          "trample"
         ]
       },
       {
@@ -296,15 +296,6 @@
         "status": "experimental"
       },
       {
-        "id": "breakthrough",
-        "name": "Breakthrough",
-        "kind": "keyword",
-        "type": "keyword",
-        "factions": [],
-        "tier": null,
-        "status": "experimental"
-      },
-      {
         "id": "mobilize",
         "name": "Mobilize",
         "kind": "keyword",
@@ -316,6 +307,15 @@
       {
         "id": "muster",
         "name": "Muster",
+        "kind": "keyword",
+        "type": "keyword",
+        "factions": [],
+        "tier": null,
+        "status": "experimental"
+      },
+      {
+        "id": "trample",
+        "name": "Trample",
         "kind": "keyword",
         "type": "keyword",
         "factions": [],
@@ -481,7 +481,7 @@
   },
   "compiler": "content_compile",
   "compiler_version": "1",
-  "source_hash": "sha256:15d025806ac108a4ef35b35a856aaa64865b42d7899dbc0fdc832a5d2dc32b5c",
+  "source_hash": "sha256:4126f2c8c5ac81422bff52dfcf298156267026ded56711ff59712f95d2dc27e1",
   "source_status_filter": {
     "runtime_statuses": [
       "experimental"

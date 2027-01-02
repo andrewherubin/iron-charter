@@ -699,30 +699,30 @@ class VocabularyRegistryTests(unittest.TestCase):
             "assess": "government",
             "warrant": "government",
             "command": "military",
-            "vigil": "military",
-            "breakthrough": "military",
+            "vigilance": "government",
+            "trample": "military",
             "mobilize": "military",
             "assemble": "industry",
-            "refit": "industry",
             "collect": "commerce",
             "buyout": "commerce",
             "extort": "underworld",
             "fallback": "underworld",
+            "haste": "underworld",
         }
         expected_max = {
             "muster": 2,
             "assess": 2,
             "warrant": 3,
             "command": 2,
-            "vigil": 2,
-            "breakthrough": 2,
+            "vigilance": 1,
+            "trample": 2,
             "mobilize": 2,
             "assemble": 2,
-            "refit": 2,
             "collect": 3,
             "buyout": 2,
             "extort": 2,
             "fallback": 2,
+            "haste": 1,
         }
         for keyword_id in vr.LAUNCH_KEYWORD_IDS:
             entry = vr.lookup(self.registry, "keywords", keyword_id)
@@ -736,8 +736,8 @@ class VocabularyRegistryTests(unittest.TestCase):
             self.assertEqual(n["max"], expected_max[keyword_id])
             self.assertTrue(entry["rules_text"])
         self.assertEqual(vr.lookup(self.registry, "keywords", "assess")["params"]["n"]["elite_max"], 3)
-        self.assertEqual(vr.lookup(self.registry, "keywords", "breakthrough")["params"]["n"]["elite_max"], 3)
-        self.assertEqual(vr.lookup(self.registry, "keywords", "breakthrough")["trigger_event"], None)
+        self.assertEqual(vr.lookup(self.registry, "keywords", "trample")["params"]["n"]["elite_max"], 3)
+        self.assertEqual(vr.lookup(self.registry, "keywords", "trample")["trigger_event"], None)
 
     def test_tokens_and_tokens_use_flags(self) -> None:
         citizen = vr.lookup(self.registry, "tokens", "citizen_token")
@@ -820,7 +820,7 @@ class VocabularyDriftTests(unittest.TestCase):
             if op_id in registry_implemented_ops
         }
         self.assertEqual(schema_ops, engine_ops, "schema effect_op must match EffectExecutor dispatch")
-        self.assertEqual(static_ops, {"breakthrough"}, "static combat capability op set")
+        self.assertEqual(static_ops, {"trample"}, "static combat capability op set")
         self.assertTrue(
             static_ops.issubset(set(schema["v2_enums"]["effect_op"])),
             "static combat ops must be declared in schema v2 effect_op",

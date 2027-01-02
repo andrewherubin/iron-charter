@@ -232,77 +232,8 @@
       "power": 2,
       "toughness": 3
     },
-    "rules_text": "Refit 2 (When this unit enters from your hand, you may move up to 2 +1/+1 counters between this unit and one other friendly unit.)\nWhen this unit enters from your hand, put a +1/+1 counter on this unit.",
+    "rules_text": "When this unit enters from your hand, put a +1/+1 counter on this unit.",
     "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Refit 2",
-        "trigger": "unit_deployed",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
-        "effects": [
-          {
-            "op": "may",
-            "then": [
-              {
-                "op": "choose",
-                "selector": "other_unit",
-                "min": 1,
-                "max": 1,
-                "optional": true,
-                "purpose": "refit",
-                "store": "refit_other"
-              },
-              {
-                "op": "move_counter",
-                "amount": 2,
-                "counter": "+1/+1",
-                "destination": "other_unit",
-                "source": "source_unit",
-                "up_to": true,
-                "direction": "either"
-              }
-            ],
-            "prompt": "Move up to 2 +1/+1 counters between this unit and another friendly unit?"
-          }
-        ],
-        "selectors": {
-          "other_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "other"
-              }
-            ],
-            "count": 1,
-            "min": 0,
-            "optional": true
-          },
-          "source_unit": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        },
-        "keyword_id": "refit"
-      },
       {
         "kind": "triggered",
         "name": "Scrap Plate",
@@ -345,15 +276,6 @@
       "gen01",
       "tier_2"
     ],
-    "keywords": [
-      {
-        "id": "refit",
-        "params": {
-          "n": 2
-        }
-      }
-    ],
-    "keyword_expansion": "literal",
     "mana_value": 2
   },
   {
@@ -741,7 +663,7 @@
     "tier": "tier_1",
     "type": "unit",
     "cost": {
-      "generic": 1,
+      "generic": 2,
       "pips": {
         "underworld": 2
       }
@@ -750,7 +672,7 @@
       "power": 3,
       "toughness": 2
     },
-    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)",
+    "rules_text": "Muster 2 (When this unit enters from your hand, create 2 1/1 Citizen tokens.)\nHaste 1 (This unit can attack the turn it enters play (ignores summoning sickness).)",
     "abilities": [
       {
         "kind": "triggered",
@@ -776,6 +698,30 @@
           }
         ],
         "keyword_id": "muster"
+      },
+      {
+        "kind": "static",
+        "name": "Haste",
+        "effects": [
+          {
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "haste",
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        },
+        "keyword_id": "haste"
       }
     ],
     "tags": [
@@ -790,10 +736,16 @@
         "params": {
           "n": 2
         }
+      },
+      {
+        "id": "haste",
+        "params": {
+          "n": 1
+        }
       }
     ],
     "keyword_expansion": "literal",
-    "mana_value": 3
+    "mana_value": 4
   },
   {
     "schema_version": 2,

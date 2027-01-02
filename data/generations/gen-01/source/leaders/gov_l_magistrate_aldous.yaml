@@ -66,5 +66,5 @@ design:
   - Passive/triggered default; no activated ability. Attack triggers add 1 Debt and the first debt_paid by another player each turn adds 1 Ward.
   - Another player's Debt payment uses subject != owner seat (existing Debt event pattern, team-safe 'another player' wording).
   - Printed cost is derived by the deterministic cost model.
-  source_decision: reset-leaders-doctrines-baseline-2026-12-28
   - MV2 reflects attack taxation and defense conversion; moderate board control through Debt/Ward.
+  source_decision: reset-leaders-doctrines-baseline-2026-12-28

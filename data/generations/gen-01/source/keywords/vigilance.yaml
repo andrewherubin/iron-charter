@@ -31,6 +31,6 @@ design:
   - keyword_template
   - capability_grant
   assumptions:
-  - 'Grants vigilance capability flag which allows blocking despite being committed.'
-  - 'Does not allow blocking if pinned, summoning sick, or otherwise unable.'
+  - Grants vigilance capability flag which allows blocking despite being committed.
+  - Does not allow blocking if pinned, summoning sick, or otherwise unable.
   - 'Designer request 2026-12-31: replaces Vigil keyword (more interactive, less stalling).'

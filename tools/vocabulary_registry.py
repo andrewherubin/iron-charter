@@ -71,15 +71,15 @@ LAUNCH_KEYWORD_IDS = (
     "assess",
     "warrant",
     "command",
-    "vigil",
-    "breakthrough",
+    "vigilance",
+    "trample",
     "mobilize",
     "assemble",
-    "refit",
     "collect",
     "buyout",
     "extort",
     "fallback",
+    "haste",
 )
 
 ID_PATTERN = re.compile(r"^[A-Za-z0-9_+][A-Za-z0-9_+/]*$")

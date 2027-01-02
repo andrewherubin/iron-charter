@@ -36,38 +36,6 @@
         }
       ]
     },
-    "breakthrough": {
-      "id": "breakthrough",
-      "kind": "keyword",
-      "status": "experimental",
-      "set": "lab",
-      "source_path": "data/lab/source/keywords/breakthrough.yaml",
-      "design": {
-        "intent": "Lab copy of the launch Breakthrough template used by smoke fixtures.",
-        "role": [
-          "keyword_template",
-          "combat_capability"
-        ],
-        "assumptions": [
-          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
-        ],
-        "source_decision": "mechanic-lab-wp01"
-      },
-      "ability_summary": [
-        {
-          "kind": "static",
-          "name": "Breakthrough {n}",
-          "trigger": null,
-          "timing": null,
-          "once_per_turn": false,
-          "cost": null,
-          "selectors": [],
-          "effects": [
-            "breakthrough"
-          ]
-        }
-      ]
-    },
     "citizen_token": {
       "id": "citizen_token",
       "kind": "token",
@@ -789,12 +757,12 @@
       "set": "lab",
       "source_path": "data/lab/source/cards/military/lab_mil_u_skirmisher.yaml",
       "design": {
-        "intent": "Lab smoke Unit with Breakthrough 1; blocked excess damage up to 1 reaches the defending player.",
+        "intent": "Lab smoke Unit with Trample 1; blocked excess damage up to 1 reaches the defending player.",
         "role": [
           "attacker"
         ],
         "mechanics": [
-          "lab_breakthrough"
+          "lab_trample"
         ],
         "assumptions": [
           "Initial lab smoke fixture using only existing launch vocabulary; not a new mechanic.",
@@ -805,13 +773,13 @@
       "cost": {
         "generic": 1,
         "pips": {
-          "military": 2
+          "military": 1
         }
       },
-      "mana_value": 3,
+      "mana_value": 2,
       "keyword_refs": [
         {
-          "id": "breakthrough",
+          "id": "trample",
           "params": {
             "n": 1
           }
@@ -820,14 +788,14 @@
       "ability_summary": [
         {
           "kind": "static",
-          "name": "Breakthrough 1",
+          "name": "Trample 1",
           "trigger": null,
           "timing": null,
           "once_per_turn": false,
           "cost": null,
           "selectors": [],
           "effects": [
-            "breakthrough"
+            "trample"
           ]
         }
       ]
@@ -940,6 +908,38 @@
           "selectors": [],
           "effects": [
             "create_token"
+          ]
+        }
+      ]
+    },
+    "trample": {
+      "id": "trample",
+      "kind": "keyword",
+      "status": "experimental",
+      "set": "lab",
+      "source_path": "data/lab/source/keywords/trample.yaml",
+      "design": {
+        "intent": "Lab copy of the launch Trample template used by smoke fixtures.",
+        "role": [
+          "keyword_template",
+          "combat_capability"
+        ],
+        "assumptions": [
+          "Shared launch keyword template copied into the isolated lab bundle; not a new mechanic."
+        ],
+        "source_decision": "mechanic-lab-wp01"
+      },
+      "ability_summary": [
+        {
+          "kind": "static",
+          "name": "Trample {n}",
+          "trigger": null,
+          "timing": null,
+          "once_per_turn": false,
+          "cost": null,
+          "selectors": [],
+          "effects": [
+            "trample"
           ]
         }
       ]

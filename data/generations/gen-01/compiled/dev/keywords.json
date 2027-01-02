@@ -607,103 +607,12 @@
   },
   {
     "schema_version": 2,
-    "id": "refit",
-    "name": "Refit",
-    "generation": "gen-01",
-    "description": "When this unit enters from your hand, you may move up to N +1/+1 counters between this unit and one other friendly unit.",
-    "origin": "industry",
-    "cost_points_per_amount": 0.2618,
-    "params": {
-      "n": {
-        "type": "bounded_int",
-        "min": 1,
-        "max": 2,
-        "default": 1
-      }
-    },
-    "abilities": [
-      {
-        "kind": "triggered",
-        "name": "Refit {n}",
-        "trigger": "unit_deployed",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
-        "effects": [
-          {
-            "op": "may",
-            "then": [
-              {
-                "op": "choose",
-                "selector": "other_unit",
-                "min": 1,
-                "max": 1,
-                "optional": true,
-                "purpose": "refit",
-                "store": "refit_other"
-              },
-              {
-                "op": "move_counter",
-                "amount": "{n}",
-                "counter": "+1/+1",
-                "destination": "other_unit",
-                "source": "source_unit",
-                "up_to": true,
-                "direction": "either"
-              }
-            ],
-            "prompt": "Move up to {n} +1/+1 counters between this unit and another friendly unit?"
-          }
-        ],
-        "selectors": {
-          "other_unit": {
-            "controller": "friendly",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "filters": [
-              {
-                "id": "other"
-              }
-            ],
-            "count": 1,
-            "min": 0,
-            "optional": true
-          },
-          "source_unit": {
-            "controller": "self",
-            "zone": "battlefield",
-            "kinds": [
-              "unit"
-            ],
-            "count": 1,
-            "min": 1
-          }
-        }
-      }
-    ],
-    "tags": [
-      "keyword",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 2,
     "id": "trample",
     "name": "Trample",
     "generation": "gen-01",
     "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
     "origin": "military",
-    "cost_points_per_amount": 3.3,
+    "cost_points_per_amount": 0.0,
     "params": {
       "n": {
         "type": "bounded_int",
@@ -719,7 +628,7 @@
         "name": "Trample {n}",
         "effects": [
           {
-            "op": "breakthrough",
+            "op": "trample",
             "amount": "{n}"
           }
         ]

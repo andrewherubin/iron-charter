@@ -31,6 +31,6 @@ design:
   - keyword_template
   - capability_grant
   assumptions:
-  - 'Grants haste capability flag which allows attacking and exerting despite summoning sickness.'
-  - 'Does not allow attacking if pinned, committed, or otherwise unable.'
+  - Grants haste capability flag which allows attacking and exerting despite summoning sickness.
+  - Does not allow attacking if pinned, committed, or otherwise unable.
   - 'Designer request 2026-12-31: added as new keyword.'

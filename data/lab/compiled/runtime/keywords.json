@@ -59,40 +59,6 @@
   },
   {
     "schema_version": 2,
-    "id": "breakthrough",
-    "name": "Breakthrough",
-    "generation": "lab-01",
-    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
-    "origin": "military",
-    "cost_points_per_amount": 3.3,
-    "params": {
-      "n": {
-        "type": "bounded_int",
-        "min": 1,
-        "max": 2,
-        "default": 1,
-        "elite_max": 3
-      }
-    },
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Breakthrough {n}",
-        "effects": [
-          {
-            "op": "breakthrough",
-            "amount": "{n}"
-          }
-        ]
-      }
-    ],
-    "tags": [
-      "keyword",
-      "lab01"
-    ]
-  },
-  {
-    "schema_version": 2,
     "id": "mobilize",
     "name": "Mobilize",
     "generation": "lab-01",
@@ -188,6 +154,40 @@
             "count": "{n}",
             "token": "citizen_token",
             "controller": "controller"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "lab01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "trample",
+    "name": "Trample",
+    "generation": "lab-01",
+    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
+    "origin": "military",
+    "cost_points_per_amount": 0.0,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Trample {n}",
+        "effects": [
+          {
+            "op": "trample",
+            "amount": "{n}"
           }
         ]
       }
