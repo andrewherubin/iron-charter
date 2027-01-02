@@ -23,8 +23,8 @@ M1 complete; M2 core rules engine in progress (reset alpha live 2026-12-28, 65-c
 - Full gate: `python tools/ci.py`
 - Fast: `python tools/ci.py --fast`
 - Python tests: `python -m unittest discover -s tools/tests -v`
-- Godot tests: `godot --headless --path . --script res://tests/run_tests.gd`
-- Smoke: `godot --headless --path . --script res://tools/ci_smoke.gd`
+- Godot tests: `godot --headless --path . --import` then `godot --headless --path . --script res://tests/run_tests.gd`
+- Smoke: `godot --headless --path . --import` then `godot --headless --path . --script res://tools/ci_smoke.gd`
 
 ## Rules (non-negotiable)
 - Never push to `main`; branch → PR → merge when `quality-gate` green.

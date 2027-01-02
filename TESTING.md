@@ -192,6 +192,11 @@ gdlint src tests tools
 godot --headless --path . --import
 godot --headless --path . --script res://tests/run_tests.gd
 
+# The `--import` step must be run at least once before running Godot tests or smoke checks.
+# In fresh worktrees or after switching branches, always run `--import` first to populate
+# the `.godot` cache with the global class registry. The `tools/ci.py` gate handles this
+# automatically, but manual runs require explicit import.
+
 # Filtered run (case-insensitive substring of test path + method; still loads all default scripts)
 godot --headless --path . --script res://tests/run_tests.gd -- --filter rng
 
@@ -215,6 +220,7 @@ godot --headless --path . --script res://tests/run_tests.gd -- --dir res://tests
 
 # Headless smoke check (no autoloads, RNG vectors, boot scene instantiation,
 # Match Setup -> Start Match -> opening hands (live reset: 6 cards / 34-card deck) -> first Development hand cards)
+# Run `godot --headless --path . --import` first if `.godot` cache is missing.
 godot --headless --path . --script res://tools/ci_smoke.gd
 
 # One-command local quality gate (full default gate; parallel safe DAG, all checks included)
