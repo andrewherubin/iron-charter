@@ -5,7 +5,7 @@
     "name": "Compound Ledger",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player loses 1 life.",
+    "rules_text": "The first time each turn a friendly unit attacks a player who has 2 or more Debt, that player loses 2 life.",
     "flavor_text": "Interest compounds quietly while the debtor sleeps.",
     "abilities": [
       {
@@ -40,7 +40,7 @@
           {
             "op": "lose_life",
             "selector": "defending_player",
-            "amount": 1
+            "amount": 2
           }
         ],
         "selectors": {
@@ -69,7 +69,7 @@
     "name": "Vested Interests",
     "generation": "gen-01",
     "faction": "commerce",
-    "rules_text": "The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create a 1/1 Citizen token.",
+    "rules_text": "The first time each turn you sacrifice a friendly unit, you may pay 1 Commerce. If you do, create two 1/1 Citizen tokens.",
     "flavor_text": "Every stakeholder gets a chair, and every chair comes with a bill.",
     "abilities": [
       {
@@ -93,7 +93,7 @@
             "then": [
               {
                 "op": "create_token",
-                "count": 1,
+                "count": 2,
                 "token": "citizen_token",
                 "controller": "controller"
               }
@@ -104,7 +104,7 @@
                 "commerce": 1
               }
             },
-            "prompt": "Pay 1 Commerce to create a 1/1 Citizen token?"
+            "prompt": "Pay 1 Commerce to create two 1/1 Citizen tokens?"
           }
         ],
         "once_per_turn": true
@@ -122,7 +122,7 @@
     "name": "Civic Ledger",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "The first time each turn another player attacks you, gain 1 Ward and that player gains 1 Debt.",
+    "rules_text": "The first time each turn another player attacks you, gain 2 Ward and that player gains 2 Debt.",
     "flavor_text": "The ledger remembers who knocked at the civic door.",
     "abilities": [
       {
@@ -160,13 +160,13 @@
           {
             "op": "add_counter",
             "selector": "self_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "ward"
           },
           {
             "op": "add_counter",
             "selector": "attacker_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "debt"
           }
         ],
@@ -205,7 +205,7 @@
     "name": "Schedule of Fines",
     "generation": "gen-01",
     "faction": "government",
-    "rules_text": "The first time each turn you give another player Debt, that player loses 1 life.",
+    "rules_text": "The first time each turn you give another player Debt, that player loses 2 life.",
     "flavor_text": "Every offense has a column, and every column has a number.",
     "abilities": [
       {
@@ -243,7 +243,7 @@
           {
             "op": "lose_life",
             "selector": "debtor",
-            "amount": 1
+            "amount": 2
           }
         ],
         "selectors": {
@@ -272,7 +272,7 @@
     "name": "Artificer Guilds",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "The first time each turn you exert a friendly unit, put a +1/+1 counter on it. The first time each turn you put one or more +1/+1 counters on a friendly unit, put an additional +1/+1 counter on that unit.",
+    "rules_text": "The first time each turn you exert a friendly unit, put two +1/+1 counters on it. The first time each turn you put one or more +1/+1 counters on a friendly unit, put an additional two +1/+1 counters on that unit.",
     "flavor_text": "Every guild mark is a promise to do the work twice.",
     "abilities": [
       {
@@ -307,7 +307,7 @@
           {
             "op": "add_counter",
             "selector": "exerted_unit",
-            "amount": 1,
+            "amount": 2,
             "counter": "+1/+1"
           }
         ],
@@ -373,7 +373,7 @@
           {
             "op": "add_counter",
             "selector": "countered_unit",
-            "amount": 1,
+            "amount": 2,
             "counter": "+1/+1"
           }
         ],
@@ -404,7 +404,7 @@
     "name": "Output Quota",
     "generation": "gen-01",
     "faction": "industry",
-    "rules_text": "The first time each turn you create one or more token Units, create an additional 1/1 Citizen token.",
+    "rules_text": "The first time each turn you create one or more token Units, create an additional two 1/1 Citizen tokens.",
     "flavor_text": "The quota is the floor, never the ceiling.",
     "abilities": [
       {
@@ -425,7 +425,7 @@
         "effects": [
           {
             "op": "create_token",
-            "count": 1,
+            "count": 2,
             "token": "citizen_token",
             "controller": "controller"
           }
@@ -445,7 +445,7 @@
     "name": "Field Discipline",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.",
+    "rules_text": "The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +2/+1 until end of turn.",
     "flavor_text": "Discipline is the order that holds when the line buckles.",
     "abilities": [
       {
@@ -473,8 +473,8 @@
           {
             "op": "modify_stats",
             "selector": "blocker",
-            "power": 1,
-            "toughness": 0,
+            "power": 2,
+            "toughness": 1,
             "duration": "until_end_of_turn"
           }
         ],
@@ -514,7 +514,7 @@
     "name": "Officer Cadre",
     "generation": "gen-01",
     "faction": "military",
-    "rules_text": "The first time each turn you gain Command, create a 1/1 Conscript token.",
+    "rules_text": "The first time each turn you gain Command, create two 1/1 Conscript tokens.",
     "flavor_text": "Every officer carries a list of names ready to be called.",
     "abilities": [
       {
@@ -548,7 +548,7 @@
         "effects": [
           {
             "op": "create_token",
-            "count": 1,
+            "count": 2,
             "token": "conscript_token",
             "controller": "controller"
           }
@@ -568,7 +568,7 @@
     "name": "The Long Ledger",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "The first time each turn you spend Leverage, each opponent loses 1 life.",
+    "rules_text": "The first time each turn you spend Leverage, each opponent loses 2 life.",
     "flavor_text": "Every favor is entered twice: once in ink, once in blood.",
     "abilities": [
       {
@@ -611,7 +611,7 @@
           {
             "op": "lose_life",
             "selector": "opponents",
-            "amount": 1
+            "amount": 2
           }
         ],
         "selectors": {
@@ -640,7 +640,7 @@
     "name": "Street Network",
     "generation": "gen-01",
     "faction": "underworld",
-    "rules_text": "The first time each turn you gain Leverage, gain 1 additional Leverage. The first time each turn a friendly non-token Unit is destroyed, create a 1/1 Citizen token.",
+    "rules_text": "The first time each turn you gain Leverage, gain 2 additional Leverage. The first time each turn a friendly non-token Unit is destroyed, create a 1/1 Citizen token.",
     "flavor_text": "The street keeps its own accounts.",
     "abilities": [
       {
@@ -675,7 +675,7 @@
           {
             "op": "add_counter",
             "selector": "self_player",
-            "amount": 1,
+            "amount": 2,
             "counter": "leverage"
           }
         ],

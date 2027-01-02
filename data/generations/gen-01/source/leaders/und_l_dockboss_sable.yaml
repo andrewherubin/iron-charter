@@ -52,11 +52,11 @@ abilities:
   effects:
   - op: add_counter
     counter: leverage
-    amount: 1
+    amount: 2
     selector: controller_player
 rules_text: 'Friendly token units get +1/+0.
 
-  The first time each turn a friendly token unit is destroyed, gain 1 Leverage.'
+  The first time each turn a friendly token unit is destroyed, gain 2 Leverage.'
 design:
   intent: Second Underworld reset baseline Leader; a wide-crew boss who buffs Citizen tokens and banks Leverage when a friendly token dies, replacing the activated token sink.
   role:
@@ -70,3 +70,4 @@ design:
   - Triggered Leverage gain is once per turn on unit_destroyed where controller == owner and the canonical token field is true; no activated ability remains.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28
+  - MV2 reflects token buffs and Leverage banking; moderate synergies with token deaths.

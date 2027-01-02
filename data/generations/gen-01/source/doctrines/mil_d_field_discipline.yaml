@@ -37,10 +37,10 @@ abilities:
     selector: self_player
   - op: modify_stats
     selector: blocker
-    power: 1
-    toughness: 0
+    power: 2
+    toughness: 1
     duration: until_end_of_turn
-rules_text: The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +1/+0 until end of turn.
+rules_text: The first time each turn a friendly unit blocks, gain 1 Command and that unit gets +2/+1 until end of turn.
 flavor: Discipline is the order that holds when the line buckles.
 design:
   intent: Military passive Doctrine; the first friendly block each turn banks 1 Command and gives that blocker +1/+1 until end of turn.

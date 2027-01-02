@@ -9,8 +9,6 @@ stats:
   power: 3
   toughness: 4
 keywords:
-- id: refit
-  n: 2
 design:
   intent: Elite Industry chassis that can carry or donate up to two +1/+1 counters when it enters.
   role:

@@ -583,18 +583,18 @@
       "power": 4,
       "toughness": 3
     },
-    "rules_text": "Breakthrough 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
+    "rules_text": "Trample 1 (When this unit is blocked, up to 1 excess combat damage beyond lethal damage for its blockers is dealt to the defending player.)",
     "abilities": [
       {
         "kind": "static",
-        "name": "Breakthrough 1",
+        "name": "Trample 1",
         "effects": [
           {
             "op": "breakthrough",
             "amount": 1
           }
         ],
-        "keyword_id": "breakthrough"
+        "keyword_id": "trample"
       }
     ],
     "tags": [
@@ -605,7 +605,7 @@
     ],
     "keywords": [
       {
-        "id": "breakthrough",
+        "id": "trample",
         "params": {
           "n": 1
         }

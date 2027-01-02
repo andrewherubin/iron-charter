@@ -1,5 +1,5 @@
-id: breakthrough
-name: Breakthrough
+id: trample
+name: Trample
 set: core
 status: accepted
 origin: military
@@ -13,16 +13,17 @@ params:
 reminder: When this unit is blocked, up to {n} excess combat damage beyond lethal damage for its blockers is dealt to the defending player.
 abilities:
 - kind: static
-  name: Breakthrough {n}
+  name: Trample {n}
   effects:
   - op: breakthrough
     amount: '{n}'
 design:
-  intent: 'Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player.'
+  intent: 'Ownerless static combat capability template: blocked attacker excess damage cap N to the defending player. Renamed from Breakthrough for clarity.'
   role:
   - keyword_template
   - combat_capability
   assumptions:
   - Static damage-assignment capability evaluated by RESET-17C; no trigger and no prompt.
   - Only while blocked; uses final effective power after Vigil/temporary modifiers; N=3 only on approved tier_3 elite cards.
+  - Name changed from Breakthrough to Trample per designer feedback (more standard trample wording).
   source_decision: reset-r16-keyword-templates

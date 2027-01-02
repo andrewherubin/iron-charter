@@ -129,40 +129,6 @@
   },
   {
     "schema_version": 2,
-    "id": "breakthrough",
-    "name": "Breakthrough",
-    "generation": "gen-01",
-    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
-    "origin": "military",
-    "cost_points_per_amount": 3.3,
-    "params": {
-      "n": {
-        "type": "bounded_int",
-        "min": 1,
-        "max": 2,
-        "default": 1,
-        "elite_max": 3
-      }
-    },
-    "abilities": [
-      {
-        "kind": "static",
-        "name": "Breakthrough {n}",
-        "effects": [
-          {
-            "op": "breakthrough",
-            "amount": "{n}"
-          }
-        ]
-      }
-    ],
-    "tags": [
-      "keyword",
-      "gen01"
-    ]
-  },
-  {
-    "schema_version": 2,
     "id": "buyout",
     "name": "Buyout",
     "generation": "gen-01",
@@ -489,6 +455,52 @@
   },
   {
     "schema_version": 2,
+    "id": "haste",
+    "name": "Haste",
+    "generation": "gen-01",
+    "description": "This unit can attack the turn it enters play (ignores summoning sickness).",
+    "origin": "military",
+    "cost_points_per_amount": 3.36,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 1,
+        "default": 1
+      }
+    },
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Haste",
+        "effects": [
+          {
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "haste",
+            "duration": "while_source_on_battlefield"
+          }
+        ],
+        "selectors": {
+          "self_unit": {
+            "controller": "self",
+            "zone": "battlefield",
+            "kinds": [
+              "unit"
+            ],
+            "count": 1,
+            "min": 1
+          }
+        }
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
     "id": "mobilize",
     "name": "Mobilize",
     "generation": "gen-01",
@@ -686,55 +698,75 @@
   },
   {
     "schema_version": 2,
-    "id": "vigil",
-    "name": "Vigil",
+    "id": "trample",
+    "name": "Trample",
     "generation": "gen-01",
-    "description": "When this unit blocks, the blocked attacker gets -N power until end of turn.",
+    "description": "When this unit is blocked, up to N excess combat damage beyond lethal damage for its blockers is dealt to the defending player.",
     "origin": "military",
-    "cost_points_per_amount": 0.3857,
+    "cost_points_per_amount": 3.3,
     "params": {
       "n": {
         "type": "bounded_int",
         "min": 1,
         "max": 2,
+        "default": 1,
+        "elite_max": 3
+      }
+    },
+    "abilities": [
+      {
+        "kind": "static",
+        "name": "Trample {n}",
+        "effects": [
+          {
+            "op": "breakthrough",
+            "amount": "{n}"
+          }
+        ]
+      }
+    ],
+    "tags": [
+      "keyword",
+      "gen01"
+    ]
+  },
+  {
+    "schema_version": 2,
+    "id": "vigilance",
+    "name": "Vigilance",
+    "generation": "gen-01",
+    "description": "This unit can block even if it has attacked this turn.",
+    "origin": "government",
+    "cost_points_per_amount": 3.36,
+    "params": {
+      "n": {
+        "type": "bounded_int",
+        "min": 1,
+        "max": 1,
         "default": 1
       }
     },
     "abilities": [
       {
-        "kind": "triggered",
-        "name": "Vigil {n}",
-        "trigger": "unit_blocks",
-        "event_filter": {
-          "op": "eq",
-          "left": {
-            "op": "event_field",
-            "field": "subject"
-          },
-          "right": {
-            "op": "ref",
-            "path": "source.instance_id"
-          }
-        },
+        "kind": "static",
+        "name": "Vigilance",
         "effects": [
           {
-            "op": "modify_stats",
-            "selector": "attacker",
-            "power": "-{n}",
-            "toughness": 0,
-            "duration": "until_end_of_turn"
+            "op": "grant_capability",
+            "selector": "self_unit",
+            "capability": "vigilance",
+            "duration": "while_source_on_battlefield"
           }
         ],
         "selectors": {
-          "attacker": {
-            "controller": "event_subject",
+          "self_unit": {
+            "controller": "self",
             "zone": "battlefield",
             "kinds": [
               "unit"
             ],
             "count": 1,
-            "min": 1,
-            "event_binding": "attacker"
+            "min": 1
           }
         }
       }

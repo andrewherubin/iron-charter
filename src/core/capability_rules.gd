@@ -65,8 +65,24 @@ const DEFINITIONS := {
 		"color": [1.0, 0.52, 0.42, 1.0],
 		"modifiers": [{"action": "be_blocked", "mode": "require"}],
 	},
+	"haste":
+	{
+		"label": "Haste",
+		"badge": "HASTE",
+		"tooltip": "Can attack and exert the turn it enters play (ignores summoning sickness).",
+		"color": [0.95, 0.85, 0.35, 1.0],
+		"modifiers": [{"action": "attack_with_summoning_sickness", "mode": "allow"}, {"action": "exert_with_summoning_sickness", "mode": "allow"}],
+	},
+	"vigilance":
+	{
+		"label": "Vigilance",
+		"badge": "VIGILANCE",
+		"tooltip": "Can block even if it has attacked this turn (ignores committed state).",
+		"color": [0.45, 0.92, 0.65, 1.0],
+		"modifiers": [{"action": "block_while_committed", "mode": "allow"}],
+	},
 }
-const FLAG_IDS: Array[String] = ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked"]
+const FLAG_IDS: Array[String] = ["cannot_block", "must_attack", "cannot_be_blocked", "must_be_blocked", "haste", "vigilance"]
 
 
 static func flag_ids() -> Array:

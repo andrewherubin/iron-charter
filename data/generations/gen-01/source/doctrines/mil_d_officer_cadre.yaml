@@ -26,9 +26,9 @@ abilities:
   effects:
   - op: create_token
     token: conscript_token
-    count: 1
+    count: 2
     controller: controller
-rules_text: The first time each turn you gain Command, create a 1/1 Conscript token.
+rules_text: The first time each turn you gain Command, create two 1/1 Conscript tokens.
 flavor: Every officer carries a list of names ready to be called.
 design:
   intent: Military passive Doctrine; the first Command gain each turn creates one 1/1 Conscript token.

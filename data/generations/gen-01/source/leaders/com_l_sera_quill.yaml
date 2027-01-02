@@ -68,3 +68,4 @@ design:
   - Life loss uses lose_life so Ward never absorbs it; functions as Commerce reach without life gain or Shield.
   - Printed cost is derived by the deterministic cost model.
   source_decision: reset-leaders-doctrines-baseline-2026-12-28
+  - MV2 reflects debt taxation and life loss reach; moderate tempo control through opponent Debt payments.

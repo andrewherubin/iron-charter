@@ -11,7 +11,7 @@ stats:
 keywords:
 - id: command
   n: 1
-- id: breakthrough
+- id: trample
   n: 1
 design:
   intent: Military alpha officer-striker retained from the vertical slice; banks Command on entry and carries Breakthrough 1 as capped excess damage to the defending player.

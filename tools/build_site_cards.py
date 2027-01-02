@@ -57,7 +57,7 @@ def _esc(value: Any) -> str:
     return html.escape(str(value), quote=True)
 
 
-def _cost_text(cost: dict[str, Any] | None) -> str:
+def _cost_text(cost: dict[str, Any] | None, factions: list[str] | None = None) -> str:
     if not isinstance(cost, dict):
         return "0"
     parts: list[str] = []
@@ -65,15 +65,22 @@ def _cost_text(cost: dict[str, Any] | None) -> str:
     if generic:
         parts.append(f"{generic} generic")
     pips = cost.get("pips", {})
+    pip_factions: set[str] = set()
     if isinstance(pips, dict):
         for faction, count in pips.items():
             if int(count):
                 parts.append(f"{int(count)} {str(faction).capitalize()}")
+                pip_factions.add(str(faction))
+    # For dual-faction cards, add missing faction pips (1 each) if not in cost
+    if factions:
+        for faction in factions:
+            if str(faction) not in pip_factions:
+                parts.append(f"1 {str(faction).capitalize()}")
     return " + ".join(parts) if parts else "0"
 
 
-def _cost_html(cost: dict[str, Any] | None, mana_value: Any, *, label: str = "MV") -> str:
-    cost_text = _cost_text(cost)
+def _cost_html(cost: dict[str, Any] | None, mana_value: Any, *, label: str = "MV", factions: list[str] | None = None) -> str:
+    cost_text = _cost_text(cost, factions)
     mv_text = f"{label} {int(mana_value)}" if mana_value is not None else label
     return (
         f'<span class="cost-pill" title="Cost: {_esc(cost_text)}">'
@@ -156,7 +163,7 @@ def _render_card(
           <article class="card-item f-{_esc(faction)}" data-kind="card" data-faction="{_esc(faction)}" data-type="{_esc(ctype)}" data-search="{_esc(search)}">
             <div class="card-head">
               <h3>{_esc(card.get("name", ""))}</h3>
-              {_cost_html(card.get("cost"), card.get("mana_value"))}
+              {_cost_html(card.get("cost"), card.get("mana_value"), factions=factions)}
             </div>
             <div class="meta-row">
               <span class="faction-tag">{_esc(faction_display)}</span>
@@ -175,6 +182,7 @@ def _render_leader(
     tiers_by_id: dict[str, dict[str, Any]],
 ) -> str:
     faction = str(leader.get("faction", ""))
+    factions = [faction] if faction else []
     stats = leader.get("stats", {}) if isinstance(leader.get("stats"), dict) else {}
     stats_html = (
         f'<span class="stat-pill">{int(stats.get("power", 0))}/'
@@ -186,7 +194,7 @@ def _render_leader(
           <article class="card-item f-{_esc(faction)}" data-kind="leader" data-faction="{_esc(faction)}" data-type="leader" data-search="{_esc(search)}">
             <div class="card-head">
               <h3>{_esc(leader.get("name", ""))}</h3>
-              {_cost_html(leader.get("cost"), leader.get("mana_value"))}
+              {_cost_html(leader.get("cost"), leader.get("mana_value"), factions=factions)}
             </div>
             <div class="meta-row">
               <span class="faction-tag">{_esc(faction.capitalize())}</span>

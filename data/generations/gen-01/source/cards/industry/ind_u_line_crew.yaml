@@ -11,8 +11,6 @@ stats:
 keywords:
 - id: assemble
   n: 1
-- id: refit
-  n: 1
 design:
   intent: Industry alpha anchor unit; Assemble converts start-of-turn Exert into Citizen bodies, Refit moves +1/+1 counters.
   role:

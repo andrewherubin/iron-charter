@@ -534,7 +534,7 @@
     {
       "id": "breakthrough",
       "status": "launch",
-      "description": "Static combat capability marker: Breakthrough N allows up to N excess combat damage beyond lethal for blockers to be assigned to the defending player (evaluated at combat damage assignment; no trigger, no prompt).",
+      "description": "Static combat capability marker: Trample N (formerly Breakthrough) allows up to N excess combat damage beyond lethal for blockers to be assigned to the defending player (evaluated at combat damage assignment; no trigger, no prompt).",
       "follow_up_wp": "RESET-17C",
       "params": {
         "amount": "int"
@@ -2616,10 +2616,10 @@
       {
         "id": "command",
         "status": "launch",
-        "description": "Public player counter (Military banked currency), starts 0, cap 5; persists across turns; spent via spend_counter cost.",
+        "description": "Public player counter (Military banked currency), starts 0, cap 10; persists across turns; spent via spend_counter cost.",
         "follow_up_wp": "RESET-17A",
         "scope": "player",
-        "cap": 5,
+        "cap": 10,
         "expiry": "persists",
         "overflow_event": null,
         "handler_status": "implemented",
@@ -2629,10 +2629,10 @@
       {
         "id": "leverage",
         "status": "launch",
-        "description": "Public player counter (Underworld banked currency), starts 0, cap 6; persists across turns; spent via spend_counter cost; overflow telemetry required.",
+        "description": "Public player counter (Underworld banked currency), starts 0, cap 12; persists across turns; spent via spend_counter cost; overflow telemetry required.",
         "follow_up_wp": "RESET-17A",
         "scope": "player",
-        "cap": 6,
+        "cap": 12,
         "expiry": "persists",
         "overflow_event": "leverage_overflow",
         "handler_status": "implemented",
@@ -2761,6 +2761,26 @@
       "handler_status": "implemented",
       "cost_weight": "none",
       "probe": "scenario_probe:capability_flag:must_be_blocked"
+    },
+    {
+      "id": "haste",
+      "status": "launch",
+      "description": "Combat capability flag (Unit card, Leader, or token profile): card can attack and exert the turn it enters play (ignores summoning sickness).",
+      "follow_up_wp": "designer-feedback-2026-12-31",
+      "scope": "unit",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:capability_flag:haste"
+    },
+    {
+      "id": "vigilance",
+      "status": "launch",
+      "description": "Combat capability flag (Unit card, Leader, or token profile): card can block even if it has attacked this turn (ignores committed state).",
+      "follow_up_wp": "designer-feedback-2026-12-31",
+      "scope": "unit",
+      "handler_status": "implemented",
+      "cost_weight": "none",
+      "probe": "scenario_probe:capability_flag:vigilance"
     }
   ],
   "tokens": [
