@@ -661,8 +661,8 @@ class VocabularyRegistryTests(unittest.TestCase):
         self.assertEqual(debt["cap"], 2)
         self.assertEqual(debt["expiry"], "clears_at_start_s7")
         self.assertIsNone(ward["cap"])
-        self.assertEqual(command["cap"], 5)
-        self.assertEqual(leverage["cap"], 6)
+        self.assertEqual(command["cap"], 10)
+        self.assertEqual(leverage["cap"], 12)
         self.assertEqual(debt["overflow_event"], "debt_overflow")
         self.assertEqual(leverage["overflow_event"], "leverage_overflow")
 

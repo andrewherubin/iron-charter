@@ -24,6 +24,7 @@ if str(TESTS_DIR) not in sys.path:
 
 import content_compile  # noqa: E402
 import content_lint  # noqa: E402
+import vocabulary_registry  # noqa: E402
 from content_fixtures import (  # noqa: E402
     copy_tiny_content_repo,
     sample_unit,
@@ -46,46 +47,42 @@ def card(definition_id: str, **extra: Any) -> dict[str, Any]:
 LAUNCH_KEYWORDS = {
     "muster": "Muster",
     "assess": "Assess",
-    "warrant": "Warrant",
-    "command": "Command",
-    "vigil": "Vigil",
-    "breakthrough": "Breakthrough",
+    "trample": "Trample",
     "mobilize": "Mobilize",
-    "assemble": "Assemble",
-    "refit": "Refit",
-    "collect": "Collect",
+    "haste": "Haste",
     "buyout": "Buyout",
     "extort": "Extort",
-    "fallback": "Fallback",
 }
 
 
 def write_launch_keyword_definitions(root: Path) -> None:
     keywords_dir = content_compile.source_dir(root) / "keywords"
-    existing = {path.stem for path in keywords_dir.glob("*.yaml")} if keywords_dir.is_dir() else set()
-    for keyword_id, display_name in LAUNCH_KEYWORDS.items():
-        if keyword_id in existing:
+    if keywords_dir.is_dir():
+        for existing in sorted(keywords_dir.glob("*.yaml")):
+            existing.unlink()
+    # Use registry definitions for accurate param bounds
+    registry = vocabulary_registry.load_registry(REPO_ROOT / "data" / "content" / "effect-vocabulary.json")
+    for keyword_id in LAUNCH_KEYWORDS.keys():
+        reg_entry = None
+        for entry in registry.get("keywords", []):
+            if entry.get("id") == keyword_id:
+                reg_entry = entry
+                break
+        if not reg_entry:
             continue
+        params = reg_entry.get("params", {"n": {"type": "bounded_int", "min": 1, "max": 1, "default": 1}})
         write_source_yaml(
             root,
             f"keywords/{keyword_id}.yaml",
             {
                 "id": keyword_id,
-                "name": display_name,
+                "name": reg_entry.get("display_name", keyword_id),
                 "set": "core",
                 "status": "experimental",
-                "params": {"n": {"type": "bounded_int", "min": 1, "max": 2, "default": 1}},
+                "params": params,
                 "cost_points_per_amount": 1.0,
-                "reminder": "Create {n} 1/1 Citizen tokens.",
-                "abilities": [
-                    {
-                        "kind": "triggered",
-                        "trigger": "unit_deployed",
-                        "effects": [
-                            {"op": "create_token", "token": "citizen_token", "count": "{n}"}
-                        ],
-                    }
-                ],
+                "reminder": reg_entry.get("reminder", "Test keyword."),
+                "abilities": reg_entry.get("abilities", []),
                 "design": {"intent": "Test launch keyword fixture.", "source_decision": "test"},
             },
         )
@@ -119,14 +116,14 @@ def write_pool_cards(root: Path, extra_cards: list[dict[str, Any]] | None = None
             "com_u_kw_a",
             name="Commerce Keyword Carrier",
             faction="commerce",
-            keywords=[{"id": "breakthrough", "n": 1}, {"id": "mobilize", "n": 1}],
+            keywords=[{"id": "trample", "n": 1}, {"id": "mobilize", "n": 1}],
             design={"intent": "Cross-exemplar fixture.", "source_decision": "test", **pair},
         ),
         card(
             "mil_u_kw_a",
             name="Military Keyword Carrier",
             faction="military",
-            keywords=[{"id": "refit", "n": 1}, {"id": "buyout", "n": 1}],
+            keywords=[{"id": "haste", "n": 1}, {"id": "buyout", "n": 1}],
             design={"intent": "Cross-exemplar fixture.", "source_decision": "test", **pair},
         ),
         card(
